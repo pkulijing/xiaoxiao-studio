@@ -1,0 +1,69 @@
+[project]
+name = "minimax"
+version = "0.1.0"
+description = "MiniMax H3 全模态视频生成模型的本地推理实验场"
+readme = "README.md"
+authors = [
+    { name = "pkulijing", email = "pkuyplijing@gmail.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "modelscope>=1.39.1",
+]
+
+[project.scripts]
+minimax = "minimax:main"
+
+[build-system]
+requires = ["uv_build>=0.11.32,<0.12.0"]
+build-backend = "uv_build"
+
+# python-preference = "only-managed"：强制 uv 只用自己托管的 standalone python、
+# 忽略系统 python。避免系统 python 缺 dev 头文件（Python.h）时含 C 扩展的依赖
+# 编译失败；配合默认 python-downloads=automatic，无满足要求的托管版时会自动下载
+# 一份自带头文件的 standalone python。
+[tool.uv]
+python-preference = "only-managed"
+
+# 该段决定 uv 拉依赖走的源——在国内默认走清华，避免 pypi.org 直连慢。
+[[tool.uv.index]]
+name = "tuna"
+url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple"
+default = true
+
+[tool.ruff]
+line-length = 100
+# 项目实际 Python 版本由 [project].requires-python 控制，target-version 由 ruff
+# 自动推断；如要显式 pin 取消下行注释。
+# target-version = "py311"
+
+[tool.ruff.lint]
+select = [
+  "E",    # pycodestyle errors
+  "W",    # pycodestyle warnings
+  "F",    # pyflakes
+  "I",    # isort
+  "B",    # flake8-bugbear
+  "UP",   # pyupgrade
+  "C4",   # flake8-comprehensions
+  "SIM",  # flake8-simplify
+]
+ignore = [
+  "E501",  # line too long（由 formatter 处理）
+]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# 配合 src 布局，让 `uv run pytest` 在 tests/ 下能干净 import src/<pkg>/。
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+    "ruff>=0.16.1",
+]

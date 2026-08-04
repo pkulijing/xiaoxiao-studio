@@ -1,0 +1,4 @@
+# 第三方应用（ComfyUI 等）由各自上游 git 仓库管理，不进本仓。
+# 按目录拆分 .gitignore（全局宪法 git 规则），就近声明。
+*
+!.gitignore

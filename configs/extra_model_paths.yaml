@@ -1,0 +1,10 @@
+# 把本仓 models/MiniMax-H3/ 下的权重接给 ComfyUI，避免把 70 GB 复制或软链进
+# ComfyUI 自己的 models/ 目录。ComfyUI 原生支持这套配置，启动时用
+# --extra-model-paths-config 指向本文件即可。
+#
+# 下载落盘的目录结构与 ComfyUI 的目录约定同构，所以各键都是相对 base_path 的同名子目录。
+minimax_h3:
+  base_path: /home/jing/Developer/minimax/models/MiniMax-H3
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae

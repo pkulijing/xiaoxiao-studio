@@ -1,0 +1,10 @@
+# 由 claude-code-global 管理，非必要请勿手动编辑
+source: git@github.com:pkulijing/claude-code-global.git
+template_commit: 723486076e3ff6e80d8f84e1d5949478c86e429b
+bootstrap_time: 2026-08-04T09:53:16Z
+stacks:
+  - stack: python-uv
+    path: .
+    skipped: []
+    variants:
+      .gitlab-ci.yml: docker
