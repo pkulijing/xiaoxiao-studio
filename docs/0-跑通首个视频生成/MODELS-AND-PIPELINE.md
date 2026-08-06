@@ -330,49 +330,48 @@ ComfyUI fp8  (bf16 激活)      : 10.24 ms   ← 0.76×，比 bf16 还慢
 
 一次文生视频的完整数据流（节点编号对应 [h3_workflow.py](../../src/minimax/h3_workflow.py)）：
 
-```
-  prompt 文本
-      │
-      ▼
- ┌─────────────────────┐        ┌──────────────────────────┐
- │ [13] CLIPLoader     │        │ [11] VAELoader  video vae│
- │  Qwen3-VL-32B       │        │ [24] VAELoader  audio vae│
- │  截断到 50 层       │        └──────────────────────────┘
- └─────────┬───────────┘                    │
-           │ hidden states [L, 5120]        │
-           │ + 每 token 的模态标签          │
-           ▼                                │
- ┌──────────────────────────────────────┐   │
- │ [104] MiniMaxH3ImageToVideo          │   │
- │   → conditioning（文本 + 关键帧）    │   │
- │   → 空 AV latent（视频 + 音频 一对） │   │
- └───────┬───────────────────┬──────────┘   │
-         │ conditioning      │ latent       │
-         ▼                   │              │
- ┌───────────────────┐       │              │
- │ [6] UNETLoader    │       │              │
- │   H3 DiT 20.11 B  │       │              │
- └───┬───────────────┘       │              │
-     │        [15] RandomNoise│              │
-     │        [17] KSamplerSelect res_multistep
-     │        [9]  BasicScheduler simple, 20 steps
-     ▼                       ▼              │
- ┌──────────────────────────────────────┐   │
- │ [16] BasicGuider → [14] SamplerCustomAdvanced │
- │   flow matching，20 步去噪            │   │
- │   音视频在同一个 token 序列里联合生成 │   │
- └───────────────┬──────────────────────┘   │
-                 │ 去噪后的 AV latent        │
-        ┌────────┴────────┐                 │
-        ▼                 ▼                 │
- ┌──────────────┐  ┌────────────────┐◄──────┘
- │[10] VAEDecode│  │[23] VAEDecode  │
- │  视频 VAE    │  │      Audio     │
- │  → 图像帧    │  │  → 波形        │
- └──────┬───────┘  └───────┬────────┘
-        └────────┬─────────┘
-                 ▼
-        [91] CreateVideo → [92] SaveVideo → .mp4 (h264 + aac)
+```mermaid
+flowchart TD
+    subgraph ENC["① 编码 —— 文本变条件"]
+        direction TB
+        P(["prompt 文本"])
+        CL["[13] CLIPLoader<br/>Qwen3-VL-32B · 截断到 50 层<br/>25.75 B · int8+convrot"]
+        N104["[104] MiniMaxH3ImageToVideo<br/>拼 conditioning · 造空 AV latent<br/><i>I2V / R2V 才会在这里调视频 VAE 编码参考图</i>"]
+        P --> CL
+        CL -->|"hidden states [L, 5120]<br/>+ 每 token 的模态标签"| N104
+    end
+
+    subgraph SAMP["② 采样 —— flow matching 20 步"]
+        direction TB
+        UNET["[6] UNETLoader<br/>H3 DiT · 50 层 · 20.11 B · int8+convrot"]
+        GUIDE["[16] BasicGuider"]
+        SCH["[9] BasicScheduler<br/>simple · 20 步 · shift 12.0"]
+        NOISE["[15] RandomNoise<br/>seed 42"]
+        SEL["[17] KSamplerSelect<br/>res_multistep"]
+        SAMPLER["[14] SamplerCustomAdvanced<br/>音视频打包进同一条 token 序列<br/>6885 视频 token + 186 音频 token"]
+        UNET --> GUIDE --> SAMPLER
+        UNET --> SCH --> SAMPLER
+        NOISE --> SAMPLER
+        SEL --> SAMPLER
+    end
+
+    subgraph DEC["③ 解码 —— 同一份 latent 两路输出"]
+        direction TB
+        VAEV["[11] VAELoader · 视频 VAE<br/>2.60 B · fp16"]
+        VAEA["[24] VAELoader · 音频 VAE<br/>0.15 B · fp32"]
+        D10["[10] VAEDecode<br/>3D 因果 CNN 编码器 + ViT3D 解码器<br/>空间 16× · 17 帧 ↔ 5 latent"]
+        D23["[23] VAEDecodeAudio<br/>DAC 编码器 + BigVGAN 解码器<br/>32000 Hz 立体声 · 800× 时间压缩"]
+        VAEV --> D10
+        VAEA --> D23
+    end
+
+    N104 -->|"conditioning"| GUIDE
+    N104 -->|"空 AV latent<br/>视频 [1,24,17,30,54]<br/>音频 [1,32,2,93]"| SAMPLER
+    SAMPLER -->|"去噪后的 AV latent"| D10
+    SAMPLER -->|"…同一份，不是两次生成"| D23
+    D10 -->|"56 帧 480×864"| CV["[91] CreateVideo"]
+    D23 -->|"32 kHz 立体声波形"| CV
+    CV --> SV["[92] SaveVideo"] --> OUT(["MiniMax_H3_00001_.mp4<br/>h264 864×480@24fps + aac 32kHz 立体声"])
 ```
 
 下面逐个说，数字都是**本轮实跑那次**（864×480、56 帧、2.333 秒、20 步）的真实值。
