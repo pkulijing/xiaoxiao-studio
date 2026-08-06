@@ -36,9 +36,10 @@ uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 
 | - | - |
 | `minimax_h3_t2v.json` | 文生视频（带原生音轨） |
 | `minimax_h3_i2v.json` | 图生视频（首帧图 + prompt） |
+| `minimax_h3_r2v.json` | 参考生视频（≤9 张参考图 / ≤3 段参考视频 + prompt） |
 | `seedvr2_upscale_1080p.json` | 视频超分 → 精确 1920×1080 |
 
-三者可串成完整流程：**T2V → 抽首帧 → I2V → 超分**。逐步操作指南与踩过的坑见
+前两条与超分可串成完整流程：**T2V → 抽首帧 → I2V → 超分**。逐步操作指南与踩过的坑见
 [`docs/1-ComfyUI界面跑通生成与超分/UI操作记录.md`](docs/1-ComfyUI界面跑通生成与超分/UI操作记录.md)。
 
 显存不够时逐级降档：`bash scripts/run_comfyui.sh --normalvram` → `--lowvram`（参数原样透传给 ComfyUI）。
@@ -47,13 +48,14 @@ uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 
 
 ## 实测参考
 
-1024×576 / 56 帧（2.33 秒）/ 20 steps，int8 权重，RTX 4090：
+1024×576 / 20 steps，int8 权重，RTX 4090：
 
-| 链路 | 耗时 | 显存峰值 | 产物 |
-| - | - | - | - |
-| T2V | 56.5 s | 24024 MiB (97.8%) | 1024×576 + 32 kHz 立体声 |
-| I2V | 56.5 s | 同量级 | 同上，首帧与输入图 SSIM 0.94 |
-| SeedVR2 超分 | 83.9 s | 13077 MiB (53%) | **1920×1080**，音轨保留 |
+| 链路 | 时长 | 耗时 | 显存峰值 | 产物 |
+| - | - | - | - | - |
+| T2V | 2.33 s（56 帧） | 56.5 s | 24024 MiB (97.8%) | 1024×576 + 32 kHz 立体声 |
+| I2V | 2.33 s（56 帧） | 56.5 s | 同量级 | 同上，首帧与输入图 SSIM 0.94 |
+| SeedVR2 超分 | 2.33 s | 83.9 s | 13077 MiB (53%) | **1920×1080**，音轨保留 |
+| R2V | 5.17 s（124 帧） | 213.7 s | 23204 MiB (94.5%) | 1024×576 + 32 kHz 立体声 |
 
 **全程未使用任何降级参数，未触发 OOM。**
 
