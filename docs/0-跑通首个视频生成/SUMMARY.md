@@ -35,6 +35,8 @@ minimax_h3:
 | `configs/workflows/minimax_h3_t2v.json` | 官方 UI 工作流（text encoder 已换成 int8） |
 | `tests/` | 62 项单测（含 ComfyUI 通信的故障注入用例） |
 
+补充文档 [`MODELS-AND-PIPELINE.md`](MODELS-AND-PIPELINE.md)：权重溯源、量化格式（int8 / fp8 / nvfp4 / convrot / pruned）与生成链路逐模块拆解，含本机算子级实测。
+
 `ComfyClient` 的健壮性处理不是过度设计：这台机器 24 GB 显存跑 45 GB 权重，
 **加载期阻塞、OOM 被杀、中途换档重启都是常态**。轮询必须分清三件事 ——
 「这一次请求成功了吗」「任务处于什么状态」「服务端还活着吗」，塌缩成一个二值
@@ -64,7 +66,9 @@ minimax_h3:
 
 ### 一个被推翻的预期
 
-原以为「4090 是 Ada 架构、原生支持 fp8，所以 fp8 权重更快」。**实测 int8 反而快约 40%**（1.07 vs 1.63 s/it）。推测 `int8_convrot` 有针对性优化的 kernel，而 `fp8_scaled` 走了通用路径。总耗时的差距（36 vs 60 秒）还叠加了 text encoder 缓存因素，不如 s/it 可靠。
+原以为「4090 是 Ada 架构、原生支持 fp8，所以 fp8 权重更快」。**实测 int8 反而快约 40%**（1.07 vs 1.63 s/it）。总耗时的差距（36 vs 60 秒）还叠加了 text encoder 缓存因素，不如 s/it 可靠。
+
+**原因已用微基准定位**（见 `MODELS-AND-PIPELINE.md` §2.8）：在 H3 那几个 Linear 形状上，ComfyUI 的 int8 路径命中 comfy_kitchen 的专用 CUDA 核（3.5× 于 bf16），而 fp8 路径退化成「解包成 bf16 再普通矩阵乘」，**比纯 bf16 还慢 25%**。不是 Ada 的 fp8 张量核不行 —— 单测 `torch._scaled_mm` 有 1.9×，是 ComfyUI 这条路径没走到它。
 
 另外，`fl2va_pruned_fp8_scaled` **不在 Comfy-Org README 的放置清单里**，但 ComfyUI 能正常枚举并加载它 —— 属于「能用但未被官方文档收录」。
 
@@ -73,7 +77,7 @@ minimax_h3:
 - **只验证了 T2V**。I2V（首尾帧）、R2V（多模态参考）未跑，Ref2VA 权重已下载但未验证。
 - **只跑了最保守的参数档**：864×480 / 2.33 秒。官方默认 1344×768 / 5 秒未试，考虑到 96.6% 的显存占用率，**更大分辨率或更长时长很可能 OOM**。
 - **2K 重生成（H3-Regenerate-2K）完全未涉及**。
-- **text encoder 用 int8（25.28 GB）而非官方工作流默认的 nvfp4（14.61 GB）**。当初判断「nvfp4 是 Blackwell 特性、Ada 用不了」，但官方工作流就默认用它，该判断**未经实测证实**。若 Ada 实际能跑 nvfp4，可省 10.7 GB，对这块贴着显存天花板的卡意义很大。
+- **text encoder 用 int8（25.28 GB）而非官方工作流默认的 nvfp4（14.61 GB）**。当初判断「nvfp4 是 Blackwell 特性、Ada 用不了」。**已实测订正**（见 `MODELS-AND-PIPELINE.md` §2.7）：Ada 确实没有 FP4 张量核（`scaled_mm_nvfp4` 报 `CUBLAS_STATUS_NOT_SUPPORTED`），但 comfy_kitchen 有解包降级路径，nvfp4 权重在算子层**能正常出结果**。所以「换 int8」的理由要改成「用了没有速度收益」而非「不能用」—— 决策本身没错，但错过了 10.7 GB 的显存收益，值得端到端复测。
 - `ComfyClient.wait()` 靠轮询 `/history`，没用 WebSocket，拿不到细粒度进度。
 - 没有沙盘测试覆盖 `run_comfyui.sh`（它只是薄封装，暂不值得）。
 - **`submit` 非幂等**：网络超时后重试可能产生两份任务，且第一份的 `prompt_id` 从未打印、无法关联。提交前 review 评为置信 70、低于阈值，本轮未修，详见 `REVIEW.md`「遗留」。
@@ -81,7 +85,7 @@ minimax_h3:
 
 ## 后续 TODO
 
-1. **实测 nvfp4 text encoder 能否在 Ada 上跑** —— 收益最大的一项，直接决定显存余量。
+1. **端到端验证 nvfp4 text encoder** —— 收益最大的一项，直接决定显存余量。算子层已实测能跑（见上），待验的是加载路径与 25 B 参数规模上的解包代价。
 2. 试更大分辨率 / 更长时长，摸出这台机器的实际上限（预期会 OOM，正好验证降级链 `--normalvram` → `--lowvram`）。
 3. 跑通 I2V 与 R2V，Ref2VA 权重已就位。
 4. 用官方 `docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md`（15.4 KB）建立 prompt 体系。
