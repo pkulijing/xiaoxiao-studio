@@ -38,3 +38,6 @@ htmlcov/
 .DS_Store
 Thumbs.db
 .vscode/*.log
+
+# Playwright MCP 的调试产物（console log / page snapshot），浏览器自动化时生成
+.playwright-mcp/
