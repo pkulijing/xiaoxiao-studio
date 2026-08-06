@@ -8,3 +8,16 @@ minimax_h3:
   diffusion_models: diffusion_models
   text_encoders: text_encoders
   vae: vae
+
+# SeedVR2：视频超分模型，H3 自己没有超分能力（ComfyUI 的 H3 扩展只有 4 个节点，
+# 无 upscale 分支），480P → 1080P 这一步靠它。ComfyUI v0.30.0 原生内置该模型，
+# 无需任何 custom node。
+#
+# 单独一个顶层段而非并进 minimax_h3，是因为它不属于 H3、权重也在独立目录。
+# 同名键（diffusion_models / vae）不会互相覆盖：load_extra_path_config() 对每个
+# 段逐键调 add_model_folder_path()，后者走 paths.append()，两段的路径合并进同一
+# 张搜索表。
+seedvr2:
+  base_path: /home/jing/Developer/minimax/models/SeedVR2
+  diffusion_models: diffusion_models
+  vae: vae

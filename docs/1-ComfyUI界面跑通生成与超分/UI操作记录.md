@@ -1,0 +1,305 @@
+# ComfyUI 界面操作记录
+
+本文是本轮的主产物：**怎么在图形界面里把三条链路点出来**。按操作顺序组织，每条都标注「为什么必须这么设」——多数坑不是 UI 难用，而是参数之间有隐藏的整除约束。
+
+> 进度标记：✅ 已验证 · ⏳ 待在 UI 中执行
+
+---
+
+## 0. 起服务
+
+```bash
+cd <本轮 worktree>
+bash scripts/run_comfyui.sh          # 显存不够时逐级降档：--normalvram → --lowvram
+```
+
+浏览器打开 <http://127.0.0.1:8188>。
+
+**建议在你自己的终端里起**，别让它跟着 Claude Code 会话走——会话重启会连带杀掉后台进程。
+
+### ✅ 权重接入已就位
+
+`configs/extra_model_paths.yaml` 里两个顶层段并存，启动日志应能看到 5 行 `Adding extra search path`：
+
+```
+diffusion_models  → models/MiniMax-H3/diffusion_models
+text_encoders     → models/MiniMax-H3/text_encoders
+vae               → models/MiniMax-H3/vae
+diffusion_models  → models/SeedVR2/diffusion_models      # 与上面同名键，不冲突
+vae               → models/SeedVR2/vae
+```
+
+同名键不会互相覆盖：`load_extra_path_config()` 逐键调 `add_model_folder_path()`，后者内部是 `paths.append()`，两段的路径合并进同一张搜索表。已在启动日志中确认。
+
+### ✅ 下拉框里应该看到这些
+
+| 节点         | 可选项                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
+| `UNETLoader` | `minimax_h3_fl2va_pruned_int8_convrot` / `..._fp8_scaled` / `minimax_h3_ref2va_pruned_int8_convrot` / **`seedvr2_3b_int8_convrot`** |
+| `CLIPLoader` | `qwen3vl_32b_minimax_h3_int8_convrot` / **`qwen3vl_32b_minimax_h3_nvfp4_awq`**                                                      |
+| `VAELoader`  | `minimax_h3_video_vae_fp16` / `minimax_h3_audio_vae_fp32` / **`seedvr2_ema_vae_fp16`**                                              |
+
+---
+
+## 1. 模板从哪来
+
+顶部菜单 **Workflow → Browse Templates**。本轮要用三个：
+
+| 模板 id                                 | 用途     | 备注 |
+| --------------------------------------- | -------- | ---- |
+| `video_minimax_h3_t2v`                  | 文生视频 |      |
+| `video_minimax_h3_i2v`                  | 图生视频 |      |
+| `utility_seedvr2_3b_int8_upscale_video` | 视频超分 |      |
+
+**认准 `video_` / `utility_` 前缀。** 同名还有一批 `api_minimax_h3_*`，那些是调 MiniMax 云端 API 的（要 key、要联网、按量计费），不是本地推理。
+
+模板包在这个版本已改成多 bundle 分发（`comfyui_workflow_templates` 退化成了 meta-package，老的 `get_templates_path()` 直接 raise）。装的是 0.11.27 > 0.3.0，服务端走 `template_asset_handler()` 新路径，模板浏览器正常可用。
+
+---
+
+## 2. 分辨率：绕不开的整除约束
+
+这是本轮最大的坑，**三条链路都受它影响**，所以单列一节。
+
+### 为什么不能直接生成 1080P
+
+H3 建 latent 时按 `height // 16` 算，UI 侧步长 `CANVAS_MULTIPLE = 32`。而 **1080 / 16 = 67.5**，连 16 的倍数都不是。
+
+> **H3 根本生不出 1080 高度。超分不是锦上添花，是拿到 1080P 的唯一途径。**
+
+### 源分辨率只有三个档能精确放大到 1920×1080
+
+要求「精确 16:9 且宽高都是 32 的倍数」，解 W = 256k、H = 144k 且 144k % 32 == 0（k 取偶数）：
+
+| 档           | 像素        | ×倍率 → 1920×1080 | 评价                    |
+| ------------ | ----------- | ----------------- | ----------------------- |
+| 512×288      | 147,456     | ×3.75             | 源太小，超分吃亏        |
+| **1024×576** | **589,824** | **×1.875**        | **本轮主档**            |
+| 1536×864     | 1,327,104   | ×1.25             | 是基线的 3.2 倍，必 OOM |
+
+**上一轮用的 864×480 不在此列**：标准 16:9 的 480P 是 854×480，但 854 不是 32 的倍数，上轮向上取到了 864 = 32×27，宽高比因此是 1.8 而非 1.7778。它 ×2.25 落在 1944×1080，得裁 24 px 才到 1920。
+
+### `ResolutionSelector` 怎么填出 1024×576
+
+模板里分辨率不是直接填的，而是 `ResolutionSelector` 按「宽高比 + 百万像素」**反算**出来的：
+
+```
+scale  = sqrt(megapixels × 1024² / (w_ratio × h_ratio))
+width  = round(w_ratio × scale / multiple) × multiple
+height = round(h_ratio × scale / multiple) × multiple
+```
+
+要 1024×576，填：
+
+| 参数           | 值                  |
+| -------------- | ------------------- |
+| `aspect_ratio` | `16:9 (Widescreen)` |
+| `megapixels`   | **`0.5625`**        |
+| `multiple`     | `32`                |
+
+验算：0.5625 × 1024² = 589,824 → scale = √(589824/144) = 64 → width = round(16×64/32)×32 = **1024**，height = round(9×64/32)×32 = **576**。
+
+⚠️ **`megapixels` 的步进是 0.1，得手动输入 0.5625**，别用拖拽。步进档位上的 0.5 给出 960×544、0.6 给出 1056×608，**都不是能精确放大到 1920×1080 的档**。
+
+（可接受区间其实是 megapixels ∈ [0.545, 0.580)，0.55 / 0.56 也行；0.5625 最好记，正好是 589,824 px。）
+
+---
+
+## 3. ✅ T2V 文生视频
+
+加载 `video_minimax_h3_t2v`。它的主体是一个折叠的 subgraph **`Image to Video (MiniMax H3)`**（双击展开）——T2V 和 I2V 用的是同一个 subgraph，区别只在于 I2V 外层多接了一个 `LoadImage` 到 `first_frame`。
+
+> **不用展开 subgraph 也能改关键参数。** 它把内部的 `prompt` / `width` / `height` / duration（显示为 `value_1`）/ `noise_seed` / `unet_name` / `clip_name` / 两个 `vae_name` 都**提升到了外层**，点一下 subgraph 节点就能改全套。
+>
+> 副作用：提升后**真值存在外层**，内层节点的 `widgets_values` 还留着模板原值不同步。所以直接 grep 导出的 json 会看到「已经改过的参数怎么还是旧值」——那是死值，执行时以外层为准（`graphToPrompt` 可验证）。
+
+### 要改的参数
+
+| 位置                                | 参数        | 改成               | 为什么                     |
+| ----------------------------------- | ----------- | ------------------ | -------------------------- |
+| 外层 `ResolutionSelector`           | 见 §2       | 16:9 / 0.5625 / 32 | 拿到 1024×576              |
+| subgraph 内 `CLIPLoader`            | `clip_name` | 见下               | 模板默认 nvfp4             |
+| subgraph 内 `MiniMaxH3ImageToVideo` | `prompt`    | 你的提示词         |                            |
+| 外层 `PrimitiveFloat (duration)`    | 秒数        | 默认 2             | 帧数由表达式自动对齐，见下 |
+
+### ✅ nvfp4 悬案已了结：Ada 能跑
+
+模板默认 `qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`（15.69 GB）。上一轮判断「4090 是 Ada 架构不支持 nvfp4」改用了 int8（27.14 GB），**但那个判断从未实测**——而它的出处（多份公开资料都写着 "NVFP4 requires an NVIDIA Blackwell GPU / RTX 50-series"）与实测直接冲突。
+
+**实测结论：nvfp4 在 RTX 4090（Ada）上跑得通，画面完全正常。**
+
+同 seed / 同 prompt / 同 transformer，1024×576 / 2 s / 20 steps：
+
+|          | nvfp4                    | int8              |
+| -------- | ------------------------ | ----------------- |
+| 总耗时   | 57.4 s                   | 56.5 s            |
+| 显存峰值 | 23783 MiB (96.8%)        | 24024 MiB (97.8%) |
+| 产物     | 1024×576 + 32 kHz 立体声 | 同左              |
+| 画质     | 正常，无崩坏             | 正常              |
+
+两者画面内容差异明显（SSIM 0.41 / PSNR 12.3），但那是**换 text encoder 就换了 conditioning**，等效于换 seed，不是精度崩坏——两张都是符合 prompt 的高质量画面。
+
+推测（**未实测验证**）：nvfp4 权重在非 Blackwell 上走反量化路径，读取时解回 bf16 计算，能跑但拿不到原生 fp4 tensor core 加速。这与「速度几乎相同」吻合——真有原生加速应该明显更快。
+
+**选型结论见 §6：本机仍用 int8。**
+
+### 帧数不用自己算
+
+`length` 不是手填的，由 `ComfyMathExpression` 从 duration 算出：
+
+```
+max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17
+```
+
+这个表达式保证结果满足 **`length % 17 == 5`**——H3 的隐藏约束，填不满足的值不会被拒绝，会在采样阶段炸在张量形状上。所以**别去手动改 `length` 的 widget**，改 duration 就行。
+
+---
+
+## 4. ✅ I2V 图生视频
+
+加载 `video_minimax_h3_i2v`。与 T2V 共用同一个 subgraph，外层的实际差异只有一条连线：
+
+```
+LoadImage → subgraph.first_frame
+```
+
+输入图要先放进 `third_party/ComfyUI/input/`，`LoadImage` 下拉框才看得到。
+
+⚠️ 模板里还有 `ImageScaleToTotalPixels` 和 `GetImageSize` 两个节点，但它们**是孤立的**（前者无输入、后者输出不接出去），不参与实际计算。别被它们误导以为要先缩放图片。
+
+首帧图会被拉伸到画布尺寸（`first_frame` 走 `crop="disabled"` 的直接 resize，不保持比例），所以**输入图最好本身就是 16:9**，否则会变形。本轮用的是 T2V 产物的第 0 帧，天然 1024×576。
+
+### 实测
+
+| 项             | 值                       |
+| -------------- | ------------------------ |
+| 耗时           | 56.5 s（int8）           |
+| 输出           | 1024×576 + 32 kHz 立体声 |
+| **首帧一致性** | 与输入图 **SSIM 0.94**   |
+
+SSIM 达不到 1.0 是因为首帧经过了 VAE 编解码往返再加 h264 压缩，不是约束没生效。nvfp4 版跑出来是 0.9403、int8 版 0.9402，两者一致——说明首帧约束由 keyframe latent 强驱动，与 text encoder 精度无关。
+
+---
+
+## 5. ✅ 超分到 1920×1080
+
+加载 `utility_seedvr2_3b_int8_upscale_video`。SeedVR2 是 one-step 视频修复模型（`KSampler` 的 `steps=1`、`denoise=1`），ComfyUI v0.30.0 原生内置，**零 custom node**。
+
+输入视频要先放进 `third_party/ComfyUI/input/`，`LoadVideo` 才能在下拉框里选到。
+
+### 改分辨率：两条等价的路
+
+subgraph 默认 `scale by multiplier` = 2（对 1024×576 会给出 2048×1152，不是 1080P）。两种改法都能精确落在 1920×1080：
+
+| 做法                | 怎么设                                                                            | 适用                                                                                                               |
+| ------------------- | --------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| **A. 填死目标尺寸** | 内层 `ResizeImageMaskNode` 的 `resize_type` 换成 `scale dimensions`，填 1920×1080 | **手动操作 UI 时推荐**。源换成任何档都不用重算；源不是精确 16:9 时把 `crop` 设 `center` 吸收比例差                 |
+| **B. 改倍率**       | 外层已提升的 `resize_type.multiplier_1` 改成 **1.875**                            | 脚本驱动时用。源固定 1024×576 时精确：`scale_by` 走 `round()`，1024×1.875 = 1920.0、576×1.875 = 1080.0，无取整误差 |
+
+本轮实测走的是 B。**A 在脚本里改不动**：`resize_type` 是 DynamicCombo，切换会动态重建 widget 列表（multiplier → width/height/crop），用 JS 直接改值并调 `onWidgetChanged` 会抛 `Cannot read properties of undefined (reading 'options')`。手点 UI 没有这个问题，前端自己会处理好。
+
+### 实测
+
+| 项       | 值                                     |
+| -------- | -------------------------------------- |
+| 输出     | **1920×1080** ✓ `ffprobe` 确认，非近似 |
+| 音频     | aac 32 kHz 立体声，完整保留            |
+| 耗时     | 83.9 s（56 帧 / 2.33 s）               |
+| 显存峰值 | **13077 MiB（53%）**                   |
+
+显存只吃到一半——SeedVR2 3B 比 H3 33B 小得多，而且 one-step。**没有触发 OOM，`trim_video` 分段没用上。** 模板自带那个开关 + `SeedVR2TemporalChunk`，更长的片子需要时再开。
+
+---
+
+## 5.4 踩坑：服务必须从改过配置的那份 checkout 起
+
+本轮加的 `seedvr2:` 段落在**当前 worktree** 的 `configs/extra_model_paths.yaml`。但如果 ComfyUI 是从**主 checkout** 起的（`cd ~/Developer/minimax && bash scripts/run_comfyui.sh`），它读的是主 checkout 那份——里面没有这一段，于是：
+
+```
+unet_name: 'seedvr2_3b_int8_convrot.safetensors' not in
+  ['minimax_h3_fl2va_pruned_fp8_scaled.safetensors', ...]
+```
+
+权重明明在磁盘上，节点下拉框却看不见，提交时报 `value_not_in_list`。
+
+`run_comfyui.sh` 是按脚本自身位置反推 `REPO_ROOT` 的，所以**它从哪个 checkout 跑，就吃哪份配置**。排查方法：
+
+```bash
+ps -o args= -p $(pgrep -f 'ComfyUI/main.py' | head -1)   # 看 --extra-model-paths-config 指向谁
+grep -o "Adding extra search path.*" <启动日志>            # 应有 5 行，含两行 SeedVR2
+```
+
+> 只要还在 worktree 里开发，**ComfyUI 就得从 worktree 里起**。
+
+（`pkill -f "ComfyUI/main.py"` 有个附带的坑：这个模式会匹配到执行它的那条 shell 命令自身，把自己也杀掉。改用 `pgrep` 拿 PID 再 `kill`，或换个不自我匹配的模式。）
+
+## 5.5 踩坑：跑之前先确认「现在图上是哪个工作流」
+
+本轮实际踩到的一次：保存工作流之后，画布上的活动工作流**被切回了另一个**，而当时没察觉，于是「改个参数再跑一次」跑的其实是另一条链路——产物没有输入图约束，首帧自然对不上，差点误判成模型精度问题。
+
+现象是保存动作之后活动图发生了切换（根因未深究，也可能是多工作流标签页的切换行为）。教训与根因无关：
+
+> **每次点 Run 之前，先扫一眼画布上的工作流名和关键节点还在不在。**
+
+尤其是 I2V 这种「少一个连线也能正常跑完、只是结果不对」的链路——缺了 `first_frame` 不会报错，它会安静地退化成 T2V。**不报错的错误最贵。**
+
+用界面时的对应习惯：看标题栏的工作流名，确认 `LoadImage` 还连在 `first_frame` 上。
+
+## 6. 本机定档：int8，不再用 fp8 / nvfp4
+
+**结论：这台机器（RTX 4090 24 GB）此后只走 int8 路线。**
+
+nvfp4 实测能跑（见 §3 的对照数据），这推翻了「Ada 不支持 nvfp4」的旧判断，但它在这张卡上换不来任何实际收益：
+
+- 速度一样（57.4 vs 56.5 s，差 1.6%，噪声范围内）
+- 画质无肉眼差异（见 §3 对比图）
+- 显存峰值只差 241 MiB，**这个数字不足以支撑选型**，原因见下
+- 外部资料显示 int8 在快速运镜下伪影更少、形状更稳；本轮 2 秒低运动片段测不出这个差异，但没有理由为了持平的性能去换一个运动画质可能更差的选项
+
+### 为什么两者显存峰值几乎一样
+
+两份 text encoder 体积差 11.45 GB，峰值却只差 241 MiB（23783 vs 24024 MiB）。原因是 **H3 分阶段执行**，峰值取的是各阶段的最大值，而不是所有权重之和：
+
+| 阶段         | nvfp4               | int8                                                       |
+| ------------ | ------------------- | ---------------------------------------------------------- |
+| text encoder | 15.69 GB，能全驻留  | 27.14 GB > 24 GB，**必然分块 / offload**，也就到不了 27 GB |
+| transformer  | 19.5 GB（两者相同） | 同左                                                       |
+
+于是两条路径的峰值**都由 transformer 阶段决定**，text encoder 那一段的差异被 offload 机制吃掉了——int8 付的是数据搬运的时间代价，而在 57 秒的总时长里这点开销看不出来。
+
+⚠️ 顺带修正一个想当然的解释：这**不是**「ComfyUI 有多少显存就占多少当缓存」。反例就在本轮——SeedVR2 超分峰值只有 13077 MiB（53%），离 24 GB 上限远得很。ComfyUI 是按需分配的，H3 只是恰好需要那么多。
+
+### ⚠️ 后续 TODO：删掉非 int8 权重
+
+| 待删                                                                         | 体积     |
+| ---------------------------------------------------------------------------- | -------- |
+| `MiniMax-H3/diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors` | 20.96 GB |
+| `MiniMax-H3/text_encoders/qwen3vl_32b_minimax_h3_nvfp4_awq.safetensors`      | 15.69 GB |
+
+**合计释放 36.65 GB。**
+
+✅ 本仓 `configs/workflows/` 下三份工作流**已全部 int8 化**，删权重不会影响它们。
+
+但**从模板浏览器新拉的模板默认仍是 nvfp4**，每次都要手动改回 int8——这是删掉权重之后的长期摩擦点。
+
+清理 json 时要注意 nvfp4 藏在**三个地方**，只改下拉框（`widgets_values`）会漏掉后两处：
+
+| 位置                                      | 影响                                                               |
+| ----------------------------------------- | ------------------------------------------------------------------ |
+| `widgets_values`（外层提升值 + 内层死值） | 外层是真值；内层不影响执行，但权重删掉后 UI 会对它报「文件不存在」 |
+| `properties.models[].name` / `.url`       | ComfyUI 据此提示「缺失模型、是否下载」，不改会误报                 |
+| `MarkdownNote` 的说明文字                 | 只误导人，不影响执行                                               |
+
+保留：`fl2va_int8` / `ref2va_int8` / `qwen3vl_int8` / 两个 H3 VAE / SeedVR2 两件（本身就是 int8 版）。
+
+## 7. 三条链路总览
+
+全部在 1024×576 / 2.33 s（56 帧）/ int8 下实测：
+
+| 链路 | 工作流                                         | 耗时   | 显存峰值          | 产物                     |
+| ---- | ---------------------------------------------- | ------ | ----------------- | ------------------------ |
+| T2V  | `configs/workflows/minimax_h3_t2v.json`        | 56.5 s | 24024 MiB (97.8%) | 1024×576 + 32 kHz 立体声 |
+| I2V  | `configs/workflows/minimax_h3_i2v.json`        | 56.5 s | 同量级            | 同上，首帧 SSIM 0.94     |
+| 超分 | `configs/workflows/seedvr2_upscale_1080p.json` | 83.9 s | 13077 MiB (53%)   | **1920×1080** + 音轨保留 |
+
+串成完整流程：**T2V → 抽首帧 → I2V → SeedVR2 超分 → 1920×1080**。全程未使用 `--lowvram` 等降级参数，未触发 OOM。

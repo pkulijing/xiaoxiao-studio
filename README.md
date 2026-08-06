@@ -30,7 +30,16 @@ uv run python scripts/t2v.py "A cat wearing tiny glasses plays a grand piano, wa
 uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 42
 ```
 
-**图形界面**：浏览器打开 `http://127.0.0.1:8188`，加载 `configs/workflows/` 下的工作流。
+**图形界面**：浏览器打开 `http://127.0.0.1:8188`，加载 `configs/workflows/` 下的工作流：
+
+| 工作流 | 链路 |
+| - | - |
+| `minimax_h3_t2v.json` | 文生视频（带原生音轨） |
+| `minimax_h3_i2v.json` | 图生视频（首帧图 + prompt） |
+| `seedvr2_upscale_1080p.json` | 视频超分 → 精确 1920×1080 |
+
+三者可串成完整流程：**T2V → 抽首帧 → I2V → 超分**。逐步操作指南与踩过的坑见
+[`docs/1-ComfyUI界面跑通生成与超分/UI操作记录.md`](docs/1-ComfyUI界面跑通生成与超分/UI操作记录.md)。
 
 显存不够时逐级降档：`bash scripts/run_comfyui.sh --normalvram` → `--lowvram`（参数原样透传给 ComfyUI）。
 
@@ -38,14 +47,18 @@ uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 
 
 ## 实测参考
 
-864×480 / 56 帧（2.33 秒）/ 20 steps，RTX 4090：
+1024×576 / 56 帧（2.33 秒）/ 20 steps，int8 权重，RTX 4090：
 
-| 权重 | 采样速度 | 显存峰值 |
-| - | - | - |
-| `fl2va_pruned_int8_convrot` | 1.07 s/it | 23767 MiB |
-| `fl2va_pruned_fp8_scaled` | 1.63 s/it | 23733 MiB |
+| 链路 | 耗时 | 显存峰值 | 产物 |
+| - | - | - | - |
+| T2V | 56.5 s | 24024 MiB (97.8%) | 1024×576 + 32 kHz 立体声 |
+| I2V | 56.5 s | 同量级 | 同上，首帧与输入图 SSIM 0.94 |
+| SeedVR2 超分 | 83.9 s | 13077 MiB (53%) | **1920×1080**，音轨保留 |
 
-显存占用率 96.6%，**未使用任何降级参数**。更大分辨率或更长时长很可能 OOM。
+**全程未使用任何降级参数，未触发 OOM。**
+
+1024×576 是刻意选的：它是「精确 16:9 且宽高均为 32 倍数」的最小合适档，×1.875 正好落在
+1920×1080。H3 本身生不出 1080 高度（1080 不是 16 的倍数），所以超分是拿到 1080P 的唯一途径。
 
 ## 硬件与模型
 

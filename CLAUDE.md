@@ -35,8 +35,11 @@ minimax/
 ### 硬件约束（决定了所有选型）
 
 - **24 GB 显存装不下任何一份未量化权重**：bf16 transformer 单个就 61.73 GB。必须量化 + offload 到系统内存。
-- **4090 是 Ada 架构，不支持 nvfp4**（那是 Blackwell / 50 系特性）。选权重时走 **fp8 / int8**，`*_nvfp4_*` 一律不用。
+- **本机统一走 int8**，`*_nvfp4_*` 与 `*_fp8_scaled` 都不用。
+  - nvfp4 **实测在 4090（Ada）上能跑**，画面正常——多份公开资料称「NVFP4 requires Blackwell / RTX 50 系」，与实测不符（推测非 Blackwell 上走反量化路径，能算但无原生 fp4 加速）。不用它是因为**换不来收益**：同参数下耗时持平（57.4 vs 56.5 s）、画质无肉眼差异，而 int8 在快速运镜下伪影更少。实测数据见 `docs/1-ComfyUI界面跑通生成与超分/UI操作记录.md`。
+  - 显存峰值**不能用来比较两种量化**：H3 分阶段执行，峰值由 transformer 阶段（19.5 GB）决定，text encoder 那段的体积差被 offload 吃掉了，所以 nvfp4 与 int8 的峰值只差 241 MiB。
 - 系统内存 62 GB 是 offload 的上限，同时加载 transformer + text encoder 时要留意峰值。
+- **1024×576 是安全档**：实测显存峰值 24024 MiB / 24564（97.8%），未 OOM、未用任何降级参数。它也是能精确 ×1.875 放大到 1920×1080 的最小合适档。
 
 ### 环境
 
