@@ -392,7 +392,11 @@ widget.options = { min: 0.1, max: 16, round: 0.1, step2: 0.1, precision: 1 }
 | 15 s 参考视频                             | 58,752     |
 | _对照：5.17 s 的生成目标本身_             | _21,312_   |
 
-**参考图基本免费**（`match` 下恒为 576，因为它按生成的像素面积等比缩放），**参考视频很贵**——5 秒的一段就让序列翻倍。本轮只验证了 2 张参考图；参考视频未试。
+**参考图基本免费**（`match` 下恒为 576，因为它按生成的像素面积等比缩放），**参考视频很贵**——5 秒的一段就让序列翻倍。
+
+> 表里的时长口径是「秒 × 24 = 帧数」，但代价真正取决于**对齐后的帧数**：`video_latent_t(n) = ((n-5)//17)*5 + 2`，再 × 576。48 帧（2.00 s）落在 latent_t=12 → 6,912；56 帧（2.33 s）落在 latent_t=17 → **9,792**。跨档时按帧数算，别按秒插值。
+>
+> 本节只验证了 2 张参考图，**参考视频见 §9**（已跑通）。
 
 ### 顺带：时长上限比第 1 轮估的高
 
@@ -407,3 +411,135 @@ widget.options = { min: 0.1, max: 16, round: 0.1, step2: 0.1, precision: 1 }
 原因：它靠节点的 `inputs` 数组（每项带 `widget` 键）来定位命名 widget，而**未经 UI 序列化的原始模板 json 没有 `inputs` 数组**，于是读不到。`referenced_weights()` 对这种情况有降级全扫，`widget()` 没有——两者不一致。
 
 本轮的绕法是让 ComfyUI 自己序列化一遍再存（也顺带真验证了文件能被加载），存完校验四条全 clean。**但校验器这个缺口没修**，见后续 TODO。
+
+---
+
+## 9. ✅ 参考视频（`ref_videos`）——模板为什么接不上，以及怎么接
+
+§8 留下的唯一空白。触发点是一句提问：「R2V 工作流似乎没办法 load video 作为参考视频。」
+答案是**两层原因叠在一起**，第一层是我们没接，第二层是就算你去接也接不上。
+
+### 第一层：模板里根本没有视频加载节点
+
+`configs/workflows/minimax_h3_r2v.json` 此前只接了两个 `LoadImage` → `ref_image_0/1`，
+`ref_video_0` 是个空的 Autogrow 占位口。官方模板同样如此。
+
+### 第二层（真正卡人的）：`ref_video_*` 的类型是 IMAGE，不是 VIDEO
+
+`comfy_extras/nodes_minimax_h3.py:184-187`：
+
+```python
+io.Autogrow.Input("ref_videos", optional=True,
+    template=io.Autogrow.TemplatePrefix(
+        input=io.Image.Input("ref_video", tooltip="Reference video frames at 24 fps (2-15s)"),
+        prefix="ref_video_", min=0, max=3)),
+```
+
+它要的是**帧序列（IMAGE batch）**，而 `LoadVideo`（`comfy_extras/nodes_video.py:220`）输出的是
+`VIDEO` 对象。两个类型不通，**前端不给你连这根线**——看起来就像「没有办法 load video」。
+
+中间必须垫一个 `GetVideoComponents`（`nodes_video.py:194`），它把 VIDEO 拆成
+`images` / `audio` / `fps` / `bit_depth`：
+
+```
+LoadVideo ──VIDEO──▶ GetVideoComponents ──images(IMAGE)──▶ ref_videos.ref_video_0
+                                         └─audio(AUDIO)──▶ ref_video_audios.ref_video_audio_0
+```
+
+`ref_video_audio_N` 是**按序号配对**的（`nodes_minimax_h3.py:239`），接上就等于告诉模型
+「这段音轨属于这段视频」。不接也能跑，只是丢掉声音那一路参考。
+
+### 踩坑：Autogrow 的槽位序号会当场漂移
+
+`ref_video_0` 一接上，节点**立刻长出 `ref_video_1`**，把它后面所有槽位整体后移一位。
+所以「先把两个目标序号都算好、再依次连」这种写法必然错位：第二根线会接到新长出来的
+`ref_video_1`（IMAGE）上。
+
+而这根错线**不会报错**——AUDIO 接 IMAGE 被类型检查安静地拒掉，图上什么都没有，
+`graphToPrompt` 里也就少了一个键。本轮就是这么中的，靠回读 `h3.inputs` 才发现。
+
+> **每接一根，重新 `findIndex` 一次。** 别缓存 Autogrow 节点的槽位序号。
+
+### 踩坑：duration 的 widget 也带 `round: 0.1`
+
+跟 §2 的 `megapixels` 是同一个坑：
+
+```
+Float (Duration).options = { round: 0.1, step: 1, precision: 1 }
+```
+
+要 2.33 s（56 帧）只能走反序列化或脚本写值，UI 输入框敲进去会被吸附成 2.3 → 55 帧 → 对齐后 56 帧
+（这次凑巧同解，但别指望）。
+
+### 参考视频的硬约束（`nodes_minimax_h3.py:235-253`）
+
+| 约束 | 细节 |
+| --- | --- |
+| 帧数上限 | 先截到**生成的帧数**（`frames[:frame_count]`），比生成长的部分直接丢 |
+| 帧数格点 | 再往下削到 `n % 17 == 5`；**少于 5 帧抛 `ValueError`** |
+| 帧率 | 代码按 **24 fps** 解释帧序列，核心没有重采样节点。源视频不是 24 fps 就会变速，得先 ffmpeg 转 |
+| 画布 | 走 `adapt_canvas`（768 短边 / 768×1344 面积上限）；但源像素更少时回退成「按源尺寸对齐 32」，**不放大** |
+
+所以 1024×576 / 24 fps / 56 帧的素材是**零损耗**的：不缩放、不截断、不补帧。本轮直接用
+第 1 轮 I2V 的产物 `h3_i2v_1024x576.mp4`（雪地红狐，小跑→停下→转头看镜头，带 32 kHz 立体声）。
+
+> 该文件在 `third_party/ComfyUI/input/` 下（gitignore），要复现先跑一遍 I2V 工作流。
+> 这和两个 `LoadImage` 的处境一样：输入素材是本地产物，不随仓库分发。
+
+### 实测
+
+| 项 | 值 |
+| --- | --- |
+| 参考 | `<Picture 1>` T2V 首帧（主体）· `<Picture 2>` `example.png`（蜡笔画风）· `<Audio 1>`+`<Video 1>` I2V 产物 |
+| 分辨率 / 时长 | 1024×576 / 2.33 s（56 帧） |
+| 采样 | `res_multistep` / `simple` / 20 steps / seed 424242424242 / `ref_image_size=match` |
+| 耗时 | **204.9 s**（采样 2:51，**8.59 s/it**） |
+| 显存峰值 | **23023 MiB / 24564（93.7%）**，未 OOM |
+| 产物 | 1024×576 + 32 kHz 立体声，56 帧 |
+
+**prompt 里刻意没写动作**，只写了一句 `Follow <Video 1> exactly for the fox's motion and for the
+camera: same path, same timing, same framing.`——这样输出里若出现具体动作，只可能来自参考视频。
+
+![上排参考视频、下排生成结果，同一时间点取帧](assets/r2v_video_motion_match.webp)
+
+动作弧被完整复刻：**小跑（0.00 s）→ 停住（0.75 s）→ 转头看镜头（1.50 s）→ 保持（2.29 s）**，
+而这四拍在 prompt 正文里一个字都没有。量化对照（灰度帧间差能量曲线）：
+
+| | 0.0–0.8 s | 0.8–1.6 s | 1.6–2.3 s | 相关系数 |
+| --- | --- | --- | --- | --- |
+| 参考视频 | 0.754 | 0.310 | 0.112 | — |
+| 生成结果 | 0.635 | 0.232 | 0.098 | **r = 0.947** |
+
+音轨也落地了：输出 mean −24.3 dB（参考 −25.6 dB），三频段 −25.0 / −33.4 / −47.9 dB
+（参考 −27.0 / −32.3 / −45.6 dB）——同为低频主导的宽带环境声，高频没有多出乐音。
+**但「是不是真的是风声 + 乌鸦叫」没有实际听过，只验证到「频谱形状一致、没跑成音乐」这一层。**
+
+### 意外发现：加了参考视频，画风参考被压过去了
+
+§8 用两张图时整只狐狸变成了蜡笔画。这次**只有背景平涂了**（纯蓝天、纯白地、蜡笔式毛边），
+狐狸本身仍是写实渲染。三个参考同时在场时 `<Picture 2>` 的风格权重明显被稀释——
+参考项之间会互相竞争，不是各管一块。想让风格压住，可能得减少参考项或在 prompt 里加重措辞。
+
+### token 账：一段参考视频 ≈ 等长的一段生成
+
+按 §8 的公式（1024×576，每 latent 帧 576 token）算这次的实际负载：
+
+| 项 | latent_t | token |
+| --- | --- | --- |
+| 生成目标 56 帧 | 17 | 9,792 |
+| 参考视频 56 帧 | 17 | **9,792** |
+| 2 张参考图 | — | 1,152 |
+| 合计 | | **20,736** |
+| _对照：§8 那次（5.17 s 生成 + 2 图，无参考视频）_ | | _22,464_ |
+
+实测印证了这本账：**8.59 s/it vs §8 的 9.19 s/it，峰值 23023 vs 23204 MiB**——两次负载相近，
+序列略短的这次略快略省。
+
+> **结论：参考视频的代价约等于「多生成同样长度的一段视频」。** 24 GB 上，
+> 1024×576 想同时要 5 s 生成 + 5 s 参考，按这个比例要 ~40k token，大概率过不去。
+
+### 顺带：ComfyUI 的日志有 HTTP 口
+
+服务是在用户自己的终端里起的，会话拿不到 stdout。但 `GET /internal/logs/raw` 会返回
+完整的服务端日志（含 `s/it`、`Prompt executed in N seconds`、各模型的 staged 显存）。
+**要采样速度和显存分解，走这个口，不必去翻终端。**

@@ -58,3 +58,42 @@
 | C · 已定前提未被重复质疑 | 无 |
 
 **review clean ✅ 放行提交。无未收敛遗留。**
+
+---
+
+# 追加轮 · 参考视频（`ref_videos`）接线
+
+## 第 1 轮
+
+**clean，首轮通过。** 默认档编队（1 orchestrator + 3 个角度 reviewer），独立 context。
+
+改动面是「一份工作流配置 + 三份文档」，所以本轮 review 的重点不是代码逻辑，而是
+**文档里的事实性断言能不能对上源码与实测**——这类改动最容易沉淀的错误是「写得像真的」。
+委派时明确要求逐条核：
+
+| 核什么 | 结论 |
+| - | - |
+| §9 引用的 6 处源码行号 | 与 `nodes_minimax_h3.py` / `nodes_video.py` 实际内容逐字吻合 |
+| 两条新连线的类型与落点 | VIDEO→VIDEO / IMAGE→IMAGE / AUDIO→AUDIO 全匹配，精确落在 `ref_video_0` / `ref_video_audio_0`，**没有误接到 autogrow 新长出的空槽** |
+| autogrow 引起的下游 slot index 后移 | `width`/`height`/`length`/`prompt` 由 9/10/11/12 → 11/12/13/14，diff 中已同步，无遗漏 |
+| duration 2.33 → 帧数 | 表达式算出 56，`56 % 17 == 5`，不触发截断循环 |
+| token 算术 | `video_latent_t(n)=((n-5)//17)*5+2` 代入 56→17→9,792、48→12→6,912、124→37→21,312，与文档/README/SUMMARY 引用的数字互相印证 |
+| `adapt_canvas` 回退分支 | 源像素小于 nominal canvas → 回退成源尺寸对齐 32 = 1024×576，「零损耗不放大」成立 |
+| 诚实度 | 音轨仅频谱比对、风格稀释仅单例观察，均已如实措辞，未夸大为已验证 |
+
+无任何 finding 达到置信阈值（< 80 一律丢弃）。
+
+## 收敛结论
+
+| 闸 | 结果 |
+| - | - |
+| A · 运行验证 | `pytest` **90 passed**；`WorkflowValidator` 四条工作流全 clean；**且这条链路刚在 ComfyUI 里端到端真跑通一次**（204.9 s，未 OOM，产物正常） |
+| B · 无高置信 correctness finding | 第 1 轮 clean |
+| C · 已定前提未被重复质疑 | 无 |
+
+**review clean ✅ 放行提交。无未收敛遗留。**
+
+> `ruff check` All checks passed。`ruff format --check` 另报三处 markdown 内嵌代码块，
+> 其中两处（`docs/0-*/MODELS-AND-PIPELINE.md:207`、本目录 `SUMMARY.md:75`）是既有文档的老账；
+> 第三处（`UI操作记录.md:432`）是本轮**逐字引用的上游源码**，重排就不再是原样引用，故不动。
+> 本次未改任何 `.py`。

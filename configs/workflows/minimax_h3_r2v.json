@@ -1,8 +1,8 @@
 {
   "id": "e3f2b845-8f2c-4b5a-9caf-eac1029d3e7e",
   "revision": 0,
-  "last_node_id": 140,
-  "last_link_id": 282,
+  "last_node_id": 142,
+  "last_link_id": 285,
   "nodes": [
     {
       "id": 92,
@@ -13,10 +13,10 @@
       ],
       "size": [
         1210,
-        106
+        778.625
       ],
       "flags": {},
-      "order": 22,
+      "order": 24,
       "mode": 0,
       "inputs": [
         {
@@ -304,7 +304,7 @@
       "flags": {
         "collapsed": false
       },
-      "order": 20,
+      "order": 22,
       "mode": 0,
       "inputs": [
         {
@@ -349,7 +349,7 @@
       "flags": {
         "collapsed": false
       },
-      "order": 19,
+      "order": 21,
       "mode": 0,
       "inputs": [
         {
@@ -434,7 +434,7 @@
         130
       ],
       "flags": {},
-      "order": 14,
+      "order": 15,
       "mode": 0,
       "inputs": [
         {
@@ -502,7 +502,7 @@
         140
       ],
       "flags": {},
-      "order": 18,
+      "order": 20,
       "mode": 0,
       "inputs": [
         {
@@ -570,7 +570,7 @@
         60
       ],
       "flags": {},
-      "order": 17,
+      "order": 19,
       "mode": 0,
       "inputs": [
         {
@@ -786,7 +786,7 @@
         110
       ],
       "flags": {},
-      "order": 21,
+      "order": 23,
       "mode": 0,
       "inputs": [
         {
@@ -854,7 +854,7 @@
       "flags": {
         "collapsed": true
       },
-      "order": 15,
+      "order": 16,
       "mode": 0,
       "inputs": [
         {
@@ -951,7 +951,7 @@
         "Node name for S&R": "PrimitiveFloat"
       },
       "widgets_values": [
-        5
+        2.33
       ],
       "color": "#322",
       "bgcolor": "#533"
@@ -968,7 +968,7 @@
         530
       ],
       "flags": {},
-      "order": 16,
+      "order": 18,
       "mode": 0,
       "inputs": [
         {
@@ -1019,12 +1019,28 @@
           "name": "ref_videos.ref_video_0",
           "shape": 7,
           "type": "IMAGE",
+          "link": 284
+        },
+        {
+          "label": "ref_video_1",
+          "localized_name": "ref_videos.ref_video_1",
+          "name": "ref_videos.ref_video_1",
+          "shape": 7,
+          "type": "IMAGE",
           "link": null
         },
         {
           "label": "ref_video_audio_0",
           "localized_name": "ref_video_audios.ref_video_audio_0",
           "name": "ref_video_audios.ref_video_audio_0",
+          "shape": 7,
+          "type": "AUDIO",
+          "link": 285
+        },
+        {
+          "label": "ref_video_audio_1",
+          "localized_name": "ref_video_audios.ref_video_audio_1",
+          "name": "ref_video_audios.ref_video_audio_1",
           "shape": 7,
           "type": "AUDIO",
           "link": null
@@ -1210,7 +1226,7 @@
         "Node name for S&R": "PrimitiveStringMultiline"
       },
       "widgets_values": [
-        "Use <Picture 1> as the subject reference and <Picture 2> as the art-style reference.\n\nThe same red fox from <Picture 1> - identical markings, white throat and chest, black legs, thick brushy tail - but redrawn entirely in the naive crayon children's-drawing style of <Picture 2>: thick wobbly outlines, solid unshaded fills, flat blue sky, flat green hill, clumsy proportions.\n\nThe fox trots steadily from left to right across the green hill, tail swinging, ears flicking. The camera holds still in a wide shot. A few simple white blob clouds drift slowly across the flat blue sky.\n\nAudio: light acoustic ukulele, a child humming softly, soft paw steps on grass. No dialogue."
+        "Use <Picture 1> as the subject reference, <Picture 2> as the art-style reference, and <Video 1> as the motion and camera reference. <Audio 1> is the soundtrack of that video.\n\nThe same red fox from <Picture 1> - identical markings, white throat and chest, black legs, thick brushy tail - but redrawn entirely in the naive crayon children's-drawing style of <Picture 2>: thick wobbly outlines, solid unshaded fills, flat blue sky, flat white ground, clumsy proportions.\n\nFollow <Video 1> exactly for the fox's motion and for the camera: same path, same timing, same framing. Do not invent any other movement.\n\nAudio: reproduce the ambience of <Audio 1>. No dialogue, no music."
       ],
       "color": "#322",
       "bgcolor": "#533"
@@ -1296,6 +1312,114 @@
       ],
       "color": "#222",
       "bgcolor": "#000"
+    },
+    {
+      "id": 141,
+      "type": "LoadVideo",
+      "pos": [
+        -930,
+        6010
+      ],
+      "size": [
+        282.798828125,
+        233.0743408203125
+      ],
+      "flags": {},
+      "order": 14,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "file",
+          "name": "file",
+          "type": "COMBO",
+          "widget": {
+            "name": "file"
+          },
+          "link": null
+        },
+        {
+          "localized_name": "choose file to upload",
+          "name": "upload",
+          "type": "IMAGEUPLOAD",
+          "widget": {
+            "name": "upload"
+          },
+          "link": null
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "VIDEO",
+          "name": "VIDEO",
+          "type": "VIDEO",
+          "links": [
+            283
+          ]
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "LoadVideo"
+      },
+      "widgets_values": [
+        "h3_i2v_1024x576.mp4",
+        "image"
+      ]
+    },
+    {
+      "id": 142,
+      "type": "GetVideoComponents",
+      "pos": [
+        -560,
+        6010
+      ],
+      "size": [
+        193.530859375,
+        86
+      ],
+      "flags": {},
+      "order": 17,
+      "mode": 0,
+      "inputs": [
+        {
+          "localized_name": "video",
+          "name": "video",
+          "type": "VIDEO",
+          "link": 283
+        }
+      ],
+      "outputs": [
+        {
+          "localized_name": "images",
+          "name": "images",
+          "type": "IMAGE",
+          "links": [
+            284
+          ]
+        },
+        {
+          "localized_name": "audio",
+          "name": "audio",
+          "type": "AUDIO",
+          "links": [
+            285
+          ]
+        },
+        {
+          "localized_name": "fps",
+          "name": "fps",
+          "type": "FLOAT",
+          "links": null
+        },
+        {
+          "localized_name": "bit_depth",
+          "name": "bit_depth",
+          "type": "INT",
+          "links": null
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "GetVideoComponents"
+      }
     }
   ],
   "links": [
@@ -1440,7 +1564,7 @@
       131,
       1,
       136,
-      12,
+      14,
       "INT"
     ],
     [
@@ -1448,7 +1572,7 @@
       115,
       0,
       136,
-      10,
+      12,
       "INT"
     ],
     [
@@ -1456,7 +1580,7 @@
       115,
       1,
       136,
-      11,
+      13,
       "INT"
     ],
     [
@@ -1472,7 +1596,7 @@
       138,
       0,
       136,
-      9,
+      11,
       "STRING"
     ],
     [
@@ -1498,6 +1622,30 @@
       136,
       4,
       "IMAGE"
+    ],
+    [
+      283,
+      141,
+      0,
+      142,
+      0,
+      "VIDEO"
+    ],
+    [
+      284,
+      142,
+      0,
+      136,
+      6,
+      "IMAGE"
+    ],
+    [
+      285,
+      142,
+      1,
+      136,
+      8,
+      "AUDIO"
     ]
   ],
   "groups": [
@@ -1565,10 +1713,10 @@
   "config": {},
   "extra": {
     "ds": {
-      "scale": 0.4666107382550342,
+      "scale": 0.39243963467526616,
       "offset": [
-        1983.6641479646862,
-        -4684.5425643276
+        2479.3320836643716,
+        -4674.487609863281
       ]
     },
     "frontendVersion": "1.47.11",
