@@ -26,6 +26,7 @@ graph TD
 
   ROOT["minimax"]:::epic
   ROOT --> chain
+  ROOT --> image
 
   subgraph chain["✅ 本地推理链路"]
     direction TB
@@ -33,16 +34,22 @@ graph TD
     N1["✨ 1 · ComfyUI 界面跑通生成与超分"]:::feature
     N0 ~~~ N1
   end
+
+  subgraph image["✅ 生图链路"]
+    direction TB
+    N2["🌱 2 · 生图工作流调研与跑通"]:::genesis
+  end
 ```
 
 ## 节点索引
 
-> 最后更新：2026-08-07 | 共 2 轮
+> 最后更新：2026-09-01 | 共 3 轮
 
 | # | 名称 | 类型 | 所属 Epic | 一句话描述 |
 | - | - | - | - | - |
 | 0 | 跑通首个视频生成 | 🌱 初建 | 本地推理链路 | 用 ComfyUI v0.30.0 在 4090 上跑通 H3 量化权重，产出首个带 32kHz 立体声的视频 |
 | 1 | ComfyUI 界面跑通生成与超分 | ✨ 功能 | 本地推理链路 | 在图形界面里跑通 T2V / I2V / SeedVR2 超分三条链路，输出精确 1920×1080，并实测了结 nvfp4 悬案 |
+| 2 | 生图工作流调研与跑通 | 🌱 初建 | 生图链路 | 补上「先生图、再从图生视频」的上游：Z-Image-Turbo 文生图 + Qwen-Image-Edit 图生图（含双图姿态迁移），两条完整链路的首帧 SSIM 均过 0.9 |
 
 ## Epic 结构
 

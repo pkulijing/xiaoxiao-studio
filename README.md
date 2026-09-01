@@ -43,10 +43,25 @@ uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 
 | `seedvr2_upscale_1080p.json` | 视频超分 → 精确 1920×1080 |
 | `z_image_t2i.json` | 文生图（Z-Image-Turbo int8，1024×576，1～5 s 一张） |
 | `qwen_image_edit_i2i.json` | 图生图（Qwen-Image-Edit-2511 int8，一张图 + 一句指令） |
+| `qwen_image_edit_multiref.json` | 图生图·多图参考（主体图 + 参考图，可做姿态 / 主体迁移） |
 
 两条串法：
 **T2V → 抽首帧 → I2V → 超分**（纯视频），或
 **文生图 →（可选）图生图 → I2V → 超分**（先定画面再让它动，推荐）。
+
+串链后**用首帧一致性验一下**，别靠肉眼——I2V 丢了 `first_frame` 会安静退化成 T2V，
+不报错、正常跑完、产物看起来也正常：
+
+```bash
+uv run python -c "
+from minimax.first_frame_check import FirstFrameCheck
+c = FirstFrameCheck()
+s = c.check_video('输入图.png', '产物.mp4', '工作目录')
+print(s, c.is_honored(s))
+"
+```
+
+实测：真接上了 ≈ 0.95；同 prompt 换个 seed 的另一张图 ≈ 0.49。阈值 0.9。
 
 逐步操作指南与踩过的坑：视频侧见
 [`docs/1-…/UI操作记录.md`](docs/1-ComfyUI界面跑通生成与超分/UI操作记录.md)，
