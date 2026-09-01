@@ -10,14 +10,16 @@
 
 set -euo pipefail
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-COMFY_DIR="${REPO_ROOT}/third_party/ComfyUI"
+# 路径解析下沉到 _paths.sh：ComfyUI 与权重取主 checkout，配置取当前树。
+# 这样从任一 worktree 跑都能起得来，且改的是哪棵树的配置就用哪棵树的。
+# shellcheck source=scripts/_paths.sh
+source "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/_paths.sh"
+
 VENV_PYTHON="${COMFY_DIR}/.venv/bin/python"
-PATHS_CONFIG="${REPO_ROOT}/configs/extra_model_paths.yaml"
 
 if [ ! -x "${VENV_PYTHON}" ]; then
     echo "错误：找不到 ComfyUI 的 venv（${VENV_PYTHON}）" >&2
-    echo "请先按 docs/0-跑通首个视频生成/PLAN.md 的步骤 2 安装 ComfyUI。" >&2
+    echo "ComfyUI 是外部应用，只装在主 checkout；请按 docs/0-跑通首个视频生成/PLAN.md 的步骤 2 安装。" >&2
     exit 1
 fi
 
@@ -26,8 +28,11 @@ if [ ! -f "${PATHS_CONFIG}" ]; then
     exit 1
 fi
 
+# 这三行不是装饰：排查「权重在磁盘上、下拉框却看不见」时，缺的正是
+# 「这个进程到底在读哪棵树的配置」这一眼。
 echo ">> ComfyUI  : ${COMFY_DIR}"
 echo ">> 权重配置 : ${PATHS_CONFIG}"
+echo ">> 权重目录 : ${MODELS_ROOT}"
 echo ">> Web UI   : http://127.0.0.1:8188"
 
 exec "${VENV_PYTHON}" "${COMFY_DIR}/main.py" \

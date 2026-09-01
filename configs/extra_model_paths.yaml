@@ -21,3 +21,27 @@ seedvr2:
   base_path: /home/jing/Developer/minimax/models/SeedVR2
   diffusion_models: diffusion_models
   vae: vae
+
+# ── 生图链路 ──────────────────────────────────────────────────────
+# 视频生成的常见做法是先出一张图、再从图出发生成视频（MicroCinema 的
+# divide-and-conquer：画质交给图像模型，运动交给视频模型）。下面两段就是这条链路的
+# 上游，产物直接喂给 H3 的 I2V。
+
+# 文生图：阿里通义 Z-Image-Turbo，6B S3-DiT 蒸馏版。ComfyUI 全库开源文生图模板里
+# 热度第一。它在 ComfyUI 里走 Lumina2 的模型分支（comfy/supported_models.py 的
+# `class ZImage(Lumina2)`），所以 CLIPLoader 的 type 填 lumina2 而非 z_image。
+z_image:
+  base_path: /home/jing/Developer/minimax/models/Z-Image
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+
+# 图生图：Qwen-Image-Edit-2511，指令式图像编辑。
+# 多一个 loras 键：Lightning 4 步 LoRA 把采样步数从 40 压到 4，是本项目第一次用到
+# loras 这个目录，前面三段都没有。
+qwen_image_edit:
+  base_path: /home/jing/Developer/minimax/models/Qwen-Image-Edit
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+  loras: loras

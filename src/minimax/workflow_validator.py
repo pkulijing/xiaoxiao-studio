@@ -4,12 +4,20 @@
 产出错误结果：
 
 - 引用了本机没有的权重 —— 加载工作流时节点变红，下拉框回退成别的值；
-- CLIPLoader 的 type 不是 minimax —— H3 的文本编码器是 Qwen3-VL，走别的分支
-  会得到无意义的 conditioning；
+- CLIPLoader 的 type 与它加载的文本编码器不匹配 —— 走错分支会得到无意义的
+  conditioning；每个模型家族有各自的分支名，不是全局同一个值；
 - length 不满足 17k+5 —— 采样阶段炸在张量形状上。
 
 UI 格式有两个约定决定了这里的解析方式：`widgets_values` 按「带 widget 的 input」
 顺序排列；某个 input 一旦有 link，它的 widget 值就是过期死值，实际值来自上游。
+
+**已知盲区：看不见 subgraph 实例节点上的「提升 widget」。** 官方模板把 loader 收在
+subgraph 里，实例节点自带一份 `widgets_values`，它**覆盖**内层同名 widget 且才是生效值；
+而这里展平出来的是内层节点，实例节点的 `type` 是个 uuid、进不了任何按节点类型分派的
+分支。于是「只在实例层换了编码器、没动内层」这种改法，内层的 clip_name 与 type 仍
+自洽（都是旧值），校验会放行，而实际提交给 ComfyUI 的是另一种组合。
+要堵住得把实例节点的提升值解析回内层（subgraph 的 `inputs` 顺序 ↔ 实例的
+`widgets_values` 顺序），尚未实现。
 """
 
 import json
@@ -22,8 +30,33 @@ _WEIGHT_SUFFIX = ".safetensors"
 _LENGTH_MODULUS = 17
 _LENGTH_REMAINDER = 5
 
-# H3 的文本编码器是 Qwen3-VL，在 CLIPLoader 里有专属分支。
-_REQUIRED_CLIP_TYPE = "minimax"
+# CLIPLoader 的 type 取决于它加载的是哪个家族的文本编码器，不是全局定值。
+# 键是文件名里的判别子串，值是 ComfyUI 那个 type 枚举里的分支名（见 nodes.py 的
+# CLIPLoader.INPUT_TYPES）。**认不出的编码器一律不判** —— 猜一个只会把别人的工作流
+# 误报成错的，而这条校验存在的意义正是「填错不报错」，误报会直接毁掉它的可信度。
+_CLIP_TYPE_BY_ENCODER = (
+    ("qwen3vl_32b_minimax_h3", "minimax"),  # MiniMax H3
+    ("qwen_3_4b", "lumina2"),  # Z-Image，在 ComfyUI 里是 Lumina2 的子类
+    ("qwen_2.5_vl_7b", "qwen_image"),  # Qwen-Image / Qwen-Image-Edit
+)
+
+# 原始模板 json（模板浏览器直出）没有 inputs 数组，widget 名到位置的映射只能靠节点
+# 类型的固定顺序。只给真正要校验的节点类型登记，不做通用推断——推断错了会静默读到
+# 隔壁 widget 的值，比读不出来更糟。
+_WIDGET_ORDER = {
+    "CLIPLoader": ("clip_name", "type", "device"),
+    "UNETLoader": ("unet_name", "weight_dtype"),
+}
+
+
+def _expected_clip_type(clip_name: object) -> str | None:
+    """按文本编码器文件名推出 CLIPLoader.type 应有的值，认不出返回 None。"""
+    if not isinstance(clip_name, str):
+        return None
+    for marker, clip_type in _CLIP_TYPE_BY_ENCODER:
+        if marker in clip_name:
+            return clip_type
+    return None
 
 
 @dataclass(frozen=True)
@@ -77,10 +110,22 @@ class _Node:
 
         找不到该 widget 时返回 (None, False)。被驱动的值不可静态求值，调用方
         应当跳过而不是拿死值当真。
+
+        `inputs` 缺失时按 `_WIDGET_ORDER` 的固定顺序取——原始模板 json 就是这个
+        形态。降级条件与 `referenced_weights()` 那处一致：两者若不一致，同一份
+        原始模板会在存在性上查得动、在具名 widget 上读成 None 并误报。
         """
         for widget_name, value, driven in self._iter_widgets():
             if widget_name == name:
                 return value, driven
+
+        if not self._raw.get("inputs"):
+            order = _WIDGET_ORDER.get(self.type, ())
+            if name in order:
+                index = order.index(name)
+                if index < len(self.widget_values):
+                    return self.widget_values[index], False
+
         return None, False
 
     def referenced_weights(self) -> set[str]:
@@ -143,12 +188,20 @@ class WorkflowValidator:
                     issues.append(Issue(node.type, f"引用了不存在的权重 {weight}"))
 
             if node.type == "CLIPLoader":
+                # clip_name 即便被上游驱动也照用：**推家族与查存在性是两回事**。
+                # 查存在性必须跳过被驱动的死值（它可能指向已删除的文件，见
+                # referenced_weights 的说明）；而推家族只需知道「这是哪一家的编码器」，
+                # 一份模板属于哪个家族不会因为值过期而改变。
+                # 反过来若因 clip_name 被驱动就跳过，这条校验对**所有真实工作流**都失效——
+                # 官方模板把 loader 收在 subgraph 里，clip_name 一律由输入口驱动。
+                clip_name, _ = node.widget("clip_name")
                 clip_type, driven = node.widget("type")
-                if not driven and clip_type != _REQUIRED_CLIP_TYPE:
+                expected = _expected_clip_type(clip_name)
+                if expected is not None and not driven and clip_type != expected:
                     issues.append(
                         Issue(
                             node.type,
-                            f"type 是 {clip_type!r}，H3 必须用 {_REQUIRED_CLIP_TYPE!r}",
+                            f"type 是 {clip_type!r}，加载 {clip_name} 必须用 {expected!r}",
                         )
                     )
 
