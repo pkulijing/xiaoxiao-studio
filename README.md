@@ -33,6 +33,16 @@ uv run python scripts/t2v.py "A cat wearing tiny glasses plays a grand piano, wa
 uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 42
 ```
 
+**人像一致性生图**（一张人像照片 + 一句指令 → 这个人做那件事，照片放 ComfyUI 的 `input/` 下）：
+
+```bash
+uv run python scripts/portrait.py liudehua.jpg "在厨房里颠勺，火焰升起"
+uv run python scripts/portrait.py liudehua.jpg "走在纽约街头" --count 4 --aspect 2:3
+```
+
+单张约 5 s。`--count` 一次出多张（各用不同 seed），全身构图偶尔会有腿部比例失真，
+多出几张挑一张最省事。要大动作幅度时加 `--no-guard` 关掉比例约束词。
+
 **图形界面**：浏览器打开 `http://127.0.0.1:8188`，加载 `configs/workflows/` 下的工作流：
 
 | 工作流 | 链路 |
@@ -44,6 +54,9 @@ uv run python scripts/t2v.py "..." --seconds 5 --width 1344 --height 768 --seed 
 | `z_image_t2i.json` | 文生图（Z-Image-Turbo int8，1024×576，1～5 s 一张） |
 | `qwen_image_edit_i2i.json` | 图生图（Qwen-Image-Edit-2511 int8，一张图 + 一句指令） |
 | `qwen_image_edit_multiref.json` | 图生图·多图参考（主体图 + 参考图，可做姿态 / 主体迁移） |
+
+`configs/workflows/portrait_*_api.json` 是人像生图三个画幅档（3:4 / 2:3 / 16:9→1024×576）的工作流，
+但它们是 **API 格式**而非界面导出的 UI 格式，能否直接拖进界面未验证——界面外用 `scripts/portrait.py`。
 
 两条串法：
 **T2V → 抽首帧 → I2V → 超分**（纯视频），或
@@ -90,8 +103,12 @@ print(s, c.is_honored(s))
 | 链路 | 耗时 | 显存峰值 | 产物 |
 | - | - | - | - |
 | 文生图 Z-Image-Turbo（8 步） | **5.08 s** 冷启 / **1.05 s** 热 | 12827 MiB (52.2%) | 1024×576 PNG |
+| 人像生图 Qwen-Image-Edit（**4 步 Lightning**） | **5.0 s** | ~21.8 GB | 888×1184 PNG |
 | 图生图 Qwen-Image-Edit（40 步，单图） | 46.9 s | — | 1024×576 PNG |
 | 图生图（40 步，双图参考 / 姿态迁移） | 108.1 s | 23625 MiB (96.2%) | 1024×576 PNG |
+
+40 步与 4 步的差距（55.1 s vs 5.0 s，同图同 prompt 同 seed）**不是模型换了**——官方模板内建的
+Lightning 4 步分支一直关着，打开即得，画质与身份保持无肉眼可见劣化。
 
 **生图比出视频快约 11 倍**（1～5 s vs 56.5 s），显存也只用到一半——这正是「先定画面、再让它动」
 划算的原因：一眼可判的东西在便宜的那一步试错。
