@@ -67,6 +67,12 @@ prompt 之类的值被提升到实例节点上。改内层节点不生效，要�
 ComfyUI 却读主树旧配置」——现象是权重在磁盘上但下拉框看不见，提交时报 `value_not_in_list`。
 起服务后看它打印的「权重配置」那一行确认读的是哪棵树。
 
+**工作流也有同一层「你以为在哪、其实在哪」**：ComfyUI 的侧栏只列它自己的 user 目录
+（`third_party/ComfyUI/user/default/workflows/`），仓库里的 `configs/workflows/` 它根本看不见，
+路径从 `folder_paths.get_user_directory()` 起算还带逃逸检查，进不来。`run_comfyui.sh` 起服务时
+会把**当前树**的 `configs/workflows/` 软链成侧栏里的 `minimax/` 分组（`scripts/link_workflows.sh`），
+源同样取当前树，与配置一个分野。改完在界面里点保存，写回的就是仓库里那份，可直接 commit。
+
 ### 硬件约束（决定了所有选型）
 
 - **24 GB 显存装不下任何一份未量化权重**：bf16 transformer 单个就 61.73 GB。必须量化 + offload 到系统内存。

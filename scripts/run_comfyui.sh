@@ -28,11 +28,20 @@ if [ ! -f "${PATHS_CONFIG}" ]; then
     exit 1
 fi
 
-# 这三行不是装饰：排查「权重在磁盘上、下拉框却看不见」时，缺的正是
+# 把本仓工作流接进侧栏。接不上不致命 —— ComfyUI 照常起，只是侧栏里没有那一组，
+# 故用 if 收下非零退出码而不是让 set -e 掀掉整个启动。
+if bash "${REPO_ROOT}/scripts/link_workflows.sh" "${WORKFLOWS_DIR}" "${COMFY_USER_WORKFLOWS}"; then
+    WORKFLOWS_NOTE="${WORKFLOWS_DIR} → 侧栏 minimax/"
+else
+    WORKFLOWS_NOTE="接入失败，侧栏里不会有 minimax/ 分组（原因见上方错误）"
+fi
+
+# 这四行不是装饰：排查「权重在磁盘上、下拉框却看不见」时，缺的正是
 # 「这个进程到底在读哪棵树的配置」这一眼。
 echo ">> ComfyUI  : ${COMFY_DIR}"
 echo ">> 权重配置 : ${PATHS_CONFIG}"
 echo ">> 权重目录 : ${MODELS_ROOT}"
+echo ">> 工作流   : ${WORKFLOWS_NOTE}"
 echo ">> Web UI   : http://127.0.0.1:8188"
 
 exec "${VENV_PYTHON}" "${COMFY_DIR}/main.py" \

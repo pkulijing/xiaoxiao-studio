@@ -28,3 +28,10 @@ unset _GIT_COMMON_DIR
 COMFY_DIR="${MAIN_CHECKOUT}/third_party/ComfyUI"
 MODELS_ROOT="${MODELS_ROOT:-${MAIN_CHECKOUT}/models}"
 PATHS_CONFIG="${REPO_ROOT}/configs/extra_model_paths.yaml"
+
+# ComfyUI 的工作流侧栏只列它自己的 user 目录（路径从 folder_paths.get_user_directory()
+# 起算并带逃逸检查），仓库里的工作流要经一条软链才看得见。源取当前树 —— 与
+# PATHS_CONFIG 同一分野：在哪棵树上改的工作流就在哪棵树上生效；链接落在主 checkout
+# 的 ComfyUI 里。路径中的 default 是单用户模式的用户名，本机即是。
+WORKFLOWS_DIR="${REPO_ROOT}/configs/workflows"
+COMFY_USER_WORKFLOWS="${COMFY_DIR}/user/default/workflows/minimax"
