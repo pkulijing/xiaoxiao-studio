@@ -1,0 +1,45 @@
+[
+  {
+    "url": "https://modelscope.cn/models/Alissonerdx/BFS-Best-Face-Swap/resolve/master/bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+    "path": "models/Qwen-Image-Edit/loras/bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+    "size": 307464216,
+    "sha256": "1315a08947e5d6d7c53ea4fc59f272e0d54efd7f2da35999b7d873a7cf4fa89b"
+  },
+  {
+    "url": "https://huggingface.co/datasets/Gourieff/ReActor/resolve/main/models/inswapper_128.onnx",
+    "path": "third_party/ComfyUI/models/insightface/inswapper_128.onnx",
+    "size": 554253681,
+    "sha256": "e4a3f08c753cb72d04e10aa0f7dbe3deebbf39567d4ead6dce08e98aa49e16af"
+  },
+  {
+    "url": "https://huggingface.co/datasets/Gourieff/ReActor/resolve/main/models/buffalo_l.zip",
+    "path": "third_party/ComfyUI/models/insightface/buffalo_l.zip",
+    "size": 288621354,
+    "sha256": "80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f",
+    "extract_to": "third_party/ComfyUI/models/insightface/models/buffalo_l"
+  },
+  {
+    "url": "https://huggingface.co/datasets/Gourieff/ReActor/resolve/main/models/facerestore_models/GFPGANv1.4.pth",
+    "path": "third_party/ComfyUI/models/facerestore_models/GFPGANv1.4.pth",
+    "size": 348632874,
+    "sha256": "e2cd4703ab14f4d01fd1383a8a8b266f9a5833dacee8e6a79d3bf21a1b6be5ad"
+  },
+  {
+    "url": "https://huggingface.co/AdamCodd/vit-base-nsfw-detector/resolve/main/model.safetensors",
+    "path": "third_party/ComfyUI/models/nsfw_detector/vit-base-nsfw-detector/model.safetensors",
+    "size": 344391328,
+    "sha256": "266efb8bf67c1e865a577222fbbd6ddb149b9e00ba0d2b50466a034837f026a4"
+  },
+  {
+    "url": "https://huggingface.co/AdamCodd/vit-base-nsfw-detector/resolve/main/config.json",
+    "path": "third_party/ComfyUI/models/nsfw_detector/vit-base-nsfw-detector/config.json",
+    "size": 715,
+    "sha256": "604d1da5e3cc8b6dc3f2768a911ed61a44a331cfcee9ecde2ce2cba9a1e7972b"
+  },
+  {
+    "url": "https://huggingface.co/AdamCodd/vit-base-nsfw-detector/resolve/main/preprocessor_config.json",
+    "path": "third_party/ComfyUI/models/nsfw_detector/vit-base-nsfw-detector/preprocessor_config.json",
+    "size": 232,
+    "sha256": "f2ca775909d2237bd31440280cefcaceb3ac66753c19f7a344e385e68982a9b2"
+  }
+]

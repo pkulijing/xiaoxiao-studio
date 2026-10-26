@@ -55,6 +55,8 @@ uv run python scripts/portrait.py liudehua.jpg "走在纽约街头" --count 4 --
 | `z_image_t2i.json` | 文生图（Z-Image-Turbo int8，1024×576，1～5 s 一张） |
 | `qwen_image_edit_i2i.json` | 图生图（Qwen-Image-Edit-2511 int8，一张图 + 一句指令，默认 Lightning 4 步） |
 | `qwen_image_edit_multiref.json` | 图生图·多图参考（主体图 + 参考图，可做姿态 / 主体迁移） |
+| `reactor_face_swap.json` | ReActor 换脸：图一提供身体动作，图二提供面部身份，保留图一发型 |
+| `qwen_bfs_head_swap.json` | Qwen + BFS 换头：图一提供身体场景，图二提供整个头部和头发 |
 
 本机 MOSS 串联入口为侧栏 **MOSS-H3-生图转视频-自动对齐**。原始首图独立保存，送入H3前宽、高分别取最近32倍数，平手向上；720×1280会自动缩放成736×1280，不裁切。旧标签页保留旧连线，需要从侧栏打开新版。默认1024×576、56帧/24fps（约2.33秒）；只改视频描述或视频seed可在缓存仍有效时复用首图。
 
@@ -92,6 +94,38 @@ print(s, c.is_honored(s))
 
 首次使用需先安装 ComfyUI 并下载 H3 权重，见 `docs/0-跑通首个视频生成/`；
 生图那两个模型（43 GB）用 `bash scripts/download_image_models.sh` 拉，可重复执行、已有的会跳过。
+
+## 换脸与换头
+
+首次使用这两个入口，先在项目目录准备模型，再安装节点：
+
+```bash
+uv run python scripts/prepare_swap_models.py
+bash scripts/prepare_swap_nodes.sh
+```
+
+准备完成后重启 ComfyUI，从侧栏 `minimax/` 打开对应工作流，在两个「加载图片」节点中分别上传底图和参考脸。
+模型准备会校验文件大小和 SHA-256，已有正确文件会跳过，损坏文件会报错而不覆盖。
+节点脚本固定 ReActor 版本，依赖只进入 ComfyUI 的独立 venv，并约束已有包版本。
+已有 ReActor 版本不同或目录内存在修改时，脚本会停止，交由用户处理。
+
+**ReActor 换脸**不需要提示词，默认只处理两张图中索引为 `0` 的人脸。多人图可在换脸节点中更改
+`input_faces_index` / `source_faces_index`。默认关闭人脸修复，保留面部身份，较小的人脸细节会较弱。
+插件在未检测到人脸或索引越界时可能返回原图，运行后应检查面部是否发生变化，不能只看任务成功状态。
+
+**Qwen + BFS 换头**预填了对应 V5 的 `head_swap` 提示词。它会采用参考图的头发和头型，
+并可能重绘背景细节；需要保留图一发型时用 ReActor。BFS 控制身份迁移，Lightning 控制步数，
+作用不同。默认使用 Lightning 4 步 / CFG 1，关闭快速开关可用常规 20 步 / CFG 2.5，shift 均为 1。
+768×1024 合成人像样例实测：ReActor 首次约 3.38 秒、后续约 0.54 秒；BFS 快速档约 9–10 秒，
+常规档热跑约 57.55 秒。不同输入会影响效果与耗时，完整对照见 `docs/5-换脸与换头双工作流/实测验证.md`。
+切换模型后需要重新加载，实测从 ReActor 切回 BFS 快速档首次约 23.17 秒。
+同一输入和提示词连续换 seed 出图时，编码结果可复用，另测得 5.93 秒；采样本身仍实际执行。
+输入图片顺序固定为「身体在前、参考头部在后」。生成尺寸取底图原尺寸，建议先使用约 768×1024，
+大图请先缩小，以控制显存和耗时。
+
+BFS 权重在本仓 `models/Qwen-Image-Edit/loras/`；ReActor 使用插件原生的
+`third_party/ComfyUI/models/` 子目录。资源清单与已验证的依赖版本分别在
+`configs/swap_models.json`、`configs/reactor-requirements.txt`，均不包含模型权重。
 
 ## 实测参考
 

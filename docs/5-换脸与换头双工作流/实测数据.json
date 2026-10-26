@@ -1,0 +1,5736 @@
+{
+  "system": {
+    "system": {
+      "os": "linux",
+      "ram_total": 67088855040,
+      "ram_free": 13432143872,
+      "comfyui_version": "0.30.0",
+      "required_frontend_version": "1.47.12",
+      "installed_templates_version": "0.11.27",
+      "required_templates_version": "0.11.27",
+      "comfy_package_versions": [
+        {
+          "name": "comfyui-frontend-package",
+          "installed": "1.47.12",
+          "required": "1.47.12"
+        },
+        {
+          "name": "comfyui-workflow-templates",
+          "installed": "0.11.27",
+          "required": "0.11.27"
+        },
+        {
+          "name": "comfyui-embedded-docs",
+          "installed": "0.5.9",
+          "required": "0.5.9"
+        },
+        {
+          "name": "comfy-kitchen",
+          "installed": "0.2.26",
+          "required": "0.2.26"
+        },
+        {
+          "name": "comfy-aimdo",
+          "installed": "0.4.11",
+          "required": "0.4.11"
+        }
+      ],
+      "python_version": "3.12.13 (main, Apr  7 2026, 20:45:25) [Clang 22.1.1 ]",
+      "pytorch_version": "2.13.0+cu130",
+      "embedded_python": false,
+      "deploy_environment": "local-git",
+      "argv": [
+        "/home/jing/Developer/minimax/third_party/ComfyUI/main.py",
+        "--extra-model-paths-config",
+        "/home/jing/Developer/minimax/.worktrees/round5-face-head-swap/configs/extra_model_paths.yaml"
+      ]
+    },
+    "devices": [
+      {
+        "name": "cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync",
+        "type": "cuda",
+        "index": 0,
+        "vram_total": 25217400832,
+        "vram_free": 2085562678,
+        "torch_vram_total": 67108864,
+        "torch_vram_free": 57878838
+      }
+    ]
+  },
+  "runs": [
+    {
+      "prompt_id": "c34d5c9b-a687-43dd-9395-87deb167e8dc",
+      "prefix": "round5_body_a",
+      "prompt": {
+        "9": {
+          "inputs": {
+            "filename_prefix": "round5_body_a",
+            "images": [
+              "57:8",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "Save Image"
+          }
+        },
+        "57:30": {
+          "inputs": {
+            "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Load CLIP"
+          }
+        },
+        "57:29": {
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Load VAE"
+          }
+        },
+        "57:33": {
+          "inputs": {
+            "conditioning": [
+              "57:27",
+              0
+            ]
+          },
+          "class_type": "ConditioningZeroOut",
+          "_meta": {
+            "title": "Conditioning Zero Out"
+          }
+        },
+        "57:8": {
+          "inputs": {
+            "samples": [
+              "57:3",
+              0
+            ],
+            "vae": [
+              "57:29",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "VAE Decode"
+          }
+        },
+        "57:28": {
+          "inputs": {
+            "unet_name": "z_image_turbo_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Load Diffusion Model"
+          }
+        },
+        "57:27": {
+          "inputs": {
+            "text": "Realistic photograph of one adult man, age 30, short dark hair, clean shaven, wearing a blue shirt and a white chef apron, waist-up portrait, standing in a bright modern kitchen, his right arm raised holding a wooden cooking spoon, facing the camera, clearly visible face, natural anatomy and proportions, sharp detailed face, soft daylight.",
+            "clip": [
+              "57:30",
+              0
+            ]
+          },
+          "class_type": "CLIPTextEncode",
+          "_meta": {
+            "title": "CLIP Text Encode (Prompt)"
+          }
+        },
+        "57:13": {
+          "inputs": {
+            "width": 768,
+            "height": 1024,
+            "batch_size": 1
+          },
+          "class_type": "EmptySD3LatentImage",
+          "_meta": {
+            "title": "EmptySD3LatentImage"
+          }
+        },
+        "57:11": {
+          "inputs": {
+            "shift": 3,
+            "model": [
+              "57:28",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "ModelSamplingAuraFlow"
+          }
+        },
+        "57:3": {
+          "inputs": {
+            "seed": 501,
+            "steps": 8,
+            "cfg": 1,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "57:11",
+              0
+            ],
+            "positive": [
+              "57:27",
+              0
+            ],
+            "negative": [
+              "57:33",
+              0
+            ],
+            "latent_image": [
+              "57:13",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "KSampler"
+          }
+        }
+      },
+      "total_ms": 8616,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "c34d5c9b-a687-43dd-9395-87deb167e8dc",
+              "timestamp": 1793040490635
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "c34d5c9b-a687-43dd-9395-87deb167e8dc",
+              "timestamp": 1793040490636
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "c34d5c9b-a687-43dd-9395-87deb167e8dc",
+              "timestamp": 1793040499251
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "9": {
+          "images": [
+            {
+              "filename": "round5_body_a_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "00d88be7-928a-437a-b5e6-273111084eff",
+      "prefix": "round5_face_a",
+      "prompt": {
+        "9": {
+          "inputs": {
+            "filename_prefix": "round5_face_a",
+            "images": [
+              "57:8",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "Save Image"
+          }
+        },
+        "57:30": {
+          "inputs": {
+            "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Load CLIP"
+          }
+        },
+        "57:29": {
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Load VAE"
+          }
+        },
+        "57:33": {
+          "inputs": {
+            "conditioning": [
+              "57:27",
+              0
+            ]
+          },
+          "class_type": "ConditioningZeroOut",
+          "_meta": {
+            "title": "Conditioning Zero Out"
+          }
+        },
+        "57:8": {
+          "inputs": {
+            "samples": [
+              "57:3",
+              0
+            ],
+            "vae": [
+              "57:29",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "VAE Decode"
+          }
+        },
+        "57:28": {
+          "inputs": {
+            "unet_name": "z_image_turbo_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Load Diffusion Model"
+          }
+        },
+        "57:27": {
+          "inputs": {
+            "text": "Realistic studio headshot photograph of one adult man, age 45, wavy blond hair, short reddish beard, green eyes, broad face, looking straight at the camera, neutral expression, plain gray background, close-up face and shoulders, sharp natural skin texture.",
+            "clip": [
+              "57:30",
+              0
+            ]
+          },
+          "class_type": "CLIPTextEncode",
+          "_meta": {
+            "title": "CLIP Text Encode (Prompt)"
+          }
+        },
+        "57:13": {
+          "inputs": {
+            "width": 768,
+            "height": 1024,
+            "batch_size": 1
+          },
+          "class_type": "EmptySD3LatentImage",
+          "_meta": {
+            "title": "EmptySD3LatentImage"
+          }
+        },
+        "57:11": {
+          "inputs": {
+            "shift": 3,
+            "model": [
+              "57:28",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "ModelSamplingAuraFlow"
+          }
+        },
+        "57:3": {
+          "inputs": {
+            "seed": 502,
+            "steps": 8,
+            "cfg": 1,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "57:11",
+              0
+            ],
+            "positive": [
+              "57:27",
+              0
+            ],
+            "negative": [
+              "57:33",
+              0
+            ],
+            "latent_image": [
+              "57:13",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "KSampler"
+          }
+        }
+      },
+      "total_ms": 1436,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "00d88be7-928a-437a-b5e6-273111084eff",
+              "timestamp": 1793040499443
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "57:30",
+                "57:29",
+                "57:28",
+                "57:13",
+                "57:11"
+              ],
+              "prompt_id": "00d88be7-928a-437a-b5e6-273111084eff",
+              "timestamp": 1793040499443
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "00d88be7-928a-437a-b5e6-273111084eff",
+              "timestamp": 1793040500879
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "9": {
+          "images": [
+            {
+              "filename": "round5_face_a_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "aa826196-2ac4-4df7-8874-7984c4eecd55",
+      "prefix": "round5_body_b",
+      "prompt": {
+        "9": {
+          "inputs": {
+            "filename_prefix": "round5_body_b",
+            "images": [
+              "57:8",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "Save Image"
+          }
+        },
+        "57:30": {
+          "inputs": {
+            "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Load CLIP"
+          }
+        },
+        "57:29": {
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Load VAE"
+          }
+        },
+        "57:33": {
+          "inputs": {
+            "conditioning": [
+              "57:27",
+              0
+            ]
+          },
+          "class_type": "ConditioningZeroOut",
+          "_meta": {
+            "title": "Conditioning Zero Out"
+          }
+        },
+        "57:8": {
+          "inputs": {
+            "samples": [
+              "57:3",
+              0
+            ],
+            "vae": [
+              "57:29",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "VAE Decode"
+          }
+        },
+        "57:28": {
+          "inputs": {
+            "unet_name": "z_image_turbo_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Load Diffusion Model"
+          }
+        },
+        "57:27": {
+          "inputs": {
+            "text": "Realistic full-body photograph of one adult woman, age 30, dark brown shoulder-length hair, wearing a bright red coat, black trousers and white sneakers, standing on a paved park path with one hand on her hip, looking at the camera, normal human proportions, both feet visible, sharp face, natural daylight, green trees in background.",
+            "clip": [
+              "57:30",
+              0
+            ]
+          },
+          "class_type": "CLIPTextEncode",
+          "_meta": {
+            "title": "CLIP Text Encode (Prompt)"
+          }
+        },
+        "57:13": {
+          "inputs": {
+            "width": 768,
+            "height": 1024,
+            "batch_size": 1
+          },
+          "class_type": "EmptySD3LatentImage",
+          "_meta": {
+            "title": "EmptySD3LatentImage"
+          }
+        },
+        "57:11": {
+          "inputs": {
+            "shift": 3,
+            "model": [
+              "57:28",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "ModelSamplingAuraFlow"
+          }
+        },
+        "57:3": {
+          "inputs": {
+            "seed": 503,
+            "steps": 8,
+            "cfg": 1,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "57:11",
+              0
+            ],
+            "positive": [
+              "57:27",
+              0
+            ],
+            "negative": [
+              "57:33",
+              0
+            ],
+            "latent_image": [
+              "57:13",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "KSampler"
+          }
+        }
+      },
+      "total_ms": 1452,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "aa826196-2ac4-4df7-8874-7984c4eecd55",
+              "timestamp": 1793040500880
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "57:30",
+                "57:29",
+                "57:28",
+                "57:13",
+                "57:11"
+              ],
+              "prompt_id": "aa826196-2ac4-4df7-8874-7984c4eecd55",
+              "timestamp": 1793040500881
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "aa826196-2ac4-4df7-8874-7984c4eecd55",
+              "timestamp": 1793040502332
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "9": {
+          "images": [
+            {
+              "filename": "round5_body_b_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "2539de87-0e6e-4dcb-8236-81f0ebf12ec8",
+      "prefix": "round5_face_b",
+      "prompt": {
+        "9": {
+          "inputs": {
+            "filename_prefix": "round5_face_b",
+            "images": [
+              "57:8",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "Save Image"
+          }
+        },
+        "57:30": {
+          "inputs": {
+            "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+            "type": "lumina2",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Load CLIP"
+          }
+        },
+        "57:29": {
+          "inputs": {
+            "vae_name": "ae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Load VAE"
+          }
+        },
+        "57:33": {
+          "inputs": {
+            "conditioning": [
+              "57:27",
+              0
+            ]
+          },
+          "class_type": "ConditioningZeroOut",
+          "_meta": {
+            "title": "Conditioning Zero Out"
+          }
+        },
+        "57:8": {
+          "inputs": {
+            "samples": [
+              "57:3",
+              0
+            ],
+            "vae": [
+              "57:29",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "VAE Decode"
+          }
+        },
+        "57:28": {
+          "inputs": {
+            "unet_name": "z_image_turbo_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Load Diffusion Model"
+          }
+        },
+        "57:27": {
+          "inputs": {
+            "text": "Realistic studio headshot photograph of one adult woman, age 40, pale skin with freckles, auburn hair with straight bangs, round face, blue eyes, looking straight at the camera, slight smile, plain gray background, face and shoulders, sharp natural skin texture.",
+            "clip": [
+              "57:30",
+              0
+            ]
+          },
+          "class_type": "CLIPTextEncode",
+          "_meta": {
+            "title": "CLIP Text Encode (Prompt)"
+          }
+        },
+        "57:13": {
+          "inputs": {
+            "width": 768,
+            "height": 1024,
+            "batch_size": 1
+          },
+          "class_type": "EmptySD3LatentImage",
+          "_meta": {
+            "title": "EmptySD3LatentImage"
+          }
+        },
+        "57:11": {
+          "inputs": {
+            "shift": 3,
+            "model": [
+              "57:28",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "ModelSamplingAuraFlow"
+          }
+        },
+        "57:3": {
+          "inputs": {
+            "seed": 504,
+            "steps": 8,
+            "cfg": 1,
+            "sampler_name": "res_multistep",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "57:11",
+              0
+            ],
+            "positive": [
+              "57:27",
+              0
+            ],
+            "negative": [
+              "57:33",
+              0
+            ],
+            "latent_image": [
+              "57:13",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "KSampler"
+          }
+        }
+      },
+      "total_ms": 1462,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "2539de87-0e6e-4dcb-8236-81f0ebf12ec8",
+              "timestamp": 1793040502333
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "57:30",
+                "57:29",
+                "57:28",
+                "57:13",
+                "57:11"
+              ],
+              "prompt_id": "2539de87-0e6e-4dcb-8236-81f0ebf12ec8",
+              "timestamp": 1793040502334
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "2539de87-0e6e-4dcb-8236-81f0ebf12ec8",
+              "timestamp": 1793040503795
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "9": {
+          "images": [
+            {
+              "filename": "round5_face_b_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+      "prefix": "round5_reactor_a",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：底图（身体、动作、服装和背景）"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：提供人脸身份"
+          }
+        },
+        "3": {
+          "inputs": {
+            "enabled": true,
+            "swap_model": "inswapper_128.onnx",
+            "facedetection": "retinaface_resnet50",
+            "face_restore_model": "none",
+            "face_restore_visibility": 1,
+            "codeformer_weight": 0.5,
+            "detect_gender_input": "no",
+            "detect_gender_source": "no",
+            "input_faces_index": "0",
+            "source_faces_index": "0",
+            "console_log_level": 1,
+            "input_image": [
+              "1",
+              0
+            ],
+            "source_image": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "ReActorFaceSwap",
+          "_meta": {
+            "title": "换脸：保留图一发型与身体"
+          }
+        },
+        "4": {
+          "inputs": {
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换脸结果预览"
+          }
+        },
+        "5": {
+          "inputs": {
+            "filename_prefix": "round5_reactor_a",
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换脸结果"
+          }
+        }
+      },
+      "total_ms": 3378,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+              "timestamp": 1793040634161
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+              "timestamp": 1793040634164
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+              "timestamp": 1793040637539
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "4": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_spdji_00001_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "5": {
+          "images": [
+            {
+              "filename": "round5_reactor_a_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+      "prefix": "round5_reactor_b",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_b.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：底图（身体、动作、服装和背景）"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_b.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：提供人脸身份"
+          }
+        },
+        "3": {
+          "inputs": {
+            "enabled": true,
+            "swap_model": "inswapper_128.onnx",
+            "facedetection": "retinaface_resnet50",
+            "face_restore_model": "none",
+            "face_restore_visibility": 1,
+            "codeformer_weight": 0.5,
+            "detect_gender_input": "no",
+            "detect_gender_source": "no",
+            "input_faces_index": "0",
+            "source_faces_index": "0",
+            "console_log_level": 1,
+            "input_image": [
+              "1",
+              0
+            ],
+            "source_image": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "ReActorFaceSwap",
+          "_meta": {
+            "title": "换脸：保留图一发型与身体"
+          }
+        },
+        "4": {
+          "inputs": {
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换脸结果预览"
+          }
+        },
+        "5": {
+          "inputs": {
+            "filename_prefix": "round5_reactor_b",
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换脸结果"
+          }
+        }
+      },
+      "total_ms": 538,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+              "timestamp": 1793040637733
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+              "timestamp": 1793040637736
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+              "timestamp": 1793040638271
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "4": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_spdji_00002_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "5": {
+          "images": [
+            {
+              "filename": "round5_reactor_b_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+      "prefix": "round5_bfs_slow_a",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：目标身体、动作和场景"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：参考身份、头型和头发"
+          }
+        },
+        "10": {
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Qwen Edit 2511 int8"
+          }
+        },
+        "11": {
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Qwen 文本编码器"
+          }
+        },
+        "12": {
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Qwen VAE"
+          }
+        },
+        "13": {
+          "inputs": {
+            "lora_name": "bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "10",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "BFS v5：身份换头 LoRA"
+          }
+        },
+        "14": {
+          "inputs": {
+            "shift": 1,
+            "model": [
+              "13",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "采样 shift=1（两档共用）"
+          }
+        },
+        "15": {
+          "inputs": {
+            "strength": 1,
+            "pre_cfg": false,
+            "model": [
+              "14",
+              0
+            ]
+          },
+          "class_type": "CFGNorm",
+          "_meta": {
+            "title": "CFG Norm"
+          }
+        },
+        "16": {
+          "inputs": {
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "15",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "快速档：现有 Lightning 4 步"
+          }
+        },
+        "20": {
+          "inputs": {
+            "value": false
+          },
+          "class_type": "PrimitiveBoolean",
+          "_meta": {
+            "title": "快速模式：关=20步，开=Lightning 4步"
+          }
+        },
+        "21": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "15",
+              0
+            ],
+            "on_true": [
+              "16",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "模型随模式切换"
+          }
+        },
+        "22": {
+          "inputs": {
+            "value": 20
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "常规步数"
+          }
+        },
+        "23": {
+          "inputs": {
+            "value": 4
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "快速步数"
+          }
+        },
+        "24": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "22",
+              0
+            ],
+            "on_true": [
+              "23",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "步数随模式切换"
+          }
+        },
+        "25": {
+          "inputs": {
+            "value": 2.5
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "常规 CFG"
+          }
+        },
+        "26": {
+          "inputs": {
+            "value": 1
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "快速 CFG"
+          }
+        },
+        "27": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "25",
+              0
+            ],
+            "on_true": [
+              "26",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "CFG 随模式切换"
+          }
+        },
+        "30": {
+          "inputs": {
+            "prompt": "head_swap: Use Picture 1 as the base. Replace its entire head with the head from Picture 2, preserving the facial identity, hair, eye color and nose of Picture 2. Keep the body, pose, clothing, background and lighting of Picture 1. Match the head rotation, gaze and expression in Picture 1. Blend the head and neck naturally.",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "正向：图一底图，图二换头"
+          }
+        },
+        "31": {
+          "inputs": {
+            "prompt": "",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "负向（相同图片顺序）"
+          }
+        },
+        "32": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "30",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "正向多图参考方式"
+          }
+        },
+        "33": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "31",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "负向多图参考方式"
+          }
+        },
+        "34": {
+          "inputs": {
+            "pixels": [
+              "1",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEEncode",
+          "_meta": {
+            "title": "图一原始尺寸编码（不拉伸）"
+          }
+        },
+        "40": {
+          "inputs": {
+            "seed": 601,
+            "steps": [
+              "24",
+              0
+            ],
+            "cfg": [
+              "27",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "21",
+              0
+            ],
+            "positive": [
+              "32",
+              0
+            ],
+            "negative": [
+              "33",
+              0
+            ],
+            "latent_image": [
+              "34",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "采样：实际步数与 CFG 来自开关"
+          }
+        },
+        "41": {
+          "inputs": {
+            "samples": [
+              "40",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "解码结果"
+          }
+        },
+        "42": {
+          "inputs": {
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换头结果预览"
+          }
+        },
+        "43": {
+          "inputs": {
+            "filename_prefix": "round5_bfs_slow_a",
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换头结果"
+          }
+        }
+      },
+      "total_ms": 70932,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+              "timestamp": 1793040670660
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+              "timestamp": 1793040670663
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+              "timestamp": 1793040741592
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "42": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_dghlr_00001_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "43": {
+          "images": [
+            {
+              "filename": "round5_bfs_slow_a_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+      "prefix": "round5_bfs_slow_b",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_b.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：目标身体、动作和场景"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_b.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：参考身份、头型和头发"
+          }
+        },
+        "10": {
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Qwen Edit 2511 int8"
+          }
+        },
+        "11": {
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Qwen 文本编码器"
+          }
+        },
+        "12": {
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Qwen VAE"
+          }
+        },
+        "13": {
+          "inputs": {
+            "lora_name": "bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "10",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "BFS v5：身份换头 LoRA"
+          }
+        },
+        "14": {
+          "inputs": {
+            "shift": 1,
+            "model": [
+              "13",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "采样 shift=1（两档共用）"
+          }
+        },
+        "15": {
+          "inputs": {
+            "strength": 1,
+            "pre_cfg": false,
+            "model": [
+              "14",
+              0
+            ]
+          },
+          "class_type": "CFGNorm",
+          "_meta": {
+            "title": "CFG Norm"
+          }
+        },
+        "16": {
+          "inputs": {
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "15",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "快速档：现有 Lightning 4 步"
+          }
+        },
+        "20": {
+          "inputs": {
+            "value": false
+          },
+          "class_type": "PrimitiveBoolean",
+          "_meta": {
+            "title": "快速模式：关=20步，开=Lightning 4步"
+          }
+        },
+        "21": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "15",
+              0
+            ],
+            "on_true": [
+              "16",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "模型随模式切换"
+          }
+        },
+        "22": {
+          "inputs": {
+            "value": 20
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "常规步数"
+          }
+        },
+        "23": {
+          "inputs": {
+            "value": 4
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "快速步数"
+          }
+        },
+        "24": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "22",
+              0
+            ],
+            "on_true": [
+              "23",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "步数随模式切换"
+          }
+        },
+        "25": {
+          "inputs": {
+            "value": 2.5
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "常规 CFG"
+          }
+        },
+        "26": {
+          "inputs": {
+            "value": 1
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "快速 CFG"
+          }
+        },
+        "27": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "25",
+              0
+            ],
+            "on_true": [
+              "26",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "CFG 随模式切换"
+          }
+        },
+        "30": {
+          "inputs": {
+            "prompt": "head_swap: Use Picture 1 as the base. Replace its entire head with the head from Picture 2, preserving the facial identity, hair, eye color and nose of Picture 2. Keep the body, pose, clothing, background and lighting of Picture 1. Match the head rotation, gaze and expression in Picture 1. Blend the head and neck naturally.",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "正向：图一底图，图二换头"
+          }
+        },
+        "31": {
+          "inputs": {
+            "prompt": "",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "负向（相同图片顺序）"
+          }
+        },
+        "32": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "30",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "正向多图参考方式"
+          }
+        },
+        "33": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "31",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "负向多图参考方式"
+          }
+        },
+        "34": {
+          "inputs": {
+            "pixels": [
+              "1",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEEncode",
+          "_meta": {
+            "title": "图一原始尺寸编码（不拉伸）"
+          }
+        },
+        "40": {
+          "inputs": {
+            "seed": 602,
+            "steps": [
+              "24",
+              0
+            ],
+            "cfg": [
+              "27",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "21",
+              0
+            ],
+            "positive": [
+              "32",
+              0
+            ],
+            "negative": [
+              "33",
+              0
+            ],
+            "latent_image": [
+              "34",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "采样：实际步数与 CFG 来自开关"
+          }
+        },
+        "41": {
+          "inputs": {
+            "samples": [
+              "40",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "解码结果"
+          }
+        },
+        "42": {
+          "inputs": {
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换头结果预览"
+          }
+        },
+        "43": {
+          "inputs": {
+            "filename_prefix": "round5_bfs_slow_b",
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换头结果"
+          }
+        }
+      },
+      "total_ms": 57550,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+              "timestamp": 1793040741840
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "20",
+                "21",
+                "22",
+                "24",
+                "25",
+                "27"
+              ],
+              "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+              "timestamp": 1793040741843
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+              "timestamp": 1793040799390
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "42": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_dghlr_00002_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "43": {
+          "images": [
+            {
+              "filename": "round5_bfs_slow_b_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+      "prefix": "round5_bfs_fast_a",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：目标身体、动作和场景"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：参考身份、头型和头发"
+          }
+        },
+        "10": {
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Qwen Edit 2511 int8"
+          }
+        },
+        "11": {
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Qwen 文本编码器"
+          }
+        },
+        "12": {
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Qwen VAE"
+          }
+        },
+        "13": {
+          "inputs": {
+            "lora_name": "bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "10",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "BFS v5：身份换头 LoRA"
+          }
+        },
+        "14": {
+          "inputs": {
+            "shift": 1,
+            "model": [
+              "13",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "采样 shift=1（两档共用）"
+          }
+        },
+        "15": {
+          "inputs": {
+            "strength": 1,
+            "pre_cfg": false,
+            "model": [
+              "14",
+              0
+            ]
+          },
+          "class_type": "CFGNorm",
+          "_meta": {
+            "title": "CFG Norm"
+          }
+        },
+        "16": {
+          "inputs": {
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "15",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "快速档：现有 Lightning 4 步"
+          }
+        },
+        "20": {
+          "inputs": {
+            "value": true
+          },
+          "class_type": "PrimitiveBoolean",
+          "_meta": {
+            "title": "快速模式：关=20步，开=Lightning 4步"
+          }
+        },
+        "21": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "15",
+              0
+            ],
+            "on_true": [
+              "16",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "模型随模式切换"
+          }
+        },
+        "22": {
+          "inputs": {
+            "value": 20
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "常规步数"
+          }
+        },
+        "23": {
+          "inputs": {
+            "value": 4
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "快速步数"
+          }
+        },
+        "24": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "22",
+              0
+            ],
+            "on_true": [
+              "23",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "步数随模式切换"
+          }
+        },
+        "25": {
+          "inputs": {
+            "value": 2.5
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "常规 CFG"
+          }
+        },
+        "26": {
+          "inputs": {
+            "value": 1
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "快速 CFG"
+          }
+        },
+        "27": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "25",
+              0
+            ],
+            "on_true": [
+              "26",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "CFG 随模式切换"
+          }
+        },
+        "30": {
+          "inputs": {
+            "prompt": "head_swap: Use Picture 1 as the base. Replace its entire head with the head from Picture 2, preserving the facial identity, hair, eye color and nose of Picture 2. Keep the body, pose, clothing, background and lighting of Picture 1. Match the head rotation, gaze and expression in Picture 1. Blend the head and neck naturally.",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "正向：图一底图，图二换头"
+          }
+        },
+        "31": {
+          "inputs": {
+            "prompt": "",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "负向（相同图片顺序）"
+          }
+        },
+        "32": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "30",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "正向多图参考方式"
+          }
+        },
+        "33": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "31",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "负向多图参考方式"
+          }
+        },
+        "34": {
+          "inputs": {
+            "pixels": [
+              "1",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEEncode",
+          "_meta": {
+            "title": "图一原始尺寸编码（不拉伸）"
+          }
+        },
+        "40": {
+          "inputs": {
+            "seed": 603,
+            "steps": [
+              "24",
+              0
+            ],
+            "cfg": [
+              "27",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "21",
+              0
+            ],
+            "positive": [
+              "32",
+              0
+            ],
+            "negative": [
+              "33",
+              0
+            ],
+            "latent_image": [
+              "34",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "采样：实际步数与 CFG 来自开关"
+          }
+        },
+        "41": {
+          "inputs": {
+            "samples": [
+              "40",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "解码结果"
+          }
+        },
+        "42": {
+          "inputs": {
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换头结果预览"
+          }
+        },
+        "43": {
+          "inputs": {
+            "filename_prefix": "round5_bfs_fast_a",
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换头结果"
+          }
+        }
+      },
+      "total_ms": 10153,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+              "timestamp": 1793040799635
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "22",
+                "25"
+              ],
+              "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+              "timestamp": 1793040799638
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+              "timestamp": 1793040809788
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "42": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_dghlr_00003_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "43": {
+          "images": [
+            {
+              "filename": "round5_bfs_fast_a_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+      "prefix": "round5_bfs_fast_b",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_b.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：目标身体、动作和场景"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_b.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：参考身份、头型和头发"
+          }
+        },
+        "10": {
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Qwen Edit 2511 int8"
+          }
+        },
+        "11": {
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Qwen 文本编码器"
+          }
+        },
+        "12": {
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Qwen VAE"
+          }
+        },
+        "13": {
+          "inputs": {
+            "lora_name": "bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "10",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "BFS v5：身份换头 LoRA"
+          }
+        },
+        "14": {
+          "inputs": {
+            "shift": 1,
+            "model": [
+              "13",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "采样 shift=1（两档共用）"
+          }
+        },
+        "15": {
+          "inputs": {
+            "strength": 1,
+            "pre_cfg": false,
+            "model": [
+              "14",
+              0
+            ]
+          },
+          "class_type": "CFGNorm",
+          "_meta": {
+            "title": "CFG Norm"
+          }
+        },
+        "16": {
+          "inputs": {
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "15",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "快速档：现有 Lightning 4 步"
+          }
+        },
+        "20": {
+          "inputs": {
+            "value": true
+          },
+          "class_type": "PrimitiveBoolean",
+          "_meta": {
+            "title": "快速模式：关=20步，开=Lightning 4步"
+          }
+        },
+        "21": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "15",
+              0
+            ],
+            "on_true": [
+              "16",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "模型随模式切换"
+          }
+        },
+        "22": {
+          "inputs": {
+            "value": 20
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "常规步数"
+          }
+        },
+        "23": {
+          "inputs": {
+            "value": 4
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "快速步数"
+          }
+        },
+        "24": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "22",
+              0
+            ],
+            "on_true": [
+              "23",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "步数随模式切换"
+          }
+        },
+        "25": {
+          "inputs": {
+            "value": 2.5
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "常规 CFG"
+          }
+        },
+        "26": {
+          "inputs": {
+            "value": 1
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "快速 CFG"
+          }
+        },
+        "27": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "25",
+              0
+            ],
+            "on_true": [
+              "26",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "CFG 随模式切换"
+          }
+        },
+        "30": {
+          "inputs": {
+            "prompt": "head_swap: Use Picture 1 as the base. Replace its entire head with the head from Picture 2, preserving the facial identity, hair, eye color and nose of Picture 2. Keep the body, pose, clothing, background and lighting of Picture 1. Match the head rotation, gaze and expression in Picture 1. Blend the head and neck naturally.",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "正向：图一底图，图二换头"
+          }
+        },
+        "31": {
+          "inputs": {
+            "prompt": "",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "负向（相同图片顺序）"
+          }
+        },
+        "32": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "30",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "正向多图参考方式"
+          }
+        },
+        "33": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "31",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "负向多图参考方式"
+          }
+        },
+        "34": {
+          "inputs": {
+            "pixels": [
+              "1",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEEncode",
+          "_meta": {
+            "title": "图一原始尺寸编码（不拉伸）"
+          }
+        },
+        "40": {
+          "inputs": {
+            "seed": 604,
+            "steps": [
+              "24",
+              0
+            ],
+            "cfg": [
+              "27",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "21",
+              0
+            ],
+            "positive": [
+              "32",
+              0
+            ],
+            "negative": [
+              "33",
+              0
+            ],
+            "latent_image": [
+              "34",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "采样：实际步数与 CFG 来自开关"
+          }
+        },
+        "41": {
+          "inputs": {
+            "samples": [
+              "40",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "解码结果"
+          }
+        },
+        "42": {
+          "inputs": {
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换头结果预览"
+          }
+        },
+        "43": {
+          "inputs": {
+            "filename_prefix": "round5_bfs_fast_b",
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换头结果"
+          }
+        }
+      },
+      "total_ms": 8999,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+              "timestamp": 1793040810042
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "20",
+                "21",
+                "22",
+                "23",
+                "24",
+                "25",
+                "26",
+                "27"
+              ],
+              "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+              "timestamp": 1793040810045
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+              "timestamp": 1793040819041
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "42": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_dghlr_00004_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "43": {
+          "images": [
+            {
+              "filename": "round5_bfs_fast_b_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+      "prefix": "round5_main_reactor",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：底图（身体、动作、服装和背景）"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：提供人脸身份"
+          }
+        },
+        "3": {
+          "inputs": {
+            "enabled": true,
+            "swap_model": "inswapper_128.onnx",
+            "facedetection": "retinaface_resnet50",
+            "face_restore_model": "none",
+            "face_restore_visibility": 1,
+            "codeformer_weight": 0.5,
+            "detect_gender_input": "no",
+            "detect_gender_source": "no",
+            "input_faces_index": "0",
+            "source_faces_index": "0",
+            "console_log_level": 1,
+            "input_image": [
+              "1",
+              0
+            ],
+            "source_image": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "ReActorFaceSwap",
+          "_meta": {
+            "title": "换脸：保留图一发型与身体"
+          }
+        },
+        "4": {
+          "inputs": {
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换脸结果预览"
+          }
+        },
+        "5": {
+          "inputs": {
+            "filename_prefix": "round5_main_reactor",
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换脸结果"
+          }
+        }
+      },
+      "total_ms": 1624,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+              "timestamp": 1793040981664
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [],
+              "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+              "timestamp": 1793040981666
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+              "timestamp": 1793040983288
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "4": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_ozlzx_00001_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "5": {
+          "images": [
+            {
+              "filename": "round5_main_reactor_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+      "prefix": "round5_no_face",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "z_image_t2i_fox.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：底图（身体、动作、服装和背景）"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：提供人脸身份"
+          }
+        },
+        "3": {
+          "inputs": {
+            "enabled": true,
+            "swap_model": "inswapper_128.onnx",
+            "facedetection": "retinaface_resnet50",
+            "face_restore_model": "none",
+            "face_restore_visibility": 1,
+            "codeformer_weight": 0.5,
+            "detect_gender_input": "no",
+            "detect_gender_source": "no",
+            "input_faces_index": "0",
+            "source_faces_index": "0",
+            "console_log_level": 1,
+            "input_image": [
+              "1",
+              0
+            ],
+            "source_image": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "ReActorFaceSwap",
+          "_meta": {
+            "title": "换脸：保留图一发型与身体"
+          }
+        },
+        "4": {
+          "inputs": {
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换脸结果预览"
+          }
+        },
+        "5": {
+          "inputs": {
+            "filename_prefix": "round5_no_face",
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换脸结果"
+          }
+        }
+      },
+      "total_ms": 838,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+              "timestamp": 1793040983490
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "2"
+              ],
+              "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+              "timestamp": 1793040983493
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+              "timestamp": 1793040984328
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "4": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_ozlzx_00002_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "5": {
+          "images": [
+            {
+              "filename": "round5_no_face_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+      "prefix": "round5_bad_index",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：底图（身体、动作、服装和背景）"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：提供人脸身份"
+          }
+        },
+        "3": {
+          "inputs": {
+            "enabled": true,
+            "swap_model": "inswapper_128.onnx",
+            "facedetection": "retinaface_resnet50",
+            "face_restore_model": "none",
+            "face_restore_visibility": 1,
+            "codeformer_weight": 0.5,
+            "detect_gender_input": "no",
+            "detect_gender_source": "no",
+            "input_faces_index": "99",
+            "source_faces_index": "0",
+            "console_log_level": 1,
+            "input_image": [
+              "1",
+              0
+            ],
+            "source_image": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "ReActorFaceSwap",
+          "_meta": {
+            "title": "换脸：保留图一发型与身体"
+          }
+        },
+        "4": {
+          "inputs": {
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换脸结果预览"
+          }
+        },
+        "5": {
+          "inputs": {
+            "filename_prefix": "round5_bad_index",
+            "images": [
+              "3",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换脸结果"
+          }
+        }
+      },
+      "total_ms": 635,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+              "timestamp": 1793040984329
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "2"
+              ],
+              "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+              "timestamp": 1793040984331
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+              "timestamp": 1793040984964
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "4": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_ozlzx_00003_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "5": {
+          "images": [
+            {
+              "filename": "round5_bad_index_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+      "prefix": "round5_main_bfs",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：目标身体、动作和场景"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：参考身份、头型和头发"
+          }
+        },
+        "10": {
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Qwen Edit 2511 int8"
+          }
+        },
+        "11": {
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Qwen 文本编码器"
+          }
+        },
+        "12": {
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Qwen VAE"
+          }
+        },
+        "13": {
+          "inputs": {
+            "lora_name": "bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "10",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "BFS v5：身份换头 LoRA"
+          }
+        },
+        "14": {
+          "inputs": {
+            "shift": 1,
+            "model": [
+              "13",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "采样 shift=1（两档共用）"
+          }
+        },
+        "15": {
+          "inputs": {
+            "strength": 1,
+            "pre_cfg": false,
+            "model": [
+              "14",
+              0
+            ]
+          },
+          "class_type": "CFGNorm",
+          "_meta": {
+            "title": "CFG Norm"
+          }
+        },
+        "16": {
+          "inputs": {
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "15",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "快速档：现有 Lightning 4 步"
+          }
+        },
+        "20": {
+          "inputs": {
+            "value": true
+          },
+          "class_type": "PrimitiveBoolean",
+          "_meta": {
+            "title": "快速模式：关=20步，开=Lightning 4步"
+          }
+        },
+        "21": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "15",
+              0
+            ],
+            "on_true": [
+              "16",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "模型随模式切换"
+          }
+        },
+        "22": {
+          "inputs": {
+            "value": 20
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "常规步数"
+          }
+        },
+        "23": {
+          "inputs": {
+            "value": 4
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "快速步数"
+          }
+        },
+        "24": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "22",
+              0
+            ],
+            "on_true": [
+              "23",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "步数随模式切换"
+          }
+        },
+        "25": {
+          "inputs": {
+            "value": 2.5
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "常规 CFG"
+          }
+        },
+        "26": {
+          "inputs": {
+            "value": 1
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "快速 CFG"
+          }
+        },
+        "27": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "25",
+              0
+            ],
+            "on_true": [
+              "26",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "CFG 随模式切换"
+          }
+        },
+        "30": {
+          "inputs": {
+            "prompt": "head_swap: Use Picture 1 as the base. Replace its entire head with the head from Picture 2, preserving the facial identity, hair, eye color and nose of Picture 2. Keep the body, pose, clothing, background and lighting of Picture 1. Match the head rotation, gaze and expression in Picture 1. Blend the head and neck naturally.",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "正向：图一底图，图二换头"
+          }
+        },
+        "31": {
+          "inputs": {
+            "prompt": "",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "负向（相同图片顺序）"
+          }
+        },
+        "32": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "30",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "正向多图参考方式"
+          }
+        },
+        "33": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "31",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "负向多图参考方式"
+          }
+        },
+        "34": {
+          "inputs": {
+            "pixels": [
+              "1",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEEncode",
+          "_meta": {
+            "title": "图一原始尺寸编码（不拉伸）"
+          }
+        },
+        "40": {
+          "inputs": {
+            "seed": 701,
+            "steps": [
+              "24",
+              0
+            ],
+            "cfg": [
+              "27",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "21",
+              0
+            ],
+            "positive": [
+              "32",
+              0
+            ],
+            "negative": [
+              "33",
+              0
+            ],
+            "latent_image": [
+              "34",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "采样：实际步数与 CFG 来自开关"
+          }
+        },
+        "41": {
+          "inputs": {
+            "samples": [
+              "40",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "解码结果"
+          }
+        },
+        "42": {
+          "inputs": {
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换头结果预览"
+          }
+        },
+        "43": {
+          "inputs": {
+            "filename_prefix": "round5_main_bfs",
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换头结果"
+          }
+        }
+      },
+      "total_ms": 23174,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+              "timestamp": 1793041001010
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2"
+              ],
+              "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+              "timestamp": 1793041001013
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+              "timestamp": 1793041024184
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "42": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_fhzjx_00001_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "43": {
+          "images": [
+            {
+              "filename": "round5_main_bfs_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+      "prefix": "round5_main_bfs_warm",
+      "prompt": {
+        "1": {
+          "inputs": {
+            "image": "swap_body_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图一：目标身体、动作和场景"
+          }
+        },
+        "2": {
+          "inputs": {
+            "image": "swap_face_a.png"
+          },
+          "class_type": "LoadImage",
+          "_meta": {
+            "title": "图二：参考身份、头型和头发"
+          }
+        },
+        "10": {
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          },
+          "class_type": "UNETLoader",
+          "_meta": {
+            "title": "Qwen Edit 2511 int8"
+          }
+        },
+        "11": {
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          },
+          "class_type": "CLIPLoader",
+          "_meta": {
+            "title": "Qwen 文本编码器"
+          }
+        },
+        "12": {
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          },
+          "class_type": "VAELoader",
+          "_meta": {
+            "title": "Qwen VAE"
+          }
+        },
+        "13": {
+          "inputs": {
+            "lora_name": "bfs_head_v5_2511_merged_version_rank_16_fp16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "10",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "BFS v5：身份换头 LoRA"
+          }
+        },
+        "14": {
+          "inputs": {
+            "shift": 1,
+            "model": [
+              "13",
+              0
+            ]
+          },
+          "class_type": "ModelSamplingAuraFlow",
+          "_meta": {
+            "title": "采样 shift=1（两档共用）"
+          }
+        },
+        "15": {
+          "inputs": {
+            "strength": 1,
+            "pre_cfg": false,
+            "model": [
+              "14",
+              0
+            ]
+          },
+          "class_type": "CFGNorm",
+          "_meta": {
+            "title": "CFG Norm"
+          }
+        },
+        "16": {
+          "inputs": {
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1,
+            "model": [
+              "15",
+              0
+            ]
+          },
+          "class_type": "LoraLoaderModelOnly",
+          "_meta": {
+            "title": "快速档：现有 Lightning 4 步"
+          }
+        },
+        "20": {
+          "inputs": {
+            "value": true
+          },
+          "class_type": "PrimitiveBoolean",
+          "_meta": {
+            "title": "快速模式：关=20步，开=Lightning 4步"
+          }
+        },
+        "21": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "15",
+              0
+            ],
+            "on_true": [
+              "16",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "模型随模式切换"
+          }
+        },
+        "22": {
+          "inputs": {
+            "value": 20
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "常规步数"
+          }
+        },
+        "23": {
+          "inputs": {
+            "value": 4
+          },
+          "class_type": "PrimitiveInt",
+          "_meta": {
+            "title": "快速步数"
+          }
+        },
+        "24": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "22",
+              0
+            ],
+            "on_true": [
+              "23",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "步数随模式切换"
+          }
+        },
+        "25": {
+          "inputs": {
+            "value": 2.5
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "常规 CFG"
+          }
+        },
+        "26": {
+          "inputs": {
+            "value": 1
+          },
+          "class_type": "PrimitiveFloat",
+          "_meta": {
+            "title": "快速 CFG"
+          }
+        },
+        "27": {
+          "inputs": {
+            "switch": [
+              "20",
+              0
+            ],
+            "on_false": [
+              "25",
+              0
+            ],
+            "on_true": [
+              "26",
+              0
+            ]
+          },
+          "class_type": "ComfySwitchNode",
+          "_meta": {
+            "title": "CFG 随模式切换"
+          }
+        },
+        "30": {
+          "inputs": {
+            "prompt": "head_swap: Use Picture 1 as the base. Replace its entire head with the head from Picture 2, preserving the facial identity, hair, eye color and nose of Picture 2. Keep the body, pose, clothing, background and lighting of Picture 1. Match the head rotation, gaze and expression in Picture 1. Blend the head and neck naturally.",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "正向：图一底图，图二换头"
+          }
+        },
+        "31": {
+          "inputs": {
+            "prompt": "",
+            "clip": [
+              "11",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ],
+            "image1": [
+              "1",
+              0
+            ],
+            "image2": [
+              "2",
+              0
+            ]
+          },
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "_meta": {
+            "title": "负向（相同图片顺序）"
+          }
+        },
+        "32": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "30",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "正向多图参考方式"
+          }
+        },
+        "33": {
+          "inputs": {
+            "reference_latents_method": "index_timestep_zero",
+            "conditioning": [
+              "31",
+              0
+            ]
+          },
+          "class_type": "FluxKontextMultiReferenceLatentMethod",
+          "_meta": {
+            "title": "负向多图参考方式"
+          }
+        },
+        "34": {
+          "inputs": {
+            "pixels": [
+              "1",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEEncode",
+          "_meta": {
+            "title": "图一原始尺寸编码（不拉伸）"
+          }
+        },
+        "40": {
+          "inputs": {
+            "seed": 702,
+            "steps": [
+              "24",
+              0
+            ],
+            "cfg": [
+              "27",
+              0
+            ],
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1,
+            "model": [
+              "21",
+              0
+            ],
+            "positive": [
+              "32",
+              0
+            ],
+            "negative": [
+              "33",
+              0
+            ],
+            "latent_image": [
+              "34",
+              0
+            ]
+          },
+          "class_type": "KSampler",
+          "_meta": {
+            "title": "采样：实际步数与 CFG 来自开关"
+          }
+        },
+        "41": {
+          "inputs": {
+            "samples": [
+              "40",
+              0
+            ],
+            "vae": [
+              "12",
+              0
+            ]
+          },
+          "class_type": "VAEDecode",
+          "_meta": {
+            "title": "解码结果"
+          }
+        },
+        "42": {
+          "inputs": {
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "PreviewImage",
+          "_meta": {
+            "title": "换头结果预览"
+          }
+        },
+        "43": {
+          "inputs": {
+            "filename_prefix": "round5_main_bfs_warm",
+            "images": [
+              "41",
+              0
+            ]
+          },
+          "class_type": "SaveImage",
+          "_meta": {
+            "title": "保存换头结果"
+          }
+        }
+      },
+      "total_ms": 5932,
+      "status": {
+        "status_str": "success",
+        "completed": true,
+        "messages": [
+          [
+            "execution_start",
+            {
+              "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+              "timestamp": 1793041051771
+            }
+          ],
+          [
+            "execution_cached",
+            {
+              "nodes": [
+                "1",
+                "2",
+                "10",
+                "11",
+                "12",
+                "13",
+                "14",
+                "15",
+                "16",
+                "20",
+                "21",
+                "23",
+                "24",
+                "26",
+                "27",
+                "30",
+                "31",
+                "32",
+                "33",
+                "34"
+              ],
+              "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+              "timestamp": 1793041051774
+            }
+          ],
+          [
+            "execution_success",
+            {
+              "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+              "timestamp": 1793041057703
+            }
+          ]
+        ]
+      },
+      "outputs": {
+        "42": {
+          "images": [
+            {
+              "filename": "ComfyUI_temp_fhzjx_00002_.png",
+              "subfolder": "",
+              "type": "temp"
+            }
+          ]
+        },
+        "43": {
+          "images": [
+            {
+              "filename": "round5_main_bfs_warm_00001_.png",
+              "subfolder": "",
+              "type": "output"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "events": [
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+        "timestamp": 1793040634161
+      },
+      "at": 1793040634170
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [],
+        "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+        "timestamp": 1793040634164
+      },
+      "at": 1793040634172
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040634172
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040634839
+    },
+    {
+      "type": "executing",
+      "detail": "3",
+      "at": 1793040634862
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 1,
+        "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+        "node": "3"
+      },
+      "at": 1793040635197
+    },
+    {
+      "type": "executing",
+      "detail": "5",
+      "at": 1793040637436
+    },
+    {
+      "type": "executing",
+      "detail": "4",
+      "at": 1793040637501
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "2ec0446e-45ee-4be1-8a66-bbf1539fc048",
+        "timestamp": 1793040637539
+      },
+      "at": 1793040637541
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040637732
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+        "timestamp": 1793040637733
+      },
+      "at": 1793040637734
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [],
+        "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+        "timestamp": 1793040637736
+      },
+      "at": 1793040637738
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040637745
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040637769
+    },
+    {
+      "type": "executing",
+      "detail": "3",
+      "at": 1793040637787
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 1,
+        "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+        "node": "3"
+      },
+      "at": 1793040638094
+    },
+    {
+      "type": "executing",
+      "detail": "5",
+      "at": 1793040638152
+    },
+    {
+      "type": "executing",
+      "detail": "4",
+      "at": 1793040638229
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "e27d0abc-7aba-4617-8921-07d63c956631",
+        "timestamp": 1793040638271
+      },
+      "at": 1793040638274
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040638275
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "timestamp": 1793040670660
+      },
+      "at": 1793040670668
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [],
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "timestamp": 1793040670663
+      },
+      "at": 1793040670670
+    },
+    {
+      "type": "executing",
+      "detail": "12",
+      "at": 1793040670670
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040670739
+    },
+    {
+      "type": "executing",
+      "detail": "34",
+      "at": 1793040670762
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040670938
+    },
+    {
+      "type": "executing",
+      "detail": "11",
+      "at": 1793040670962
+    },
+    {
+      "type": "executing",
+      "detail": "31",
+      "at": 1793040671165
+    },
+    {
+      "type": "executing",
+      "detail": "33",
+      "at": 1793040675428
+    },
+    {
+      "type": "executing",
+      "detail": "30",
+      "at": 1793040675429
+    },
+    {
+      "type": "executing",
+      "detail": "32",
+      "at": 1793040675980
+    },
+    {
+      "type": "executing",
+      "detail": "20",
+      "at": 1793040675982
+    },
+    {
+      "type": "executing",
+      "detail": "21",
+      "at": 1793040675983
+    },
+    {
+      "type": "executing",
+      "detail": "27",
+      "at": 1793040675984
+    },
+    {
+      "type": "executing",
+      "detail": "24",
+      "at": 1793040675984
+    },
+    {
+      "type": "executing",
+      "detail": "10",
+      "at": 1793040675985
+    },
+    {
+      "type": "executing",
+      "detail": "13",
+      "at": 1793040676082
+    },
+    {
+      "type": "executing",
+      "detail": "14",
+      "at": 1793040676156
+    },
+    {
+      "type": "executing",
+      "detail": "15",
+      "at": 1793040676158
+    },
+    {
+      "type": "executing",
+      "detail": "21",
+      "at": 1793040676159
+    },
+    {
+      "type": "executing",
+      "detail": "25",
+      "at": 1793040676160
+    },
+    {
+      "type": "executing",
+      "detail": "27",
+      "at": 1793040676161
+    },
+    {
+      "type": "executing",
+      "detail": "22",
+      "at": 1793040676163
+    },
+    {
+      "type": "executing",
+      "detail": "24",
+      "at": 1793040676164
+    },
+    {
+      "type": "executing",
+      "detail": "40",
+      "at": 1793040676166
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040689385
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 2,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040692090
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 3,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040694807
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 4,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040697524
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 5,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040700240
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 6,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040702950
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 7,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040705676
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 8,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040708393
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 9,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040711109
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 10,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040713827
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 11,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040716558
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 12,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040719273
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 13,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040721989
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 14,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040724716
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 15,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040727431
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 16,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040730148
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 17,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040732870
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 18,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040735600
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 19,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040738321
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 20,
+        "max": 20,
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "node": "40"
+      },
+      "at": 1793040741042
+    },
+    {
+      "type": "executing",
+      "detail": "41",
+      "at": 1793040741272
+    },
+    {
+      "type": "executing",
+      "detail": "42",
+      "at": 1793040741490
+    },
+    {
+      "type": "executing",
+      "detail": "43",
+      "at": 1793040741530
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "68a8e4a4-d22e-461b-b9b0-ddab16fcf6c4",
+        "timestamp": 1793040741592
+      },
+      "at": 1793040741595
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040741840
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "timestamp": 1793040741840
+      },
+      "at": 1793040741841
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "20",
+          "21",
+          "22",
+          "24",
+          "25",
+          "27"
+        ],
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "timestamp": 1793040741843
+      },
+      "at": 1793040741844
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040741848
+    },
+    {
+      "type": "executing",
+      "detail": "34",
+      "at": 1793040741870
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040741944
+    },
+    {
+      "type": "executing",
+      "detail": "31",
+      "at": 1793040741988
+    },
+    {
+      "type": "executing",
+      "detail": "33",
+      "at": 1793040742997
+    },
+    {
+      "type": "executing",
+      "detail": "30",
+      "at": 1793040742999
+    },
+    {
+      "type": "executing",
+      "detail": "32",
+      "at": 1793040743603
+    },
+    {
+      "type": "executing",
+      "detail": "40",
+      "at": 1793040743605
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040746938
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 2,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040749656
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 3,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040752370
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 4,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040755091
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 5,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040757807
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 6,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040760540
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 7,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040763276
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 8,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040766020
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 9,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040768760
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 10,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040771502
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 11,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040774257
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 12,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040777002
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 13,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040779742
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 14,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040782484
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 15,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040785241
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 16,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040787985
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 17,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040790729
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 18,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040793470
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 19,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040796221
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 20,
+        "max": 20,
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "node": "40"
+      },
+      "at": 1793040798962
+    },
+    {
+      "type": "executing",
+      "detail": "41",
+      "at": 1793040799175
+    },
+    {
+      "type": "executing",
+      "detail": "42",
+      "at": 1793040799278
+    },
+    {
+      "type": "executing",
+      "detail": "43",
+      "at": 1793040799323
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "20e0bf8f-d001-4359-b92d-4b949d71a13d",
+        "timestamp": 1793040799390
+      },
+      "at": 1793040799393
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040799633
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "timestamp": 1793040799635
+      },
+      "at": 1793040799636
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "22",
+          "25"
+        ],
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "timestamp": 1793040799638
+      },
+      "at": 1793040799640
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040799643
+    },
+    {
+      "type": "executing",
+      "detail": "34",
+      "at": 1793040799663
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040799736
+    },
+    {
+      "type": "executing",
+      "detail": "31",
+      "at": 1793040799760
+    },
+    {
+      "type": "executing",
+      "detail": "33",
+      "at": 1793040800740
+    },
+    {
+      "type": "executing",
+      "detail": "30",
+      "at": 1793040800742
+    },
+    {
+      "type": "executing",
+      "detail": "32",
+      "at": 1793040801342
+    },
+    {
+      "type": "executing",
+      "detail": "20",
+      "at": 1793040801343
+    },
+    {
+      "type": "executing",
+      "detail": "21",
+      "at": 1793040801344
+    },
+    {
+      "type": "executing",
+      "detail": "27",
+      "at": 1793040801344
+    },
+    {
+      "type": "executing",
+      "detail": "24",
+      "at": 1793040801345
+    },
+    {
+      "type": "executing",
+      "detail": "16",
+      "at": 1793040801345
+    },
+    {
+      "type": "executing",
+      "detail": "21",
+      "at": 1793040801416
+    },
+    {
+      "type": "executing",
+      "detail": "26",
+      "at": 1793040801417
+    },
+    {
+      "type": "executing",
+      "detail": "27",
+      "at": 1793040801417
+    },
+    {
+      "type": "executing",
+      "detail": "23",
+      "at": 1793040801419
+    },
+    {
+      "type": "executing",
+      "detail": "24",
+      "at": 1793040801420
+    },
+    {
+      "type": "executing",
+      "detail": "40",
+      "at": 1793040801422
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 4,
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "node": "40"
+      },
+      "at": 1793040805391
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 2,
+        "max": 4,
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "node": "40"
+      },
+      "at": 1793040806637
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 3,
+        "max": 4,
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "node": "40"
+      },
+      "at": 1793040808004
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 4,
+        "max": 4,
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "node": "40"
+      },
+      "at": 1793040809370
+    },
+    {
+      "type": "executing",
+      "detail": "41",
+      "at": 1793040809586
+    },
+    {
+      "type": "executing",
+      "detail": "42",
+      "at": 1793040809684
+    },
+    {
+      "type": "executing",
+      "detail": "43",
+      "at": 1793040809726
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "59ca01b0-5433-4ad6-b9af-3bb4361c726b",
+        "timestamp": 1793040809788
+      },
+      "at": 1793040809790
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040810041
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "timestamp": 1793040810042
+      },
+      "at": 1793040810043
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "20",
+          "21",
+          "22",
+          "23",
+          "24",
+          "25",
+          "26",
+          "27"
+        ],
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "timestamp": 1793040810045
+      },
+      "at": 1793040810046
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040810056
+    },
+    {
+      "type": "executing",
+      "detail": "34",
+      "at": 1793040810071
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040810142
+    },
+    {
+      "type": "executing",
+      "detail": "31",
+      "at": 1793040810167
+    },
+    {
+      "type": "executing",
+      "detail": "33",
+      "at": 1793040811140
+    },
+    {
+      "type": "executing",
+      "detail": "30",
+      "at": 1793040811142
+    },
+    {
+      "type": "executing",
+      "detail": "32",
+      "at": 1793040811730
+    },
+    {
+      "type": "executing",
+      "detail": "40",
+      "at": 1793040811731
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 4,
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "node": "40"
+      },
+      "at": 1793040814637
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 2,
+        "max": 4,
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "node": "40"
+      },
+      "at": 1793040815893
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 3,
+        "max": 4,
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "node": "40"
+      },
+      "at": 1793040817263
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 4,
+        "max": 4,
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "node": "40"
+      },
+      "at": 1793040818630
+    },
+    {
+      "type": "executing",
+      "detail": "41",
+      "at": 1793040818830
+    },
+    {
+      "type": "executing",
+      "detail": "42",
+      "at": 1793040818929
+    },
+    {
+      "type": "executing",
+      "detail": "43",
+      "at": 1793040818974
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "1680ac6e-2a17-4d56-acab-f187e98bffb5",
+        "timestamp": 1793040819041
+      },
+      "at": 1793040819044
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040819045
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+        "timestamp": 1793040981664
+      },
+      "at": 1793040981702
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [],
+        "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+        "timestamp": 1793040981666
+      },
+      "at": 1793040981704
+    },
+    {
+      "type": "executing",
+      "detail": "2",
+      "at": 1793040981704
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040982824
+    },
+    {
+      "type": "executing",
+      "detail": "3",
+      "at": 1793040982847
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 1,
+        "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+        "node": "3"
+      },
+      "at": 1793040983126
+    },
+    {
+      "type": "executing",
+      "detail": "5",
+      "at": 1793040983186
+    },
+    {
+      "type": "executing",
+      "detail": "4",
+      "at": 1793040983251
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "b433f5c5-4505-4606-bc94-3d5dea0652b5",
+        "timestamp": 1793040983288
+      },
+      "at": 1793040983291
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040983489
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+        "timestamp": 1793040983490
+      },
+      "at": 1793040983494
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "2"
+        ],
+        "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+        "timestamp": 1793040983493
+      },
+      "at": 1793040983497
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040983499
+    },
+    {
+      "type": "executing",
+      "detail": "3",
+      "at": 1793040983515
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 1,
+        "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+        "node": "3"
+      },
+      "at": 1793040983754
+    },
+    {
+      "type": "executing",
+      "detail": "5",
+      "at": 1793040984220
+    },
+    {
+      "type": "executing",
+      "detail": "4",
+      "at": 1793040984302
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "04a8a640-44db-4329-ad48-389dfade79d4",
+        "timestamp": 1793040984328
+      },
+      "at": 1793040984333
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040984335
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+        "timestamp": 1793040984329
+      },
+      "at": 1793040984335
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "2"
+        ],
+        "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+        "timestamp": 1793040984331
+      },
+      "at": 1793040984337
+    },
+    {
+      "type": "executing",
+      "detail": "1",
+      "at": 1793040984343
+    },
+    {
+      "type": "executing",
+      "detail": "3",
+      "at": 1793040984460
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 1,
+        "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+        "node": "3"
+      },
+      "at": 1793040984822
+    },
+    {
+      "type": "executing",
+      "detail": "5",
+      "at": 1793040984860
+    },
+    {
+      "type": "executing",
+      "detail": "4",
+      "at": 1793040984925
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "60f00889-ff24-433c-bd89-dbce6d888c4b",
+        "timestamp": 1793040984964
+      },
+      "at": 1793040984966
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793040984967
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "timestamp": 1793041001010
+      },
+      "at": 1793041001048
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "1",
+          "2"
+        ],
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "timestamp": 1793041001013
+      },
+      "at": 1793041001053
+    },
+    {
+      "type": "executing",
+      "detail": "12",
+      "at": 1793041001053
+    },
+    {
+      "type": "executing",
+      "detail": "34",
+      "at": 1793041001101
+    },
+    {
+      "type": "executing",
+      "detail": "11",
+      "at": 1793041001210
+    },
+    {
+      "type": "executing",
+      "detail": "31",
+      "at": 1793041001399
+    },
+    {
+      "type": "executing",
+      "detail": "33",
+      "at": 1793041005701
+    },
+    {
+      "type": "executing",
+      "detail": "30",
+      "at": 1793041005703
+    },
+    {
+      "type": "executing",
+      "detail": "32",
+      "at": 1793041006250
+    },
+    {
+      "type": "executing",
+      "detail": "20",
+      "at": 1793041006252
+    },
+    {
+      "type": "executing",
+      "detail": "21",
+      "at": 1793041006253
+    },
+    {
+      "type": "executing",
+      "detail": "27",
+      "at": 1793041006253
+    },
+    {
+      "type": "executing",
+      "detail": "24",
+      "at": 1793041006259
+    },
+    {
+      "type": "executing",
+      "detail": "10",
+      "at": 1793041006260
+    },
+    {
+      "type": "executing",
+      "detail": "13",
+      "at": 1793041006350
+    },
+    {
+      "type": "executing",
+      "detail": "14",
+      "at": 1793041006429
+    },
+    {
+      "type": "executing",
+      "detail": "15",
+      "at": 1793041006430
+    },
+    {
+      "type": "executing",
+      "detail": "16",
+      "at": 1793041006433
+    },
+    {
+      "type": "executing",
+      "detail": "21",
+      "at": 1793041006492
+    },
+    {
+      "type": "executing",
+      "detail": "26",
+      "at": 1793041006494
+    },
+    {
+      "type": "executing",
+      "detail": "27",
+      "at": 1793041006494
+    },
+    {
+      "type": "executing",
+      "detail": "23",
+      "at": 1793041006496
+    },
+    {
+      "type": "executing",
+      "detail": "24",
+      "at": 1793041006498
+    },
+    {
+      "type": "executing",
+      "detail": "40",
+      "at": 1793041006499
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 4,
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "node": "40"
+      },
+      "at": 1793041019650
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 2,
+        "max": 4,
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "node": "40"
+      },
+      "at": 1793041020930
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 3,
+        "max": 4,
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "node": "40"
+      },
+      "at": 1793041022312
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 4,
+        "max": 4,
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "node": "40"
+      },
+      "at": 1793041023691
+    },
+    {
+      "type": "executing",
+      "detail": "41",
+      "at": 1793041023901
+    },
+    {
+      "type": "executing",
+      "detail": "42",
+      "at": 1793041024080
+    },
+    {
+      "type": "executing",
+      "detail": "43",
+      "at": 1793041024122
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "4fbc5d90-3844-427f-b61d-aff5aa4eb8a4",
+        "timestamp": 1793041024184
+      },
+      "at": 1793041024186
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793041024426
+    },
+    {
+      "type": "execution_start",
+      "detail": {
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "timestamp": 1793041051771
+      },
+      "at": 1793041051785
+    },
+    {
+      "type": "execution_cached",
+      "detail": {
+        "nodes": [
+          "1",
+          "2",
+          "10",
+          "11",
+          "12",
+          "13",
+          "14",
+          "15",
+          "16",
+          "20",
+          "21",
+          "23",
+          "24",
+          "26",
+          "27",
+          "30",
+          "31",
+          "32",
+          "33",
+          "34"
+        ],
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "timestamp": 1793041051774
+      },
+      "at": 1793041051788
+    },
+    {
+      "type": "executing",
+      "detail": "40",
+      "at": 1793041051788
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 1,
+        "max": 4,
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "node": "40"
+      },
+      "at": 1793041053309
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 2,
+        "max": 4,
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "node": "40"
+      },
+      "at": 1793041054591
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 3,
+        "max": 4,
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "node": "40"
+      },
+      "at": 1793041055957
+    },
+    {
+      "type": "progress",
+      "detail": {
+        "value": 4,
+        "max": 4,
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "node": "40"
+      },
+      "at": 1793041057328
+    },
+    {
+      "type": "executing",
+      "detail": "41",
+      "at": 1793041057498
+    },
+    {
+      "type": "executing",
+      "detail": "42",
+      "at": 1793041057600
+    },
+    {
+      "type": "executing",
+      "detail": "43",
+      "at": 1793041057641
+    },
+    {
+      "type": "execution_success",
+      "detail": {
+        "prompt_id": "d40fcdc4-89cf-4354-9533-486c7cae1187",
+        "timestamp": 1793041057703
+      },
+      "at": 1793041057707
+    },
+    {
+      "type": "executing",
+      "detail": null,
+      "at": 1793041057942
+    }
+  ],
+  "checks": {
+    "reactor_changed_bbox": {
+      "a": [
+        281,
+        136,
+        556,
+        411
+      ],
+      "b": [
+        340,
+        77,
+        459,
+        195
+      ]
+    },
+    "reactor_no_face_unchanged": true,
+    "reactor_bad_index_unchanged": true,
+    "onnx_actual_providers": [
+      "CUDAExecutionProvider",
+      "CPUExecutionProvider"
+    ],
+    "gpu_memory_used_sample_mib": 23652,
+    "gpu_utilization_sample_percent": 100
+  }
+}
