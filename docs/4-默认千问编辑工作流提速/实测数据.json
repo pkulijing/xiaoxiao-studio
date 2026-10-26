@@ -1,0 +1,2551 @@
+{
+  "fast": {
+    "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+    "prompt": {
+      "41": {
+        "inputs": {
+          "image": "z_image_t2i_fox.png"
+        },
+        "class_type": "LoadImage",
+        "_meta": {
+          "title": "Load Image"
+        }
+      },
+      "195": {
+        "inputs": {
+          "filename_prefix": "qwen_edit_i2i",
+          "format": "png",
+          "format.bit_depth": "8-bit",
+          "format.input_color_space": "sRGB",
+          "images": [
+            "170:158",
+            0
+          ]
+        },
+        "class_type": "SaveImageAdvanced",
+        "_meta": {
+          "title": "Save Image (Advanced)"
+        }
+      },
+      "170:145": {
+        "inputs": {
+          "shift": 3.1,
+          "model": [
+            "170:161",
+            0
+          ]
+        },
+        "class_type": "ModelSamplingAuraFlow",
+        "_meta": {
+          "title": "ModelSamplingAuraFlow"
+        }
+      },
+      "170:146": {
+        "inputs": {
+          "vae_name": "qwen_image_vae.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "Load VAE"
+        }
+      },
+      "170:147": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:149",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:148": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:151",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:149": {
+        "inputs": {
+          "prompt": "",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus"
+        }
+      },
+      "170:151": {
+        "inputs": {
+          "prompt": "Change the season to autumn: replace the snow on the ground with fallen orange and yellow leaves, and turn the distant pine forest into golden birch trees. Keep the fox exactly as it is - same pose, same fur, same position in the frame.",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus (Positive)"
+        }
+      },
+      "170:152": {
+        "inputs": {
+          "strength": 1,
+          "pre_cfg": false,
+          "model": [
+            "170:145",
+            0
+          ]
+        },
+        "class_type": "CFGNorm",
+        "_meta": {
+          "title": "CFGNorm"
+        }
+      },
+      "170:153": {
+        "inputs": {
+          "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+          "strength_model": 1,
+          "model": [
+            "170:152",
+            0
+          ]
+        },
+        "class_type": "LoraLoaderModelOnly",
+        "_meta": {
+          "title": "Load LoRA"
+        }
+      },
+      "170:154": {
+        "inputs": {
+          "value": 3
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:155": {
+        "inputs": {
+          "value": 1
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:156": {
+        "inputs": {
+          "pixels": [
+            "41",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEEncode",
+        "_meta": {
+          "title": "VAE Encode"
+        }
+      },
+      "170:161": {
+        "inputs": {
+          "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        },
+        "class_type": "UNETLoader",
+        "_meta": {
+          "title": "Load Diffusion Model"
+        }
+      },
+      "170:162": {
+        "inputs": {
+          "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "type": "qwen_image",
+          "device": "default"
+        },
+        "class_type": "CLIPLoader",
+        "_meta": {
+          "title": "Load CLIP"
+        }
+      },
+      "170:163": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:152",
+            0
+          ],
+          "on_true": [
+            "170:153",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Model)"
+        }
+      },
+      "170:165": {
+        "inputs": {
+          "value": 4
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:166": {
+        "inputs": {
+          "value": 40
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:168": {
+        "inputs": {
+          "value": true
+        },
+        "class_type": "PrimitiveBoolean",
+        "_meta": {
+          "title": "Enable 4steps LoRA?"
+        }
+      },
+      "170:164": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:154",
+            0
+          ],
+          "on_true": [
+            "170:155",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (CFG)"
+        }
+      },
+      "170:167": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:166",
+            0
+          ],
+          "on_true": [
+            "170:165",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Steps)"
+        }
+      },
+      "170:169": {
+        "inputs": {
+          "seed": 1119496583977398,
+          "steps": [
+            "170:167",
+            0
+          ],
+          "cfg": [
+            "170:164",
+            0
+          ],
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1,
+          "model": [
+            "170:163",
+            0
+          ],
+          "positive": [
+            "170:148",
+            0
+          ],
+          "negative": [
+            "170:147",
+            0
+          ],
+          "latent_image": [
+            "170:156",
+            0
+          ]
+        },
+        "class_type": "KSampler",
+        "_meta": {
+          "title": "KSampler"
+        }
+      },
+      "170:158": {
+        "inputs": {
+          "samples": [
+            "170:169",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEDecode",
+        "_meta": {
+          "title": "VAE Decode"
+        }
+      }
+    },
+    "status": {
+      "status_str": "success",
+      "completed": true,
+      "messages": [
+        [
+          "execution_start",
+          {
+            "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+            "timestamp": 1793038387889
+          }
+        ],
+        [
+          "execution_cached",
+          {
+            "nodes": [
+              "170:145",
+              "170:146",
+              "170:152",
+              "170:161",
+              "170:162",
+              "170:166"
+            ],
+            "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+            "timestamp": 1793038387891
+          }
+        ],
+        [
+          "execution_success",
+          {
+            "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+            "timestamp": 1793038394616
+          }
+        ]
+      ]
+    },
+    "outputs": {
+      "195": {
+        "images": [
+          {
+            "filename": "qwen_edit_i2i_00002.png",
+            "subfolder": "",
+            "type": "output"
+          }
+        ]
+      }
+    },
+    "events": [
+      {
+        "type": "execution_start",
+        "detail": {
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "timestamp": 1793038387889
+        },
+        "at": 1793038387899
+      },
+      {
+        "type": "execution_cached",
+        "detail": {
+          "nodes": [
+            "170:145",
+            "170:146",
+            "170:152",
+            "170:161",
+            "170:162",
+            "170:166"
+          ],
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "timestamp": 1793038387891
+        },
+        "at": 1793038387901
+      },
+      {
+        "type": "executing",
+        "detail": "41",
+        "at": 1793038387901
+      },
+      {
+        "type": "executing",
+        "detail": "170:156",
+        "at": 1793038387919
+      },
+      {
+        "type": "executing",
+        "detail": "170:149",
+        "at": 1793038388008
+      },
+      {
+        "type": "executing",
+        "detail": "170:147",
+        "at": 1793038388863
+      },
+      {
+        "type": "executing",
+        "detail": "170:151",
+        "at": 1793038388865
+      },
+      {
+        "type": "executing",
+        "detail": "170:148",
+        "at": 1793038389265
+      },
+      {
+        "type": "executing",
+        "detail": "170:168",
+        "at": 1793038389266
+      },
+      {
+        "type": "executing",
+        "detail": "170:163",
+        "at": 1793038389267
+      },
+      {
+        "type": "executing",
+        "detail": "170:164",
+        "at": 1793038389268
+      },
+      {
+        "type": "executing",
+        "detail": "170:167",
+        "at": 1793038389268
+      },
+      {
+        "type": "executing",
+        "detail": "170:153",
+        "at": 1793038389271
+      },
+      {
+        "type": "executing",
+        "detail": "170:163",
+        "at": 1793038389493
+      },
+      {
+        "type": "executing",
+        "detail": "170:155",
+        "at": 1793038389495
+      },
+      {
+        "type": "executing",
+        "detail": "170:164",
+        "at": 1793038389500
+      },
+      {
+        "type": "executing",
+        "detail": "170:165",
+        "at": 1793038389501
+      },
+      {
+        "type": "executing",
+        "detail": "170:167",
+        "at": 1793038389502
+      },
+      {
+        "type": "executing",
+        "detail": "170:169",
+        "at": 1793038389504
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 1,
+          "max": 4,
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "node": "170:169"
+        },
+        "at": 1793038392426
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 2,
+          "max": 4,
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "node": "170:169"
+        },
+        "at": 1793038392967
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 3,
+          "max": 4,
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "node": "170:169"
+        },
+        "at": 1793038393616
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 4,
+          "max": 4,
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "node": "170:169"
+        },
+        "at": 1793038394265
+      },
+      {
+        "type": "executing",
+        "detail": "170:158",
+        "at": 1793038394428
+      },
+      {
+        "type": "executing",
+        "detail": "195",
+        "at": 1793038394527
+      },
+      {
+        "type": "execution_success",
+        "detail": {
+          "prompt_id": "7985362b-a468-4ec2-8db2-b9fd39e2ac1f",
+          "timestamp": 1793038394616
+        },
+        "at": 1793038394823
+      },
+      {
+        "type": "executing",
+        "detail": null,
+        "at": 1793038394826
+      }
+    ],
+    "total_ms": 6727,
+    "sampler_ms": 4924
+  },
+  "slow": {
+    "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+    "prompt": {
+      "41": {
+        "inputs": {
+          "image": "z_image_t2i_fox.png"
+        },
+        "class_type": "LoadImage",
+        "_meta": {
+          "title": "Load Image"
+        }
+      },
+      "195": {
+        "inputs": {
+          "filename_prefix": "round4_qwen_slow",
+          "format": "png",
+          "format.bit_depth": "8-bit",
+          "format.input_color_space": "sRGB",
+          "images": [
+            "170:158",
+            0
+          ]
+        },
+        "class_type": "SaveImageAdvanced",
+        "_meta": {
+          "title": "Save Image (Advanced)"
+        }
+      },
+      "170:145": {
+        "inputs": {
+          "shift": 3.1,
+          "model": [
+            "170:161",
+            0
+          ]
+        },
+        "class_type": "ModelSamplingAuraFlow",
+        "_meta": {
+          "title": "ModelSamplingAuraFlow"
+        }
+      },
+      "170:146": {
+        "inputs": {
+          "vae_name": "qwen_image_vae.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "Load VAE"
+        }
+      },
+      "170:147": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:149",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:148": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:151",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:149": {
+        "inputs": {
+          "prompt": "",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus"
+        }
+      },
+      "170:151": {
+        "inputs": {
+          "prompt": "Change the season to autumn: replace the snow on the ground with fallen orange and yellow leaves, and turn the distant pine forest into golden birch trees. Keep the fox exactly as it is - same pose, same fur, same position in the frame.",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus (Positive)"
+        }
+      },
+      "170:152": {
+        "inputs": {
+          "strength": 1,
+          "pre_cfg": false,
+          "model": [
+            "170:145",
+            0
+          ]
+        },
+        "class_type": "CFGNorm",
+        "_meta": {
+          "title": "CFGNorm"
+        }
+      },
+      "170:153": {
+        "inputs": {
+          "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+          "strength_model": 1,
+          "model": [
+            "170:152",
+            0
+          ]
+        },
+        "class_type": "LoraLoaderModelOnly",
+        "_meta": {
+          "title": "Load LoRA"
+        }
+      },
+      "170:154": {
+        "inputs": {
+          "value": 3
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:155": {
+        "inputs": {
+          "value": 1
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:156": {
+        "inputs": {
+          "pixels": [
+            "41",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEEncode",
+        "_meta": {
+          "title": "VAE Encode"
+        }
+      },
+      "170:161": {
+        "inputs": {
+          "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        },
+        "class_type": "UNETLoader",
+        "_meta": {
+          "title": "Load Diffusion Model"
+        }
+      },
+      "170:162": {
+        "inputs": {
+          "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "type": "qwen_image",
+          "device": "default"
+        },
+        "class_type": "CLIPLoader",
+        "_meta": {
+          "title": "Load CLIP"
+        }
+      },
+      "170:163": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:152",
+            0
+          ],
+          "on_true": [
+            "170:153",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Model)"
+        }
+      },
+      "170:165": {
+        "inputs": {
+          "value": 4
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:166": {
+        "inputs": {
+          "value": 40
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:168": {
+        "inputs": {
+          "value": false
+        },
+        "class_type": "PrimitiveBoolean",
+        "_meta": {
+          "title": "Enable 4steps LoRA?"
+        }
+      },
+      "170:164": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:154",
+            0
+          ],
+          "on_true": [
+            "170:155",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (CFG)"
+        }
+      },
+      "170:167": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:166",
+            0
+          ],
+          "on_true": [
+            "170:165",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Steps)"
+        }
+      },
+      "170:169": {
+        "inputs": {
+          "seed": 1119496583977401,
+          "steps": [
+            "170:167",
+            0
+          ],
+          "cfg": [
+            "170:164",
+            0
+          ],
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1,
+          "model": [
+            "170:163",
+            0
+          ],
+          "positive": [
+            "170:148",
+            0
+          ],
+          "negative": [
+            "170:147",
+            0
+          ],
+          "latent_image": [
+            "170:156",
+            0
+          ]
+        },
+        "class_type": "KSampler",
+        "_meta": {
+          "title": "KSampler"
+        }
+      },
+      "170:158": {
+        "inputs": {
+          "samples": [
+            "170:169",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEDecode",
+        "_meta": {
+          "title": "VAE Decode"
+        }
+      }
+    },
+    "status": {
+      "status_str": "success",
+      "completed": true,
+      "messages": [
+        [
+          "execution_start",
+          {
+            "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+            "timestamp": 1793038417815
+          }
+        ],
+        [
+          "execution_cached",
+          {
+            "nodes": [
+              "41",
+              "170:145",
+              "170:146",
+              "170:147",
+              "170:148",
+              "170:149",
+              "170:151",
+              "170:152",
+              "170:153",
+              "170:155",
+              "170:156",
+              "170:161",
+              "170:162",
+              "170:165",
+              "170:166"
+            ],
+            "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+            "timestamp": 1793038417818
+          }
+        ],
+        [
+          "execution_success",
+          {
+            "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+            "timestamp": 1793038469998
+          }
+        ]
+      ]
+    },
+    "outputs": {
+      "195": {
+        "images": [
+          {
+            "filename": "round4_qwen_slow_00001.png",
+            "subfolder": "",
+            "type": "output"
+          }
+        ]
+      }
+    },
+    "events": [
+      {
+        "type": "execution_start",
+        "detail": {
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "timestamp": 1793038417815
+        },
+        "at": 1793038417823
+      },
+      {
+        "type": "execution_cached",
+        "detail": {
+          "nodes": [
+            "41",
+            "170:145",
+            "170:146",
+            "170:147",
+            "170:148",
+            "170:149",
+            "170:151",
+            "170:152",
+            "170:153",
+            "170:155",
+            "170:156",
+            "170:161",
+            "170:162",
+            "170:165",
+            "170:166"
+          ],
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "timestamp": 1793038417818
+        },
+        "at": 1793038417825
+      },
+      {
+        "type": "executing",
+        "detail": "170:168",
+        "at": 1793038417826
+      },
+      {
+        "type": "executing",
+        "detail": "170:163",
+        "at": 1793038417826
+      },
+      {
+        "type": "executing",
+        "detail": "170:163",
+        "at": 1793038417826
+      },
+      {
+        "type": "executing",
+        "detail": "170:164",
+        "at": 1793038417826
+      },
+      {
+        "type": "executing",
+        "detail": "170:167",
+        "at": 1793038417827
+      },
+      {
+        "type": "executing",
+        "detail": "170:167",
+        "at": 1793038417827
+      },
+      {
+        "type": "executing",
+        "detail": "170:154",
+        "at": 1793038417827
+      },
+      {
+        "type": "executing",
+        "detail": "170:164",
+        "at": 1793038417828
+      },
+      {
+        "type": "executing",
+        "detail": "170:169",
+        "at": 1793038417833
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 1,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038419929
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 2,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038421203
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 3,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038422485
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 4,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038423764
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 5,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038425046
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 6,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038426320
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 7,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038427605
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 8,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038428897
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 9,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038430177
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 10,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038431473
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 11,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038432775
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 12,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038434069
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 13,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038435367
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 14,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038436661
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 15,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038437950
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 16,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038439243
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 17,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038440538
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 18,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038441851
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 19,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038443146
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 20,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038444453
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 21,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038445752
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 22,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038447053
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 23,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038448386
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 24,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038449667
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 25,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038450947
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 26,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038452224
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 27,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038453512
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 28,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038454809
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 29,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038456089
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 30,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038457347
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 31,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038458564
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 32,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038459784
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 33,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038461033
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 34,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038462262
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 35,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038463478
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 36,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038464715
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 37,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038465951
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 38,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038467187
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 39,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038468413
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 40,
+          "max": 40,
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "node": "170:169"
+        },
+        "at": 1793038469667
+      },
+      {
+        "type": "executing",
+        "detail": "170:158",
+        "at": 1793038469798
+      },
+      {
+        "type": "executing",
+        "detail": "195",
+        "at": 1793038469882
+      },
+      {
+        "type": "execution_success",
+        "detail": {
+          "prompt_id": "87c08d65-8c07-41d0-9e79-b8068a88a2bc",
+          "timestamp": 1793038469998
+        },
+        "at": 1793038470001
+      },
+      {
+        "type": "executing",
+        "detail": null,
+        "at": 1793038470317
+      }
+    ],
+    "total_ms": 52183,
+    "sampler_ms": 51965
+  },
+  "cold": {
+    "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+    "prompt": {
+      "41": {
+        "inputs": {
+          "image": "z_image_t2i_fox.png"
+        },
+        "class_type": "LoadImage",
+        "_meta": {
+          "title": "Load Image"
+        }
+      },
+      "195": {
+        "inputs": {
+          "filename_prefix": "round4_qwen_cold",
+          "format": "png",
+          "format.bit_depth": "8-bit",
+          "format.input_color_space": "sRGB",
+          "images": [
+            "170:158",
+            0
+          ]
+        },
+        "class_type": "SaveImageAdvanced",
+        "_meta": {
+          "title": "Save Image (Advanced)"
+        }
+      },
+      "170:145": {
+        "inputs": {
+          "shift": 3.1,
+          "model": [
+            "170:161",
+            0
+          ]
+        },
+        "class_type": "ModelSamplingAuraFlow",
+        "_meta": {
+          "title": "ModelSamplingAuraFlow"
+        }
+      },
+      "170:146": {
+        "inputs": {
+          "vae_name": "qwen_image_vae.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "Load VAE"
+        }
+      },
+      "170:147": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:149",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:148": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:151",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:149": {
+        "inputs": {
+          "prompt": "",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus"
+        }
+      },
+      "170:151": {
+        "inputs": {
+          "prompt": "Change the season to autumn: replace the snow on the ground with fallen orange and yellow leaves, and turn the distant pine forest into golden birch trees. Keep the fox exactly as it is - same pose, same fur, same position in the frame.",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus (Positive)"
+        }
+      },
+      "170:152": {
+        "inputs": {
+          "strength": 1,
+          "pre_cfg": false,
+          "model": [
+            "170:145",
+            0
+          ]
+        },
+        "class_type": "CFGNorm",
+        "_meta": {
+          "title": "CFGNorm"
+        }
+      },
+      "170:153": {
+        "inputs": {
+          "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+          "strength_model": 1,
+          "model": [
+            "170:152",
+            0
+          ]
+        },
+        "class_type": "LoraLoaderModelOnly",
+        "_meta": {
+          "title": "Load LoRA"
+        }
+      },
+      "170:154": {
+        "inputs": {
+          "value": 3
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:155": {
+        "inputs": {
+          "value": 1
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:156": {
+        "inputs": {
+          "pixels": [
+            "41",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEEncode",
+        "_meta": {
+          "title": "VAE Encode"
+        }
+      },
+      "170:161": {
+        "inputs": {
+          "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        },
+        "class_type": "UNETLoader",
+        "_meta": {
+          "title": "Load Diffusion Model"
+        }
+      },
+      "170:162": {
+        "inputs": {
+          "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "type": "qwen_image",
+          "device": "default"
+        },
+        "class_type": "CLIPLoader",
+        "_meta": {
+          "title": "Load CLIP"
+        }
+      },
+      "170:163": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:152",
+            0
+          ],
+          "on_true": [
+            "170:153",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Model)"
+        }
+      },
+      "170:165": {
+        "inputs": {
+          "value": 4
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:166": {
+        "inputs": {
+          "value": 40
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:168": {
+        "inputs": {
+          "value": true
+        },
+        "class_type": "PrimitiveBoolean",
+        "_meta": {
+          "title": "Enable 4steps LoRA?"
+        }
+      },
+      "170:164": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:154",
+            0
+          ],
+          "on_true": [
+            "170:155",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (CFG)"
+        }
+      },
+      "170:167": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:166",
+            0
+          ],
+          "on_true": [
+            "170:165",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Steps)"
+        }
+      },
+      "170:169": {
+        "inputs": {
+          "seed": 1119496583977402,
+          "steps": [
+            "170:167",
+            0
+          ],
+          "cfg": [
+            "170:164",
+            0
+          ],
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1,
+          "model": [
+            "170:163",
+            0
+          ],
+          "positive": [
+            "170:148",
+            0
+          ],
+          "negative": [
+            "170:147",
+            0
+          ],
+          "latent_image": [
+            "170:156",
+            0
+          ]
+        },
+        "class_type": "KSampler",
+        "_meta": {
+          "title": "KSampler"
+        }
+      },
+      "170:158": {
+        "inputs": {
+          "samples": [
+            "170:169",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEDecode",
+        "_meta": {
+          "title": "VAE Decode"
+        }
+      }
+    },
+    "status": {
+      "status_str": "success",
+      "completed": true,
+      "messages": [
+        [
+          "execution_start",
+          {
+            "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+            "timestamp": 1793038512848
+          }
+        ],
+        [
+          "execution_cached",
+          {
+            "nodes": [],
+            "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+            "timestamp": 1793038512850
+          }
+        ],
+        [
+          "execution_success",
+          {
+            "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+            "timestamp": 1793038533482
+          }
+        ]
+      ]
+    },
+    "outputs": {
+      "195": {
+        "images": [
+          {
+            "filename": "round4_qwen_cold_00001.png",
+            "subfolder": "",
+            "type": "output"
+          }
+        ]
+      }
+    },
+    "events": [
+      {
+        "type": "execution_start",
+        "detail": {
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "timestamp": 1793038512848
+        },
+        "at": 1793038512863
+      },
+      {
+        "type": "execution_cached",
+        "detail": {
+          "nodes": [],
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "timestamp": 1793038512850
+        },
+        "at": 1793038512866
+      },
+      {
+        "type": "executing",
+        "detail": "170:146",
+        "at": 1793038512866
+      },
+      {
+        "type": "executing",
+        "detail": "41",
+        "at": 1793038512942
+      },
+      {
+        "type": "executing",
+        "detail": "170:156",
+        "at": 1793038512961
+      },
+      {
+        "type": "executing",
+        "detail": "170:162",
+        "at": 1793038513102
+      },
+      {
+        "type": "executing",
+        "detail": "170:149",
+        "at": 1793038513327
+      },
+      {
+        "type": "executing",
+        "detail": "170:147",
+        "at": 1793038517681
+      },
+      {
+        "type": "executing",
+        "detail": "170:151",
+        "at": 1793038517682
+      },
+      {
+        "type": "executing",
+        "detail": "170:148",
+        "at": 1793038518062
+      },
+      {
+        "type": "executing",
+        "detail": "170:168",
+        "at": 1793038518068
+      },
+      {
+        "type": "executing",
+        "detail": "170:163",
+        "at": 1793038518077
+      },
+      {
+        "type": "executing",
+        "detail": "170:164",
+        "at": 1793038518079
+      },
+      {
+        "type": "executing",
+        "detail": "170:167",
+        "at": 1793038518081
+      },
+      {
+        "type": "executing",
+        "detail": "170:161",
+        "at": 1793038518082
+      },
+      {
+        "type": "executing",
+        "detail": "170:145",
+        "at": 1793038518196
+      },
+      {
+        "type": "executing",
+        "detail": "170:152",
+        "at": 1793038518213
+      },
+      {
+        "type": "executing",
+        "detail": "170:153",
+        "at": 1793038518215
+      },
+      {
+        "type": "executing",
+        "detail": "170:163",
+        "at": 1793038518298
+      },
+      {
+        "type": "executing",
+        "detail": "170:155",
+        "at": 1793038518300
+      },
+      {
+        "type": "executing",
+        "detail": "170:164",
+        "at": 1793038518300
+      },
+      {
+        "type": "executing",
+        "detail": "170:165",
+        "at": 1793038518305
+      },
+      {
+        "type": "executing",
+        "detail": "170:167",
+        "at": 1793038518310
+      },
+      {
+        "type": "executing",
+        "detail": "170:169",
+        "at": 1793038518312
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 1,
+          "max": 4,
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "node": "170:169"
+        },
+        "at": 1793038531326
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 2,
+          "max": 4,
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "node": "170:169"
+        },
+        "at": 1793038531830
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 3,
+          "max": 4,
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "node": "170:169"
+        },
+        "at": 1793038532440
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 4,
+          "max": 4,
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "node": "170:169"
+        },
+        "at": 1793038533125
+      },
+      {
+        "type": "executing",
+        "detail": "170:158",
+        "at": 1793038533209
+      },
+      {
+        "type": "executing",
+        "detail": "195",
+        "at": 1793038533388
+      },
+      {
+        "type": "execution_success",
+        "detail": {
+          "prompt_id": "aa17b6be-02ae-437b-a465-4e7605b4f641",
+          "timestamp": 1793038533482
+        },
+        "at": 1793038533485
+      },
+      {
+        "type": "executing",
+        "detail": null,
+        "at": 1793038533694
+      }
+    ],
+    "total_ms": 20634,
+    "sampler_ms": 14897
+  },
+  "main": {
+    "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+    "prompt": {
+      "41": {
+        "inputs": {
+          "image": "z_image_t2i_fox.png"
+        },
+        "class_type": "LoadImage",
+        "_meta": {
+          "title": "Load Image"
+        }
+      },
+      "195": {
+        "inputs": {
+          "filename_prefix": "round4_qwen_main",
+          "format": "png",
+          "format.bit_depth": "8-bit",
+          "format.input_color_space": "sRGB",
+          "images": [
+            "170:158",
+            0
+          ]
+        },
+        "class_type": "SaveImageAdvanced",
+        "_meta": {
+          "title": "Save Image (Advanced)"
+        }
+      },
+      "170:145": {
+        "inputs": {
+          "shift": 3.1,
+          "model": [
+            "170:161",
+            0
+          ]
+        },
+        "class_type": "ModelSamplingAuraFlow",
+        "_meta": {
+          "title": "ModelSamplingAuraFlow"
+        }
+      },
+      "170:146": {
+        "inputs": {
+          "vae_name": "qwen_image_vae.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "Load VAE"
+        }
+      },
+      "170:147": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:149",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:148": {
+        "inputs": {
+          "reference_latents_method": "index_timestep_zero",
+          "conditioning": [
+            "170:151",
+            0
+          ]
+        },
+        "class_type": "FluxKontextMultiReferenceLatentMethod",
+        "_meta": {
+          "title": "Edit Model Reference Method"
+        }
+      },
+      "170:149": {
+        "inputs": {
+          "prompt": "",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus"
+        }
+      },
+      "170:151": {
+        "inputs": {
+          "prompt": "Change the season to autumn: replace the snow on the ground with fallen orange and yellow leaves, and turn the distant pine forest into golden birch trees. Keep the fox exactly as it is - same pose, same fur, same position in the frame.",
+          "clip": [
+            "170:162",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ],
+          "image1": [
+            "41",
+            0
+          ]
+        },
+        "class_type": "TextEncodeQwenImageEditPlus",
+        "_meta": {
+          "title": "TextEncodeQwenImageEditPlus (Positive)"
+        }
+      },
+      "170:152": {
+        "inputs": {
+          "strength": 1,
+          "pre_cfg": false,
+          "model": [
+            "170:145",
+            0
+          ]
+        },
+        "class_type": "CFGNorm",
+        "_meta": {
+          "title": "CFGNorm"
+        }
+      },
+      "170:153": {
+        "inputs": {
+          "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+          "strength_model": 1,
+          "model": [
+            "170:152",
+            0
+          ]
+        },
+        "class_type": "LoraLoaderModelOnly",
+        "_meta": {
+          "title": "Load LoRA"
+        }
+      },
+      "170:154": {
+        "inputs": {
+          "value": 3
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:155": {
+        "inputs": {
+          "value": 1
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "CFG"
+        }
+      },
+      "170:156": {
+        "inputs": {
+          "pixels": [
+            "41",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEEncode",
+        "_meta": {
+          "title": "VAE Encode"
+        }
+      },
+      "170:161": {
+        "inputs": {
+          "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        },
+        "class_type": "UNETLoader",
+        "_meta": {
+          "title": "Load Diffusion Model"
+        }
+      },
+      "170:162": {
+        "inputs": {
+          "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+          "type": "qwen_image",
+          "device": "default"
+        },
+        "class_type": "CLIPLoader",
+        "_meta": {
+          "title": "Load CLIP"
+        }
+      },
+      "170:163": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:152",
+            0
+          ],
+          "on_true": [
+            "170:153",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Model)"
+        }
+      },
+      "170:165": {
+        "inputs": {
+          "value": 4
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:166": {
+        "inputs": {
+          "value": 40
+        },
+        "class_type": "PrimitiveInt",
+        "_meta": {
+          "title": "Steps"
+        }
+      },
+      "170:168": {
+        "inputs": {
+          "value": true
+        },
+        "class_type": "PrimitiveBoolean",
+        "_meta": {
+          "title": "Enable 4steps LoRA?"
+        }
+      },
+      "170:164": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:154",
+            0
+          ],
+          "on_true": [
+            "170:155",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (CFG)"
+        }
+      },
+      "170:167": {
+        "inputs": {
+          "switch": [
+            "170:168",
+            0
+          ],
+          "on_false": [
+            "170:166",
+            0
+          ],
+          "on_true": [
+            "170:165",
+            0
+          ]
+        },
+        "class_type": "ComfySwitchNode",
+        "_meta": {
+          "title": "Switch (Steps)"
+        }
+      },
+      "170:169": {
+        "inputs": {
+          "seed": 1119496583977403,
+          "steps": [
+            "170:167",
+            0
+          ],
+          "cfg": [
+            "170:164",
+            0
+          ],
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1,
+          "model": [
+            "170:163",
+            0
+          ],
+          "positive": [
+            "170:148",
+            0
+          ],
+          "negative": [
+            "170:147",
+            0
+          ],
+          "latent_image": [
+            "170:156",
+            0
+          ]
+        },
+        "class_type": "KSampler",
+        "_meta": {
+          "title": "KSampler"
+        }
+      },
+      "170:158": {
+        "inputs": {
+          "samples": [
+            "170:169",
+            0
+          ],
+          "vae": [
+            "170:146",
+            0
+          ]
+        },
+        "class_type": "VAEDecode",
+        "_meta": {
+          "title": "VAE Decode"
+        }
+      }
+    },
+    "status": {
+      "status_str": "success",
+      "completed": true,
+      "messages": [
+        [
+          "execution_start",
+          {
+            "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+            "timestamp": 1793038549653
+          }
+        ],
+        [
+          "execution_cached",
+          {
+            "nodes": [
+              "41",
+              "170:145",
+              "170:146",
+              "170:147",
+              "170:148",
+              "170:149",
+              "170:151",
+              "170:152",
+              "170:153",
+              "170:155",
+              "170:156",
+              "170:161",
+              "170:162",
+              "170:163",
+              "170:165",
+              "170:168",
+              "170:164",
+              "170:167"
+            ],
+            "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+            "timestamp": 1793038549655
+          }
+        ],
+        [
+          "execution_success",
+          {
+            "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+            "timestamp": 1793038552877
+          }
+        ]
+      ]
+    },
+    "outputs": {
+      "195": {
+        "images": [
+          {
+            "filename": "round4_qwen_main_00001.png",
+            "subfolder": "",
+            "type": "output"
+          }
+        ]
+      }
+    },
+    "events": [
+      {
+        "type": "execution_start",
+        "detail": {
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "timestamp": 1793038549653
+        },
+        "at": 1793038549657
+      },
+      {
+        "type": "execution_cached",
+        "detail": {
+          "nodes": [
+            "41",
+            "170:145",
+            "170:146",
+            "170:147",
+            "170:148",
+            "170:149",
+            "170:151",
+            "170:152",
+            "170:153",
+            "170:155",
+            "170:156",
+            "170:161",
+            "170:162",
+            "170:163",
+            "170:165",
+            "170:168",
+            "170:164",
+            "170:167"
+          ],
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "timestamp": 1793038549655
+        },
+        "at": 1793038549665
+      },
+      {
+        "type": "executing",
+        "detail": "170:169",
+        "at": 1793038549666
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 1,
+          "max": 4,
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "node": "170:169"
+        },
+        "at": 1793038550340
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 2,
+          "max": 4,
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "node": "170:169"
+        },
+        "at": 1793038550929
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 3,
+          "max": 4,
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "node": "170:169"
+        },
+        "at": 1793038551573
+      },
+      {
+        "type": "progress",
+        "detail": {
+          "value": 4,
+          "max": 4,
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "node": "170:169"
+        },
+        "at": 1793038552203
+      },
+      {
+        "type": "executing",
+        "detail": "170:158",
+        "at": 1793038552348
+      },
+      {
+        "type": "executing",
+        "detail": "195",
+        "at": 1793038552606
+      },
+      {
+        "type": "execution_success",
+        "detail": {
+          "prompt_id": "96743993-a70d-4ce1-b2e1-1c6f61d73d75",
+          "timestamp": 1793038552877
+        },
+        "at": 1793038552894
+      },
+      {
+        "type": "executing",
+        "detail": null,
+        "at": 1793038553162
+      }
+    ],
+    "total_ms": 3224,
+    "sampler_ms": 2682
+  }
+}

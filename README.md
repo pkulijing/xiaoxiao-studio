@@ -52,8 +52,12 @@ uv run python scripts/portrait.py liudehua.jpg "走在纽约街头" --count 4 --
 | `minimax_h3_r2v.json` | 参考生视频（≤9 张参考图 / ≤3 段参考视频 + prompt）。已接好 `LoadVideo → GetVideoComponents → ref_video_0`——参考视频口收的是 IMAGE 帧序列不是 VIDEO，中间那层拆包节点省不掉 |
 | `seedvr2_upscale_1080p.json` | 视频超分 → 精确 1920×1080 |
 | `z_image_t2i.json` | 文生图（Z-Image-Turbo int8，1024×576，1～5 s 一张） |
-| `qwen_image_edit_i2i.json` | 图生图（Qwen-Image-Edit-2511 int8，一张图 + 一句指令） |
+| `qwen_image_edit_i2i.json` | 图生图（Qwen-Image-Edit-2511 int8，一张图 + 一句指令，默认 Lightning 4 步） |
 | `qwen_image_edit_multiref.json` | 图生图·多图参考（主体图 + 参考图，可做姿态 / 主体迁移） |
+
+单图编辑主节点的 `enable_turbo_mode` 默认开启，联动使用 Lightning LoRA、4 步与 CFG 1.0。
+关闭后使用无 Lightning 的 40 步与 CFG 3.0。更新后请从侧栏 `minimax/qwen_image_edit_i2i.json`
+重新打开工作流；已打开的旧标签页保留原参数，不会自动变成快速模式。
 
 `configs/workflows/portrait_*_api.json` 是人像生图三个画幅档（3:4 / 2:3 / 16:9→1024×576）的工作流，
 但它们是 **API 格式**而非界面导出的 UI 格式，能否直接拖进界面未验证——界面外用 `scripts/portrait.py`。
