@@ -1,4 +1,4 @@
-"""MOSS 首图直接作为 H3 首帧，保留独立输入和原生音视频数据依赖。"""
+"""MOSS 首图对齐后作为 H3 首帧，保留独立输入和原生音视频数据依赖。"""
 
 from dataclasses import dataclass
 
@@ -81,6 +81,31 @@ class MossH3Workflow:
                     },
                 },
                 "120": {"class_type": "GetImageSize", "inputs": {"image": ["1008", 0]}},
+                "121": {
+                    "class_type": "ComfyMathExpression",
+                    "inputs": {
+                        "expression": "max(32, ((a + 16) // 32) * 32)",
+                        "values.a": ["120", 0],
+                    },
+                },
+                "122": {
+                    "class_type": "ComfyMathExpression",
+                    "inputs": {
+                        "expression": "max(32, ((a + 16) // 32) * 32)",
+                        "values.a": ["120", 1],
+                    },
+                },
+                "123": {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["1008", 0],
+                        "upscale_method": "lanczos",
+                        "width": ["121", 1],
+                        "height": ["122", 1],
+                        "crop": "disabled",
+                    },
+                },
+                "124": {"class_type": "GetImageSize", "inputs": {"image": ["123", 0]}},
                 "111": {"class_type": "PrimitiveFloat", "inputs": {"value": self.seconds}},
                 "107": {
                     "class_type": "ComfyMathExpression",
@@ -92,7 +117,7 @@ class MossH3Workflow:
             }
         )
         graph["104"]["inputs"].update(
-            first_frame=["1008", 0], width=["120", 0], height=["120", 1], length=["107", 1]
+            first_frame=["123", 0], width=["124", 0], height=["124", 1], length=["107", 1]
         )
         return graph
 
@@ -114,6 +139,7 @@ class MossH3Workflow:
                 "denoise",
             ),
             "SaveImage": ("filename_prefix",),
+            "ImageScale": ("upscale_method", "width", "height", "crop"),
             "MiniMaxH3ImageToVideo": ("prompt", "width", "height", "length"),
             "RandomNoise": ("noise_seed", "control_after_generate"),
             "KSamplerSelect": ("sampler_name",),
@@ -133,6 +159,7 @@ class MossH3Workflow:
             "VAEDecode": ["IMAGE"],
             "SaveImage": [],
             "GetImageSize": ["INT", "INT", "INT"],
+            "ImageScale": ["IMAGE"],
             "MiniMaxH3ImageToVideo": ["CONDITIONING", "LATENT"],
             "RandomNoise": ["NOISE"],
             "KSamplerSelect": ["SAMPLER"],
@@ -155,7 +182,11 @@ class MossH3Workflow:
             1007: [850, 100],
             1008: [1220, 100],
             1009: [1680, 100],
-            120: [1220, 330],
+            120: [50, 2500],
+            121: [420, 2400],
+            122: [420, 2660],
+            123: [920, 2500],
+            124: [1300, 2500],
             6: [50, 1600],
             13: [50, 1650],
             11: [50, 1700],
@@ -181,8 +212,12 @@ class MossH3Workflow:
             15: "视频 seed：仅影响 H3",
             111: "视频名义时长（秒）",
             107: "24fps 帧数对齐：2 秒 → 56 帧",
-            1008: "MOSS 首图解码 → H3 first_frame",
-            120: "读取首图真实尺寸（不放大）",
+            1008: "MOSS 原始首图解码",
+            120: "读取 MOSS 原图宽高",
+            121: "宽度 → 最近 32 倍数（平手向上）",
+            122: "高度 → 最近 32 倍数（平手向上）",
+            123: "Lanczos 对齐首图 → H3 first_frame",
+            124: "读取对齐后真实宽高 → H3",
             1009: "保存 / 预览 MOSS 首图",
             92: "保存带原生音轨的视频",
         }
@@ -265,17 +300,25 @@ class MossH3Workflow:
             "outputs": [],
             "properties": {},
             "widgets_values": [
-                "## MOSS 首图 → H3 原生音视频\n\n① 图片画面描述决定静态首图；② 负向提示词仅排除图片内容；③ 视频动作与声音描述决定后续运动及音轨。\n\n图片与视频 seed 各自独立，默认都为 42 / fixed。只修改视频描述、视频 seed 或时长时，保持图片输入不变，可使用 ComfyUI 精确缓存复用首图；修改图片尺寸或描述会重新生图。\n\n默认 1024×576；H3 读取首图实际尺寸，不做百万像素放大。24fps 下名义 2 秒对齐为 56 帧，实际约 2.33 秒。两阶段使用原生显存管理，模型切换可能卸载到 CPU。首图 PNG 和带音轨视频同时保存。"
+                "## MOSS 首图 → H3 原生音视频\n\n① 图片画面描述决定静态首图；② 负向提示词仅排除图片内容；③ 视频动作与声音描述决定后续运动及音轨。\n\n图片与视频 seed 各自独立，默认都为 42 / fixed。只修改视频描述、视频 seed 或时长时，保持图片输入不变，可使用 ComfyUI 精确缓存复用首图；修改图片尺寸或描述会重新生图。\n\n默认 1024×576 不变；送入 H3 前，宽高分别对齐到最近的 32 倍数，平手向上，最小 32。例如 720×1280 → 736×1280。使用 Lanczos，不裁切；宽高分别取整可能轻微改变宽高比。保存的首图 PNG 保留 MOSS 原图；H3 读取对齐后的实际尺寸，不做百万像素放大。24fps 下名义 2 秒对齐为 56 帧，实际约 2.33 秒。两阶段使用原生显存管理，模型切换可能卸载到 CPU。首图 PNG 和带音轨视频同时保存。"
             ],
         }
         return {
-            "id": "9e4486e9-734d-48dd-9923-d5b9ab027b45",
+            "id": "9e4486e9-734d-48dd-9923-d5b9ab027b46",
             "revision": 0,
             "last_node_id": 1100,
             "last_link_id": len(links),
             "nodes": list(nodes.values()),
             "links": links,
             "groups": [
+                {
+                    "id": 4,
+                    "title": "4 · 原图 → 最近 32 倍数对齐（平手向上）",
+                    "bounding": [20, 2330, 1640, 590],
+                    "color": "#9a774b",
+                    "font_size": 24,
+                    "flags": {},
+                },
                 {
                     "id": 1,
                     "title": "1 · MOSS 生成首图（正向 / 负向独立）",

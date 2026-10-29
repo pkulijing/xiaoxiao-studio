@@ -1,0 +1,16 @@
+{
+  "source_size": [
+    720,
+    1280
+  ],
+  "video_size": [
+    736,
+    1280
+  ],
+  "frames": 5,
+  "fps": 24,
+  "steps": 20,
+  "execution_seconds": 45.476,
+  "status": "success",
+  "note": "中性狐狸场景；仅5帧回归，验证原720×1280维度报错已消除，不作为长视频质量或性能测试。"
+}

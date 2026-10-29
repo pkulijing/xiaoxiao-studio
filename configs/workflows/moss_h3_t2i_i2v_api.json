@@ -39,11 +39,11 @@
       ],
       "prompt": "The fox gently turns its head toward the camera, its ears twitch slightly. The camera stays still. Audio: soft wind blowing across the snowy ridge.",
       "width": [
-        "120",
+        "124",
         0
       ],
       "height": [
-        "120",
+        "124",
         1
       ],
       "length": [
@@ -51,7 +51,7 @@
         1
       ],
       "first_frame": [
-        "1008",
+        "123",
         0
       ]
     }
@@ -275,6 +275,54 @@
     "inputs": {
       "image": [
         "1008",
+        0
+      ]
+    }
+  },
+  "121": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(32, ((a + 16) // 32) * 32)",
+      "values.a": [
+        "120",
+        0
+      ]
+    }
+  },
+  "122": {
+    "class_type": "ComfyMathExpression",
+    "inputs": {
+      "expression": "max(32, ((a + 16) // 32) * 32)",
+      "values.a": [
+        "120",
+        1
+      ]
+    }
+  },
+  "123": {
+    "class_type": "ImageScale",
+    "inputs": {
+      "image": [
+        "1008",
+        0
+      ],
+      "upscale_method": "lanczos",
+      "width": [
+        "121",
+        1
+      ],
+      "height": [
+        "122",
+        1
+      ],
+      "crop": "disabled"
+    }
+  },
+  "124": {
+    "class_type": "GetImageSize",
+    "inputs": {
+      "image": [
+        "123",
         0
       ]
     }

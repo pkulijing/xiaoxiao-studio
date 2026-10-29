@@ -1,8 +1,8 @@
 {
-  "id": "9e4486e9-734d-48dd-9923-d5b9ab027b45",
+  "id": "9e4486e9-734d-48dd-9923-d5b9ab027b46",
   "revision": 0,
   "last_node_id": 1100,
-  "last_link_id": 32,
+  "last_link_id": 38,
   "nodes": [
     {
       "id": 6,
@@ -1023,7 +1023,7 @@
       },
       "order": 21,
       "mode": 0,
-      "title": "MOSS 首图解码 → H3 first_frame",
+      "title": "MOSS 原始首图解码",
       "inputs": [
         {
           "name": "samples",
@@ -1041,9 +1041,9 @@
           "name": "IMAGE",
           "type": "IMAGE",
           "links": [
-            6,
             30,
-            31
+            31,
+            34
           ],
           "slot_index": 0
         }
@@ -1093,8 +1093,8 @@
       "id": 120,
       "type": "GetImageSize",
       "pos": [
-        1220,
-        330
+        50,
+        2500
       ],
       "size": [
         310,
@@ -1105,12 +1105,245 @@
       },
       "order": 23,
       "mode": 0,
-      "title": "读取首图真实尺寸（不放大）",
+      "title": "读取 MOSS 原图宽高",
       "inputs": [
         {
           "name": "image",
           "type": "IMAGE",
           "link": 31
+        }
+      ],
+      "outputs": [
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            32
+          ],
+          "slot_index": 0
+        },
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            33
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [],
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "GetImageSize"
+      },
+      "widgets_values": [],
+      "widgets_values_named": {}
+    },
+    {
+      "id": 121,
+      "type": "ComfyMathExpression",
+      "pos": [
+        420,
+        2400
+      ],
+      "size": [
+        400,
+        180
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 24,
+      "mode": 0,
+      "title": "宽度 → 最近 32 倍数（平手向上）",
+      "inputs": [
+        {
+          "name": "values.a",
+          "type": "INT",
+          "link": 32
+        }
+      ],
+      "outputs": [
+        {
+          "name": "FLOAT",
+          "type": "FLOAT",
+          "links": [],
+          "slot_index": 0
+        },
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            35
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [],
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComfyMathExpression"
+      },
+      "widgets_values": [
+        "max(32, ((a + 16) // 32) * 32)"
+      ],
+      "widgets_values_named": {
+        "expression": "max(32, ((a + 16) // 32) * 32)"
+      }
+    },
+    {
+      "id": 122,
+      "type": "ComfyMathExpression",
+      "pos": [
+        420,
+        2660
+      ],
+      "size": [
+        400,
+        180
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 25,
+      "mode": 0,
+      "title": "高度 → 最近 32 倍数（平手向上）",
+      "inputs": [
+        {
+          "name": "values.a",
+          "type": "INT",
+          "link": 33
+        }
+      ],
+      "outputs": [
+        {
+          "name": "FLOAT",
+          "type": "FLOAT",
+          "links": [],
+          "slot_index": 0
+        },
+        {
+          "name": "INT",
+          "type": "INT",
+          "links": [
+            36
+          ],
+          "slot_index": 1
+        },
+        {
+          "name": "BOOLEAN",
+          "type": "BOOLEAN",
+          "links": [],
+          "slot_index": 2
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ComfyMathExpression"
+      },
+      "widgets_values": [
+        "max(32, ((a + 16) // 32) * 32)"
+      ],
+      "widgets_values_named": {
+        "expression": "max(32, ((a + 16) // 32) * 32)"
+      }
+    },
+    {
+      "id": 123,
+      "type": "ImageScale",
+      "pos": [
+        920,
+        2500
+      ],
+      "size": [
+        310,
+        150
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 26,
+      "mode": 0,
+      "title": "Lanczos 对齐首图 → H3 first_frame",
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 34
+        },
+        {
+          "name": "width",
+          "type": "INT",
+          "link": 35,
+          "widget": {
+            "name": "width"
+          }
+        },
+        {
+          "name": "height",
+          "type": "INT",
+          "link": 36,
+          "widget": {
+            "name": "height"
+          }
+        }
+      ],
+      "outputs": [
+        {
+          "name": "IMAGE",
+          "type": "IMAGE",
+          "links": [
+            6,
+            37
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "ImageScale"
+      },
+      "widgets_values": [
+        "lanczos",
+        1024,
+        576,
+        "disabled"
+      ],
+      "widgets_values_named": {
+        "upscale_method": "lanczos",
+        "width": 1024,
+        "height": 576,
+        "crop": "disabled"
+      }
+    },
+    {
+      "id": 124,
+      "type": "GetImageSize",
+      "pos": [
+        1300,
+        2500
+      ],
+      "size": [
+        310,
+        150
+      ],
+      "flags": {
+        "collapsed": false
+      },
+      "order": 27,
+      "mode": 0,
+      "title": "读取对齐后真实宽高 → H3",
+      "inputs": [
+        {
+          "name": "image",
+          "type": "IMAGE",
+          "link": 37
         }
       ],
       "outputs": [
@@ -1157,7 +1390,7 @@
       "flags": {
         "collapsed": false
       },
-      "order": 24,
+      "order": 28,
       "mode": 0,
       "title": "视频名义时长（秒）",
       "inputs": [],
@@ -1166,7 +1399,7 @@
           "name": "FLOAT",
           "type": "FLOAT",
           "links": [
-            32
+            38
           ],
           "slot_index": 0
         }
@@ -1195,14 +1428,14 @@
       "flags": {
         "collapsed": false
       },
-      "order": 25,
+      "order": 29,
       "mode": 0,
       "title": "24fps 帧数对齐：2 秒 → 56 帧",
       "inputs": [
         {
           "name": "values.a",
           "type": "FLOAT",
-          "link": 32
+          "link": 38
         }
       ],
       "outputs": [
@@ -1249,13 +1482,13 @@
         320
       ],
       "flags": {},
-      "order": 26,
+      "order": 30,
       "mode": 0,
       "inputs": [],
       "outputs": [],
       "properties": {},
       "widgets_values": [
-        "## MOSS 首图 → H3 原生音视频\n\n① 图片画面描述决定静态首图；② 负向提示词仅排除图片内容；③ 视频动作与声音描述决定后续运动及音轨。\n\n图片与视频 seed 各自独立，默认都为 42 / fixed。只修改视频描述、视频 seed 或时长时，保持图片输入不变，可使用 ComfyUI 精确缓存复用首图；修改图片尺寸或描述会重新生图。\n\n默认 1024×576；H3 读取首图实际尺寸，不做百万像素放大。24fps 下名义 2 秒对齐为 56 帧，实际约 2.33 秒。两阶段使用原生显存管理，模型切换可能卸载到 CPU。首图 PNG 和带音轨视频同时保存。"
+        "## MOSS 首图 → H3 原生音视频\n\n① 图片画面描述决定静态首图；② 负向提示词仅排除图片内容；③ 视频动作与声音描述决定后续运动及音轨。\n\n图片与视频 seed 各自独立，默认都为 42 / fixed。只修改视频描述、视频 seed 或时长时，保持图片输入不变，可使用 ComfyUI 精确缓存复用首图；修改图片尺寸或描述会重新生图。\n\n默认 1024×576 不变；送入 H3 前，宽高分别对齐到最近的 32 倍数，平手向上，最小 32。例如 720×1280 → 736×1280。使用 Lanczos，不裁切；宽高分别取整可能轻微改变宽高比。保存的首图 PNG 保留 MOSS 原图；H3 读取对齐后的实际尺寸，不做百万像素放大。24fps 下名义 2 秒对齐为 56 帧，实际约 2.33 秒。两阶段使用原生显存管理，模型切换可能卸载到 CPU。首图 PNG 和带音轨视频同时保存。"
       ]
     }
   ],
@@ -1278,7 +1511,7 @@
     ],
     [
       3,
-      120,
+      124,
       0,
       104,
       2,
@@ -1286,7 +1519,7 @@
     ],
     [
       4,
-      120,
+      124,
       1,
       104,
       3,
@@ -1302,7 +1535,7 @@
     ],
     [
       6,
-      1008,
+      123,
       0,
       104,
       5,
@@ -1510,6 +1743,54 @@
     ],
     [
       32,
+      120,
+      0,
+      121,
+      0,
+      "INT"
+    ],
+    [
+      33,
+      120,
+      1,
+      122,
+      0,
+      "INT"
+    ],
+    [
+      34,
+      1008,
+      0,
+      123,
+      0,
+      "IMAGE"
+    ],
+    [
+      35,
+      121,
+      1,
+      123,
+      1,
+      "INT"
+    ],
+    [
+      36,
+      122,
+      1,
+      123,
+      2,
+      "INT"
+    ],
+    [
+      37,
+      123,
+      0,
+      124,
+      0,
+      "IMAGE"
+    ],
+    [
+      38,
       111,
       0,
       107,
@@ -1518,6 +1799,19 @@
     ]
   ],
   "groups": [
+    {
+      "id": 4,
+      "title": "4 · 原图 → 最近 32 倍数对齐（平手向上）",
+      "bounding": [
+        20,
+        2330,
+        1640,
+        590
+      ],
+      "color": "#9a774b",
+      "font_size": 24,
+      "flags": {}
+    },
     {
       "id": 1,
       "title": "1 · MOSS 生成首图（正向 / 负向独立）",

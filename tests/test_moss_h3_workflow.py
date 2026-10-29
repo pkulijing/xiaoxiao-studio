@@ -3,6 +3,8 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from minimax.moss_h3_workflow import MossH3Workflow
 
 ROOT = Path(__file__).parents[1]
@@ -11,10 +13,10 @@ BASE = ROOT / "configs/workflows"
 
 def test_api_contract():
     api = MossH3Workflow().build()
-    assert api["104"]["inputs"]["first_frame"] == ["1008", 0]
+    assert api["104"]["inputs"]["first_frame"] == ["123", 0]
     assert api["120"]["inputs"]["image"] == ["1008", 0]
-    assert api["104"]["inputs"]["width"] == ["120", 0]
-    assert api["104"]["inputs"]["height"] == ["120", 1]
+    assert api["104"]["inputs"]["width"] == ["124", 0]
+    assert api["104"]["inputs"]["height"] == ["124", 1]
     assert api["1009"]["inputs"]["images"] == ["1008", 0]
     assert api["1006"]["inputs"] == {"width": 1024, "height": 576, "batch_size": 1}
     assert api["1002"]["inputs"]["type"] == "moss_image"
@@ -33,7 +35,6 @@ def test_api_contract():
     assert api["107"]["inputs"]["values.a"] == ["111", 0]
     assert not {
         "ResolutionSelector",
-        "ImageScale",
         "ImageScaleToTotalPixels",
         "TextGenerate",
         "SkipLayerGuidanceDiTSimple",
@@ -78,3 +79,51 @@ def test_committed_ui_and_api_match():
         assert nodes[origin]["outputs"][slot]["type"] == kind
         assert link_id in nodes[origin]["outputs"][slot]["links"]
         assert nodes[target]["inputs"][target_slot]["link"] == link_id
+
+
+@pytest.mark.parametrize(
+    ("size", "expected"), [(1024, 1024), (576, 576), (720, 736), (719, 704), (752, 768), (1, 32)]
+)
+@pytest.mark.parametrize(("node_id", "slot"), [("121", 0), ("122", 1)])
+def test_nearest_32_expression(size, expected, node_id, slot):
+    api = MossH3Workflow().build()
+    node = api[node_id]
+    assert node["class_type"] == "ComfyMathExpression"
+    assert node["inputs"]["values.a"] == ["120", slot]
+    result = eval(node["inputs"]["expression"], {"__builtins__": {}, "max": max}, {"a": size})
+    assert result == expected
+
+
+def test_explicit_alignment_is_only_resize_and_preserves_original():
+    api = MossH3Workflow().build()
+    assert api["123"] == {
+        "class_type": "ImageScale",
+        "inputs": {
+            "image": ["1008", 0],
+            "upscale_method": "lanczos",
+            "width": ["121", 1],
+            "height": ["122", 1],
+            "crop": "disabled",
+        },
+    }
+    assert api["124"] == {"class_type": "GetImageSize", "inputs": {"image": ["123", 0]}}
+    assert api["1009"]["inputs"]["images"] == ["1008", 0]
+    assert [key for key, node in api.items() if node["class_type"] == "ImageScale"] == ["123"]
+
+
+@pytest.mark.parametrize(
+    ("original", "aligned"),
+    [((720, 1280), (736, 1280)), ((1280, 720), (1280, 736)), ((1024, 576), (1024, 576))],
+)
+def test_portrait_and_landscape_alignment(original, aligned):
+    api = MossH3Workflow().build()
+    result = tuple(
+        eval(api[node_id]["inputs"]["expression"], {"__builtins__": {}, "max": max}, {"a": size})
+        for node_id, size in zip(("121", "122"), original, strict=True)
+    )
+    assert result == aligned
+
+
+def test_alignment_ui_has_distinct_identity():
+    ui = MossH3Workflow().build_ui()
+    assert ui["id"] == "9e4486e9-734d-48dd-9923-d5b9ab027b46"

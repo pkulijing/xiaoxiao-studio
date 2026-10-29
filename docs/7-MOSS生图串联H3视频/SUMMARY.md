@@ -6,9 +6,9 @@
 
 ## 实现方案
 
-新增 `configs/workflows/moss_h3_t2i_i2v.json` 界面图、对应 `_api.json` 和 `MossH3Workflow` 构造器。本机侧栏登记为 **MOSS-H3-生图转视频**，独立浏览器标签页已打开并保留。
+新增 `configs/workflows/moss_h3_t2i_i2v.json` 界面图、对应 `_api.json` 和 `MossH3Workflow` 构造器。本机侧栏新版登记为 **MOSS-H3-生图转视频-自动对齐**，旧版本保留。
 
-MOSS `VAEDecode.IMAGE` 同时连接 `SaveImage`、`GetImageSize` 与 `MiniMaxH3ImageToVideo.first_frame`。H3的宽高取首图实际尺寸，视频与音频解码同一份H3采样latent，再合成MP4。没有额外放大、提示词增强、LoRA或近似加速节点。三个文本框分别标明图片正向、图片负向、视频动作与声音；图片和视频seed独立且默认fixed。
+MOSS `VAEDecode.IMAGE` 保留原图保存路径，另一路读取宽高，分别取最近32倍数（平手向上、最小32），经Lanczos缩放后接 `MiniMaxH3ImageToVideo.first_frame`。H3宽高读取缩放后的图片实际尺寸，视频与音频解码同一份H3采样latent，再合成MP4。按用户要求自动对齐，不裁切，宽高比可能轻微变化；没有无关放大、提示词增强、LoRA或近似加速节点。三个文本框分别标明图片正向、图片负向、视频动作与声音；图片和视频seed独立且默认fixed。
 
 ### 实际参数与模型
 
@@ -41,6 +41,8 @@ MOSS：1024×576、batch1、seed42、25步、CFG2.5、er_sde/simple、denoise1�
 首图与抽取的视频首帧已查看。SSIM均通过预先设定的0.9阈值，但只略高于阈值；不能据此宣称像素级不变或广泛场景质量已验证。音轨通过ffprobe确认存在，未进行听感验收。
 
 ### 性能测量与卸载
+
+自动尺寸对齐另做了实际界面回归：MOSS中性狐狸首图720×1280，进入H3后视频736×1280，20步、5帧/24fps，45.476秒成功。该短测试确认此前720宽度导致的张量尺寸错误已消除，不作为长视频质量或性能结论。实际请求、history、ffprobe及原始输出分别在 `assets/alignment-*` 中。横竖尺寸、平手与最小值等回归加入后，相关测试共49项通过。
 
 执行耗时取history的execution_start到execution_success，排除等待队列的时间。日志记录首轮MOSS采样约4秒、H3采样约50秒；初始化与模型切换不另行精确拆分。首轮MOSS模型加载已缓存，因此84.783秒属于当前服务上的首次串联生成，不是全模型冷启动时间。
 
