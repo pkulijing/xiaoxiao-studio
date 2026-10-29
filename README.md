@@ -49,12 +49,14 @@ uv run python scripts/portrait.py liudehua.jpg "走在纽约街头" --count 4 --
 | - | - |
 | `minimax_h3_t2v.json` | 文生视频（带原生音轨） |
 | `minimax_h3_i2v.json` | 图生视频（首帧图 + prompt） |
-| `moss_h3_t2i_i2v.json` | MOSS 首图 → H3 带音轨视频，两组提示词与 seed 独立；[使用说明](docs/7-MOSS生图串联H3视频/使用说明.md) |
+| `moss_h3_t2i_i2v.json` | MOSS 首图 → 最近32倍数自动缩放 → H3 带音轨视频，两组提示词与 seed 独立；[使用说明](docs/7-MOSS生图串联H3视频/使用说明.md) |
 | `minimax_h3_r2v.json` | 参考生视频（≤9 张参考图 / ≤3 段参考视频 + prompt）。已接好 `LoadVideo → GetVideoComponents → ref_video_0`——参考视频口收的是 IMAGE 帧序列不是 VIDEO，中间那层拆包节点省不掉 |
 | `seedvr2_upscale_1080p.json` | 视频超分 → 精确 1920×1080 |
 | `z_image_t2i.json` | 文生图（Z-Image-Turbo int8，1024×576，1～5 s 一张） |
 | `qwen_image_edit_i2i.json` | 图生图（Qwen-Image-Edit-2511 int8，一张图 + 一句指令，默认 Lightning 4 步） |
 | `qwen_image_edit_multiref.json` | 图生图·多图参考（主体图 + 参考图，可做姿态 / 主体迁移） |
+
+本机 MOSS 串联入口为侧栏 **MOSS-H3-生图转视频-自动对齐**。原始首图独立保存，送入H3前宽、高分别取最近32倍数，平手向上；720×1280会自动缩放成736×1280，不裁切。旧标签页保留旧连线，需要从侧栏打开新版。默认1024×576、56帧/24fps（约2.33秒）；只改视频描述或视频seed可在缓存仍有效时复用首图。
 
 单图编辑主节点的 `enable_turbo_mode` 默认开启，联动使用 Lightning LoRA、4 步与 CFG 1.0。
 关闭后使用无 Lightning 的 40 步与 CFG 3.0。更新后请从侧栏 `minimax/qwen_image_edit_i2i.json`
