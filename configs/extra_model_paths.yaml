@@ -45,3 +45,10 @@ qwen_image_edit:
   text_encoders: text_encoders
   vae: vae
   loras: loras
+
+# 两阶段串联复用主 checkout 的同一份 MOSS 权重。
+moss_image:
+  base_path: /home/jing/Developer/minimax/models/MOSS-Image
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae

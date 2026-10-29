@@ -49,6 +49,7 @@ uv run python scripts/portrait.py liudehua.jpg "走在纽约街头" --count 4 --
 | - | - |
 | `minimax_h3_t2v.json` | 文生视频（带原生音轨） |
 | `minimax_h3_i2v.json` | 图生视频（首帧图 + prompt） |
+| `moss_h3_t2i_i2v.json` | MOSS 首图 → H3 带音轨视频，两组提示词与 seed 独立；[使用说明](docs/7-MOSS生图串联H3视频/使用说明.md) |
 | `minimax_h3_r2v.json` | 参考生视频（≤9 张参考图 / ≤3 段参考视频 + prompt）。已接好 `LoadVideo → GetVideoComponents → ref_video_0`——参考视频口收的是 IMAGE 帧序列不是 VIDEO，中间那层拆包节点省不掉 |
 | `seedvr2_upscale_1080p.json` | 视频超分 → 精确 1920×1080 |
 | `z_image_t2i.json` | 文生图（Z-Image-Turbo int8，1024×576，1～5 s 一张） |

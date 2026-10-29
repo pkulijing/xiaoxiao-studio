@@ -1,0 +1,492 @@
+{
+  "prompt": [
+    35,
+    "5ee2c1df-d9bf-40c8-8099-9427566bde12",
+    {
+      "6": {
+        "inputs": {
+          "unet_name": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        },
+        "class_type": "UNETLoader",
+        "_meta": {
+          "title": "UNETLoader"
+        }
+      },
+      "9": {
+        "inputs": {
+          "scheduler": "simple",
+          "steps": 20,
+          "denoise": 1.0,
+          "model": [
+            "6",
+            0
+          ]
+        },
+        "class_type": "BasicScheduler",
+        "_meta": {
+          "title": "BasicScheduler"
+        }
+      },
+      "10": {
+        "inputs": {
+          "samples": [
+            "14",
+            0
+          ],
+          "vae": [
+            "11",
+            0
+          ]
+        },
+        "class_type": "VAEDecode",
+        "_meta": {
+          "title": "VAEDecode"
+        }
+      },
+      "11": {
+        "inputs": {
+          "vae_name": "minimax_h3_video_vae_fp16.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "VAELoader"
+        }
+      },
+      "13": {
+        "inputs": {
+          "clip_name": "qwen3vl_32b_minimax_h3_int8_convrot.safetensors",
+          "type": "minimax",
+          "device": "default"
+        },
+        "class_type": "CLIPLoader",
+        "_meta": {
+          "title": "CLIPLoader"
+        }
+      },
+      "14": {
+        "inputs": {
+          "noise": [
+            "15",
+            0
+          ],
+          "guider": [
+            "16",
+            0
+          ],
+          "sampler": [
+            "17",
+            0
+          ],
+          "sigmas": [
+            "9",
+            0
+          ],
+          "latent_image": [
+            "104",
+            1
+          ]
+        },
+        "class_type": "SamplerCustomAdvanced",
+        "_meta": {
+          "title": "SamplerCustomAdvanced"
+        }
+      },
+      "15": {
+        "inputs": {
+          "noise_seed": 2026
+        },
+        "class_type": "RandomNoise",
+        "_meta": {
+          "title": "视频 seed：仅影响 H3"
+        }
+      },
+      "16": {
+        "inputs": {
+          "model": [
+            "6",
+            0
+          ],
+          "conditioning": [
+            "104",
+            0
+          ]
+        },
+        "class_type": "BasicGuider",
+        "_meta": {
+          "title": "BasicGuider"
+        }
+      },
+      "17": {
+        "inputs": {
+          "sampler_name": "res_multistep"
+        },
+        "class_type": "KSamplerSelect",
+        "_meta": {
+          "title": "KSamplerSelect"
+        }
+      },
+      "23": {
+        "inputs": {
+          "samples": [
+            "14",
+            0
+          ],
+          "vae": [
+            "24",
+            0
+          ]
+        },
+        "class_type": "VAEDecodeAudio",
+        "_meta": {
+          "title": "VAEDecodeAudio"
+        }
+      },
+      "24": {
+        "inputs": {
+          "vae_name": "minimax_h3_audio_vae_fp32.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "VAELoader"
+        }
+      },
+      "91": {
+        "inputs": {
+          "fps": 24.0,
+          "bit_depth": 8,
+          "color_space": "sRGB",
+          "codec": "none",
+          "images": [
+            "10",
+            0
+          ],
+          "audio": [
+            "23",
+            0
+          ]
+        },
+        "class_type": "CreateVideo",
+        "_meta": {
+          "title": "CreateVideo"
+        }
+      },
+      "92": {
+        "inputs": {
+          "filename_prefix": "video/MOSS_H3",
+          "format": "auto",
+          "format.codec": "auto",
+          "codec": "auto",
+          "video": [
+            "91",
+            0
+          ]
+        },
+        "class_type": "SaveVideo",
+        "_meta": {
+          "title": "保存带原生音轨的视频"
+        }
+      },
+      "104": {
+        "inputs": {
+          "prompt": "The fox gently turns its head toward the camera, its ears twitch slightly. The camera stays still. Audio: soft wind blowing across the snowy ridge.",
+          "width": [
+            "120",
+            0
+          ],
+          "height": [
+            "120",
+            1
+          ],
+          "length": [
+            "107",
+            1
+          ],
+          "clip": [
+            "13",
+            0
+          ],
+          "vae": [
+            "11",
+            0
+          ],
+          "first_frame": [
+            "1008",
+            0
+          ]
+        },
+        "class_type": "MiniMaxH3ImageToVideo",
+        "_meta": {
+          "title": "③ 视频动作与声音描述（H3）"
+        }
+      },
+      "107": {
+        "inputs": {
+          "expression": "max(5, round(a * 24)) + (5 - (max(5, round(a * 24)) % 17)) % 17",
+          "values.a": [
+            "111",
+            0
+          ]
+        },
+        "class_type": "ComfyMathExpression",
+        "_meta": {
+          "title": "24fps 帧数对齐：2 秒 → 56 帧"
+        }
+      },
+      "111": {
+        "inputs": {
+          "value": 2.0
+        },
+        "class_type": "PrimitiveFloat",
+        "_meta": {
+          "title": "视频名义时长（秒）"
+        }
+      },
+      "120": {
+        "inputs": {
+          "image": [
+            "1008",
+            0
+          ]
+        },
+        "class_type": "GetImageSize",
+        "_meta": {
+          "title": "读取首图真实尺寸（不放大）"
+        }
+      },
+      "1001": {
+        "inputs": {
+          "unet_name": "moss_image_sft_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        },
+        "class_type": "UNETLoader",
+        "_meta": {
+          "title": "UNETLoader"
+        }
+      },
+      "1002": {
+        "inputs": {
+          "clip_name": "qwen3.5_9b_int8_convrot.safetensors",
+          "type": "moss_image",
+          "device": "default"
+        },
+        "class_type": "CLIPLoader",
+        "_meta": {
+          "title": "CLIPLoader"
+        }
+      },
+      "1003": {
+        "inputs": {
+          "vae_name": "flux2-vae_small.safetensors"
+        },
+        "class_type": "VAELoader",
+        "_meta": {
+          "title": "VAELoader"
+        }
+      },
+      "1004": {
+        "inputs": {
+          "text": "A lone red fox standing on a snow-covered ridge at sunrise, full body visible, thick winter coat, warm golden rim light, distant pine forest, clear natural wildlife photograph.",
+          "clip": [
+            "1002",
+            0
+          ]
+        },
+        "class_type": "CLIPTextEncode",
+        "_meta": {
+          "title": "① 图片画面描述（MOSS 正向）"
+        }
+      },
+      "1005": {
+        "inputs": {
+          "text": "nsfw, worst quality, bad anatomy, watermark, jpeg artifact",
+          "clip": [
+            "1002",
+            0
+          ]
+        },
+        "class_type": "CLIPTextEncode",
+        "_meta": {
+          "title": "② 图片负向提示词（排除内容）"
+        }
+      },
+      "1006": {
+        "inputs": {
+          "width": 1024,
+          "height": 576,
+          "batch_size": 1
+        },
+        "class_type": "EmptyFlux2LatentImage",
+        "_meta": {
+          "title": "EmptyFlux2LatentImage"
+        }
+      },
+      "1007": {
+        "inputs": {
+          "seed": 42,
+          "steps": 25,
+          "cfg": 2.5,
+          "sampler_name": "er_sde",
+          "scheduler": "simple",
+          "denoise": 1.0,
+          "model": [
+            "1001",
+            0
+          ],
+          "positive": [
+            "1004",
+            0
+          ],
+          "negative": [
+            "1005",
+            0
+          ],
+          "latent_image": [
+            "1006",
+            0
+          ]
+        },
+        "class_type": "KSampler",
+        "_meta": {
+          "title": "图片采样：固定 seed 可复用首图"
+        }
+      },
+      "1008": {
+        "inputs": {
+          "samples": [
+            "1007",
+            0
+          ],
+          "vae": [
+            "1003",
+            0
+          ]
+        },
+        "class_type": "VAEDecode",
+        "_meta": {
+          "title": "MOSS 首图解码 → H3 first_frame"
+        }
+      },
+      "1009": {
+        "inputs": {
+          "filename_prefix": "image/MOSS_H3_first_frame",
+          "images": [
+            "1008",
+            0
+          ]
+        },
+        "class_type": "SaveImage",
+        "_meta": {
+          "title": "保存 / 预览 MOSS 首图"
+        }
+      }
+    },
+    {
+      "client_id": "moss-h3-validation",
+      "create_time": 1793293511125
+    },
+    [
+      "1009",
+      "92"
+    ]
+  ],
+  "outputs": {
+    "1009": {
+      "images": [
+        {
+          "filename": "MOSS_H3_first_frame_00002_.png",
+          "subfolder": "image",
+          "type": "output",
+          "metadata": {
+            "kind": "image",
+            "width": 1024,
+            "height": 576
+          }
+        }
+      ]
+    },
+    "92": {
+      "images": [
+        {
+          "filename": "MOSS_H3_00003_.mp4",
+          "subfolder": "video",
+          "type": "output",
+          "metadata": {
+            "kind": "video",
+            "width": 1024,
+            "height": 576,
+            "duration": 2.3333333333333335,
+            "fps": 24.0,
+            "frame_count": 56
+          }
+        }
+      ],
+      "animated": [
+        true
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "5ee2c1df-d9bf-40c8-8099-9427566bde12",
+          "timestamp": 1793293552688
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [
+            "6",
+            "9",
+            "11",
+            "13",
+            "16",
+            "17",
+            "24",
+            "104",
+            "107",
+            "111",
+            "120",
+            "1001",
+            "1002",
+            "1003",
+            "1004",
+            "1005",
+            "1006",
+            "1007",
+            "1008",
+            "1009"
+          ],
+          "prompt_id": "5ee2c1df-d9bf-40c8-8099-9427566bde12",
+          "timestamp": 1793293552690
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "5ee2c1df-d9bf-40c8-8099-9427566bde12",
+          "timestamp": 1793293611727
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "1009": {
+      "node_id": "1009",
+      "display_node": "1009",
+      "parent_node": null,
+      "real_node_id": "1009"
+    },
+    "92": {
+      "node_id": "92",
+      "display_node": "92",
+      "parent_node": null,
+      "real_node_id": "92"
+    }
+  }
+}

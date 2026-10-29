@@ -1,0 +1,85 @@
+{
+  "trials": [
+    {
+      "label": "first",
+      "image_seed": 42,
+      "video_seed": 42,
+      "status": "success",
+      "execution_seconds": 84.783,
+      "cached_nodes": [
+        "1001",
+        "1002",
+        "1003"
+      ],
+      "first_frame_check": {
+        "ssim": 0.9015119822886941,
+        "threshold": 0.9,
+        "passed": true
+      },
+      "telemetry_samples": 396,
+      "telemetry_covered_seconds": 79.09764409065247,
+      "gpu_observed_peak_MiB": 23802,
+      "process_observed_peak_RSS_GiB": 12.057807922363281,
+      "system_observed_peak_used_GiB": 33.61964416503906
+    },
+    {
+      "label": "second",
+      "image_seed": 42,
+      "video_seed": 123,
+      "status": "success",
+      "execution_seconds": 81.648,
+      "cached_nodes": [
+        "1001",
+        "1002",
+        "1003"
+      ],
+      "first_frame_check": {
+        "ssim": 0.9017895743505858,
+        "threshold": 0.9,
+        "passed": true
+      },
+      "telemetry_samples": 0
+    },
+    {
+      "label": "third",
+      "image_seed": 42,
+      "video_seed": 2026,
+      "status": "success",
+      "execution_seconds": 59.039,
+      "cached_nodes": [
+        "6",
+        "9",
+        "11",
+        "13",
+        "16",
+        "17",
+        "24",
+        "104",
+        "107",
+        "111",
+        "120",
+        "1001",
+        "1002",
+        "1003",
+        "1004",
+        "1005",
+        "1006",
+        "1007",
+        "1008",
+        "1009"
+      ],
+      "first_frame_check": {
+        "ssim": 0.9013833403075598,
+        "threshold": 0.9,
+        "passed": true
+      },
+      "telemetry_samples": 0
+    }
+  ],
+  "telemetry_note": "0.2秒nvidia-smi整卡占用和/proc；监测提前结束，仅覆盖首次执行的前79.098秒，不能声称覆盖完整任务峰值。首轮MOSS已有模型加载缓存，非完全冷启动。第二轮之前穿插其他工作流。",
+  "image_RGB_SHA256": {
+    "first-image.png": "366438ca718cd2290587df3d5a744f89676528124c5f018ba7dae1eb470204e2",
+    "second-image.png": "366438ca718cd2290587df3d5a744f89676528124c5f018ba7dae1eb470204e2",
+    "third-image.png": "366438ca718cd2290587df3d5a744f89676528124c5f018ba7dae1eb470204e2"
+  }
+}
