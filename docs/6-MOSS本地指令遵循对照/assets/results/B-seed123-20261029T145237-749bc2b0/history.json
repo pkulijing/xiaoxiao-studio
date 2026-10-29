@@ -1,0 +1,173 @@
+{
+  "prompt": [
+    7,
+    "cbea8403-4a4b-4dca-b5ec-7a7eea3f354b",
+    {
+      "1": {
+        "class_type": "UNETLoader",
+        "inputs": {
+          "unet_name": "moss_image_sft_int8_convrot.safetensors",
+          "weight_dtype": "default"
+        }
+      },
+      "2": {
+        "class_type": "CLIPLoader",
+        "inputs": {
+          "clip_name": "qwen3.5_9b_int8_convrot.safetensors",
+          "type": "moss_image",
+          "device": "default"
+        }
+      },
+      "3": {
+        "class_type": "VAELoader",
+        "inputs": {
+          "vae_name": "flux2-vae_small.safetensors"
+        }
+      },
+      "4": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "clip": [
+            "2",
+            0
+          ],
+          "text": "{\"summary\": {\"meta\": [\"平面插画\"], \"canvas\": \"single\", \"caption\": \"一幅清晰的平面插画，正面视角，浅灰色背景。一张长方形木桌后站着两名成年人。画面左侧是一名穿红色毛衣的短发女性，她手持一个白色杯子；画面右侧是一名穿蓝色衬衫的黑发男性，他手持一本黄色封面的书。桌面中央放着恰好三个绿色苹果，横向排成一行。桌子下面只有一只黑猫，黑猫位于画面右下方。画面顶部有一块白色横向招牌，上面仅写中文‘周末读书会’。桌子正面贴着一张白色纸条，上面分两行准确写着：\\n时间：周六下午三点\\n地点：城市图书馆\\n所有主要对象完整可见，主体之间不要互相遮挡。\"}, \"items\": [{\"label\": \"object\", \"caption\": \"画面左侧的一名成年人女性，短发，穿红色毛衣，手持一个白色杯子，站在木桌后。\", \"bbox\": [-320, -430, 120, -80]}, {\"label\": \"object\", \"caption\": \"画面右侧的一名成年人男性，黑发，穿蓝色衬衫，手持一本黄色封面的书，站在木桌后。\", \"bbox\": [-320, 80, 120, 430]}, {\"label\": \"object\", \"caption\": \"一张长方形木桌。\", \"bbox\": [-10, -460, 390, 460]}, {\"label\": \"object\", \"caption\": \"女性手持的一个白色杯子。\", \"bbox\": [-100, -270, -10, -190]}, {\"label\": \"object\", \"caption\": \"男性手持的一本黄色封面的书。\", \"bbox\": [-150, 180, -10, 280]}, {\"label\": \"object\", \"caption\": \"桌面中央恰好三个绿色苹果，横向排成一行。\", \"bbox\": [0, -140, 70, 140]}, {\"label\": \"object\", \"caption\": \"只有一只黑猫，位于桌子下面、画面右下方。\", \"bbox\": [300, 230, 465, 420]}, {\"label\": \"text\", \"caption\": \"画面顶部的一块白色横向招牌，上面仅写中文“周末读书会”。\", \"bbox\": [-465, -300, -350, 300], \"text\": \"周末读书会\"}, {\"label\": \"text\", \"caption\": \"桌子正面的一张白色纸条，上面分两行准确写着文字，换行正确。\", \"bbox\": [110, -250, 270, 250], \"text\": \"时间：周六下午三点\\n地点：城市图书馆\"}], \"bbox_coord_space\": \"abs_centralized\", \"bbox_format\": \"yxyx\"}"
+        }
+      },
+      "5": {
+        "class_type": "CLIPTextEncode",
+        "inputs": {
+          "clip": [
+            "2",
+            0
+          ],
+          "text": "nsfw, worst quality, bad anatomy, watermark, jpeg artifact"
+        }
+      },
+      "6": {
+        "class_type": "EmptyFlux2LatentImage",
+        "inputs": {
+          "width": 1024,
+          "height": 1024,
+          "batch_size": 1
+        }
+      },
+      "7": {
+        "class_type": "KSampler",
+        "inputs": {
+          "model": [
+            "1",
+            0
+          ],
+          "positive": [
+            "4",
+            0
+          ],
+          "negative": [
+            "5",
+            0
+          ],
+          "latent_image": [
+            "6",
+            0
+          ],
+          "seed": 123,
+          "steps": 25,
+          "cfg": 2.5,
+          "sampler_name": "er_sde",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "8": {
+        "class_type": "VAEDecode",
+        "inputs": {
+          "samples": [
+            "7",
+            0
+          ],
+          "vae": [
+            "3",
+            0
+          ]
+        }
+      },
+      "9": {
+        "class_type": "SaveImage",
+        "inputs": {
+          "images": [
+            "8",
+            0
+          ],
+          "filename_prefix": "moss_benchmark/B-seed123-20261029T145237-749bc2b0"
+        }
+      }
+    },
+    {
+      "client_id": "3d782549-99dc-470f-a8d9-45e26c6a7899",
+      "create_time": 1793285557252
+    },
+    [
+      "9"
+    ]
+  ],
+  "outputs": {
+    "9": {
+      "images": [
+        {
+          "filename": "B-seed123-20261029T145237-749bc2b0_00001_.png",
+          "subfolder": "moss_benchmark",
+          "type": "output",
+          "metadata": {
+            "kind": "image",
+            "width": 1024,
+            "height": 1024
+          }
+        }
+      ]
+    }
+  },
+  "status": {
+    "status_str": "success",
+    "completed": true,
+    "messages": [
+      [
+        "execution_start",
+        {
+          "prompt_id": "cbea8403-4a4b-4dca-b5ec-7a7eea3f354b",
+          "timestamp": 1793285557252
+        }
+      ],
+      [
+        "execution_cached",
+        {
+          "nodes": [
+            "1",
+            "2",
+            "3",
+            "4",
+            "5",
+            "6"
+          ],
+          "prompt_id": "cbea8403-4a4b-4dca-b5ec-7a7eea3f354b",
+          "timestamp": 1793285557252
+        }
+      ],
+      [
+        "execution_success",
+        {
+          "prompt_id": "cbea8403-4a4b-4dca-b5ec-7a7eea3f354b",
+          "timestamp": 1793285564392
+        }
+      ]
+    ]
+  },
+  "meta": {
+    "9": {
+      "node_id": "9",
+      "display_node": "9",
+      "parent_node": null,
+      "real_node_id": "9"
+    }
+  }
+}

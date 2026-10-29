@@ -1,0 +1,148 @@
+[32m[INFO][0m setup plugin alembic.autogenerate.schemas
+[32m[INFO][0m setup plugin alembic.autogenerate.tables
+[32m[INFO][0m setup plugin alembic.autogenerate.types
+[32m[INFO][0m setup plugin alembic.autogenerate.constraints
+[32m[INFO][0m setup plugin alembic.autogenerate.defaults
+[32m[INFO][0m setup plugin alembic.autogenerate.comments
+[32m[INFO][0m Adding extra search path diffusion_models /home/jing/Developer/minimax/models/MiniMax-H3/diffusion_models
+[32m[INFO][0m Adding extra search path text_encoders /home/jing/Developer/minimax/models/MiniMax-H3/text_encoders
+[32m[INFO][0m Adding extra search path vae /home/jing/Developer/minimax/models/MiniMax-H3/vae
+[32m[INFO][0m Adding extra search path diffusion_models /home/jing/Developer/minimax/models/SeedVR2/diffusion_models
+[32m[INFO][0m Adding extra search path vae /home/jing/Developer/minimax/models/SeedVR2/vae
+[32m[INFO][0m Adding extra search path diffusion_models /home/jing/Developer/minimax/models/Z-Image/diffusion_models
+[32m[INFO][0m Adding extra search path text_encoders /home/jing/Developer/minimax/models/Z-Image/text_encoders
+[32m[INFO][0m Adding extra search path vae /home/jing/Developer/minimax/models/Z-Image/vae
+[32m[INFO][0m Adding extra search path diffusion_models /home/jing/Developer/minimax/models/Qwen-Image-Edit/diffusion_models
+[32m[INFO][0m Adding extra search path text_encoders /home/jing/Developer/minimax/models/Qwen-Image-Edit/text_encoders
+[32m[INFO][0m Adding extra search path vae /home/jing/Developer/minimax/models/Qwen-Image-Edit/vae
+[32m[INFO][0m Adding extra search path loras /home/jing/Developer/minimax/models/Qwen-Image-Edit/loras
+[32m[INFO][0m Adding extra search path diffusion_models /home/jing/Developer/minimax/models/MOSS-Image/diffusion_models
+[32m[INFO][0m Adding extra search path text_encoders /home/jing/Developer/minimax/models/MOSS-Image/text_encoders
+[32m[INFO][0m Adding extra search path vae /home/jing/Developer/minimax/models/MOSS-Image/vae
+[32m[INFO][0m Setting output directory to: /home/jing/Developer/minimax/.worktrees/round6-moss-image-check/docs/6-MOSS本地指令遵循对照/assets/comfy-output
+[32m[INFO][0m Setting user directory to: /tmp/moss-comfy-user
+[32m[INFO][0m Found comfy_kitchen backend ascend: {'available': False, 'disabled': False, 'unavailable_reason': "torch-npu is not installed: No module named 'torch_npu'", 'capabilities': []}
+[32m[INFO][0m Found comfy_kitchen backend cuda: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'closest_point_on_mesh', 'connected_components', 'convrot_w4a4_linear', 'delaunay3d', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'edge_collapse_checks', 'fp16_conv3d', 'fp16_conv3d_out', 'fp16_linear', 'gemv_awq_w4a16', 'group_norm_silu_pad3d', 'group_norm_silu_pad3d_out', 'group_norm_stats3d', 'int8_linear', 'mesh_bvh', 'min_cut', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'sol_attn', 'stochastic_rounding_fp8', 'w4a8_int8_linear', 'w4a8_packed_linear']}
+[32m[INFO][0m Found comfy_kitchen backend eager: {'available': True, 'disabled': False, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'convrot_w4a4_linear', 'dequantize_convrot_w4a4_weight', 'dequantize_int8_convrot_weight', 'dequantize_int8_convrot_weight_dtype', 'dequantize_int8_embedding', 'dequantize_int8_simple', 'dequantize_int8_simple_dtype', 'dequantize_mxfp8', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'dequantize_w4a8_int8_weight', 'fp16_conv3d', 'fp16_conv3d_out', 'fp16_linear', 'gemv_awq_w4a16', 'group_norm_silu_pad3d', 'group_norm_silu_pad3d_out', 'group_norm_stats3d', 'int8_linear', 'int8_linear_modulated', 'int8_linear_rms_modulated', 'na3d', 'prepare_int4_weight_for_int8_linear', 'quantize_and_rotate_rowwise', 'quantize_convrot_w4a4_weight', 'quantize_int8_convrot_weight', 'quantize_int8_rowwise', 'quantize_int8_tensorwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'quantize_svdquant_w4a4', 'quantize_w4a8_int8_weight', 'rms_adaln', 'rms_gated_residual', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'rotate_int8_convrot_weight', 'scaled_mm_mxfp8', 'scaled_mm_nvfp4', 'scaled_mm_svdquant_w4a4', 'sol_attn', 'stochastic_rounding_fp8', 'w4a8_int8_linear', 'w4a8_packed_linear']}
+[32m[INFO][0m Found comfy_kitchen backend hip: {'available': False, 'disabled': False, 'unavailable_reason': 'PyTorch ROCm/HIP runtime not available', 'capabilities': []}
+[32m[INFO][0m Found comfy_kitchen backend triton: {'available': True, 'disabled': True, 'unavailable_reason': None, 'capabilities': ['adaln', 'apply_rope', 'apply_rope1', 'apply_rope1_', 'apply_rope_', 'apply_rope_split_half', 'apply_rope_split_half1', 'apply_rope_split_half1_', 'apply_rope_split_half_', 'dequantize_nvfp4', 'dequantize_per_tensor_fp8', 'int8_linear', 'na3d', 'quantize_and_rotate_rowwise', 'quantize_int8_rowwise', 'quantize_mxfp8', 'quantize_nvfp4', 'quantize_per_tensor_fp8', 'rms_adaln', 'rms_rope', 'rms_rope1', 'rms_rope1_', 'rms_rope_', 'rms_rope_split_half', 'rms_rope_split_half1', 'rms_rope_split_half1_', 'rms_rope_split_half_', 'w4a8_int8_linear']}
+[32m[INFO][0m Checkpoint files will always be loaded safely.
+[32m[INFO][0m Total VRAM 24049 MB, total RAM 63981 MB
+[32m[INFO][0m pytorch version: 2.13.0+cu130
+[32m[INFO][0m Set vram state to: NORMAL_VRAM
+[32m[INFO][0m Device: cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync
+[32m[INFO][0m Using async weight offloading with 2 streams
+[32m[INFO][0m Enabled pinned memory 49644
+[32m[INFO][0m Using pytorch attention
+[32m[INFO][0m aimdo: /project/src/control.c:283:INFO:comfy-aimdo inited for GPU: NVIDIA GeForce RTX 4090 (VRAM: 24049 MB)
+[32m[INFO][0m DynamicVRAM support detected and enabled
+[32m[INFO][0m Python version: 3.12.13 (main, Apr  7 2026, 20:45:25) [Clang 22.1.1 ]
+[32m[INFO][0m ComfyUI version: 0.43.0
+[32m[INFO][0m comfy-aimdo version: 0.6.0
+[32m[INFO][0m comfy-kitchen version: 0.2.40
+[32m[INFO][0m comfyui-frontend-package version: 1.57.6
+[32m[INFO][0m comfyui-workflow-templates version: 0.11.98
+[32m[INFO][0m comfyui-embedded-docs version: 0.5.15
+[32m[INFO][0m comfy-aimdo version: 0.6.0
+[32m[INFO][0m comfy-kitchen version: 0.2.40
+[32m[INFO][0m [Prompt Server] web root: /home/jing/Developer/minimax/third_party/ComfyUI/.venv/lib/python3.12/site-packages/comfyui_frontend_package/static
+[32m[INFO][0m Asset seeder disabled
+[32m[INFO][0m No OpenGL_accelerate module loaded: No module named 'OpenGL_accelerate'
+[32m[INFO][0m Skipping loading of custom nodes
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m ComfyUI is developed by Comfy Org. We also offer commercial products to deploy ComfyUI as scalable cloud endpoints. Visit platform.comfy.org/ascii for more information.
+[32m[INFO][0m Starting server
+
+[32m[INFO][0m To see the GUI go to: http://127.0.0.1:8188
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model storage policy: fast_disk=True paths=['/home/jing/Developer/minimax/models/Z-Image/vae/ae.safetensors']
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.bfloat16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m Model storage policy: fast_disk=True paths=['/home/jing/Developer/minimax/models/Z-Image/text_encoders/qwen_3_4b_fp8_mixed.safetensors']
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load ZImageTEModel_
+[32m[INFO][0m Model ZImageTEModel_ prepared for dynamic VRAM loading. 5370MB Staged. 0 patches attached. Force pre-loaded 145 weights: 383 KB.
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: asym_w4a8_int8, float8_e5m2, w6a8_int8, int8_tensorwise, convrot_w4a4, float8_e4m3fn , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.bfloat16, manual cast: torch.bfloat16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Model storage policy: fast_disk=True paths=['/home/jing/Developer/minimax/models/Z-Image/diffusion_models/z_image_turbo_int8_convrot.safetensors']
+[32m[INFO][0m Requested to load Lumina2
+[32m[INFO][0m Model Lumina2 prepared for dynamic VRAM loading. 5888MB Staged. 0 patches attached. Force pre-loaded 205 weights: 2087 KB.
+  0%|          | 0/8 [00:00<?, ?it/s]  0%|          | 0/8 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/8 [00:02<?, ?it/s,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:02<00:18,  2.62s/it,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:00<00:18,  2.62s/it]                                    25%|██▌       | 2/8 [00:00<00:01,  5.01it/s] 38%|███▊      | 3/8 [00:00<00:00,  5.23it/s] 50%|█████     | 4/8 [00:00<00:00,  5.23it/s] 62%|██████▎   | 5/8 [00:00<00:00,  5.24it/s] 75%|███████▌  | 6/8 [00:01<00:00,  5.24it/s] 88%|████████▊ | 7/8 [00:01<00:00,  5.24it/s]100%|██████████| 8/8 [00:01<00:00,  5.25it/s]100%|██████████| 8/8 [00:01<00:00,  5.18it/s]
+[32m[INFO][0m Requested to load AutoencodingEngine
+[32m[INFO][0m Model AutoencodingEngine prepared for dynamic VRAM loading. 159MB Staged. 0 patches attached. Force pre-loaded 108 weights: 182 KB.
+[32m[INFO][0m [32mPrompt executed in 7.67 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model Lumina2 prepared for dynamic VRAM loading. 5888MB Staged. 0 patches attached. Force pre-loaded 205 weights: 2087 KB.
+  0%|          | 0/8 [00:00<?, ?it/s]  0%|          | 0/8 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/8 [00:00<?, ?it/s,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:00<00:01,  5.25it/s,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:00<00:01,  5.25it/s]                                    25%|██▌       | 2/8 [00:00<00:01,  5.24it/s] 38%|███▊      | 3/8 [00:00<00:00,  5.24it/s] 50%|█████     | 4/8 [00:00<00:00,  5.24it/s] 62%|██████▎   | 5/8 [00:00<00:00,  5.24it/s] 75%|███████▌  | 6/8 [00:01<00:00,  5.23it/s] 88%|████████▊ | 7/8 [00:01<00:00,  5.24it/s]100%|██████████| 8/8 [00:01<00:00,  5.24it/s]100%|██████████| 8/8 [00:01<00:00,  5.24it/s]
+[32m[INFO][0m Model AutoencodingEngine prepared for dynamic VRAM loading. 159MB Staged. 0 patches attached. Force pre-loaded 108 weights: 182 KB.
+[32m[INFO][0m [32mPrompt executed in 1.83 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model Lumina2 prepared for dynamic VRAM loading. 5888MB Staged. 0 patches attached. Force pre-loaded 205 weights: 2087 KB.
+  0%|          | 0/8 [00:00<?, ?it/s]  0%|          | 0/8 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/8 [00:00<?, ?it/s,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:00<00:01,  5.22it/s,  Model Initialization complete!  ] 12%|█▎        | 1/8 [00:00<00:01,  5.22it/s]                                    25%|██▌       | 2/8 [00:00<00:01,  5.23it/s] 38%|███▊      | 3/8 [00:00<00:00,  5.25it/s] 50%|█████     | 4/8 [00:00<00:00,  5.21it/s] 62%|██████▎   | 5/8 [00:00<00:00,  5.23it/s] 75%|███████▌  | 6/8 [00:01<00:00,  5.22it/s] 88%|████████▊ | 7/8 [00:01<00:00,  5.22it/s]100%|██████████| 8/8 [00:01<00:00,  5.24it/s]100%|██████████| 8/8 [00:01<00:00,  5.23it/s]
+[32m[INFO][0m Model AutoencodingEngine prepared for dynamic VRAM loading. 159MB Staged. 0 patches attached. Force pre-loaded 108 weights: 182 KB.
+[32m[INFO][0m [32mPrompt executed in 1.84 seconds[0m
+[32m[INFO][0m Using RAM pressure cache.
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model storage policy: fast_disk=True paths=['/home/jing/Developer/minimax/models/MOSS-Image/vae/flux2-vae_small.safetensors']
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m Using pytorch attention in VAE
+[32m[INFO][0m VAE load device: cuda:0, offload device: cpu, dtype: torch.float16
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Using MixedPrecisionOps for text encoder
+[32m[INFO][0m Model storage policy: fast_disk=True paths=['/home/jing/Developer/minimax/models/MOSS-Image/text_encoders/qwen3.5_9b_int8_convrot.safetensors']
+[32m[INFO][0m CLIP/text encoder model load device: cuda:0, offload device: cpu, current: cpu, dtype: torch.float16
+[32m[INFO][0m Requested to load MOSSImageTEModel_
+[32m[INFO][0m Model MOSSImageTEModel_ prepared for dynamic VRAM loading. 9295MB Staged. 0 patches attached. Force pre-loaded 222 weights: 822 KB.
+[32m[INFO][0m Model MOSSImageTEModel_ prepared for dynamic VRAM loading. 9295MB Staged. 0 patches attached. Force pre-loaded 222 weights: 822 KB.
+[32m[INFO][0m Found quantization metadata version 1
+[32m[INFO][0m Detected mixed precision quantization
+[32m[INFO][0m Using mixed precision operations
+[32m[INFO][0m Native ops: asym_w4a8_int8, float8_e5m2, w6a8_int8, int8_tensorwise, convrot_w4a4, float8_e4m3fn , emulated ops: nvfp4, mxfp8
+[32m[INFO][0m model weight dtype torch.bfloat16, manual cast: torch.bfloat16
+[32m[INFO][0m model_type FLOW
+[32m[INFO][0m Model storage policy: fast_disk=True paths=['/home/jing/Developer/minimax/models/MOSS-Image/diffusion_models/moss_image_sft_int8_convrot.safetensors']
+[32m[INFO][0m Requested to load MOSSImage
+[32m[INFO][0m Model MOSSImage prepared for dynamic VRAM loading. 5162MB Staged. 0 patches attached. Force pre-loaded 177 weights: 559 KB.
+  0%|          | 0/25 [00:00<?, ?it/s]  0%|          | 0/25 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/25 [00:00<?, ?it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:20,  1.16it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:20,  1.16it/s]                                     8%|▊         | 2/25 [00:00<00:06,  3.76it/s] 12%|█▏        | 3/25 [00:00<00:05,  3.85it/s] 16%|█▌        | 4/25 [00:01<00:05,  3.85it/s] 20%|██        | 5/25 [00:01<00:05,  3.85it/s] 24%|██▍       | 6/25 [00:01<00:04,  3.86it/s] 28%|██▊       | 7/25 [00:01<00:04,  3.86it/s] 32%|███▏      | 8/25 [00:02<00:04,  3.86it/s] 36%|███▌      | 9/25 [00:02<00:04,  3.85it/s] 40%|████      | 10/25 [00:02<00:03,  3.86it/s] 44%|████▍     | 11/25 [00:02<00:03,  3.86it/s] 48%|████▊     | 12/25 [00:03<00:03,  3.86it/s] 52%|█████▏    | 13/25 [00:03<00:03,  3.86it/s] 56%|█████▌    | 14/25 [00:03<00:02,  3.85it/s] 60%|██████    | 15/25 [00:03<00:02,  3.85it/s] 64%|██████▍   | 16/25 [00:04<00:02,  3.86it/s] 68%|██████▊   | 17/25 [00:04<00:02,  3.84it/s] 72%|███████▏  | 18/25 [00:04<00:01,  3.85it/s] 76%|███████▌  | 19/25 [00:04<00:01,  3.84it/s] 80%|████████  | 20/25 [00:05<00:01,  3.85it/s] 84%|████████▍ | 21/25 [00:05<00:01,  3.86it/s] 88%|████████▊ | 22/25 [00:05<00:00,  3.85it/s] 92%|█████████▏| 23/25 [00:05<00:00,  3.85it/s] 96%|█████████▌| 24/25 [00:06<00:00,  3.85it/s]100%|██████████| 25/25 [00:06<00:00,  3.86it/s]100%|██████████| 25/25 [00:06<00:00,  3.85it/s]
+[32m[INFO][0m Comfy model compiler graph breaks: 1, rogues: 0
+[32m[INFO][0m Requested to load AutoencoderKL
+[32m[INFO][0m Model AutoencoderKL prepared for dynamic VRAM loading. 118MB Staged. 0 patches attached. Force pre-loaded 110 weights: 161 KB.
+[32m[INFO][0m [32mPrompt executed in 9.30 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model MOSSImage prepared for dynamic VRAM loading. 5162MB Staged. 0 patches attached. Force pre-loaded 177 weights: 559 KB.
+  0%|          | 0/25 [00:00<?, ?it/s]  0%|          | 0/25 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/25 [00:00<?, ?it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.85it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.85it/s]                                     8%|▊         | 2/25 [00:00<00:05,  3.85it/s] 12%|█▏        | 3/25 [00:00<00:05,  3.85it/s] 16%|█▌        | 4/25 [00:01<00:05,  3.85it/s] 20%|██        | 5/25 [00:01<00:05,  3.84it/s] 24%|██▍       | 6/25 [00:01<00:04,  3.85it/s] 28%|██▊       | 7/25 [00:01<00:04,  3.85it/s] 32%|███▏      | 8/25 [00:02<00:04,  3.84it/s] 36%|███▌      | 9/25 [00:02<00:04,  3.84it/s] 40%|████      | 10/25 [00:02<00:03,  3.85it/s] 44%|████▍     | 11/25 [00:02<00:03,  3.74it/s] 48%|████▊     | 12/25 [00:03<00:03,  3.85it/s] 52%|█████▏    | 13/25 [00:03<00:03,  3.84it/s] 56%|█████▌    | 14/25 [00:03<00:02,  3.85it/s] 60%|██████    | 15/25 [00:03<00:02,  3.85it/s] 64%|██████▍   | 16/25 [00:04<00:02,  3.85it/s] 68%|██████▊   | 17/25 [00:04<00:02,  3.85it/s] 72%|███████▏  | 18/25 [00:04<00:01,  3.85it/s] 76%|███████▌  | 19/25 [00:04<00:01,  3.85it/s] 80%|████████  | 20/25 [00:05<00:01,  3.85it/s] 84%|████████▍ | 21/25 [00:05<00:01,  3.84it/s] 88%|████████▊ | 22/25 [00:05<00:00,  3.84it/s] 92%|█████████▏| 23/25 [00:05<00:00,  3.83it/s] 96%|█████████▌| 24/25 [00:06<00:00,  3.84it/s]100%|██████████| 25/25 [00:06<00:00,  3.86it/s]100%|██████████| 25/25 [00:06<00:00,  3.84it/s]
+[32m[INFO][0m Comfy model compiler graph breaks: 1, rogues: 0
+[32m[INFO][0m Model AutoencoderKL prepared for dynamic VRAM loading. 118MB Staged. 0 patches attached. Force pre-loaded 110 weights: 161 KB.
+[32m[INFO][0m [32mPrompt executed in 6.72 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model MOSSImage prepared for dynamic VRAM loading. 5162MB Staged. 0 patches attached. Force pre-loaded 177 weights: 559 KB.
+  0%|          | 0/25 [00:00<?, ?it/s]  0%|          | 0/25 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/25 [00:00<?, ?it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.85it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.85it/s]                                     8%|▊         | 2/25 [00:00<00:05,  3.84it/s] 12%|█▏        | 3/25 [00:00<00:05,  3.85it/s] 16%|█▌        | 4/25 [00:01<00:05,  3.85it/s] 20%|██        | 5/25 [00:01<00:05,  3.84it/s] 24%|██▍       | 6/25 [00:01<00:04,  3.84it/s] 28%|██▊       | 7/25 [00:01<00:04,  3.84it/s] 32%|███▏      | 8/25 [00:02<00:04,  3.84it/s] 36%|███▌      | 9/25 [00:02<00:04,  3.82it/s] 40%|████      | 10/25 [00:02<00:03,  3.84it/s] 44%|████▍     | 11/25 [00:02<00:03,  3.84it/s] 48%|████▊     | 12/25 [00:03<00:03,  3.84it/s] 52%|█████▏    | 13/25 [00:03<00:03,  3.84it/s] 56%|█████▌    | 14/25 [00:03<00:02,  3.85it/s] 60%|██████    | 15/25 [00:03<00:02,  3.84it/s] 64%|██████▍   | 16/25 [00:04<00:02,  3.84it/s] 68%|██████▊   | 17/25 [00:04<00:02,  3.84it/s] 72%|███████▏  | 18/25 [00:04<00:01,  3.85it/s] 76%|███████▌  | 19/25 [00:04<00:01,  3.84it/s] 80%|████████  | 20/25 [00:05<00:01,  3.84it/s] 84%|████████▍ | 21/25 [00:05<00:01,  3.85it/s] 88%|████████▊ | 22/25 [00:05<00:00,  3.76it/s] 92%|█████████▏| 23/25 [00:05<00:00,  3.83it/s] 96%|█████████▌| 24/25 [00:06<00:00,  3.85it/s]100%|██████████| 25/25 [00:06<00:00,  3.85it/s]100%|██████████| 25/25 [00:06<00:00,  3.84it/s]
+[32m[INFO][0m Comfy model compiler graph breaks: 1, rogues: 0
+[32m[INFO][0m Model AutoencoderKL prepared for dynamic VRAM loading. 118MB Staged. 0 patches attached. Force pre-loaded 110 weights: 161 KB.
+[32m[INFO][0m [32mPrompt executed in 6.72 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model MOSSImageTEModel_ prepared for dynamic VRAM loading. 9295MB Staged. 0 patches attached. Force pre-loaded 222 weights: 822 KB.
+[32m[INFO][0m Model MOSSImage prepared for dynamic VRAM loading. 5162MB Staged. 0 patches attached. Force pre-loaded 177 weights: 559 KB.
+  0%|          | 0/25 [00:00<?, ?it/s]  0%|          | 0/25 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/25 [00:00<?, ?it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.63it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.63it/s]                                     8%|▊         | 2/25 [00:00<00:06,  3.62it/s] 12%|█▏        | 3/25 [00:00<00:06,  3.62it/s] 16%|█▌        | 4/25 [00:01<00:05,  3.63it/s] 20%|██        | 5/25 [00:01<00:05,  3.62it/s] 24%|██▍       | 6/25 [00:01<00:05,  3.62it/s] 28%|██▊       | 7/25 [00:01<00:04,  3.62it/s] 32%|███▏      | 8/25 [00:02<00:04,  3.62it/s] 36%|███▌      | 9/25 [00:02<00:04,  3.62it/s] 40%|████      | 10/25 [00:02<00:04,  3.62it/s] 44%|████▍     | 11/25 [00:03<00:03,  3.62it/s] 48%|████▊     | 12/25 [00:03<00:03,  3.62it/s] 52%|█████▏    | 13/25 [00:03<00:03,  3.62it/s] 56%|█████▌    | 14/25 [00:03<00:03,  3.63it/s] 60%|██████    | 15/25 [00:04<00:02,  3.62it/s] 64%|██████▍   | 16/25 [00:04<00:02,  3.62it/s] 68%|██████▊   | 17/25 [00:04<00:02,  3.62it/s] 72%|███████▏  | 18/25 [00:04<00:01,  3.61it/s] 76%|███████▌  | 19/25 [00:05<00:01,  3.62it/s] 80%|████████  | 20/25 [00:05<00:01,  3.62it/s] 84%|████████▍ | 21/25 [00:05<00:01,  3.62it/s] 88%|████████▊ | 22/25 [00:06<00:00,  3.62it/s] 92%|█████████▏| 23/25 [00:06<00:00,  3.63it/s] 96%|█████████▌| 24/25 [00:06<00:00,  3.62it/s]100%|██████████| 25/25 [00:06<00:00,  3.63it/s]100%|██████████| 25/25 [00:06<00:00,  3.62it/s]
+[32m[INFO][0m Comfy model compiler graph breaks: 1, rogues: 0
+[32m[INFO][0m Model AutoencoderKL prepared for dynamic VRAM loading. 118MB Staged. 0 patches attached. Force pre-loaded 110 weights: 161 KB.
+[32m[INFO][0m [32mPrompt executed in 7.50 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model MOSSImage prepared for dynamic VRAM loading. 5162MB Staged. 0 patches attached. Force pre-loaded 177 weights: 559 KB.
+  0%|          | 0/25 [00:00<?, ?it/s]  0%|          | 0/25 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/25 [00:00<?, ?it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.63it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.63it/s]                                     8%|▊         | 2/25 [00:00<00:06,  3.53it/s] 12%|█▏        | 3/25 [00:00<00:06,  3.62it/s] 16%|█▌        | 4/25 [00:01<00:05,  3.62it/s] 20%|██        | 5/25 [00:01<00:05,  3.62it/s] 24%|██▍       | 6/25 [00:01<00:05,  3.61it/s] 28%|██▊       | 7/25 [00:01<00:04,  3.62it/s] 32%|███▏      | 8/25 [00:02<00:04,  3.62it/s] 36%|███▌      | 9/25 [00:02<00:04,  3.61it/s] 40%|████      | 10/25 [00:02<00:04,  3.61it/s] 44%|████▍     | 11/25 [00:03<00:03,  3.62it/s] 48%|████▊     | 12/25 [00:03<00:03,  3.61it/s] 52%|█████▏    | 13/25 [00:03<00:03,  3.61it/s] 56%|█████▌    | 14/25 [00:03<00:03,  3.61it/s] 60%|██████    | 15/25 [00:04<00:02,  3.61it/s] 64%|██████▍   | 16/25 [00:04<00:02,  3.60it/s] 68%|██████▊   | 17/25 [00:04<00:02,  3.61it/s] 72%|███████▏  | 18/25 [00:04<00:01,  3.61it/s] 76%|███████▌  | 19/25 [00:05<00:01,  3.61it/s] 80%|████████  | 20/25 [00:05<00:01,  3.61it/s] 84%|████████▍ | 21/25 [00:05<00:01,  3.61it/s] 88%|████████▊ | 22/25 [00:06<00:00,  3.61it/s] 92%|█████████▏| 23/25 [00:06<00:00,  3.60it/s] 96%|█████████▌| 24/25 [00:06<00:00,  3.62it/s]100%|██████████| 25/25 [00:06<00:00,  3.62it/s]100%|██████████| 25/25 [00:06<00:00,  3.61it/s]
+[32m[INFO][0m Comfy model compiler graph breaks: 1, rogues: 0
+[32m[INFO][0m Model AutoencoderKL prepared for dynamic VRAM loading. 118MB Staged. 0 patches attached. Force pre-loaded 110 weights: 161 KB.
+[32m[INFO][0m [32mPrompt executed in 7.14 seconds[0m
+[32m[INFO][0m got prompt
+[32m[INFO][0m Model MOSSImage prepared for dynamic VRAM loading. 5162MB Staged. 0 patches attached. Force pre-loaded 177 weights: 559 KB.
+  0%|          | 0/25 [00:00<?, ?it/s]  0%|          | 0/25 [00:00<?, ?it/s,   Model Initializing ...  ]  0%|          | 0/25 [00:00<?, ?it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.60it/s,  Model Initialization complete!  ]  4%|▍         | 1/25 [00:00<00:06,  3.60it/s]                                     8%|▊         | 2/25 [00:00<00:06,  3.63it/s] 12%|█▏        | 3/25 [00:00<00:06,  3.62it/s] 16%|█▌        | 4/25 [00:01<00:05,  3.61it/s] 20%|██        | 5/25 [00:01<00:05,  3.61it/s] 24%|██▍       | 6/25 [00:01<00:05,  3.62it/s] 28%|██▊       | 7/25 [00:01<00:04,  3.61it/s] 32%|███▏      | 8/25 [00:02<00:04,  3.60it/s] 36%|███▌      | 9/25 [00:02<00:04,  3.51it/s] 40%|████      | 10/25 [00:02<00:04,  3.61it/s] 44%|████▍     | 11/25 [00:03<00:03,  3.62it/s] 48%|████▊     | 12/25 [00:03<00:03,  3.61it/s] 52%|█████▏    | 13/25 [00:03<00:03,  3.61it/s] 56%|█████▌    | 14/25 [00:03<00:03,  3.61it/s] 60%|██████    | 15/25 [00:04<00:02,  3.61it/s] 64%|██████▍   | 16/25 [00:04<00:02,  3.61it/s] 68%|██████▊   | 17/25 [00:04<00:02,  3.61it/s] 72%|███████▏  | 18/25 [00:04<00:01,  3.61it/s] 76%|███████▌  | 19/25 [00:05<00:01,  3.61it/s] 80%|████████  | 20/25 [00:05<00:01,  3.61it/s] 84%|████████▍ | 21/25 [00:05<00:01,  3.61it/s] 88%|████████▊ | 22/25 [00:06<00:00,  3.61it/s] 92%|█████████▏| 23/25 [00:06<00:00,  3.61it/s] 96%|█████████▌| 24/25 [00:06<00:00,  3.61it/s]100%|██████████| 25/25 [00:06<00:00,  3.62it/s]100%|██████████| 25/25 [00:06<00:00,  3.61it/s]
+[32m[INFO][0m Comfy model compiler graph breaks: 1, rogues: 0
+[32m[INFO][0m Model AutoencoderKL prepared for dynamic VRAM loading. 118MB Staged. 0 patches attached. Force pre-loaded 110 weights: 161 KB.
+[32m[INFO][0m [32mPrompt executed in 7.15 seconds[0m

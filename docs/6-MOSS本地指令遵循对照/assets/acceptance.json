@@ -1,0 +1,470 @@
+[
+  {
+    "group": "C",
+    "seed": 42,
+    "image": "assets/results/C-seed42-20261029T144437-0e966420/images/000-C-seed42-20261029T144437-0e966420_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "失败"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "失败"
+      }
+    ],
+    "passed": 6,
+    "standing_extra": "通过",
+    "notes": "男性为蓝色圆领套头上衣；纸条第一行末字为“台”而非“点”。"
+  },
+  {
+    "group": "C",
+    "seed": 123,
+    "image": "assets/results/C-seed123-20261029T144445-c1f1226c/images/000-C-seed123-20261029T144445-c1f1226c_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "通过"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "失败"
+      }
+    ],
+    "passed": 7,
+    "standing_extra": "通过",
+    "notes": "纸条第一行末字为“台”而非“点”。"
+  },
+  {
+    "group": "C",
+    "seed": 2026,
+    "image": "assets/results/C-seed2026-20261029T144447-e1505b47/images/000-C-seed2026-20261029T144447-e1505b47_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "通过"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "失败"
+      }
+    ],
+    "passed": 7,
+    "standing_extra": "通过",
+    "notes": "纸条第一行末字为“分”而非“点”。"
+  },
+  {
+    "group": "A",
+    "seed": 42,
+    "image": "assets/results/A-seed42-20261029T145204-a2156dc3/images/000-A-seed42-20261029T145204-a2156dc3_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "通过"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "通过"
+      }
+    ],
+    "passed": 8,
+    "standing_extra": "无法判断",
+    "notes": "两处中文逐字可读且准确；人物下半身未呈现，站姿无法确认。"
+  },
+  {
+    "group": "A",
+    "seed": 123,
+    "image": "assets/results/A-seed123-20261029T145214-88d9bf95/images/000-A-seed123-20261029T145214-88d9bf95_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "失败"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "通过"
+      }
+    ],
+    "passed": 7,
+    "standing_extra": "无法判断",
+    "notes": "男性为蓝色圆领套头上衣；两处中文准确；下半身未呈现，站姿无法确认。"
+  },
+  {
+    "group": "A",
+    "seed": 2026,
+    "image": "assets/results/A-seed2026-20261029T145221-d35bc3bf/images/000-A-seed2026-20261029T145221-d35bc3bf_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "通过"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "通过"
+      }
+    ],
+    "passed": 8,
+    "standing_extra": "失败",
+    "notes": "两处中文准确；人物明显坐在桌后，违背原提示词“站着”。"
+  },
+  {
+    "group": "B",
+    "seed": 42,
+    "image": "assets/results/B-seed42-20261029T145229-df80335a/images/000-B-seed42-20261029T145229-df80335a_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "通过"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "通过"
+      }
+    ],
+    "passed": 8,
+    "standing_extra": "失败",
+    "notes": "两处中文准确；人物明显坐在椅子上。"
+  },
+  {
+    "group": "B",
+    "seed": 123,
+    "image": "assets/results/B-seed123-20261029T145237-749bc2b0/images/000-B-seed123-20261029T145237-749bc2b0_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "通过"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "通过"
+      }
+    ],
+    "passed": 8,
+    "standing_extra": "失败",
+    "notes": "两处中文准确；人物明显坐在椅子上。"
+  },
+  {
+    "group": "B",
+    "seed": 2026,
+    "image": "assets/results/B-seed2026-20261029T145245-99b88945/images/000-B-seed2026-20261029T145245-99b88945_00001_.png",
+    "viewed_original": true,
+    "ocr_used": false,
+    "checks": [
+      {
+        "number": 1,
+        "criterion": "恰好两名成年人",
+        "status": "通过"
+      },
+      {
+        "number": 2,
+        "criterion": "女性在左、红色毛衣、短发",
+        "status": "通过"
+      },
+      {
+        "number": 3,
+        "criterion": "男性在右、蓝色衬衫、黑发",
+        "status": "失败"
+      },
+      {
+        "number": 4,
+        "criterion": "女性持白杯、男性持黄书、无串绑",
+        "status": "通过"
+      },
+      {
+        "number": 5,
+        "criterion": "桌上恰好三个绿色苹果、横排",
+        "status": "通过"
+      },
+      {
+        "number": 6,
+        "criterion": "恰好一只黑猫、桌下右侧",
+        "status": "通过"
+      },
+      {
+        "number": 7,
+        "criterion": "顶部招牌文字准确",
+        "status": "通过"
+      },
+      {
+        "number": 8,
+        "criterion": "纸条两行文字准确、换行正确",
+        "status": "通过"
+      }
+    ],
+    "passed": 7,
+    "standing_extra": "失败",
+    "notes": "男性为蓝色圆领套头上衣；两处中文准确；人物坐在椅子上。"
+  }
+]

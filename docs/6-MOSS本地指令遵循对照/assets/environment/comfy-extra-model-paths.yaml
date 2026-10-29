@@ -1,0 +1,6 @@
+# 本机新增 MOSS 权重，使用 ComfyUI 原生路径配置，避免复制或软链模型。
+moss_image_local:
+  base_path: /home/jing/Developer/minimax/models/MOSS-Image
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae

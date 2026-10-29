@@ -1,0 +1,18 @@
+{
+  "group": "C",
+  "seed": 2026,
+  "run_id": "C-seed2026-20261029T144447-e1505b47",
+  "submitted_at_utc": "2026-10-29T14:44:47.350574+00:00",
+  "status": "success",
+  "sampling_seconds": null,
+  "node_seconds": null,
+  "timing_note": "HTTP history 无逐节点起止事件；采样与加载耗时需结合服务日志。总耗时含排队、轮询及图片取回。",
+  "slg": false,
+  "text_device": "default",
+  "vae_tiled": false,
+  "images": [
+    "images/000-C-seed2026-20261029T144447-e1505b47_00001_.png"
+  ],
+  "prompt_id": "b9613f41-ddc6-48ae-992f-81af1752aeea",
+  "total_seconds": 2.005281388061121
+}

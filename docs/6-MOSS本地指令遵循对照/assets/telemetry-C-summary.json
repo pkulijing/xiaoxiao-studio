@@ -1,0 +1,18 @@
+{
+  "sample_count": 433,
+  "samples_with_errors": 0,
+  "elapsed_seconds": 86.43350920896046,
+  "gpu": {
+    "0": {
+      "baseline_memory_used_MiB": 1648,
+      "peak_memory_used_MiB": 15957
+    }
+  },
+  "process_baseline_RSS_KiB": 1050808,
+  "process_peak_RSS_KiB": 2388232,
+  "process_peak_HWM_KiB": 2388232,
+  "system_baseline_used_KiB": 20305388,
+  "system_peak_used_KiB": 21975432,
+  "swap_peak_used_KiB": 1982976,
+  "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+}

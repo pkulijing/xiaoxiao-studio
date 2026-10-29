@@ -1,0 +1,55 @@
+{
+  "hf_repo": "Comfy-Org/MOSS-Image",
+  "hf_revision": "530a4c94f92c35ef6818b1b035a983fe9dcf5f54",
+  "files": [
+    {
+      "path": "diffusion_models/moss_image_sft_int8_convrot.safetensors",
+      "bytes": 5413698958,
+      "sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+      "actual_bytes": 5413698958,
+      "actual_sha256": "b4d1475bc7eeffd7b809e82ea13a1fba1fb85c4e18365af3813722faa5c0fe4f",
+      "verified": true,
+      "tensor_dtype_counts": {
+        "F32": 169,
+        "BF16": 210,
+        "I8": 168,
+        "U8": 210
+      },
+      "metadata": {}
+    },
+    {
+      "path": "text_encoders/qwen3.5_9b_int8_convrot.safetensors",
+      "bytes": 9748121532,
+      "sha256": "32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a",
+      "actual_bytes": 9748121532,
+      "actual_sha256": "32e3787472f708fa5f83624acbf5ef23f7fc89c439e05065ea57cfe5a97f025a",
+      "verified": true,
+      "tensor_dtype_counts": {
+        "F32": 365,
+        "BF16": 410,
+        "I8": 317,
+        "U8": 317
+      },
+      "metadata": {
+        "format": "pt"
+      }
+    },
+    {
+      "path": "vae/flux2-vae_small.safetensors",
+      "bytes": 249521340,
+      "sha256": "d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
+      "actual_bytes": 249521340,
+      "actual_sha256": "d8d52ba036475f5fb07c8b435e176d3d97ebfa82f0d1a1c317f9cc1e25bd013b",
+      "verified": true,
+      "tensor_dtype_counts": {
+        "I64": 1,
+        "F32": 250
+      },
+      "metadata": {}
+    }
+  ],
+  "mirror": "Comfy-Org/MOSS-Image on ModelScope",
+  "mirror_metadata_matches_official": true,
+  "verification": "三文件实际字节数与SHA256均已对照官方LFS元数据通过",
+  "quantization": "主干与文本编码器均INT8 ConvRot；VAE存储精度下载后读取header记录"
+}

@@ -1,0 +1,376 @@
+[
+  {
+    "group": "C",
+    "seed": 42,
+    "run_id": "C-seed42-20261029T144437-0e966420",
+    "submitted_at_utc": "2026-10-29T14:44:37.331795+00:00",
+    "total_seconds": 8.01256519695744,
+    "status": "success",
+    "server_seconds": 7.67,
+    "sampler_progress_seconds_approx": 1.5444015444015444,
+    "sampler_progress_final": "00:01<00:00,  5.18it/s",
+    "node_events": null,
+    "telemetry": {
+      "sample_count": 40,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 7.803236260078847,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 1647,
+          "peak_memory_used_MiB": 15925
+        }
+      },
+      "process_baseline_RSS_KiB": 1172772,
+      "process_peak_RSS_KiB": 2353620,
+      "process_peak_HWM_KiB": 2377800,
+      "system_baseline_used_KiB": 20465672,
+      "system_peak_used_KiB": 21697580,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/C-seed42-20261029T144437-0e966420/images/000-C-seed42-20261029T144437-0e966420_00001_.png"
+  },
+  {
+    "group": "C",
+    "seed": 123,
+    "run_id": "C-seed123-20261029T144445-c1f1226c",
+    "submitted_at_utc": "2026-10-29T14:44:45.344718+00:00",
+    "total_seconds": 2.005620136973448,
+    "status": "success",
+    "server_seconds": 1.83,
+    "sampler_progress_seconds_approx": 1.5267175572519083,
+    "sampler_progress_final": "00:01<00:00,  5.24it/s",
+    "node_events": null,
+    "telemetry": {
+      "sample_count": 10,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 1.8006446619983763,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 13877,
+          "peak_memory_used_MiB": 15957
+        }
+      },
+      "process_baseline_RSS_KiB": 2355684,
+      "process_peak_RSS_KiB": 2384956,
+      "process_peak_HWM_KiB": 2384956,
+      "system_baseline_used_KiB": 21712160,
+      "system_peak_used_KiB": 21827628,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/C-seed123-20261029T144445-c1f1226c/images/000-C-seed123-20261029T144445-c1f1226c_00001_.png"
+  },
+  {
+    "group": "C",
+    "seed": 2026,
+    "run_id": "C-seed2026-20261029T144447-e1505b47",
+    "submitted_at_utc": "2026-10-29T14:44:47.350574+00:00",
+    "total_seconds": 2.005281388061121,
+    "status": "success",
+    "server_seconds": 1.84,
+    "sampler_progress_seconds_approx": 1.5296367112810707,
+    "sampler_progress_final": "00:01<00:00,  5.23it/s",
+    "node_events": null,
+    "telemetry": {
+      "sample_count": 10,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 1.8006975050084293,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 13909,
+          "peak_memory_used_MiB": 15957
+        }
+      },
+      "process_baseline_RSS_KiB": 2385764,
+      "process_peak_RSS_KiB": 2388232,
+      "process_peak_HWM_KiB": 2388232,
+      "system_baseline_used_KiB": 21824036,
+      "system_peak_used_KiB": 21892472,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/C-seed2026-20261029T144447-e1505b47/images/000-C-seed2026-20261029T144447-e1505b47_00001_.png"
+  },
+  {
+    "group": "A",
+    "seed": 42,
+    "run_id": "A-seed42-20261029T145204-a2156dc3",
+    "submitted_at_utc": "2026-10-29T14:52:04.722205+00:00",
+    "total_seconds": 10.01675518299453,
+    "status": "success",
+    "server_seconds": 9.3,
+    "sampler_progress_seconds_approx": 6.4935064935064934,
+    "sampler_progress_final": "00:06<00:00,  3.85it/s",
+    "node_events": {
+      "cached_nodes": [],
+      "node_wall_seconds": {
+        "3": 0.02567126404028386,
+        "6": 0.0005347349215298891,
+        "2": 0.4049950080225244,
+        "5": 1.2409555310150608,
+        "4": 0.20633595099207014,
+        "1": 0.023515976034104824,
+        "7": 7.129357267986052,
+        "8": 0.20974188903346658,
+        "9": 0.2059283920098096
+      },
+      "unfinished_node": null,
+      "measurement_note": "executing 到下一个 executing 的客户端接收间隔，含调度和事件传输。缓存节点不计为零耗时。节点1/2/3是权重CPU构建/映射；实际GPU加载分散在编码和采样节点。节点7含GPU加载/初始化，不等于纯采样。最后节点若无后续executing，保持未完成，不伪造时长。"
+    },
+    "telemetry": {
+      "sample_count": 50,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 9.804376770975068,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 1777,
+          "peak_memory_used_MiB": 14995
+        }
+      },
+      "process_baseline_RSS_KiB": 2248320,
+      "process_peak_RSS_KiB": 2783616,
+      "process_peak_HWM_KiB": 2783616,
+      "system_baseline_used_KiB": 21530080,
+      "system_peak_used_KiB": 22118828,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/A-seed42-20261029T145204-a2156dc3/images/000-A-seed42-20261029T145204-a2156dc3_00001_.png"
+  },
+  {
+    "group": "A",
+    "seed": 123,
+    "run_id": "A-seed123-20261029T145214-88d9bf95",
+    "submitted_at_utc": "2026-10-29T14:52:14.858381+00:00",
+    "total_seconds": 7.0101477190619335,
+    "status": "success",
+    "server_seconds": 6.72,
+    "sampler_progress_seconds_approx": 6.510416666666667,
+    "sampler_progress_final": "00:06<00:00,  3.84it/s",
+    "node_events": {
+      "cached_nodes": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "node_wall_seconds": {
+        "7": 6.540085820946842,
+        "8": 0.09546146204229444,
+        "9": 0.08325218397658318
+      },
+      "unfinished_node": null,
+      "measurement_note": "executing 到下一个 executing 的客户端接收间隔，含调度和事件传输。缓存节点不计为零耗时。节点1/2/3是权重CPU构建/映射；实际GPU加载分散在编码和采样节点。节点7含GPU加载/初始化，不等于纯采样。最后节点若无后续executing，保持未完成，不伪造时长。"
+    },
+    "telemetry": {
+      "sample_count": 35,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 6.802491067908704,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 15097,
+          "peak_memory_used_MiB": 15290
+        }
+      },
+      "process_baseline_RSS_KiB": 2783696,
+      "process_peak_RSS_KiB": 2784076,
+      "process_peak_HWM_KiB": 2784076,
+      "system_baseline_used_KiB": 22135024,
+      "system_peak_used_KiB": 22222120,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/A-seed123-20261029T145214-88d9bf95/images/000-A-seed123-20261029T145214-88d9bf95_00001_.png"
+  },
+  {
+    "group": "A",
+    "seed": 2026,
+    "run_id": "A-seed2026-20261029T145221-d35bc3bf",
+    "submitted_at_utc": "2026-10-29T14:52:21.986226+00:00",
+    "total_seconds": 7.009782501030713,
+    "status": "success",
+    "server_seconds": 6.72,
+    "sampler_progress_seconds_approx": 6.510416666666667,
+    "sampler_progress_final": "00:06<00:00,  3.84it/s",
+    "node_events": {
+      "cached_nodes": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "node_wall_seconds": {
+        "7": 6.547667786013335,
+        "8": 0.09221342904493213,
+        "9": 0.22974023397546262
+      },
+      "unfinished_node": null,
+      "measurement_note": "executing 到下一个 executing 的客户端接收间隔，含调度和事件传输。缓存节点不计为零耗时。节点1/2/3是权重CPU构建/映射；实际GPU加载分散在编码和采样节点。节点7含GPU加载/初始化，不等于纯采样。最后节点若无后续executing，保持未完成，不伪造时长。"
+    },
+    "telemetry": {
+      "sample_count": 35,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 6.8025218188995495,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 15066,
+          "peak_memory_used_MiB": 15098
+        }
+      },
+      "process_baseline_RSS_KiB": 2784936,
+      "process_peak_RSS_KiB": 2785460,
+      "process_peak_HWM_KiB": 2785460,
+      "system_baseline_used_KiB": 22130340,
+      "system_peak_used_KiB": 22160484,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/A-seed2026-20261029T145221-d35bc3bf/images/000-A-seed2026-20261029T145221-d35bc3bf_00001_.png"
+  },
+  {
+    "group": "B",
+    "seed": 42,
+    "run_id": "B-seed42-20261029T145229-df80335a",
+    "submitted_at_utc": "2026-10-29T14:52:29.117450+00:00",
+    "total_seconds": 8.010778747033328,
+    "status": "success",
+    "server_seconds": 7.5,
+    "sampler_progress_seconds_approx": 6.906077348066298,
+    "sampler_progress_final": "00:06<00:00,  3.62it/s",
+    "node_events": {
+      "cached_nodes": [
+        "1",
+        "2",
+        "3",
+        "5",
+        "6"
+      ],
+      "node_wall_seconds": {
+        "4": 0.41054785007145256,
+        "7": 6.935470548924059,
+        "8": 0.09306673309765756,
+        "9": 0.06169519096147269
+      },
+      "unfinished_node": null,
+      "measurement_note": "executing 到下一个 executing 的客户端接收间隔，含调度和事件传输。缓存节点不计为零耗时。节点1/2/3是权重CPU构建/映射；实际GPU加载分散在编码和采样节点。节点7含GPU加载/初始化，不等于纯采样。最后节点若无后续executing，保持未完成，不伪造时长。"
+    },
+    "telemetry": {
+      "sample_count": 40,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 7.802789659006521,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 15161,
+          "peak_memory_used_MiB": 15417
+        }
+      },
+      "process_baseline_RSS_KiB": 2785604,
+      "process_peak_RSS_KiB": 2792668,
+      "process_peak_HWM_KiB": 2792668,
+      "system_baseline_used_KiB": 22088212,
+      "system_peak_used_KiB": 22140836,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/B-seed42-20261029T145229-df80335a/images/000-B-seed42-20261029T145229-df80335a_00001_.png"
+  },
+  {
+    "group": "B",
+    "seed": 123,
+    "run_id": "B-seed123-20261029T145237-749bc2b0",
+    "submitted_at_utc": "2026-10-29T14:52:37.251070+00:00",
+    "total_seconds": 8.011998735019006,
+    "status": "success",
+    "server_seconds": 7.14,
+    "sampler_progress_seconds_approx": 6.9252077562326875,
+    "sampler_progress_final": "00:06<00:00,  3.61it/s",
+    "node_events": {
+      "cached_nodes": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "node_wall_seconds": {
+        "7": 6.96121497801505,
+        "8": 0.10068067896645516,
+        "9": 0.2427582530071959
+      },
+      "unfinished_node": null,
+      "measurement_note": "executing 到下一个 executing 的客户端接收间隔，含调度和事件传输。缓存节点不计为零耗时。节点1/2/3是权重CPU构建/映射；实际GPU加载分散在编码和采样节点。节点7含GPU加载/初始化，不等于纯采样。最后节点若无后续executing，保持未完成，不伪造时长。"
+    },
+    "telemetry": {
+      "sample_count": 40,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 7.802937212982215,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 15113,
+          "peak_memory_used_MiB": 15289
+        }
+      },
+      "process_baseline_RSS_KiB": 2793184,
+      "process_peak_RSS_KiB": 2793720,
+      "process_peak_HWM_KiB": 2793720,
+      "system_baseline_used_KiB": 22116120,
+      "system_peak_used_KiB": 22304744,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/B-seed123-20261029T145237-749bc2b0/images/000-B-seed123-20261029T145237-749bc2b0_00001_.png"
+  },
+  {
+    "group": "B",
+    "seed": 2026,
+    "run_id": "B-seed2026-20261029T145245-99b88945",
+    "submitted_at_utc": "2026-10-29T14:52:45.382034+00:00",
+    "total_seconds": 8.01046443998348,
+    "status": "success",
+    "server_seconds": 7.15,
+    "sampler_progress_seconds_approx": 6.9252077562326875,
+    "sampler_progress_final": "00:06<00:00,  3.61it/s",
+    "node_events": {
+      "cached_nodes": [
+        "1",
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "node_wall_seconds": {
+        "7": 6.984938296023756,
+        "8": 0.09454590594395995,
+        "9": 0.07250075705815107
+      },
+      "unfinished_node": null,
+      "measurement_note": "executing 到下一个 executing 的客户端接收间隔，含调度和事件传输。缓存节点不计为零耗时。节点1/2/3是权重CPU构建/映射；实际GPU加载分散在编码和采样节点。节点7含GPU加载/初始化，不等于纯采样。最后节点若无后续executing，保持未完成，不伪造时长。"
+    },
+    "telemetry": {
+      "sample_count": 40,
+      "samples_with_errors": 0,
+      "elapsed_seconds": 7.802877572947182,
+      "gpu": {
+        "0": {
+          "baseline_memory_used_MiB": 15113,
+          "peak_memory_used_MiB": 15145
+        }
+      },
+      "process_baseline_RSS_KiB": 2793732,
+      "process_peak_RSS_KiB": 2793736,
+      "process_peak_HWM_KiB": 2793736,
+      "system_baseline_used_KiB": 22185716,
+      "system_peak_used_KiB": 22276164,
+      "swap_peak_used_KiB": 1982976,
+      "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+    },
+    "image": "assets/results/B-seed2026-20261029T145245-99b88945/images/000-B-seed2026-20261029T145245-99b88945_00001_.png"
+  }
+]
