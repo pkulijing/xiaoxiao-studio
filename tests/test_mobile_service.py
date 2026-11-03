@@ -1,0 +1,468 @@
+"""手机入口的文件生命周期与任务恢复契约。"""
+
+import io
+from pathlib import Path
+from uuid import uuid4
+
+import httpx
+import pytest
+from fastapi.testclient import TestClient
+from PIL import Image
+
+from minimax.mobile_app import create_app
+from minimax.mobile_service import MobileConfig, MobileService
+
+
+def image_bytes(size=(32, 24), fmt="PNG"):
+    stream = io.BytesIO()
+    Image.new("RGB", size, "red").save(stream, format=fmt)
+    return stream.getvalue()
+
+
+class FakeComfy:
+    def __init__(self):
+        self.sent = []
+        self.records = {}
+        self.queue = {"queue_running": [], "queue_pending": []}
+        self.fail = False
+        self.reject = False
+
+    def request(self, method, path, payload=None):
+        if self.fail:
+            raise httpx.ConnectError("offline")
+        if path == "/system_stats":
+            return {"system": {}}
+        if path == "/prompt":
+            if self.reject:
+                raise ValueError("节点校验失败")
+            self.sent.append(payload)
+            self.queue["queue_pending"].append([0, payload["prompt_id"]])
+            return {"prompt_id": payload["prompt_id"], "node_errors": {}}
+        if path.startswith("/history/"):
+            key = path.split("/")[-1]
+            return {key: self.records[key]} if key in self.records else {}
+        if path == "/queue":
+            return self.queue
+        raise AssertionError(path)
+
+
+@pytest.fixture
+def setup(tmp_path):
+    repo = Path(__file__).resolve().parents[1]
+    config = MobileConfig(
+        repo, tmp_path / "comfy", tmp_path / "data", "test-password", allowed_hosts=("testserver",)
+    )
+    fake = FakeComfy()
+    config.clock = lambda: 1700000000
+    config.monotonic = lambda: 1000
+    service = MobileService(config, fake)
+    return config, fake, service
+
+
+def job_payload(**values):
+    return {"id": str(uuid4()), "workflow": "moss", "prompt": "红色小狐狸", **values}
+
+
+def complete(config, fake, service, job):
+    folder = config.comfy_dir / "output" / "minimax-mobile" / job["id"]
+    folder.mkdir(parents=True, exist_ok=True)
+    (folder / "result_00001_.png").write_bytes(image_bytes())
+    fake.records[job["id"]] = {
+        "status": {"completed": True, "status_str": "success"},
+        "outputs": {
+            "save": {
+                "images": [
+                    {
+                        "type": "output",
+                        "subfolder": f"minimax-mobile/{job['id']}",
+                        "filename": "result_00001_.png",
+                    }
+                ]
+            }
+        },
+    }
+    fake.queue["queue_pending"] = []
+    service.refresh()
+    return service.get_job(job["id"])
+
+
+def test_roundtrip_and_restart(setup):
+    config, fake, service = setup
+    uploaded = service.upload(image_bytes(), "../../手机照片.png")
+    assert uploaded["width"] == 32
+    assert ".." not in uploaded["name"]
+    payload = job_payload(workflow="qwen", target_id=uploaded["id"], reference_id=uploaded["id"])
+    job = service.submit(payload)
+    assert service.submit(payload)["id"] == job["id"]
+    assert len(fake.sent) == 1
+    with pytest.raises(ValueError, match="执行|排队|使用"):
+        service.delete_job_files(job["id"])
+    job = complete(config, fake, service, job)
+    restored = MobileService(config, fake)
+    assert restored.get_job(job["id"])["status"] == "completed"
+    result = restored.file_path(job["outputs"][0]["id"])
+    assert result.read_bytes() == image_bytes()
+    cleaned = restored.delete_job_files(job["id"])
+    assert cleaned["deleted"]
+    assert not result.exists()
+    assert list((config.comfy_dir / "input" / "minimax-mobile").glob("*.png")) == []
+    assert restored.delete_job_files(job["id"])["deleted"]
+
+
+def test_unknown_submission_never_resubmits_or_allows_delete(setup):
+    _, fake, service = setup
+    fake.fail = True
+    payload = job_payload()
+    job = service.submit(payload)
+    assert job["status"] == "unknown"
+    fake.fail = False
+    service.submit(payload)
+    assert fake.sent == []
+    with pytest.raises(ValueError):
+        service.delete_job_files(job["id"])
+
+
+def test_shared_input_and_reuse_are_independent(setup):
+    config, fake, service = setup
+    file = service.upload(image_bytes(), "photo.png")
+    first = service.submit(
+        job_payload(workflow="qwen", target_id=file["id"], reference_id=file["id"])
+    )
+    second = service.submit(
+        job_payload(workflow="qwen", target_id=file["id"], reference_id=file["id"])
+    )
+    first = complete(config, fake, service, first)
+    copy = service.reuse(first["outputs"][0]["id"])
+    assert not service.delete_job_files(first["id"])["deleted"]
+    assert service.file_path(copy["id"]).exists()
+    assert second["id"] != first["id"]
+
+
+@pytest.mark.parametrize("body", [b"not an image", b"<svg></svg>"])
+def test_reject_bad_images(setup, body):
+    with pytest.raises(ValueError):
+        setup[2].upload(body, "test.png")
+
+
+def test_pixel_limit_and_heic_message(setup):
+    config, _, service = setup
+    config.max_pixels = 100
+    with pytest.raises(ValueError, match="像素"):
+        service.upload(image_bytes(), "huge.png")
+    with pytest.raises(ValueError, match="HEIC|JPEG"):
+        service.upload(b"bad", "phone.HEIC")
+
+
+def test_path_and_symlink_guard(setup, tmp_path):
+    _, _, service = setup
+    item = service.upload(image_bytes(), "a.png")
+    path = service.file_path(item["id"])
+    outside = tmp_path / "private.png"
+    outside.write_bytes(b"private")
+    path.unlink()
+    path.symlink_to(outside)
+    with pytest.raises(ValueError):
+        service.file_path(item["id"])
+    with pytest.raises(ValueError):
+        service.delete_upload(item["id"])
+    assert outside.read_bytes() == b"private"
+
+
+def test_api_auth_csrf_and_lifecycle(setup):
+    config, fake, _ = setup
+    app = create_app(config, fake, poll=False)
+    with TestClient(app) as client:
+        assert client.get("/api/jobs").status_code == 401
+        assert client.post("/api/login", json={"password": "bad"}).status_code == 401
+        login = client.post("/api/login", json={"password": "test-password"})
+        csrf = login.json()["csrf_token"]
+        assert client.get("/api/session").json()["authenticated"]
+        assert (
+            client.post("/api/files", files={"file": ("x.png", image_bytes())}).status_code == 403
+        )
+        headers = {"X-CSRF-Token": csrf}
+        assert (
+            client.post(
+                "/api/files",
+                files={"file": ("x.png", image_bytes())},
+                headers={**headers, "Origin": "https://evil.test"},
+            ).status_code
+            == 403
+        )
+        upload = client.post(
+            "/api/files", files={"file": ("x.png", image_bytes())}, headers=headers
+        )
+        assert upload.status_code == 200, upload.text
+        response = client.post("/api/jobs", json=job_payload(), headers=headers)
+        job = complete(config, fake, app.state.service, response.json())
+        file_id = job["outputs"][0]["id"]
+        download = client.get(f"/api/files/{file_id}?download=true")
+        assert "attachment" in download.headers["content-disposition"]
+        assert download.headers["cache-control"] == "no-store"
+        assert client.delete(f"/api/jobs/{job['id']}/files", headers=headers).json()["deleted"]
+        assert client.get(f"/api/files/{file_id}").status_code == 404
+        assert client.post("/api/logout", headers=headers).status_code == 200
+        assert client.get("/api/jobs").status_code == 401
+
+
+def test_shared_files_can_be_cleaned_after_both_jobs_request_cleanup(setup):
+    config, fake, service = setup
+    photo = service.upload(image_bytes(), "a.png")
+    one = service.submit(
+        job_payload(workflow="qwen", target_id=photo["id"], reference_id=photo["id"])
+    )
+    two = service.submit(
+        job_payload(workflow="qwen", target_id=photo["id"], reference_id=photo["id"])
+    )
+    one = complete(config, fake, service, one)
+    two = complete(config, fake, service, two)
+    first = service.delete_job_files(one["id"])
+    assert not first["deleted"]
+    assert any("引用" in (item["error"] or "") for item in first["results"])
+    assert service.delete_job_files(two["id"])["deleted"]
+    assert service.delete_job_files(one["id"])["deleted"]
+    assert not (config.comfy_dir / "input" / "minimax-mobile" / photo["name"]).exists()
+
+
+def test_delete_permission_failure_is_retryable_and_preserves_other_files(setup, monkeypatch):
+    config, fake, service = setup
+    job = complete(config, fake, service, service.submit(job_payload()))
+    path = service.file_path(job["outputs"][0]["id"])
+    other = config.comfy_dir / "output" / "unrelated.png"
+    other.write_bytes(b"keep")
+    unlink = Path.unlink
+
+    def denied(self, *args, **kwargs):
+        if self == path:
+            raise PermissionError("denied")
+        return unlink(self, *args, **kwargs)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(Path, "unlink", denied)
+        result = service.delete_job_files(job["id"])
+    assert not result["deleted"]
+    assert service.get_job(job["id"])["status"] == "delete_failed"
+    assert path.exists()
+    assert service.delete_job_files(job["id"])["deleted"]
+    assert other.read_bytes() == b"keep"
+
+
+def test_invalid_success_reply_is_unknown_and_cannot_delete(setup, monkeypatch):
+    _, fake, service = setup
+    monkeypatch.setattr(fake, "request", lambda *args: {"prompt_id": str(uuid4())})
+    job = service.submit(job_payload())
+    assert job["status"] == "unknown"
+    with pytest.raises(ValueError):
+        service.delete_job_files(job["id"])
+
+
+def test_completed_files_recover_when_comfy_history_disappears(setup):
+    config, fake, service = setup
+    job = service.submit(job_payload())
+    folder = config.comfy_dir / "output" / "minimax-mobile" / job["id"]
+    folder.mkdir(parents=True)
+    (folder / "result_00001_.png").write_bytes(image_bytes())
+    fake.queue["queue_pending"] = []
+    service.refresh()
+    recovered = service.get_job(job["id"])
+    assert recovered["outputs"]
+    assert recovered["status"] == "unknown"
+    assert len(fake.sent) == 1
+
+
+def test_output_history_cannot_register_unrelated_files(setup):
+    _, fake, service = setup
+    job = service.submit(job_payload())
+    fake.records[job["id"]] = {
+        "status": {"completed": True},
+        "outputs": {
+            "1": {"images": [{"type": "output", "subfolder": "other", "filename": "secret.png"}]}
+        },
+    }
+    service.refresh()
+    assert service.get_job(job["id"])["outputs"] == []
+
+
+def test_api_limits_and_host_protection(setup):
+    config, fake, _ = setup
+    config.max_bytes = 100
+    with TestClient(create_app(config, fake, poll=False)) as client:
+        assert client.get("/api/session", headers={"Host": "evil.test"}).status_code == 400
+        assert (
+            client.post(
+                "/api/login",
+                json={"password": "test-password"},
+                headers={"Origin": "https://evil.test"},
+            ).status_code
+            == 403
+        )
+        csrf = client.post("/api/login", json={"password": "test-password"}).json()["csrf_token"]
+        response = client.post(
+            "/api/files", files={"file": ("big.png", b"x" * 100000)}, headers={"X-CSRF-Token": csrf}
+        )
+        assert response.status_code == 413
+        assert client.get("/api/health").json()["comfy_available"]
+        fake.fail = True
+        assert not client.get("/api/health").json()["comfy_available"]
+
+
+def test_phone_photo_is_resized_to_safe_inference_size(setup):
+    config, _, service = setup
+    config.max_pixels = 24_000_000
+    photo = service.upload(image_bytes((4000, 3000), "JPEG"), "phone.jpg")
+    assert (photo["width"], photo["height"]) == (1024, 768)
+    with Image.open(service.file_path(photo["id"])) as decoded:
+        assert decoded.size == (1024, 768)
+        assert not decoded.info.get("exif")
+
+
+def test_password_rotation_invalidates_existing_sessions(setup):
+    config, fake, service = setup
+    token, _ = service.new_session()
+    assert service.session(token)
+    config.password = "new-password"
+    replacement = MobileService(config, fake)
+    assert replacement.session(token) is None
+
+
+def test_unused_uploads_can_be_recovered_after_refresh(setup):
+    config, fake, _ = setup
+    with TestClient(create_app(config, fake, poll=False)) as client:
+        csrf = client.post("/api/login", json={"password": "test-password"}).json()["csrf_token"]
+        photo = client.post(
+            "/api/files",
+            files={"file": ("phone.png", image_bytes())},
+            headers={"X-CSRF-Token": csrf},
+        ).json()
+        assert photo["id"] in [item["id"] for item in client.get("/api/files").json()["files"]]
+
+
+def test_network_submission_does_not_lock_reads_or_duplicate_submit(setup, monkeypatch):
+    import threading
+
+    _, fake, service = setup
+    entered, release = threading.Event(), threading.Event()
+    original = fake.request
+
+    def delayed(method, path, payload=None):
+        if path == "/prompt":
+            entered.set()
+            assert release.wait(3)
+        return original(method, path, payload)
+
+    monkeypatch.setattr(fake, "request", delayed)
+    payload = job_payload()
+    result = []
+    worker = threading.Thread(target=lambda: result.append(service.submit(payload)))
+    worker.start()
+    try:
+        assert entered.wait(1)
+        reader_done = threading.Event()
+
+        def read():
+            assert service.submit(payload)["status"] == "submitting"
+            assert service.list_jobs()
+            reader_done.set()
+
+        reader = threading.Thread(target=read)
+        reader.start()
+        assert reader_done.wait(1), "网络操作持有数据库锁"
+    finally:
+        release.set()
+        worker.join(3)
+        if "reader" in locals():
+            reader.join(3)
+    assert len(fake.sent) == 1
+    assert result[0]["status"] == "queued"
+
+
+def test_password_can_be_changed_in_app_and_survives_restart(setup):
+    config, fake, service = setup
+    config.password_file = config.data_dir / ".env.local"
+    config.password_file.write_text("EXISTING=value\nMOBILE_PASSWORD=test-password\n")
+    app = create_app(config, fake, poll=False)
+    with TestClient(app) as client:
+        csrf = client.post("/api/login", json={"password": "test-password"}).json()["csrf_token"]
+        old_cookie = client.cookies.get("mobile_session")
+        reply = client.post(
+            "/api/password", json={"password": "好记的画室口令"}, headers={"X-CSRF-Token": csrf}
+        )
+        assert reply.status_code == 200, reply.text
+        assert reply.json()["authenticated"]
+        assert reply.json()["csrf_token"] != csrf
+        assert "Max-Age=2592000" in reply.headers["set-cookie"]
+        assert service.session(old_cookie) is None
+        assert client.get("/api/jobs").status_code == 200
+        assert "EXISTING=value" in config.password_file.read_text()
+        from dotenv import dotenv_values
+
+        assert dotenv_values(config.password_file)["MOBILE_PASSWORD"] == "好记的画室口令"
+        assert config.password_file.stat().st_mode & 0o777 == 0o600
+        assert client.post("/api/login", json={"password": "test-password"}).status_code == 401
+        assert client.post("/api/login", json={"password": "好记的画室口令"}).status_code == 200
+
+
+def test_password_change_validation_and_expiration(setup, monkeypatch):
+
+    config, fake, service = setup
+    config.password_file = config.data_dir / ".env.local"
+    for value in ("short", "six\nlines", "  spaces ", "x" * 129):
+        with pytest.raises(ValueError):
+            service.change_password(value)
+    config.clock = lambda: 1000
+    token, _ = service.new_session()
+    config.clock = lambda: 1000 + 29 * 86400
+    assert service.session(token)
+    config.clock = lambda: 1000 + 31 * 86400
+    assert service.session(token) is None
+
+
+def test_password_rotation_cannot_race_with_old_password_login(setup, monkeypatch):
+    import threading
+
+    config, fake, _ = setup
+    config.password_file = config.data_dir / ".env.local"
+    config.password_file.write_text("MOBILE_PASSWORD=test-password\n")
+    app = create_app(config, fake, poll=False)
+    service = app.state.service
+    entered, release, rotating, rotated = [threading.Event() for _ in range(4)]
+    original = service.new_session
+    result = []
+    with TestClient(app) as client:
+
+        def login():
+            result.append(client.post("/api/login", json={"password": "test-password"}))
+
+        # 同步路由在线程池执行，按调用顺序暂停首次会话创建。
+        first = True
+
+        def first_session():
+            nonlocal first
+            if first:
+                first = False
+                entered.set()
+                assert release.wait(3)
+            return original()
+
+        monkeypatch.setattr(service, "new_session", first_session)
+        login_thread = threading.Thread(target=login)
+        login_thread.start()
+        assert entered.wait(1)
+
+        def rotate():
+            rotating.set()
+            service.change_password("new-password")
+            rotated.set()
+
+        change_thread = threading.Thread(target=rotate)
+        change_thread.start()
+        try:
+            assert rotating.wait(1)
+            rotated.wait(0.2)
+        finally:
+            release.set()
+            login_thread.join(3)
+            change_thread.join(3)
+        assert result[0].status_code == 200
+        old_token = result[0].cookies.get("mobile_session")
+        assert service.session(old_token) is None

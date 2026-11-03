@@ -1,0 +1,499 @@
+"""手机任务、图片归属与持久恢复。"""
+
+import hashlib
+import io
+import json
+import secrets
+import sqlite3
+import threading
+import time
+import warnings
+from collections.abc import Callable
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import UUID, uuid4
+
+import httpx
+from dotenv import set_key
+from PIL import Image, ImageOps, UnidentifiedImageError
+
+from minimax.mobile_workflows import MobileWorkflows
+
+
+@dataclass
+class MobileConfig:
+    repo_root: Path
+    comfy_dir: Path
+    data_dir: Path
+    password: str
+    comfy_url: str = "http://127.0.0.1:8188"
+    max_bytes: int = 20 * 1024 * 1024
+    max_pixels: int = 24_000_000
+    frontend_dir: Path | None = None
+    allowed_hosts: tuple[str, ...] = ("127.0.0.1", "localhost", "[::1]")
+    password_file: Path | None = None
+    clock: Callable[[], float] = time.time
+    monotonic: Callable[[], float] = time.monotonic
+
+
+class MobileRejected(ValueError):
+    """服务端明确拒绝提交，任务未入队。"""
+
+
+class MobileGateway:
+    def __init__(self, url):
+        self.url = url.rstrip("/")
+
+    def request(self, method, path, payload=None):
+        with httpx.Client(trust_env=False, timeout=5) as client:
+            response = client.request(method, self.url + path, json=payload)
+            if 400 <= response.status_code < 500:
+                raise MobileRejected(f"ComfyUI 拒绝请求：{response.text[:1200]}")
+            response.raise_for_status()
+            value = response.json()
+            if not isinstance(value, dict) or value.get("error"):
+                raise ValueError("ComfyUI 返回错误或无效响应")
+            return value
+
+
+class MobileService:
+    ACTIVE = {"submitting", "queued", "running", "unknown"}
+
+    def __init__(self, config: MobileConfig, gateway=None):
+        self.config = config
+        self.gateway = gateway or MobileGateway(config.comfy_url)
+        self.lock = threading.RLock()
+        self.config.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
+        self.roots = {
+            kind: config.comfy_dir / kind / "minimax-mobile" for kind in ("input", "output")
+        }
+        for root in self.roots.values():
+            root.mkdir(parents=True, exist_ok=True, mode=0o700)
+            if root.is_symlink():
+                raise ValueError("图片专用目录不能是符号链接")
+        self.db = sqlite3.connect(config.data_dir / "mobile.sqlite3", check_same_thread=False)
+        self.db.row_factory = sqlite3.Row
+        self.db.executescript("""
+            CREATE TABLE IF NOT EXISTS files (id TEXT PRIMARY KEY, kind TEXT, path TEXT UNIQUE, name TEXT, width INTEGER, height INTEGER, deleted INTEGER DEFAULT 0);
+            CREATE TABLE IF NOT EXISTS jobs (id TEXT PRIMARY KEY, body TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS refs (job TEXT, file TEXT, role TEXT, UNIQUE(job,file,role));
+            CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, csrf TEXT, expires REAL);
+            CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+        """)
+        fingerprint = hashlib.sha256(config.password.encode()).hexdigest()
+        previous = self.db.execute("SELECT value FROM settings WHERE key='password'").fetchone()
+        if previous is None or previous[0] != fingerprint:
+            self.db.execute("DELETE FROM sessions")
+            self.db.execute("INSERT OR REPLACE INTO settings VALUES('password',?)", (fingerprint,))
+        self.db.commit()
+        self.workflows = MobileWorkflows(config.repo_root)
+
+    def close(self):
+        self.db.close()
+
+    def _file(self, file_id):
+        row = self.db.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
+        if row is None:
+            raise KeyError("找不到图片")
+        return dict(row)
+
+    @staticmethod
+    def _public_file(row):
+        return {
+            key: bool(row[key]) if key == "deleted" else row[key]
+            for key in ("id", "name", "width", "height", "deleted")
+        }
+
+    def _path(self, row):
+        root = self.roots[row["kind"]]
+        path = root / row["path"]
+        # 删除和读取共用同一守卫；连指向目录内的符号链接也拒绝。
+        for part in (path, *path.parents):
+            if part.is_symlink():
+                raise ValueError("图片路径包含符号链接")
+            if part == root:
+                break
+        if not path.resolve().is_relative_to(root.resolve()) or path == root:
+            raise ValueError("图片路径超出专用目录")
+        return path
+
+    def file_path(self, file_id):
+        with self.lock:
+            row = self._file(file_id)
+            if row["deleted"]:
+                raise KeyError("图片已删除")
+            path = self._path(row)
+            if not path.is_file():
+                raise KeyError("图片文件不存在")
+            return path
+
+    def _register(self, kind, relative, width, height):
+        file_id = str(uuid4())
+        self.db.execute(
+            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height) VALUES(?,?,?,?,?,?)",
+            (file_id, kind, relative, Path(relative).name, width, height),
+        )
+        self.db.commit()
+        row = self.db.execute(
+            "SELECT * FROM files WHERE kind=? AND path=?", (kind, relative)
+        ).fetchone()
+        return self._public_file(dict(row))
+
+    def upload(self, content, filename):
+        with self.lock:
+            if len(content) > self.config.max_bytes:
+                raise ValueError("图片超过 20 MB 上限")
+            if Path(filename or "").suffix.lower() in {".heic", ".heif"}:
+                raise ValueError("请先将 HEIC 转换为 JPEG 或 PNG 再上传")
+            try:
+                with warnings.catch_warnings():
+                    warnings.simplefilter("error", Image.DecompressionBombWarning)
+                    with Image.open(io.BytesIO(content)) as source:
+                        if source.format not in {"JPEG", "PNG", "WEBP"}:
+                            raise ValueError("只支持 JPEG、PNG、WebP 图片")
+                        if source.width * source.height > self.config.max_pixels:
+                            raise ValueError("图片像素过大，请缩小后再上传")
+                        source.load()
+                        normalized = ImageOps.exif_transpose(source).convert("RGB")
+                        normalized.thumbnail((1024, 1024), Image.Resampling.LANCZOS)
+            except (
+                UnidentifiedImageError,
+                OSError,
+                Image.DecompressionBombError,
+                Image.DecompressionBombWarning,
+            ) as exc:
+                raise ValueError("图片无法解码，请上传有效 JPEG、PNG 或 WebP") from exc
+            relative = str(uuid4()) + ".png"
+            path = self._path({"kind": "input", "path": relative})
+            try:
+                with path.open("xb") as stream:
+                    normalized.save(stream, format="PNG")
+                return self._register("input", relative, *normalized.size)
+            except BaseException:
+                path.unlink(missing_ok=True)
+                raise
+
+    def reuse(self, file_id):
+        with self.lock:
+            path = self.file_path(file_id)
+            if path.stat().st_size > self.config.max_bytes:
+                raise ValueError("图片超过上传体积上限")
+            return self.upload(path.read_bytes(), path.name)
+
+    def unused_uploads(self):
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT * FROM files WHERE kind='input' AND deleted=0"
+            ).fetchall()
+            return [self._public_file(dict(row)) for row in rows if not self._other_refs(row["id"])]
+
+    def _save(self, job):
+        self.db.execute(
+            "UPDATE jobs SET body=? WHERE id=?", (json.dumps(job, ensure_ascii=False), job["id"])
+        )
+        self.db.commit()
+
+    def get_job(self, job_id):
+        with self.lock:
+            row = self.db.execute("SELECT body FROM jobs WHERE id=?", (job_id,)).fetchone()
+            if row is None:
+                raise KeyError("找不到任务")
+            job = json.loads(row["body"])
+            for role in ("inputs", "outputs"):
+                job[role] = [
+                    self._public_file(self._file(ref["file"]))
+                    for ref in self.db.execute(
+                        "SELECT file FROM refs WHERE job=? AND role=? ORDER BY rowid",
+                        (job_id, role),
+                    )
+                ]
+            return job
+
+    def list_jobs(self):
+        with self.lock:
+            return [
+                self.get_job(row[0])
+                for row in self.db.execute("SELECT id FROM jobs ORDER BY rowid DESC")
+            ]
+
+    def submit(self, payload):
+        with self.lock:
+            job_id = str(UUID(payload["id"]))
+            if job_id != payload["id"]:
+                raise ValueError("任务 ID 格式无效")
+            try:
+                return self.get_job(job_id)
+            except KeyError:
+                pass
+            if sum(job["status"] in self.ACTIVE for job in self.list_jobs()) >= 10:
+                raise ValueError("已有 10 个待处理任务，请等待后再生成")
+            workflow = payload["workflow"]
+            prompt = payload.get("prompt", "").strip()
+            if len(prompt) > 8000:
+                raise ValueError("提示词过长")
+            seed = payload.get("seed")
+            seed = secrets.randbelow(2**32) if seed is None else seed
+            if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**32 - 1:
+                raise ValueError("seed 必须在 0 到 4294967295 之间")
+            input_ids = []
+            paths = {}
+            if workflow == "qwen":
+                for key in ("target_id", "reference_id"):
+                    file_id = payload.get(key)
+                    if not file_id:
+                        raise ValueError("千问需要底图与身份参考图")
+                    row = self._file(file_id)
+                    if row["kind"] != "input":
+                        raise ValueError("请先将结果选作底图")
+                    self.file_path(file_id)
+                    paths[key] = "minimax-mobile/" + row["path"]
+                    input_ids.append(file_id)
+            graph = self.workflows.build(
+                workflow,
+                prompt=prompt,
+                aspect=payload.get("aspect", "square"),
+                seed=seed,
+                target=paths.get("target_id"),
+                reference=paths.get("reference_id"),
+                fast=payload.get("fast", True),
+                prefix=f"minimax-mobile/{job_id}/result",
+            )
+            job = {
+                "id": job_id,
+                "workflow": workflow,
+                "prompt": prompt,
+                "seed": seed,
+                "created_at": datetime.fromtimestamp(self.config.clock(), UTC).isoformat(),
+                "status": "submitting",
+                "error": None,
+                "inputs": [],
+                "outputs": [],
+                "graph": graph,
+            }
+            self.db.execute(
+                "INSERT INTO jobs VALUES(?,?)", (job_id, json.dumps(job, ensure_ascii=False))
+            )
+            for file_id in set(input_ids):
+                self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
+            self.db.commit()
+        return self._send(job, graph)
+
+    def _send(self, job, graph):
+        try:
+            response = self.gateway.request(
+                "POST", "/prompt", {"prompt_id": job["id"], "prompt": graph}
+            )
+            if (
+                response.get("prompt_id") != job["id"]
+                or response.get("error")
+                or response.get("node_errors")
+            ):
+                raise ValueError("ComfyUI 未确认任务 ID 或返回节点错误")
+            status, error = "queued", None
+        except MobileRejected as exc:
+            status, error = "failed", str(exc)
+        except (httpx.HTTPError, OSError, ValueError):
+            status, error = "unknown", "提交结果暂不明确，正在核对原任务；请勿重复提交"
+        with self.lock:
+            current = self.get_job(job["id"])
+            if current["status"] in {"submitting", "unknown"}:
+                current.update(status=status, error=error)
+                self._save(current)
+            return self.get_job(job["id"])
+
+    def refresh(self, stopped=None):
+        for snapshot in self.list_jobs():
+            job = snapshot
+            if stopped is not None and stopped.is_set():
+                return
+            if job["status"] not in self.ACTIVE:
+                continue
+            try:
+                history = self.gateway.request("GET", "/history/" + job["id"])
+                record = history.get(job["id"])
+                queue = self.gateway.request("GET", "/queue") if not record else {}
+                with self.lock:
+                    job = self.get_job(job["id"])
+                    if job["status"] not in self.ACTIVE:
+                        continue
+                    self._apply_snapshot(job, record, queue)
+                    self._save(job)
+            except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, IndexError):
+                with self.lock:
+                    job = self.get_job(job["id"])
+                    if job["status"] in self.ACTIVE:
+                        job["error"] = "暂时无法核对 ComfyUI，任务和图片仍保留"
+                        self._save(job)
+
+    def _apply_snapshot(self, job, record, queue):
+        if record is not None and not isinstance(record, dict):
+            raise ValueError("任务历史格式错误")
+        if record:
+            status = record.get("status", {})
+            if not isinstance(status, dict):
+                raise ValueError("任务状态格式错误")
+            if status.get("status_str") == "error":
+                job.update(
+                    status="failed",
+                    error="生成失败："
+                    + json.dumps(status.get("messages", []), ensure_ascii=False)[-1800:],
+                )
+                self._collect_outputs(job, record)
+            elif status.get("completed"):
+                self._collect_outputs(job, record)
+                outputs = self.get_job(job["id"])["outputs"]
+                job.update(
+                    status="completed" if outputs else "failed",
+                    error=None if outputs else "任务完成但没有可读取的图片",
+                )
+        elif any(item[1] == job["id"] for item in queue.get("queue_running", [])):
+            job.update(status="running", error=None)
+        elif any(item[1] == job["id"] for item in queue.get("queue_pending", [])):
+            job.update(status="queued", error=None)
+        else:
+            self._collect_disk_outputs(job)
+            job.update(
+                status="unknown", error="服务端暂时查不到任务；可能已重启。未自动重发，清理暂不可用"
+            )
+
+    def _collect_outputs(self, job, record):
+        expected = f"minimax-mobile/{job['id']}"
+        for value in record.get("outputs", {}).values():
+            for image in value.get("images", []):
+                if image.get("type") != "output" or image.get("subfolder") != expected:
+                    raise ValueError("结果不属于该任务的专用目录")
+                name = image["filename"]
+                if Path(name).name != name:
+                    raise ValueError("结果文件名无效")
+                self._output_file(job, f"{job['id']}/{name}")
+        self._collect_disk_outputs(job)
+
+    def _collect_disk_outputs(self, job):
+        directory = self._path({"kind": "output", "path": job["id"]})
+        for path in directory.glob("result_*.png"):
+            self._output_file(job, f"{job['id']}/{path.name}")
+
+    def _output_file(self, job, relative):
+        path = self._path({"kind": "output", "path": relative})
+        with Image.open(path) as image:
+            file = self._register("output", relative, *image.size)
+        self.db.execute(
+            "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
+        )
+        self.db.commit()
+
+    def _other_refs(self, file_id, excluding=None):
+        for ref in self.db.execute("SELECT job FROM refs WHERE file=?", (file_id,)):
+            job = self.get_job(ref[0])
+            released = job["status"] == "deleted" or (
+                job.get("cleanup_requested") and job["status"] not in self.ACTIVE
+            )
+            if ref[0] != excluding and not released:
+                return True
+        return False
+
+    def _delete_file(self, file_id):
+        row = self._file(file_id)
+        path = self._path(row)
+        path.unlink(missing_ok=True)
+        self.db.execute("UPDATE files SET deleted=1 WHERE id=?", (file_id,))
+        self.db.commit()
+
+    def delete_upload(self, file_id):
+        with self.lock:
+            if self._other_refs(file_id):
+                raise ValueError("图片仍被任务引用，不能清理")
+            if self._file(file_id)["kind"] != "input":
+                raise ValueError("结果请通过任务清理")
+            self._delete_file(file_id)
+            return {"deleted": True}
+
+    def delete_job_files(self, job_id):
+        with self.lock:
+            job = self.get_job(job_id)
+            if job["status"] in self.ACTIVE:
+                raise ValueError("任务仍在执行、排队或状态未确认，不能清理")
+            self._collect_disk_outputs(job)
+            ids = {
+                ref[0] for ref in self.db.execute("SELECT file FROM refs WHERE job=?", (job_id,))
+            }
+            job["cleanup_requested"] = True
+            self._save(job)
+            results = []
+            for file_id in ids:
+                try:
+                    if self._other_refs(file_id, job_id):
+                        raise ValueError("图片仍被其他任务引用；清理那些任务后可重试")
+                    self._delete_file(file_id)
+                    results.append({"id": file_id, "deleted": True, "error": None})
+                except (OSError, ValueError) as exc:
+                    results.append({"id": file_id, "deleted": False, "error": str(exc)})
+            success = all(item["deleted"] for item in results)
+            job.update(
+                status="deleted" if success else "delete_failed",
+                error=None if success else "部分文件删除失败，可重试",
+            )
+            self._save(job)
+            return {"deleted": success, "results": results}
+
+    def new_session(self):
+        with self.lock:
+            token, csrf = secrets.token_urlsafe(32), secrets.token_urlsafe(32)
+            self.db.execute("DELETE FROM sessions WHERE expires < ?", (self.config.clock(),))
+            self.db.execute(
+                "INSERT INTO sessions VALUES(?,?,?)",
+                (
+                    hashlib.sha256(token.encode()).hexdigest(),
+                    csrf,
+                    self.config.clock() + 30 * 86400,
+                ),
+            )
+            self.db.commit()
+            return token, csrf
+
+    def change_password(self, password):
+        if (
+            not 6 <= len(password) <= 128
+            or password != password.strip()
+            or any(ord(char) < 32 for char in password)
+        ):
+            raise ValueError("口令需为 6 到 128 个字符，不能带首尾空格或换行")
+        with self.lock:
+            path = self.config.password_file
+            if path is None:
+                raise ValueError("口令由环境变量管理，请在启动配置中修改")
+            if path.is_symlink():
+                raise ValueError("口令配置不能是符号链接")
+            path.parent.mkdir(parents=True, exist_ok=True)
+            try:
+                changed, _, _ = set_key(path, "MOBILE_PASSWORD", password, quote_mode="always")
+                if not changed:
+                    raise ValueError("口令配置未保存")
+                path.chmod(0o600)
+            except OSError as exc:
+                raise ValueError("无法保存口令配置，请检查文件权限") from exc
+            self.config.password = password
+            self.db.execute("DELETE FROM sessions")
+            self.db.execute(
+                "INSERT OR REPLACE INTO settings VALUES('password',?)",
+                (hashlib.sha256(password.encode()).hexdigest(),),
+            )
+            self.db.commit()
+            return self.new_session()
+
+    def session(self, token):
+        with self.lock:
+            row = self.db.execute(
+                "SELECT csrf FROM sessions WHERE token=? AND expires>?",
+                (hashlib.sha256((token or "").encode()).hexdigest(), self.config.clock()),
+            ).fetchone()
+            return row[0] if row else None
+
+    def logout(self, token):
+        with self.lock:
+            self.db.execute(
+                "DELETE FROM sessions WHERE token=?",
+                (hashlib.sha256((token or "").encode()).hexdigest(),),
+            )
+            self.db.commit()

@@ -1,0 +1,99 @@
+{
+  "jobs": [
+    {
+      "id": "3e060737-0434-4f66-a2b9-846cece5bab2",
+      "workflow": "moss",
+      "prompt": "A realistic studio portrait photograph of an adult man, short brown hair, wearing a plain blue shirt, upper body visible, standing in front of a warm beige background, soft light, natural proportions, neutral friendly expression.",
+      "seed": 42,
+      "created_at": "2026-11-03T06:14:01.259489+00:00",
+      "status": "completed",
+      "error": null,
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "f8a8f3fa-f28e-4014-8ce5-72b7fe1fb379",
+          "name": "result_00001_.png",
+          "width": 768,
+          "height": 1024,
+          "deleted": false
+        }
+      ]
+    },
+    {
+      "id": "d168adbe-d38a-420b-b562-d843226f0472",
+      "workflow": "moss",
+      "prompt": "A realistic headshot photograph of an adult woman, shoulder length black hair, plain white shirt, looking straight at the camera, gray studio background, soft natural light, detailed face, natural proportions.",
+      "seed": 123,
+      "created_at": "2026-11-03T06:14:13.284006+00:00",
+      "status": "completed",
+      "error": null,
+      "inputs": [],
+      "outputs": [
+        {
+          "id": "ea97ebe5-7730-4c41-845e-f53ef90e47df",
+          "name": "result_00001_.png",
+          "width": 768,
+          "height": 1024,
+          "deleted": false
+        }
+      ]
+    },
+    {
+      "id": "1bbee72c-c6d1-4e3e-ae20-20c94309122f",
+      "workflow": "qwen",
+      "prompt": "",
+      "seed": 42,
+      "created_at": "2026-11-03T06:23:58.010943+00:00",
+      "status": "completed",
+      "error": null,
+      "inputs": [
+        {
+          "id": "eb647e53-abd6-48ad-a91a-608055e8c00e",
+          "name": "6e214580-3d0e-4d56-85d2-60da5a01a776.png",
+          "width": 768,
+          "height": 1024,
+          "deleted": false
+        },
+        {
+          "id": "0ff834b7-0c53-4e02-a598-755e5c84eb00",
+          "name": "2ff17b82-85a7-4f94-b53a-9e838290d78c.png",
+          "width": 768,
+          "height": 1024,
+          "deleted": false
+        }
+      ],
+      "outputs": [
+        {
+          "id": "25d6d1d6-8f9a-444b-95ab-4a99d1b6df08",
+          "name": "result_00001_.png",
+          "width": 768,
+          "height": 1024,
+          "deleted": false
+        }
+      ]
+    }
+  ],
+  "download_sha256": "c13dcb997d7466673b3671455d5cb41ed54f60384badcce4608470874107cc42",
+  "download_bytes": 879472,
+  "qwen_files_deleted": {
+    "deleted": true,
+    "results": [
+      {
+        "id": "eb647e53-abd6-48ad-a91a-608055e8c00e",
+        "deleted": true,
+        "error": null
+      },
+      {
+        "id": "0ff834b7-0c53-4e02-a598-755e5c84eb00",
+        "deleted": true,
+        "error": null
+      },
+      {
+        "id": "25d6d1d6-8f9a-444b-95ab-4a99d1b6df08",
+        "deleted": true,
+        "error": null
+      }
+    ]
+  },
+  "moss_files_preserved": true
+}

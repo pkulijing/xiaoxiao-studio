@@ -95,6 +95,21 @@ print(s, c.is_honored(s))
 首次使用需先安装 ComfyUI 并下载 H3 权重，见 `docs/0-跑通首个视频生成/`；
 生图那两个模型（43 GB）用 `bash scripts/download_image_models.sh` 拉，可重复执行、已有的会跳过。
 
+## 手机简洁网页
+
+启动 ComfyUI 后，在第 9 轮工作树运行：
+
+```bash
+bash scripts/run_mobile.sh
+```
+
+本机打开 `http://127.0.0.1:8189/`，可使用 **MOSS 生图**和 **千问双图换头**，
+支持手机上传、结果下载、MOSS 结果复用、任务恢复和删除电脑副本。
+上传照片会按原比例缩到最长边 1024，并移除照片元信息。
+初始访问口令在 `.env.local`，登录后可在页底改成好记的口令，设备记住 30 天。
+手机访问需在 `.env.local` 配置这台电脑的 VPN IP；程序不会修改网络设置。
+完整启动、连接与清理范围见[手机网页使用说明](docs/9-手机远程生图与换脸/使用说明.md)。
+
 ## MOSS 生图对照
 
 MOSS 的自然语言生图 API 模板为 `configs/moss_benchmark/A-seed42-api.json`，

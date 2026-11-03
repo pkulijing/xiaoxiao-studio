@@ -1,0 +1,215 @@
+"""供手机访问的同源网页与受限 API。"""
+
+import asyncio
+import hmac
+import threading
+from contextlib import asynccontextmanager
+from urllib.parse import urlsplit
+
+from fastapi import FastAPI, Request, UploadFile
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel, Field
+from starlette.middleware.trustedhost import TrustedHostMiddleware
+
+from minimax.mobile_service import MobileConfig, MobileService
+
+
+class JobRequest(BaseModel):
+    id: str
+    workflow: str
+    prompt: str = Field(default="", max_length=8000)
+    aspect: str = "square"
+    seed: int | None = Field(default=None, ge=0, le=4294967295)
+    target_id: str | None = None
+    reference_id: str | None = None
+    fast: bool = True
+
+
+class LoginRequest(BaseModel):
+    password: str = Field(max_length=1024)
+
+
+def create_app(config: MobileConfig, gateway=None, *, poll=True):
+    service = MobileService(config, gateway)
+    stopped = threading.Event()
+
+    @asynccontextmanager
+    async def lifespan(app):
+        async def watch():
+            while not stopped.is_set():
+                await asyncio.to_thread(service.refresh, stopped)
+                for _ in range(20):
+                    if stopped.is_set():
+                        return
+                    await asyncio.sleep(0.1)
+
+        task = asyncio.create_task(watch()) if poll else None
+        try:
+            yield
+        finally:
+            stopped.set()
+            if task:
+                await task
+            service.close()
+
+    app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.service = service
+    app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
+    attempts = {}
+
+    @app.middleware("http")
+    async def protect(request: Request, call_next):
+        async def response():
+            if request.url.path.startswith("/api/"):
+                csrf = service.session(request.cookies.get("mobile_session"))
+                public = request.url.path in {"/api/session", "/api/login"}
+                if not public and not csrf:
+                    return JSONResponse({"detail": "请先登录"}, status_code=401)
+                if request.method not in {"GET", "HEAD", "OPTIONS"}:
+                    origin = request.headers.get("origin")
+                    if origin and urlsplit(origin).netloc != request.headers.get("host"):
+                        return JSONResponse({"detail": "拒绝跨来源操作"}, status_code=403)
+                    if request.url.path != "/api/login" and (
+                        not csrf
+                        or not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf)
+                    ):
+                        return JSONResponse({"detail": "请刷新页面后重试"}, status_code=403)
+                    limit = config.max_bytes + 65536 if request.url.path == "/api/files" else 65536
+                    body = bytearray()
+                    async for chunk in request.stream():
+                        body.extend(chunk)
+                        if len(body) > limit:
+                            return JSONResponse({"detail": "上传或请求内容过大"}, status_code=413)
+                    request._body = bytes(body)
+            return await call_next(request)
+
+        result = await response()
+        result.headers["Cache-Control"] = "no-store"
+        result.headers["X-Content-Type-Options"] = "nosniff"
+        result.headers["Referrer-Policy"] = "no-referrer"
+        result.headers["Content-Security-Policy"] = (
+            "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+        )
+        return result
+
+    @app.exception_handler(ValueError)
+    async def invalid(request, exc):
+        return JSONResponse({"detail": str(exc)}, status_code=409)
+
+    @app.exception_handler(KeyError)
+    async def missing(request, exc):
+        return JSONResponse({"detail": str(exc.args[0])}, status_code=404)
+
+    @app.get("/api/session")
+    def session(request: Request):
+        csrf = service.session(request.cookies.get("mobile_session"))
+        return {"authenticated": bool(csrf), "csrf_token": csrf}
+
+    @app.post("/api/login")
+    def login(body: LoginRequest, request: Request):
+        address = request.client.host if request.client else "unknown"
+        now = config.monotonic()
+        with service.lock:
+            recent = [stamp for stamp in attempts.get(address, []) if now - stamp < 60]
+            attempts[address] = recent
+            if len(recent) >= 10:
+                return JSONResponse({"detail": "尝试过多，请一分钟后再试"}, status_code=429)
+            if not config.password or not hmac.compare_digest(
+                body.password.encode(), config.password.encode()
+            ):
+                recent.append(now)
+                return JSONResponse({"detail": "访问口令不正确"}, status_code=401)
+            attempts.pop(address, None)
+            service.logout(request.cookies.get("mobile_session"))
+            token, csrf = service.new_session()
+        return authenticated_response(request, token, csrf)
+
+    def authenticated_response(request, token, csrf):
+        response = JSONResponse({"authenticated": True, "csrf_token": csrf})
+        response.set_cookie(
+            "mobile_session",
+            token,
+            max_age=30 * 86400,
+            httponly=True,
+            secure=request.url.scheme == "https",
+            samesite="strict",
+        )
+        return response
+
+    @app.post("/api/password")
+    def change_password(body: LoginRequest, request: Request):
+        token, csrf = service.change_password(body.password)
+        return authenticated_response(request, token, csrf)
+
+    @app.post("/api/logout")
+    def logout(request: Request):
+        service.logout(request.cookies.get("mobile_session"))
+        response = JSONResponse({"authenticated": False, "csrf_token": None})
+        response.delete_cookie("mobile_session")
+        return response
+
+    @app.get("/api/health")
+    def health():
+        try:
+            service.gateway.request("GET", "/system_stats")
+            return {"comfy_available": True, "message": "生成服务已连接"}
+        except (ValueError, OSError):
+            return {"comfy_available": False, "message": "暂时连不上 ComfyUI，请确认已启动"}
+        except Exception:
+            return {"comfy_available": False, "message": "暂时连不上 ComfyUI，请稍后重试"}
+
+    def public_job(job):
+        return {key: value for key, value in job.items() if key != "graph"}
+
+    @app.get("/api/jobs")
+    def jobs():
+        return {"jobs": [public_job(job) for job in service.list_jobs()]}
+
+    @app.post("/api/jobs")
+    def submit(body: JobRequest):
+        return public_job(service.submit(body.model_dump()))
+
+    @app.post("/api/files")
+    def upload(file: UploadFile):
+        try:
+            return service.upload(file.file.read(config.max_bytes + 1), file.filename)
+        finally:
+            file.file.close()
+
+    @app.get("/api/files")
+    def unused_uploads():
+        return {"files": service.unused_uploads()}
+
+    @app.get("/api/files/{file_id}")
+    def file(file_id: str, download: bool = False):
+        path = service.file_path(file_id)
+        return FileResponse(
+            path,
+            media_type="image/png",
+            filename=path.name,
+            content_disposition_type="attachment" if download else "inline",
+        )
+
+    @app.post("/api/files/{file_id}/reuse")
+    def reuse(file_id: str):
+        return service.reuse(file_id)
+
+    @app.post("/api/files/{file_id}/delete")
+    def delete_upload(file_id: str):
+        return service.delete_upload(file_id)
+
+    @app.delete("/api/jobs/{job_id}/files")
+    def delete_job_files(job_id: str):
+        return service.delete_job_files(job_id)
+
+    frontend = config.frontend_dir or config.repo_root / "frontend" / "dist"
+    if frontend.is_dir():
+        app.mount("/", StaticFiles(directory=frontend, html=True), name="frontend")
+    else:
+
+        @app.get("/")
+        def not_built():
+            return JSONResponse({"detail": "请先构建 frontend，再启动手机入口"}, status_code=503)
+
+    return app

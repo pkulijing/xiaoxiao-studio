@@ -1,0 +1,169 @@
+"""将已验证的生图参数封装为仅保存一张结果的固定 API 图。"""
+
+import json
+import re
+from pathlib import Path, PurePosixPath
+
+
+class MobileWorkflows:
+    ASPECTS = {
+        "square": (1024, 1024),
+        "landscape": (1024, 576),
+        "portrait": (768, 1024),
+    }
+
+    def __init__(self, repo_root: Path):
+        self.repo_root = repo_root
+
+    def build(
+        self,
+        workflow: str,
+        *,
+        prompt: str,
+        aspect: str = "square",
+        seed: int = 42,
+        target: str | None = None,
+        reference: str | None = None,
+        fast: bool = True,
+        prefix: str,
+    ) -> dict:
+        if workflow not in {"moss", "qwen"}:
+            raise ValueError("不支持的工作流")
+        if aspect not in self.ASPECTS:
+            raise ValueError("请选择方图、横图或竖图")
+        if type(seed) is not int or not 0 <= seed < 2**64:
+            raise ValueError("seed 必须为 0 至 2^64-1 的整数")
+        if not isinstance(prompt, str):
+            raise ValueError("提示词必须为文本")
+        if type(fast) is not bool:
+            raise ValueError("快速模式必须为布尔值")
+        self._validate_path(prefix)
+        if workflow == "moss":
+            if not prompt.strip():
+                raise ValueError("请填写画面描述")
+            graph = json.loads(
+                (self.repo_root / "configs/moss_benchmark/A-seed42-api.json").read_text()
+            )
+            width, height = self.ASPECTS[aspect]
+            graph["4"]["inputs"]["text"] = prompt.strip()
+            graph["6"]["inputs"].update(width=width, height=height)
+            graph["7"]["inputs"]["seed"] = seed
+            graph["9"]["inputs"]["filename_prefix"] = prefix
+            return graph
+        self._validate_path(target)
+        self._validate_path(reference)
+        return self._qwen(prompt.strip(), seed, target, reference, fast, prefix)
+
+    @staticmethod
+    def _validate_path(value: str | None) -> None:
+        # SaveImage 会解释百分号模板；这里只接受由服务生成的相对路径。
+        if (
+            not isinstance(value, str)
+            or not re.fullmatch(r"[A-Za-z0-9_./-]+", value)
+            or PurePosixPath(value).is_absolute()
+            or any(part in {"", ".", ".."} for part in value.split("/"))
+        ):
+            raise ValueError("图片路径必须是受限目录中的安全相对路径")
+
+    def _qwen(
+        self, prompt: str, seed: int, target: str, reference: str, fast: bool, prefix: str
+    ) -> dict:
+        ui = json.loads((self.repo_root / "configs/workflows/qwen_bfs_head_swap.json").read_text())
+        values = {str(node["id"]): node["widgets_values"] for node in ui["nodes"]}
+        positive = values["30"][0] + ("\n" + prompt if prompt else "")
+        graph = {
+            "1": {"class_type": "LoadImage", "inputs": {"image": target}},
+            "2": {"class_type": "LoadImage", "inputs": {"image": reference}},
+            "10": {
+                "class_type": "UNETLoader",
+                "inputs": {"unet_name": values["10"][0], "weight_dtype": values["10"][1]},
+            },
+            "11": {
+                "class_type": "CLIPLoader",
+                "inputs": {
+                    "clip_name": values["11"][0],
+                    "type": values["11"][1],
+                    "device": values["11"][2],
+                },
+            },
+            "12": {"class_type": "VAELoader", "inputs": {"vae_name": values["12"][0]}},
+            "13": {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": ["10", 0],
+                    "lora_name": values["13"][0],
+                    "strength_model": values["13"][1],
+                },
+            },
+            "14": {
+                "class_type": "ModelSamplingAuraFlow",
+                "inputs": {"model": ["13", 0], "shift": values["14"][0]},
+            },
+            "15": {
+                "class_type": "CFGNorm",
+                "inputs": {
+                    "model": ["14", 0],
+                    "strength": values["15"][0],
+                    "pre_cfg": values["15"][1],
+                },
+            },
+            "30": {
+                "class_type": "TextEncodeQwenImageEditPlus",
+                "inputs": {
+                    "clip": ["11", 0],
+                    "vae": ["12", 0],
+                    "image1": ["1", 0],
+                    "image2": ["2", 0],
+                    "prompt": positive,
+                },
+            },
+            "31": {
+                "class_type": "TextEncodeQwenImageEditPlus",
+                "inputs": {
+                    "clip": ["11", 0],
+                    "vae": ["12", 0],
+                    "image1": ["1", 0],
+                    "image2": ["2", 0],
+                    "prompt": values["31"][0],
+                },
+            },
+            "32": {
+                "class_type": "FluxKontextMultiReferenceLatentMethod",
+                "inputs": {"conditioning": ["30", 0], "reference_latents_method": values["32"][0]},
+            },
+            "33": {
+                "class_type": "FluxKontextMultiReferenceLatentMethod",
+                "inputs": {"conditioning": ["31", 0], "reference_latents_method": values["33"][0]},
+            },
+            "34": {"class_type": "VAEEncode", "inputs": {"pixels": ["1", 0], "vae": ["12", 0]}},
+            "40": {
+                "class_type": "KSampler",
+                "inputs": {
+                    "model": ["16" if fast else "15", 0],
+                    "positive": ["32", 0],
+                    "negative": ["33", 0],
+                    "latent_image": ["34", 0],
+                    "seed": seed,
+                    "steps": values["23" if fast else "22"][0],
+                    "cfg": values["26" if fast else "25"][0],
+                    "sampler_name": values["40"][4],
+                    "scheduler": values["40"][5],
+                    "denoise": values["40"][6],
+                },
+            },
+            "41": {"class_type": "VAEDecode", "inputs": {"samples": ["40", 0], "vae": ["12", 0]}},
+            "43": {
+                "class_type": "SaveImage",
+                "inputs": {"images": ["41", 0], "filename_prefix": prefix},
+            },
+        }
+        if fast:
+            graph["16"] = {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": ["15", 0],
+                    "lora_name": values["16"][0],
+                    "strength_model": values["16"][1],
+                },
+            }
+        return graph
