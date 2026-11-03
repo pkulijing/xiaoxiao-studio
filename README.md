@@ -97,7 +97,13 @@ print(s, c.is_honored(s))
 
 ## 手机简洁网页
 
-启动 ComfyUI 后，在第 9 轮工作树运行：
+在项目根目录，先用一个终端启动 ComfyUI（已经运行时不用重复启动）：
+
+```bash
+bash scripts/run_comfyui.sh
+```
+
+再开一个终端启动手机网页，两个终端都保持运行：
 
 ```bash
 bash scripts/run_mobile.sh
@@ -107,7 +113,8 @@ bash scripts/run_mobile.sh
 支持手机上传、结果下载、MOSS 结果复用、任务恢复和删除电脑副本。
 上传照片会按原比例缩到最长边 1024，并移除照片元信息。
 初始访问口令在 `.env.local`，登录后可在页底改成好记的口令，设备记住 30 天。
-手机访问需在 `.env.local` 配置这台电脑的 VPN IP；程序不会修改网络设置。
+本机访问 `http://localhost:8189/`；本机现有配置同时支持手机经 Tailscale 访问
+`http://100.70.15.109:8189/`。监听地址与允许的主机名在 `.env.local` 配置，程序不会修改网络设置。
 完整启动、连接与清理范围见[手机网页使用说明](docs/9-手机远程生图与换脸/使用说明.md)。
 
 ## MOSS 生图对照

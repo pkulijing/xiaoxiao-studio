@@ -32,17 +32,17 @@ graph TD
   subgraph chain["✅ 本地推理链路"]
     direction TB
     N0["🌱 0 · 跑通首个视频生成"]:::genesis
-    N1["✨ 1 · ComfyUI 界面跑通生成与超分"]:::feature
-    N7["✨ 7 · MOSS 生图串联 H3 视频"]:::feature
+    N1["✨ 1 · ComfyUI界面跑通生成与超分"]:::feature
+    N7["✨ 7 · MOSS生图串联H3视频"]:::feature
     N0 ~~~ N1
     N1 ~~~ N7
   end
 
-  subgraph image["🔄 生图链路"]
+  subgraph image["✅ 生图链路"]
     direction TB
     N2["🌱 2 · 生图工作流调研与跑通"]:::genesis
     N4["🐛 4 · 默认千问编辑工作流提速"]:::bugfix
-    N6["🔬 6 · MOSS 本地指令遵循对照"]:::research
+    N6["🔬 6 · MOSS本地指令遵循对照"]:::research
     N9["✨ 9 · 手机远程生图与换脸"]:::feature
     N2 ~~~ N4
     N4 ~~~ N6
@@ -71,7 +71,7 @@ graph TD
 | 5 | 换脸与换头双工作流 | ✨ 功能 | 人像一致性生图 | 用 ReActor 换脸与 Qwen + BFS 换头封装双图身份迁移，包含快速档、准备脚本与真实入口验收 |
 | 6 | MOSS 本地指令遵循对照 | 🔬 探索 | 生图链路 | 在 RTX 4090 上完成 MOSS 自然语言、Layout 与 Z-Image 三 seed 对照，保留原图、参数和遥测证据 |
 | 7 | MOSS 生图串联 H3 视频 | ✨ 功能 | 本地推理链路 | MOSS 首图自动对齐到最近32倍数后接入 H3，独立描述与 seed、原生音轨及首图缓存均已实测 |
-| 9 | 手机远程生图与换脸 | ✨ 功能 | 生图链路 | 将 MOSS 生图与 Qwen + BFS 换头封装为手机网页，支持上传、下载、恢复任务和清理电脑图片副本，待真实手机与 VPN 验收 |
+| 9 | 手机远程生图与换脸 | ✨ 功能 | 生图链路 | 将 MOSS 生图与 Qwen + BFS 换头封装为手机网页，支持上传、下载、恢复任务和清理电脑图片副本，已获用户确认交付 |
 
 ## Epic 结构
 
@@ -84,7 +84,7 @@ graph TD
 
 ### 生图链路
 
-- 状态：进行中
+- 状态：已完成
 - 轮次：2, 4, 6, 9
 
 ### 人像一致性生图
