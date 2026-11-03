@@ -14,6 +14,7 @@
 - 原图逐张验收：A/B均23/24项，C为20/24项；MOSS六张纸条文字全部准确，Z三张末字均错误。MOSS仍有圆领上衣与坐姿问题，不能把八项得分理解为完整指令全通过。
 - MOSS首张端到端10.017秒，A热运行约7.01秒、B约8.01秒；Z首张8.013秒、热约2.005秒。MOSS全卡显存观察峰值15417MiB，无需人工逐图卸载或分块解码。
 - 完成后恢复原用户目录、原round5配置与custom nodes入口；ComfyUI-ReActor成功导入、服务就绪。通过ComfyUI原生自动读取的 `third_party/ComfyUI/extra_model_paths.yaml` 持久注册MOSS路径，避免依赖本轮worktree是否合并。配置副本在assets/environment/。
+- 本轮代码已于 2026-11-03 合入主分支，与第 5、7 轮共同回归：313 passed、1 skipped，Ruff 通过。旧工作树与备份 tag 保留，供已有会话和服务继续引用。
 
 完整结论、逐图表、九张原图链接和测量口径见[对照报告](对照报告.md)。建议MOSS作为中文排版备用，Z-Image继续承担快速日常出图。
 

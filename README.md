@@ -95,6 +95,14 @@ print(s, c.is_honored(s))
 首次使用需先安装 ComfyUI 并下载 H3 权重，见 `docs/0-跑通首个视频生成/`；
 生图那两个模型（43 GB）用 `bash scripts/download_image_models.sh` 拉，可重复执行、已有的会跳过。
 
+## MOSS 生图对照
+
+MOSS 的自然语言生图 API 模板为 `configs/moss_benchmark/A-seed42-api.json`，
+Layout 模板与 Z-Image 对照模板也在同目录。运行入口与参数见
+[对照使用说明](configs/moss_benchmark/README.md)，完整样本、画质验收和耗时见
+[第 6 轮对照报告](docs/6-MOSS本地指令遵循对照/对照报告.md)。
+这些是 API 模板；ComfyUI 图形界面的 MOSS 首图与 H3 视频入口见上方工作流表。
+
 ## 换脸与换头
 
 首次使用这两个入口，先在项目目录准备模型，再安装节点：
