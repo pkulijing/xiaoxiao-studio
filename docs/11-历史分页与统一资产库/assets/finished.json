@@ -1,0 +1,16 @@
+{
+  "main_head": "e6ef4884eb78d65c68dac9547ad56c1c5db787ad",
+  "process_pid": 726193,
+  "process_cwd": "/home/jing/Developer/minimax",
+  "port": 8189,
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/finish-round11-20261105-231808.sqlite3",
+  "before_jobs": 125,
+  "after_jobs": 125,
+  "history_total": 125,
+  "history_page_count": 12,
+  "active_count": 1,
+  "assets_total": 101,
+  "comfy_available": true,
+  "lan_session_status": 200,
+  "old_ids_preserved": true
+}
