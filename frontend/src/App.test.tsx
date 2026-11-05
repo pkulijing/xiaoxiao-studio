@@ -9,7 +9,17 @@ beforeEach(() => {
   localStorage.clear();
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
+function historyResponse(body: { jobs: unknown[] }) {
+  return Response.json({
+    ...body,
+    total: body.jobs.length,
+    page: 1,
+    page_size: 12,
+    snapshot: body.jobs.length,
+  });
+}
 function mockApi(authenticated = true) {
+  const jobs: Job[] = [];
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
     const path = String(url);
     if (path === "/api/session" || path === "/api/login")
@@ -18,16 +28,31 @@ function mockApi(authenticated = true) {
         csrf_token: "csrf",
       });
     if (path === "/api/health") return Response.json({ comfy_available: true, message: "已连接" });
-    if (path === "/api/jobs" && options?.method === "POST")
-      return Response.json({
+    if (path === "/api/jobs" && options?.method === "POST") {
+      const job: Job = {
         ...JSON.parse(String(options.body)),
         status: "queued",
         inputs: [],
         outputs: [],
         created_at: "2026-11-03T10:00:00Z",
         error: null,
+      };
+      jobs.unshift(job);
+      return Response.json(job);
+    }
+    if (path === "/api/jobs/active")
+      return Response.json({
+        jobs: jobs.filter((job) =>
+          ["submitting", "queued", "running", "unknown"].includes(job.status),
+        ),
       });
-    if (path === "/api/jobs") return Response.json({ jobs: [] });
+    if (path === "/api/jobs" || path.startsWith("/api/jobs?")) return historyResponse({ jobs });
+    if (path.startsWith("/api/jobs/")) {
+      const job = jobs.find((item) => path === `/api/jobs/${item.id}`);
+      return job ? Response.json(job) : Response.json({ detail: "任务不存在" }, { status: 404 });
+    }
+    if (path.startsWith("/api/assets?"))
+      return Response.json({ assets: [], total: 0, page: 1, page_size: 24 });
     if (path === "/api/files") return Response.json({ files: [] });
     return Response.json({ detail: "unexpected" }, { status: 400 });
   });
@@ -130,14 +155,6 @@ it("响应丢失后刷新保留原任务参数和 ID，编辑表单不能生成�
   api.mockImplementation(async (url, options) => {
     if (url === "/api/jobs" && options?.method === "POST") {
       if (fail) throw new TypeError("响应丢失");
-      return Response.json({
-        ...JSON.parse(String(options.body)),
-        status: "queued",
-        inputs: [],
-        outputs: [],
-        created_at: "2026-11-03T10:00:00Z",
-        error: null,
-      });
     }
     if (fallback) return fallback(url, options);
     throw new Error("缺少 mock");
@@ -196,7 +213,7 @@ it("另一页面删除底图后首次提交404不锁死，重新上传可正常�
   expect(localStorage.getItem("studio-pending")).toBeNull();
   expect(screen.queryByRole("button", { name: "重试原任务" })).not.toBeInTheDocument();
   await userEvent.upload(
-    screen.getByLabelText(/底图/),
+    screen.getByLabelText(/底图/, { selector: "input" }),
     new File(["png"], "new.png", { type: "image/png" }),
   );
   await waitFor(() => expect(screen.getByRole("button", { name: "开始换头" })).toBeEnabled());
@@ -210,7 +227,7 @@ it("另一页面删除底图后首次提交404不锁死，重新上传可正常�
     JSON.parse(String(submits[1][1]?.body)).id,
   );
 });
-it.each([400, 404, 409, 422])("未知提交重试遇到%s，只有查询成功无同ID才释放", async (status) => {
+it.each([400, 404, 409, 422])("未知提交重试遇到%s，只有按 ID 查询明确404才释放", async (status) => {
   const payload = {
     id: "unknown",
     workflow: "moss",
@@ -234,7 +251,8 @@ it.each([400, 404, 409, 422])("未知提交重试遇到%s，只有查询成功�
   await userEvent.click(await screen.findByRole("button", { name: "重试原任务" }));
   await screen.findByText("任务未登记");
   expect(
-    api.mock.calls.filter(([url, options]) => url === "/api/jobs" && !options?.method).length,
+    api.mock.calls.filter(([url, options]) => url === "/api/jobs/unknown" && !options?.method)
+      .length,
   ).toBeGreaterThanOrEqual(2);
   expect(localStorage.getItem("studio-pending")).toBeNull();
 });
@@ -254,28 +272,34 @@ it.each(["exists", "network", "unauthorized", "server"])(
     localStorage.setItem("studio-pending", JSON.stringify({ id: payload.id, payload }));
     const api = mockApi();
     const fallback = api.getMockImplementation();
-    let getCount = 0;
+    let retried = false;
+    let confirmedJob: Record<string, unknown> | null = null;
     api.mockImplementation(async (url, options) => {
-      if (url === "/api/jobs" && options?.method === "POST")
+      if (url === "/api/jobs" && options?.method === "POST") {
+        retried = true;
         return Response.json({ detail: "图片不存在" }, { status: 404 });
-      if (url === "/api/jobs" && !options?.method && ++getCount > 1) {
+      }
+      if (url === "/api/jobs/unknown" && retried) {
         if (scenario === "network") throw new TypeError("网络中断");
         if (scenario === "unauthorized")
           return Response.json({ detail: "请重新登录" }, { status: 401 });
         if (scenario === "server") return Response.json({ detail: "内部错误" }, { status: 500 });
-        return Response.json({
-          jobs: [
-            {
-              ...payload,
-              status: "queued",
-              inputs: [],
-              outputs: [],
-              created_at: "2026-11-03T10:00:00Z",
-              error: null,
-            },
-          ],
-        });
+        confirmedJob = {
+          ...payload,
+          status: "queued",
+          inputs: [],
+          outputs: [],
+          created_at: "2026-11-03T10:00:00Z",
+          error: null,
+        };
+        return Response.json(confirmedJob);
       }
+      if (
+        (url === "/api/jobs" || String(url).startsWith("/api/jobs?")) &&
+        !options?.method &&
+        confirmedJob
+      )
+        return historyResponse({ jobs: [confirmedJob] });
       if (fallback) return fallback(url, options);
       throw new Error("缺少 mock");
     });
@@ -286,7 +310,7 @@ it.each(["exists", "network", "unauthorized", "server"])(
       expect(localStorage.getItem("studio-pending")).toBeNull();
     } else {
       if (scenario === "unauthorized") await screen.findByLabelText("访问口令");
-      else await screen.findByText("图片不存在");
+      else await screen.findByText(scenario === "network" ? "网络中断" : "内部错误");
       expect(JSON.parse(localStorage.getItem("studio-pending") || "null")).toEqual({
         id: payload.id,
         payload,
@@ -297,22 +321,36 @@ it.each(["exists", "network", "unauthorized", "server"])(
     ).toHaveLength(1);
   },
 );
-it("上传选图刷新后恢复并可清除引用中的选择，同时显示未使用上传", async () => {
+it("上传选图刷新后恢复，移除只清空选择，历史上传在资产库按需查看", async () => {
   const api = mockApi();
   const fallback = api.getMockImplementation();
   const file = { id: "orphan", name: "phone.jpg", width: 100, height: 100, deleted: false };
   api.mockImplementation(async (url, options) => {
     if (url === "/api/files")
       return Response.json(options?.method === "POST" ? file : { files: [file] });
-    if (url === "/api/files/orphan/delete")
-      return Response.json({ detail: "图片已被任务引用" }, { status: 409 });
+    if (String(url).startsWith("/api/assets?"))
+      return Response.json({
+        assets: [
+          {
+            ...file,
+            source: "input",
+            available: true,
+            job_ids: [],
+            can_delete: true,
+            delete_reason: null,
+          },
+        ],
+        total: 1,
+        page: 1,
+        page_size: 24,
+      });
     if (fallback) return fallback(url, options);
     throw new Error("缺少 mock");
   });
   const first = render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
   await userEvent.upload(
-    screen.getByLabelText(/底图/),
+    screen.getByLabelText(/底图/, { selector: "input" }),
     new File(["jpg"], "phone.jpg", { type: "image/jpeg" }),
   );
   await screen.findByRole("img", { name: "底图" });
@@ -322,10 +360,13 @@ it("上传选图刷新后恢复并可清除引用中的选择，同时显示未�
     "src",
     "/api/files/orphan",
   );
-  await userEvent.click(screen.getByRole("button", { name: "移除并删除上传副本" }));
+  await userEvent.click(screen.getByRole("button", { name: "移除选择" }));
   await waitFor(() => expect(screen.queryByRole("img", { name: "底图" })).not.toBeInTheDocument());
-  expect(screen.getByText(/副本请在关联任务中清理/)).toBeInTheDocument();
-  expect(screen.getByText("未使用上传")).toBeInTheDocument();
+  expect(api.mock.calls.some(([url]) => String(url).endsWith("/delete"))).toBe(false);
+  expect(api.mock.calls.some(([url]) => String(url).startsWith("/api/assets?"))).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "资产库" }));
+  expect(await screen.findByText("phone.jpg")).toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "清理 phone.jpg" })).toBeEnabled();
 });
 it("Seed 限定为 0 到 4294967295", async () => {
   mockApi();
@@ -374,7 +415,7 @@ it("重试未知任务遇到过期会话不能丢失原提交", async () => {
   await screen.findByLabelText("访问口令");
   expect(JSON.parse(localStorage.getItem("studio-pending") || "null")).toEqual(pending);
 });
-it("任务列表确认原 ID 后解除待核对状态且不重复提交", async () => {
+it("按 ID 确认原任务后解除待核对状态且不重复提交", async () => {
   const payload = {
     id: "original",
     workflow: "moss",
@@ -389,8 +430,17 @@ it("任务列表确认原 ID 后解除待核对状态且不重复提交", async 
   const api = mockApi();
   const fallback = api.getMockImplementation();
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs")
+    if (url === "/api/jobs/original")
       return Response.json({
+        ...payload,
+        status: "queued",
+        inputs: [],
+        outputs: [],
+        created_at: "2026-11-03T10:00:00Z",
+        error: null,
+      });
+    if (url === "/api/jobs")
+      return historyResponse({
         jobs: [
           {
             ...payload,
@@ -409,6 +459,7 @@ it("任务列表确认原 ID 后解除待核对状态且不重复提交", async 
   await screen.findByText("排队中");
   expect(screen.queryByRole("button", { name: "重试原任务" })).not.toBeInTheDocument();
   expect(localStorage.getItem("studio-pending")).toBeNull();
+  expect(api.mock.calls.some(([url]) => url === "/api/jobs/original")).toBe(true);
   expect(
     api.mock.calls.some(([url, options]) => url === "/api/jobs" && options?.method === "POST"),
   ).toBe(false);
@@ -438,7 +489,7 @@ it("刷新恢复作品，提供下载，删除前确认且显示逐项失败", a
   const api = mockApi();
   const fallback = api.getMockImplementation();
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs") return Response.json({ jobs: [job] });
+    if (url === "/api/jobs") return historyResponse({ jobs: [job] });
     if (url === "/api/jobs/job/files")
       return Response.json({
         deleted: false,
@@ -476,11 +527,11 @@ it("上传双图后换头使用独立 ID，提交成功清空表单", async () =
   render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
   await userEvent.upload(
-    screen.getByLabelText(/底图/),
+    screen.getByLabelText(/底图/, { selector: "input" }),
     new File(["jpg"], "phone.jpg", { type: "image/jpeg" }),
   );
   await userEvent.upload(
-    screen.getByLabelText(/身份参考/),
+    screen.getByLabelText(/身份参考/, { selector: "input" }),
     new File(["jpg"], "face.jpg", { type: "image/jpeg" }),
   );
   await waitFor(() => expect(screen.getByRole("button", { name: "开始换头" })).toBeEnabled());
@@ -503,7 +554,7 @@ it("HEIC 明确报错且不向电脑上传", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
   const user = userEvent.setup({ applyAccept: false });
   await user.upload(
-    screen.getByLabelText(/底图/),
+    screen.getByLabelText(/底图/, { selector: "input" }),
     new File(["heic"], "phone.HEIC", { type: "image/heic" }),
   );
   expect(await screen.findByRole("alert")).toHaveTextContent("HEIC 请先转换格式");
@@ -575,7 +626,7 @@ it.each(["i2i", "i2v"])("%s 单图入口需要图片和指令，视频默认5秒
   const submitName = workflow === "i2i" ? "开始编辑" : "生成视频";
   expect(screen.getByRole("button", { name: submitName })).toBeDisabled();
   await userEvent.upload(
-    screen.getByLabelText(/输入图片/),
+    screen.getByLabelText(/输入图片/, { selector: "input" }),
     new File(["png"], "input.png", { type: "image/png" }),
   );
   expect(screen.getByRole("button", { name: submitName })).toBeDisabled();
@@ -651,7 +702,7 @@ it("视频内联播放下载且不能复用，所有图片结果提供编辑和�
   };
   api.mockImplementation(async (url, options) => {
     if (url === "/api/jobs")
-      return Response.json({
+      return historyResponse({
         jobs: [
           {
             id: "v",

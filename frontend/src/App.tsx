@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Assets } from "./Assets";
 import { ApiError, type ImageFile, type Job, request, type Session, type Workflow } from "./api";
 import { createJobId } from "./id";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
+import { useStudioJobs } from "./useStudioJobs";
 
 const statusNames: Record<Job["status"], string> = {
   submitting: "正在提交",
@@ -46,8 +48,10 @@ export default function App() {
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [reference, setReference] = useState<ImageFile | null>(() => readSelection().reference);
-  const [orphans, setOrphans] = useState<ImageFile[]>([]);
-  const [jobs, setJobs] = useState<Job[]>([]);
+  const [view, setView] = useState<"studio" | "assets">("studio");
+  const [picker, setPicker] = useState<"target" | "reference" | null>(null);
+  const [assetRevision, setAssetRevision] = useState(0);
+  const [linkedJob, setLinkedJob] = useState<Job | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -69,6 +73,29 @@ export default function App() {
     pendingRef.current = value;
     setPendingSubmission(value);
   }, []);
+  const filesChanged = useCallback(() => setAssetRevision((value) => value + 1), []);
+  const confirmed = useCallback(
+    (id: string) => {
+      if (pendingRef.current?.id === id) savePending(null);
+    },
+    [savePending],
+  );
+  const history = useStudioJobs(
+    Boolean(session?.authenticated),
+    pendingSubmission?.id ?? null,
+    confirmed,
+    filesChanged,
+    view === "studio",
+  );
+  const jobs = linkedJob ? [history.latestJob(linkedJob.id) ?? linkedJob] : history.jobs;
+  const assetsChanged = (deletedId?: string) => {
+    filesChanged();
+    if (deletedId) {
+      setTarget((current) => (current?.id === deletedId ? null : current));
+      setReference((current) => (current?.id === deletedId ? null : current));
+      history.refresh();
+    }
+  };
   useEffect(() => {
     localStorage.setItem(
       "studio-draft",
@@ -115,35 +142,24 @@ export default function App() {
   useEffect(() => {
     if (!session?.authenticated) return;
     let live = true;
-    const controller = new AbortController();
-    const refresh = async () => {
-      try {
-        const [list, state, uploads] = await Promise.all([
-          request<{ jobs: Job[] }>("/jobs", null, { signal: controller.signal }),
-          request<{ comfy_available: boolean; message: string }>("/health", null, {
-            signal: controller.signal,
-          }),
-          request<{ files: ImageFile[] }>("/files", null, { signal: controller.signal }),
-        ]);
-        if (live) {
-          setJobs(list.jobs);
-          setOrphans(uploads.files);
-          if (pendingRef.current && list.jobs.some((job) => job.id === pendingRef.current?.id))
-            savePending(null);
-          setHealth(state.comfy_available ? "ComfyUI 已连接" : "ComfyUI 暂不可用 · 已有任务保留");
-        }
-      } catch (e) {
-        if (live) setHealth(`连接中断 · ${errorText(e)}`);
-      }
+    const refreshHealth = () => {
+      if (document.visibilityState === "hidden") return;
+      void request<{ comfy_available: boolean }>("/health")
+        .then((state) => {
+          if (live)
+            setHealth(state.comfy_available ? "ComfyUI 已连接" : "ComfyUI 暂不可用 · 已有任务保留");
+        })
+        .catch((error) => {
+          if (live) setHealth(`连接中断 · ${errorText(error)}`);
+        });
     };
-    void refresh();
-    const interval = window.setInterval(() => void refresh(), 4000);
+    refreshHealth();
+    document.addEventListener("visibilitychange", refreshHealth);
     return () => {
       live = false;
-      controller.abort();
-      window.clearInterval(interval);
+      document.removeEventListener("visibilitychange", refreshHealth);
     };
-  }, [session?.authenticated, savePending]);
+  }, [session?.authenticated]);
   async function action(callback: () => Promise<void>) {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -174,10 +190,9 @@ export default function App() {
       }
       let confirmed: Job | undefined;
       try {
-        const list = await request<{ jobs: Job[] }>("/jobs");
-        confirmed = list.jobs.find((item) => item.id === pending.id);
-      } catch {
-        throw error;
+        confirmed = await request<Job>(`/jobs/${pending.id}`);
+      } catch (queryError) {
+        if (!(queryError instanceof ApiError) || queryError.status !== 404) throw queryError;
       }
       if (!confirmed) {
         savePending(null);
@@ -190,7 +205,9 @@ export default function App() {
       setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       setReference((current) => (current?.id === pending.payload.reference_id ? null : current));
     }
-    setJobs((old) => [job, ...old.filter((item) => item.id !== job.id)]);
+    history.updateJob(job);
+    setLinkedJob(null);
+    history.showLatest();
     setNotice("任务已提交，锁屏或关闭页面后可回来查看。");
   }
   async function upload(file: File | undefined, kind: "target" | "reference") {
@@ -205,37 +222,22 @@ export default function App() {
     }
     setUploading(kind);
     setMessage("");
-    const previous = kind === "target" ? target : reference;
     try {
       const body = new FormData();
       body.append("file", file);
       const image = await request<ImageFile>("/files", csrf, { method: "POST", body });
       if (kind === "target") setTarget(image);
       else setReference(image);
-      if (previous)
-        await request(`/files/${previous.id}/delete`, csrf, { method: "POST" }).catch(() =>
-          setNotice("新图片已上传，旧上传未清理；可在使用它的任务中删除副本。"),
-        );
+      filesChanged();
     } catch (e) {
       setMessage(errorText(e));
     } finally {
       setUploading(null);
     }
   }
-  async function clearInput(kind: "target" | "reference") {
-    const image = kind === "target" ? target : reference;
-    if (!image) return;
-    await action(async () => {
-      try {
-        await request(`/files/${image.id}/delete`, csrf, { method: "POST" });
-      } catch (error) {
-        if (error instanceof ApiError && error.status === 409)
-          setNotice("已清除选择，副本请在关联任务中清理。");
-        else throw error;
-      }
-      if (kind === "target") setTarget(null);
-      else setReference(null);
-    });
+  function clearInput(kind: "target" | "reference") {
+    if (kind === "target") setTarget(null);
+    else setReference(null);
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
   const validSeconds = Number.isInteger(seconds) && seconds >= 2 && seconds <= 8;
@@ -278,6 +280,15 @@ export default function App() {
             e.target.value = "";
           }}
         />
+        <button
+          type="button"
+          className="reuse"
+          disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+          aria-label={`从资产库选择${title}`}
+          onClick={() => setPicker(kind)}
+        >
+          从资产库选择
+        </button>
         {image && (
           <button
             type="button"
@@ -285,7 +296,7 @@ export default function App() {
             disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
             onClick={() => void clearInput(kind)}
           >
-            移除并删除上传副本
+            移除选择
           </button>
         )}
       </div>
@@ -385,371 +396,427 @@ export default function App() {
               <span /> {health}
             </p>
           </div>
-          <section className="panel composer" aria-label="创建作品">
-            {pendingSubmission && (
-              <section className="notice" aria-label="待确认提交">
-                <strong>上次任务提交尚未确认</strong>
-                <p>
-                  原任务：{workflowNames[pendingSubmission.payload.workflow]}
-                  {pendingSubmission.payload.workflow === "i2v"
-                    ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
-                    : ""}{" "}
-                  · {pendingSubmission.payload.prompt || pendingSubmission.id}
-                </p>
-                <p>
-                  已保存原参数和任务编号。刷新不会重新创建；任务列表出现相同编号后会自动确认。修改下方表单也不会改变原任务。
-                </p>
-                <button
-                  type="button"
-                  disabled={busy}
-                  onClick={() => void action(() => sendPending(pendingSubmission))}
-                >
-                  重试原任务
-                </button>
-              </section>
-            )}
-            <div className="tabs">
-              {(Object.keys(workflowNames) as Workflow[]).map((kind) => (
-                <button
-                  key={kind}
-                  type="button"
-                  aria-pressed={workflow === kind}
-                  disabled={busy || Boolean(uploading)}
-                  onClick={() => setWorkflow(kind)}
-                >
-                  {workflowNames[kind]}
-                </button>
-              ))}
-            </div>
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (!ready || !validSeed || uploading || pendingRef.current) return;
-                void action(async () => {
-                  if (pendingRef.current) return;
-                  const id = createJobId();
-                  const pending: PendingSubmission = {
-                    id,
-                    payload: {
-                      id,
-                      workflow,
-                      prompt: prompt.trim(),
-                      aspect,
-                      seed: seed ? Number(seed) : null,
-                      target_id: workflow !== "moss" ? (target?.id ?? null) : null,
-                      reference_id: workflow === "qwen" ? (reference?.id ?? null) : null,
-                      fast,
-                      ...(workflow === "i2v" ? { seconds } : {}),
-                    },
-                  };
-                  savePending(pending);
-                  await sendPending(pending, true);
-                });
-              }}
+          <nav className="tabs" aria-label="画室导航">
+            <button
+              type="button"
+              aria-pressed={view === "studio"}
+              onClick={() => setView("studio")}
             >
-              {workflow === "moss" ? (
-                <>
-                  <label htmlFor="prompt">画面描述</label>
-                  <textarea
-                    id="prompt"
-                    rows={4}
-                    value={prompt}
-                    placeholder="例如：雨后山间的小木屋，暖色灯光，胶片质感…"
-                    onChange={(e) => {
-                      setPrompt(e.target.value);
-                    }}
-                    required
-                  />
-                  <label htmlFor="aspect">画面比例</label>
-                  <select
-                    id="aspect"
-                    value={aspect}
-                    onChange={(e) => {
-                      setAspect(e.target.value);
-                    }}
-                  >
-                    <option value="portrait">竖图 · 适合手机</option>
-                    <option value="square">方图 · 适合分享</option>
-                    <option value="landscape">横图 · 更宽的风景</option>
-                  </select>
-                </>
-              ) : workflow === "qwen" ? (
-                <>
-                  <p className="workflow-note">保留底图的动作和场景，使用参考图中的人物身份。</p>
-                  <div className="uploads">
-                    {imageInput("target", "底图", "身体、动作与场景", target)}
-                    {imageInput("reference", "身份参考", "脸部与头发", reference)}
-                  </div>
-                  <p className="hint">
-                    支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。上传后最长边缩至
-                    1024，保留原始比例，并移除照片元信息。生成式换头可能改变底图细节。
+              创作与历史
+            </button>
+            <button
+              type="button"
+              aria-pressed={view === "assets"}
+              onClick={() => setView("assets")}
+            >
+              资产库
+            </button>
+          </nav>
+          {view === "assets" && (
+            <Assets
+              csrf={csrf}
+              revision={assetRevision}
+              onChanged={assetsChanged}
+              onOpenJob={(id) =>
+                void action(async () => {
+                  const job = await request<Job>(`/jobs/${id}`);
+                  history.updateJob(job);
+                  setLinkedJob(job);
+                  setView("studio");
+                  window.setTimeout(
+                    () =>
+                      document.getElementById("history")?.scrollIntoView({ behavior: "smooth" }),
+                    0,
+                  );
+                })
+              }
+            />
+          )}
+          <div hidden={view !== "studio"}>
+            <section className="panel composer" aria-label="创建作品">
+              {pendingSubmission && (
+                <section className="notice" aria-label="待确认提交">
+                  <strong>上次任务提交尚未确认</strong>
+                  <p>
+                    原任务：{workflowNames[pendingSubmission.payload.workflow]}
+                    {pendingSubmission.payload.workflow === "i2v"
+                      ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
+                      : ""}{" "}
+                    · {pendingSubmission.payload.prompt || pendingSubmission.id}
                   </p>
-                </>
-              ) : (
-                <>
-                  <p className="workflow-note">
-                    {workflow === "i2i"
-                      ? "用文字编辑图片，生成式编辑可能改变原图细节。"
-                      : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
+                  <p>
+                    已保存原参数和任务编号。刷新不会重新创建；任务列表出现相同编号后会自动确认。修改下方表单也不会改变原任务。
                   </p>
-                  {imageInput(
-                    "target",
-                    "输入图片",
-                    workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
-                    target,
-                  )}
-                  <p className="hint">
-                    支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。输入图片最长边限制为
-                    1024。
-                    {workflow === "i2v"
-                      ? "视频尺寸对齐可能轻微改变比例。"
-                      : "生成画幅遵循输入图片比例。"}
-                  </p>
-                  <label htmlFor="prompt">
-                    {workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"}
-                  </label>
-                  <textarea
-                    id="prompt"
-                    rows={4}
-                    required
-                    value={prompt}
-                    onChange={(e) => setPrompt(e.target.value)}
-                    placeholder={
-                      workflow === "i2i"
-                        ? "例如：把背景改成雨后的山林，保留人物动作…"
-                        : "例如：镜头缓慢推进，树叶随风摆动，传来鸟鸣…"
-                    }
-                  />
-                  {workflow === "i2v" && (
-                    <>
-                      <label htmlFor="seconds">视频长度</label>
-                      <select
-                        id="seconds"
-                        value={seconds}
-                        onChange={(e) => setSeconds(Number(e.target.value))}
-                      >
-                        {[2, 3, 4, 5, 6, 7, 8].map((value) => (
-                          <option key={value} value={value}>
-                            {value} 秒
-                          </option>
-                        ))}
-                      </select>
-                      {!validSeconds && <p className="error-text">请选择 2 到 8 秒的整数。</p>}
-                    </>
-                  )}
-                </>
-              )}
-              <details>
-                <summary>高级设置</summary>
-                <label htmlFor="seed">Seed（留空则随机）</label>
-                <input
-                  id="seed"
-                  inputMode="numeric"
-                  value={seed}
-                  onChange={(e) => {
-                    setSeed(e.target.value);
-                  }}
-                  placeholder="每次一点新惊喜"
-                />
-                {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
-                {(workflow === "qwen" || workflow === "i2i") && (
-                  <label className="check" htmlFor="fast">
-                    <input
-                      id="fast"
-                      type="checkbox"
-                      checked={fast}
-                      onChange={(e) => {
-                        setFast(e.target.checked);
-                      }}
-                    />
-                    快速模式 · Lightning 4 步（关闭后为 {workflow === "qwen" ? 20 : 40} 步慢档）
-                  </label>
-                )}
-              </details>
-              <button
-                type="submit"
-                className="primary generate"
-                disabled={
-                  busy || Boolean(uploading) || !ready || !validSeed || Boolean(pendingSubmission)
-                }
-              >
-                {busy ? "正在处理…" : submitNames[workflow]}
-                <span aria-hidden="true">↗</span>
-              </button>
-            </form>
-          </section>
-          <section className="history">
-            <div className="section-heading">
-              <h2>
-                最近作品 <span>{jobs.length.toString().padStart(2, "0")}</span>
-              </h2>
-              <small className="muted">每 4 秒更新</small>
-            </div>
-            {!jobs.length ? (
-              <div className="empty">
-                <span>✧</span>
-                <p>第一张作品，从一个想法开始。</p>
-                <small>任务会保存在电脑上，随时回来继续。</small>
-              </div>
-            ) : (
-              jobs.map((job) => (
-                <article className="panel job" key={job.id}>
-                  <div className="job-heading">
-                    <span>
-                      {workflowNames[job.workflow]}
-                      {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
-                    </span>
-                    <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
-                      {statusNames[job.status]}
-                    </span>
-                  </div>
-                  {job.outputs
-                    .filter((file) => !file.deleted)
-                    .map((file) => (
-                      <div className="result" key={file.id}>
-                        {file.media_type === "video/mp4" ? (
-                          <>
-                            {/* biome-ignore lint/a11y/useMediaCaption: 生成视频尚无可用的字幕转录，不能伪造字幕轨道。 */}
-                            <video
-                              src={`/api/files/${file.id}`}
-                              controls
-                              playsInline
-                              preload="metadata"
-                              aria-label={job.prompt || "生成视频"}
-                            />
-                            {file.duration != null && (
-                              <p className="hint">成片时长 {file.duration} 秒</p>
-                            )}
-                          </>
-                        ) : (
-                          <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">
-                            <img
-                              loading="lazy"
-                              src={`/api/files/${file.id}`}
-                              alt={job.prompt || "千问换头结果"}
-                            />
-                          </a>
-                        )}
-                        <div className="result-actions">
-                          <a
-                            className="button"
-                            href={`/api/files/${file.id}?download=true`}
-                            download
-                          >
-                            {file.media_type === "video/mp4" ? "下载视频 ↓" : "下载图片 ↓"}
-                          </a>
-                          <a
-                            className="button quiet"
-                            href={`/api/files/${file.id}`}
-                            target="_blank"
-                            rel="noreferrer"
-                          >
-                            {file.media_type === "video/mp4" ? "打开视频 ↗" : "打开原图 ↗"}
-                          </a>
-                        </div>
-                        {file.media_type !== "video/mp4" &&
-                          (
-                            [
-                              "i2i",
-                              "i2v",
-                              ...(job.workflow === "moss" ? ["qwen"] : []),
-                            ] as Workflow[]
-                          ).map((kind) => (
-                            <button
-                              key={kind}
-                              type="button"
-                              className="reuse"
-                              disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-                              onClick={() =>
-                                void action(async () => {
-                                  const image = await request<ImageFile>(
-                                    `/files/${file.id}/reuse`,
-                                    csrf,
-                                    { method: "POST" },
-                                  );
-                                  setTarget(image);
-                                  setWorkflow(kind);
-                                  setPrompt("");
-                                  setNotice(
-                                    kind === "qwen"
-                                      ? "已设为换头底图，请上传身份参考。"
-                                      : kind === "i2i"
-                                        ? "已设为编辑图片，请填写编辑指令。"
-                                        : "已设为视频首图，请描述动作、镜头与声音。",
-                                  );
-                                  window.scrollTo({ top: 0, behavior: "smooth" });
-                                })
-                              }
-                            >
-                              {kind === "qwen"
-                                ? "用这张图换头 →"
-                                : kind === "i2i"
-                                  ? "用于图片编辑 →"
-                                  : "用于生成视频 →"}
-                            </button>
-                          ))}
-                      </div>
-                    ))}
-                  {activeStatuses.has(job.status) && (
-                    <div className="working">
-                      <span className="pulse" />
-                      {job.status === "unknown"
-                        ? "等待电脑确认任务状态，请勿重复创建。"
-                        : "作品正在生成，可以放心离开页面。"}
-                    </div>
-                  )}
-                  {job.prompt && <p className="job-prompt">{job.prompt}</p>}
-                  {job.error && <p className="error-text">{job.error}</p>}
-                  <div className="job-meta">
-                    <span>
-                      {new Date(job.created_at).toLocaleString("zh-CN")} · Seed {job.seed ?? "随机"}
-                    </span>
-                    {!activeStatuses.has(job.status) && job.status !== "deleted" && (
-                      <button
-                        type="button"
-                        className="danger quiet"
-                        disabled={busy}
-                        onClick={() => setConfirmJob(job)}
-                      >
-                        删除电脑副本
-                      </button>
-                    )}
-                  </div>
-                </article>
-              ))
-            )}
-          </section>
-          {orphans.length > 0 && (
-            <section className="panel orphan-uploads" aria-label="未使用上传">
-              <h2>未使用上传</h2>
-              <p className="hint">
-                这些图片尚未关联任务，可删除电脑副本。当前表单选择的图片也可能在此。
-              </p>
-              {orphans.map((file) => (
-                <div className="orphan-item" key={file.id}>
-                  <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">
-                    <img src={`/api/files/${file.id}`} alt={file.name} />
-                  </a>
-                  <span>{file.name}</span>
                   <button
                     type="button"
-                    disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-                    onClick={() =>
-                      void action(async () => {
-                        await request(`/files/${file.id}/delete`, csrf, { method: "POST" });
-                        setOrphans((current) => current.filter((item) => item.id !== file.id));
-                        setTarget((current) => (current?.id === file.id ? null : current));
-                        setReference((current) => (current?.id === file.id ? null : current));
-                        setNotice("未使用上传已删除。");
-                      })
-                    }
+                    disabled={busy}
+                    onClick={() => void action(() => sendPending(pendingSubmission))}
                   >
-                    删除上传副本
+                    重试原任务
                   </button>
-                </div>
-              ))}
+                </section>
+              )}
+              <div className="tabs">
+                {(Object.keys(workflowNames) as Workflow[]).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={workflow === kind}
+                    disabled={busy || Boolean(uploading)}
+                    onClick={() => setWorkflow(kind)}
+                  >
+                    {workflowNames[kind]}
+                  </button>
+                ))}
+              </div>
+              <form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  if (!ready || !validSeed || uploading || pendingRef.current) return;
+                  void action(async () => {
+                    if (pendingRef.current) return;
+                    const id = createJobId();
+                    const pending: PendingSubmission = {
+                      id,
+                      payload: {
+                        id,
+                        workflow,
+                        prompt: prompt.trim(),
+                        aspect,
+                        seed: seed ? Number(seed) : null,
+                        target_id: workflow !== "moss" ? (target?.id ?? null) : null,
+                        reference_id: workflow === "qwen" ? (reference?.id ?? null) : null,
+                        fast,
+                        ...(workflow === "i2v" ? { seconds } : {}),
+                      },
+                    };
+                    savePending(pending);
+                    await sendPending(pending, true);
+                  });
+                }}
+              >
+                {workflow === "moss" ? (
+                  <>
+                    <label htmlFor="prompt">画面描述</label>
+                    <textarea
+                      id="prompt"
+                      rows={4}
+                      value={prompt}
+                      placeholder="例如：雨后山间的小木屋，暖色灯光，胶片质感…"
+                      onChange={(e) => {
+                        setPrompt(e.target.value);
+                      }}
+                      required
+                    />
+                    <label htmlFor="aspect">画面比例</label>
+                    <select
+                      id="aspect"
+                      value={aspect}
+                      onChange={(e) => {
+                        setAspect(e.target.value);
+                      }}
+                    >
+                      <option value="portrait">竖图 · 适合手机</option>
+                      <option value="square">方图 · 适合分享</option>
+                      <option value="landscape">横图 · 更宽的风景</option>
+                    </select>
+                  </>
+                ) : workflow === "qwen" ? (
+                  <>
+                    <p className="workflow-note">保留底图的动作和场景，使用参考图中的人物身份。</p>
+                    <div className="uploads">
+                      {imageInput("target", "底图", "身体、动作与场景", target)}
+                      {imageInput("reference", "身份参考", "脸部与头发", reference)}
+                    </div>
+                    <p className="hint">
+                      支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。上传后最长边缩至
+                      1024，保留原始比例，并移除照片元信息。生成式换头可能改变底图细节。
+                    </p>
+                  </>
+                ) : (
+                  <>
+                    <p className="workflow-note">
+                      {workflow === "i2i"
+                        ? "用文字编辑图片，生成式编辑可能改变原图细节。"
+                        : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
+                    </p>
+                    {imageInput(
+                      "target",
+                      "输入图片",
+                      workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
+                      target,
+                    )}
+                    <p className="hint">
+                      支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。输入图片最长边限制为
+                      1024。
+                      {workflow === "i2v"
+                        ? "视频尺寸对齐可能轻微改变比例。"
+                        : "生成画幅遵循输入图片比例。"}
+                    </p>
+                    <label htmlFor="prompt">
+                      {workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"}
+                    </label>
+                    <textarea
+                      id="prompt"
+                      rows={4}
+                      required
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                      placeholder={
+                        workflow === "i2i"
+                          ? "例如：把背景改成雨后的山林，保留人物动作…"
+                          : "例如：镜头缓慢推进，树叶随风摆动，传来鸟鸣…"
+                      }
+                    />
+                    {workflow === "i2v" && (
+                      <>
+                        <label htmlFor="seconds">视频长度</label>
+                        <select
+                          id="seconds"
+                          value={seconds}
+                          onChange={(e) => setSeconds(Number(e.target.value))}
+                        >
+                          {[2, 3, 4, 5, 6, 7, 8].map((value) => (
+                            <option key={value} value={value}>
+                              {value} 秒
+                            </option>
+                          ))}
+                        </select>
+                        {!validSeconds && <p className="error-text">请选择 2 到 8 秒的整数。</p>}
+                      </>
+                    )}
+                  </>
+                )}
+                <details>
+                  <summary>高级设置</summary>
+                  <label htmlFor="seed">Seed（留空则随机）</label>
+                  <input
+                    id="seed"
+                    inputMode="numeric"
+                    value={seed}
+                    onChange={(e) => {
+                      setSeed(e.target.value);
+                    }}
+                    placeholder="每次一点新惊喜"
+                  />
+                  {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
+                  {(workflow === "qwen" || workflow === "i2i") && (
+                    <label className="check" htmlFor="fast">
+                      <input
+                        id="fast"
+                        type="checkbox"
+                        checked={fast}
+                        onChange={(e) => {
+                          setFast(e.target.checked);
+                        }}
+                      />
+                      快速模式 · Lightning 4 步（关闭后为 {workflow === "qwen" ? 20 : 40} 步慢档）
+                    </label>
+                  )}
+                </details>
+                <button
+                  type="submit"
+                  className="primary generate"
+                  disabled={
+                    busy || Boolean(uploading) || !ready || !validSeed || Boolean(pendingSubmission)
+                  }
+                >
+                  {busy ? "正在处理…" : submitNames[workflow]}
+                  <span aria-hidden="true">↗</span>
+                </button>
+              </form>
             </section>
-          )}
+            <section className="history" id="history">
+              <div className="section-heading">
+                <h2>
+                  最近作品 <span>{history.total.toString().padStart(2, "0")}</span>
+                </h2>
+                <button
+                  type="button"
+                  className="quiet"
+                  disabled={history.loading}
+                  onClick={() => {
+                    setLinkedJob(null);
+                    history.showLatest();
+                  }}
+                >
+                  刷新最新记录
+                </button>
+              </div>
+              {history.error && (
+                <p role="alert">
+                  {history.error}{" "}
+                  <button type="button" onClick={history.refresh}>
+                    重试
+                  </button>
+                </p>
+              )}
+              {history.hasNew && <p className="hint">有任务更新，可刷新查看最新记录。</p>}
+              {history.loading && <output>正在加载历史…</output>}
+              {linkedJob && (
+                <button type="button" onClick={() => setLinkedJob(null)}>
+                  返回历史列表
+                </button>
+              )}
+              {!jobs.length && !history.loading ? (
+                <div className="empty">
+                  <span>✧</span>
+                  <p>第一张作品，从一个想法开始。</p>
+                  <small>任务会保存在电脑上，随时回来继续。</small>
+                </div>
+              ) : (
+                jobs.map((job) => (
+                  <article className="panel job" key={job.id}>
+                    <div className="job-heading">
+                      <span>
+                        {workflowNames[job.workflow]}
+                        {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
+                      </span>
+                      <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
+                        {statusNames[job.status]}
+                      </span>
+                    </div>
+                    {job.outputs
+                      .filter((file) => !file.deleted)
+                      .map((file) => (
+                        <div className="result" key={file.id}>
+                          {file.media_type === "video/mp4" ? (
+                            <>
+                              {/* biome-ignore lint/a11y/useMediaCaption: 生成视频尚无可用的字幕转录，不能伪造字幕轨道。 */}
+                              <video
+                                src={`/api/files/${file.id}`}
+                                controls
+                                playsInline
+                                preload="metadata"
+                                aria-label={job.prompt || "生成视频"}
+                              />
+                              {file.duration != null && (
+                                <p className="hint">成片时长 {file.duration} 秒</p>
+                              )}
+                            </>
+                          ) : (
+                            <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">
+                              <img
+                                loading="lazy"
+                                src={`/api/files/${file.id}`}
+                                alt={job.prompt || "千问换头结果"}
+                              />
+                            </a>
+                          )}
+                          <div className="result-actions">
+                            <a
+                              className="button"
+                              href={`/api/files/${file.id}?download=true`}
+                              download
+                            >
+                              {file.media_type === "video/mp4" ? "下载视频 ↓" : "下载图片 ↓"}
+                            </a>
+                            <a
+                              className="button quiet"
+                              href={`/api/files/${file.id}`}
+                              target="_blank"
+                              rel="noreferrer"
+                            >
+                              {file.media_type === "video/mp4" ? "打开视频 ↗" : "打开原图 ↗"}
+                            </a>
+                          </div>
+                          {file.media_type !== "video/mp4" &&
+                            (
+                              [
+                                "i2i",
+                                "i2v",
+                                ...(job.workflow === "moss" ? ["qwen"] : []),
+                              ] as Workflow[]
+                            ).map((kind) => (
+                              <button
+                                key={kind}
+                                type="button"
+                                className="reuse"
+                                disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                                onClick={() =>
+                                  void action(async () => {
+                                    const image = await request<ImageFile>(
+                                      `/files/${file.id}/reuse`,
+                                      csrf,
+                                      { method: "POST" },
+                                    );
+                                    setTarget(image);
+                                    filesChanged();
+                                    setWorkflow(kind);
+                                    setPrompt("");
+                                    setNotice(
+                                      kind === "qwen"
+                                        ? "已设为换头底图，请上传身份参考。"
+                                        : kind === "i2i"
+                                          ? "已设为编辑图片，请填写编辑指令。"
+                                          : "已设为视频首图，请描述动作、镜头与声音。",
+                                    );
+                                    window.scrollTo({ top: 0, behavior: "smooth" });
+                                  })
+                                }
+                              >
+                                {kind === "qwen"
+                                  ? "用这张图换头 →"
+                                  : kind === "i2i"
+                                    ? "用于图片编辑 →"
+                                    : "用于生成视频 →"}
+                              </button>
+                            ))}
+                        </div>
+                      ))}
+                    {activeStatuses.has(job.status) && (
+                      <div className="working">
+                        <span className="pulse" />
+                        {job.status === "unknown"
+                          ? "等待电脑确认任务状态，请勿重复创建。"
+                          : "作品正在生成，可以放心离开页面。"}
+                      </div>
+                    )}
+                    {job.prompt && <p className="job-prompt">{job.prompt}</p>}
+                    {job.error && <p className="error-text">{job.error}</p>}
+                    <div className="job-meta">
+                      <span>
+                        {new Date(job.created_at).toLocaleString("zh-CN")} · Seed{" "}
+                        {job.seed ?? "随机"}
+                      </span>
+                      {!activeStatuses.has(job.status) && job.status !== "deleted" && (
+                        <button
+                          type="button"
+                          className="danger quiet"
+                          disabled={busy}
+                          onClick={() => setConfirmJob(job)}
+                        >
+                          删除电脑副本
+                        </button>
+                      )}
+                    </div>
+                  </article>
+                ))
+              )}
+            </section>
+            {!linkedJob && (
+              <nav className="pagination" aria-label="历史分页">
+                <button
+                  type="button"
+                  disabled={history.page <= 1 || history.loading}
+                  onClick={() => history.setPage(history.page - 1)}
+                >
+                  上一页
+                </button>
+                <span>
+                  第 {history.page} / {Math.max(1, Math.ceil(history.total / 12))} 页 · 共{" "}
+                  {history.total} 条
+                </span>
+                <button
+                  type="button"
+                  disabled={history.page >= Math.ceil(history.total / 12) || history.loading}
+                  onClick={() => history.setPage(history.page + 1)}
+                >
+                  下一页
+                </button>
+              </nav>
+            )}
+          </div>
           <footer>
             <details className="password-settings">
               <summary>修改访问口令</summary>
@@ -808,7 +875,9 @@ export default function App() {
                 void action(async () => {
                   await request("/logout", csrf, { method: "POST" });
                   setSession({ authenticated: false, csrf_token: null });
-                  setJobs([]);
+                  setLinkedJob(null);
+                  setPicker(null);
+                  setView("studio");
                   setTarget(null);
                   setReference(null);
                   setPassword("");
@@ -820,7 +889,20 @@ export default function App() {
           </footer>
         </main>
       )}
-      {confirmJob && (
+      {session?.authenticated && picker && (
+        <Assets
+          csrf={csrf}
+          revision={assetRevision}
+          onChanged={assetsChanged}
+          onClose={() => setPicker(null)}
+          onSelect={(image) => {
+            if (picker === "target") setTarget(image);
+            else setReference(image);
+            setPicker(null);
+          }}
+        />
+      )}
+      {confirmJob && session?.authenticated && (
         <div className="modal-backdrop">
           <section
             className="modal panel"
@@ -866,8 +948,20 @@ export default function App() {
                             .join("；")}`,
                     );
                     setConfirmJob(null);
-                    const list = await request<{ jobs: Job[] }>("/jobs");
-                    setJobs(list.jobs);
+                    const deletedIds = new Set(
+                      result.results.filter((item) => item.deleted).map((item) => item.id),
+                    );
+                    setTarget((current) =>
+                      current && deletedIds.has(current.id) ? null : current,
+                    );
+                    setReference((current) =>
+                      current && deletedIds.has(current.id) ? null : current,
+                    );
+                    const updated = await request<Job>(`/jobs/${confirmJob.id}`);
+                    history.updateJob(updated);
+                    if (linkedJob?.id === updated.id) setLinkedJob(updated);
+                    history.refresh();
+                    filesChanged();
                   })
                 }
               >

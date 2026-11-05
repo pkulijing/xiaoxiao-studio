@@ -1,0 +1,135 @@
+.assets-library {
+  margin: 28px 0;
+}
+.assets-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  gap: 16px;
+}
+.assets-heading h2 {
+  margin: 0;
+}
+.assets-heading p,
+.asset-card p {
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.assets-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 20px 0;
+}
+.assets-filters label {
+  display: grid;
+  gap: 6px;
+  flex: 1 1 130px;
+  font-size: 13px;
+}
+.assets-filters input,
+.assets-filters select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--input);
+  color: inherit;
+  padding: 10px;
+}
+.assets-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 16px;
+}
+.asset-card {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  background: var(--surface);
+  min-width: 0;
+}
+.asset-card h3 {
+  overflow-wrap: anywhere;
+  font-size: 14px;
+  margin: 12px 0 6px;
+}
+.asset-media,
+.asset-unavailable {
+  width: 100%;
+  height: 165px;
+  object-fit: contain;
+  border-radius: 8px;
+  background: var(--input);
+}
+.asset-unavailable {
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+.asset-card .button,
+.asset-card button {
+  display: inline-block;
+  margin: 5px 5px 0 0;
+  font-size: 12px;
+  padding: 9px;
+}
+.asset-jobs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.asset-card .asset-reason {
+  font-size: 12px;
+}
+.assets-pagination {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin: 24px 0 0;
+  font-size: 13px;
+}
+.assets-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #000a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.assets-dialog {
+  position: relative;
+  margin: 0;
+  width: min(900px, 100%);
+  max-height: 90dvh;
+  overflow-y: auto;
+  background: var(--input);
+  color: inherit;
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+}
+@media (max-width: 520px) {
+  .assets-overlay {
+    padding: 8px;
+  }
+  .assets-dialog {
+    max-height: 96dvh;
+    padding: 16px;
+  }
+  .assets-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .asset-card {
+    padding: 8px;
+  }
+  .asset-media,
+  .asset-unavailable {
+    height: 120px;
+  }
+}

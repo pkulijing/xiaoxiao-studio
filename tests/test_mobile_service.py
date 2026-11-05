@@ -1,6 +1,8 @@
 """手机入口的文件生命周期与任务恢复契约。"""
 
 import io
+import json
+import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
@@ -61,6 +63,121 @@ def setup(tmp_path):
 
 def job_payload(**values):
     return {"id": str(uuid4()), "workflow": "moss", "prompt": "红色小狐狸", **values}
+
+
+def test_history_snapshot_pagination_and_active_queries(setup, monkeypatch):
+    _, _, service = setup
+    ids = []
+    for _ in range(25):
+        job = service.submit(job_payload())
+        job["status"] = "completed"
+        service._save(job)
+        ids.append(job["id"])
+    first = service.jobs_page()
+    assert first["total"] == 25
+    assert [job["id"] for job in first["jobs"]] == list(reversed(ids))[:12]
+    active = service.submit(job_payload())
+    second = service.jobs_page(page=2, snapshot=first["snapshot"])
+    third = service.jobs_page(page=3, snapshot=first["snapshot"])
+    assert second["total"] == 25
+    assert [job["id"] for job in second["jobs"] + third["jobs"]] == list(reversed(ids))[12:]
+    assert service.jobs_page()["total"] == 26
+    assert service.jobs_page(page=99)["page"] == 3
+    monkeypatch.setattr(service, "list_jobs", lambda: pytest.fail("不应读取全部历史"))
+    read_ids = []
+    original = service.get_job
+
+    def read(job_id):
+        read_ids.append(job_id)
+        return original(job_id)
+
+    monkeypatch.setattr(service, "get_job", read)
+    assert [job["id"] for job in service.active_jobs()] == [active["id"]]
+    service.refresh()
+    assert set(read_ids) == {active["id"]}
+    assert service.submit(job_payload())["status"] == "queued"
+
+
+def test_legacy_status_migration_is_indexed_and_idempotent(setup):
+    config, fake, service = setup
+    service.close()
+    db = sqlite3.connect(config.data_dir / "mobile.sqlite3")
+    db.execute("DROP TABLE jobs")
+    db.execute("CREATE TABLE jobs (id TEXT PRIMARY KEY, body TEXT NOT NULL)")
+    db.executemany(
+        "INSERT INTO jobs VALUES (?, ?)",
+        [
+            (status, json.dumps({"id": status, "status": status}))
+            for status in ("running", "completed")
+        ],
+    )
+    db.commit()
+    db.close()
+    for _ in range(2):
+        restored = MobileService(config, fake)
+        assert [job["id"] for job in restored.active_jobs()] == ["running"]
+        plan = restored.db.execute(
+            "EXPLAIN QUERY PLAN SELECT id FROM jobs WHERE status='running'"
+        ).fetchall()
+        assert any("INDEX" in row["detail"] for row in plan)
+        restored.close()
+
+
+def test_assets_cover_referenced_inputs_and_outputs_with_filters(setup):
+    config, fake, service = setup
+    unused = service.upload(image_bytes(), "unused.png")
+    referenced = service.upload(image_bytes(), "reference.png")
+    job = service.submit(job_payload(workflow="i2i", target_id=referenced["id"]))
+    job = complete(config, fake, service, job)
+    output = job["outputs"][0]
+    missing = service.upload(image_bytes(), "missing.png")
+    service.file_path(missing["id"]).unlink()
+    deleted = service.upload(image_bytes(), "delete.png")
+    service.delete_upload(deleted["id"])
+    video = service._register("output", "video.mp4", 32, 24, "video/mp4", 5)
+    (service.roots["output"] / "video.mp4").write_bytes(b"video")
+    result = service.assets_page(page_size=2)
+    assert result["total"] == 5
+    assert len(result["assets"]) == 2
+    assets = {item["id"]: item for item in service.assets_page()["assets"]}
+    assert assets[unused["id"]]["can_delete"]
+    assert assets[referenced["id"]]["job_ids"] == [job["id"]]
+    assert not assets[referenced["id"]]["can_delete"]
+    assert assets[output["id"]]["source"] == "output"
+    assert "任务" in assets[output["id"]]["delete_reason"]
+    assert not assets[missing["id"]]["available"]
+    assert deleted["id"] not in assets
+    assert service.assets_page(media_type="image", source="output")["total"] == 1
+    assert service.assets_page(media_type="video")["assets"][0]["id"] == video["id"]
+    assert service.assets_page(query=unused["name"])["total"] == 1
+    assert service.assets_page(query="%")["total"] == 0
+
+
+def test_paginated_api_validation_and_single_job(setup):
+    config, fake, _ = setup
+    app = create_app(config, fake, poll=False)
+    with TestClient(app) as client:
+        client.post("/api/login", json={"password": "test-password"})
+        service = app.state.service
+        for _ in range(13):
+            job = service.submit(job_payload())
+            job["status"] = "completed"
+            service._save(job)
+        response = client.get("/api/jobs").json()
+        assert response["total"] == 13 and len(response["jobs"]) == 12
+        assert "graph" not in response["jobs"][0]
+        assert client.get("/api/jobs/active").json() == {"jobs": []}
+        assert client.get(f"/api/jobs/{job['id']}").json()["status"] == "completed"
+        assert client.get("/api/jobs/missing").status_code == 404
+        assert client.get("/api/assets").json()["assets"] == []
+        for path in (
+            "/api/jobs?page=0",
+            "/api/jobs?page_size=101",
+            "/api/jobs?snapshot=-1",
+            "/api/assets?media_type=audio",
+            "/api/assets?source=anything",
+        ):
+            assert client.get(path).status_code == 422, path
 
 
 def complete(config, fake, service, job):

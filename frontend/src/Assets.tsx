@@ -1,0 +1,366 @@
+import { useEffect, useId, useRef, useState } from "react";
+import { type ImageFile, request } from "./api";
+import "./assets.css";
+
+export type Asset = ImageFile & {
+  source: "input" | "output";
+  available: boolean;
+  job_ids: string[];
+  can_delete: boolean;
+  delete_reason: string | null;
+};
+type AssetPage = { assets: Asset[]; total: number; page: number; page_size: number };
+type Props = {
+  csrf: string | null;
+  onSelect?: (image: ImageFile) => void;
+  onClose?: () => void;
+  onOpenJob?: (id: string) => void;
+  onChanged?: (deletedId?: string) => void;
+  revision?: number;
+};
+
+export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision = 0 }: Props) {
+  const selecting = Boolean(onSelect);
+  const [page, setPage] = useState(1);
+  const [query, setQuery] = useState("");
+  const [mediaType, setMediaType] = useState("");
+  const [source, setSource] = useState("");
+  const [data, setData] = useState<AssetPage | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState("");
+  const [actionError, setActionError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [refresh, setRefresh] = useState(0);
+  const dialog = useRef<HTMLDialogElement>(null);
+  const alive = useRef(false);
+  const close = useRef(onClose);
+  close.current = onClose;
+  const id = useId();
+
+  useEffect(() => {
+    alive.current = true;
+    return () => {
+      alive.current = false;
+    };
+  }, []);
+  useEffect(() => {
+    if (!selecting) return;
+    const previous = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const overflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    dialog.current?.querySelector<HTMLElement>("button")?.focus();
+    const keyboard = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        close.current?.();
+      }
+      if (event.key !== "Tab") return;
+      const nodes = Array.from(
+        dialog.current?.querySelectorAll<HTMLElement>(
+          "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), video[controls]",
+        ) ?? [],
+      );
+      const first = nodes[0];
+      const last = nodes.at(-1);
+      if (
+        event.shiftKey &&
+        (document.activeElement === first || !dialog.current?.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        last?.focus();
+      } else if (
+        !event.shiftKey &&
+        (document.activeElement === last || !dialog.current?.contains(document.activeElement))
+      ) {
+        event.preventDefault();
+        first?.focus();
+      }
+    };
+    document.addEventListener("keydown", keyboard);
+    return () => {
+      document.removeEventListener("keydown", keyboard);
+      document.body.style.overflow = overflow;
+      previous?.focus();
+    };
+  }, [selecting]);
+
+  useEffect(() => {
+    // 外部资产变更与显式刷新均使当前查询失效。
+    void revision;
+    void refresh;
+    const controller = new AbortController();
+    let current = true;
+    setLoading(true);
+    setLoadError("");
+    const params = new URLSearchParams({ page: String(page), page_size: "24" });
+    if (query.trim()) params.set("query", query.trim());
+    if (selecting || mediaType) params.set("media_type", selecting ? "image" : mediaType);
+    if (source) params.set("source", source);
+    void request<AssetPage>(`/assets?${params}`, null, { signal: controller.signal })
+      .then((result) => {
+        if (!current) return;
+        const lastPage = Math.max(1, Math.ceil(result.total / 24));
+        if (page > lastPage) {
+          setPage(lastPage);
+          return;
+        }
+        setData(result);
+      })
+      .catch((error: unknown) => {
+        if (current) setLoadError(error instanceof Error ? error.message : "资产加载失败");
+      })
+      .finally(() => {
+        if (current) setLoading(false);
+      });
+    return () => {
+      current = false;
+      controller.abort();
+    };
+  }, [page, query, source, mediaType, selecting, revision, refresh]);
+
+  async function select(asset: Asset) {
+    if (busy || !asset.available || asset.deleted || asset.media_type === "video/mp4") return;
+    setBusy(true);
+    setActionError("");
+    try {
+      const copy = await request<ImageFile>(`/files/${encodeURIComponent(asset.id)}/reuse`, csrf, {
+        method: "POST",
+      });
+      if (alive.current) {
+        onChanged?.();
+        onSelect?.(copy);
+      }
+    } catch (error) {
+      if (alive.current) setActionError(error instanceof Error ? error.message : "图片选择失败");
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+  async function remove(asset: Asset) {
+    if (
+      !asset.can_delete ||
+      busy ||
+      !window.confirm(`删除“${asset.name}”的电脑副本？此操作不可撤销。`)
+    )
+      return;
+    setBusy(true);
+    setActionError("");
+    try {
+      await request(`/files/${encodeURIComponent(asset.id)}/delete`, csrf, { method: "POST" });
+      if (alive.current) {
+        onChanged?.(asset.id);
+        setRefresh((value) => value + 1);
+      }
+    } catch (error) {
+      if (alive.current) setActionError(error instanceof Error ? error.message : "清理失败");
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  const content = (
+    <>
+      <div className="assets-heading">
+        <div>
+          <h2 id={`${id}-title`}>{selecting ? "选择历史图片" : "资产库"}</h2>
+          <p>
+            {selecting
+              ? "选择后创建独立图片副本，原资产保持保留。"
+              : "集中查看上传图片和生成结果。"}
+          </p>
+        </div>
+        {onClose && (
+          <button type="button" onClick={onClose}>
+            关闭
+          </button>
+        )}
+      </div>
+      <div className="assets-filters">
+        <label htmlFor={`${id}-query`}>
+          搜索文件名
+          <input
+            id={`${id}-query`}
+            type="search"
+            value={query}
+            placeholder="输入文件名"
+            onChange={(event) => {
+              setQuery(event.target.value);
+              setPage(1);
+            }}
+          />
+        </label>
+        {!selecting && (
+          <label htmlFor={`${id}-type`}>
+            资产类型
+            <select
+              id={`${id}-type`}
+              value={mediaType}
+              onChange={(event) => {
+                setMediaType(event.target.value);
+                setPage(1);
+              }}
+            >
+              <option value="">全部类型</option>
+              <option value="image">图片</option>
+              <option value="video">视频</option>
+            </select>
+          </label>
+        )}
+        <label htmlFor={`${id}-source`}>
+          资产来源
+          <select
+            id={`${id}-source`}
+            value={source}
+            onChange={(event) => {
+              setSource(event.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="">全部来源</option>
+            <option value="input">上传</option>
+            <option value="output">生成</option>
+          </select>
+        </label>
+      </div>
+      {actionError && <p role="alert">{actionError}</p>}
+      {loading ? (
+        <output>正在加载资产…</output>
+      ) : loadError ? (
+        <div role="alert">
+          <p>{loadError}</p>
+          <button type="button" onClick={() => setRefresh((value) => value + 1)}>
+            重试
+          </button>
+        </div>
+      ) : data?.assets.length ? (
+        <div className="assets-grid">
+          {data.assets
+            .filter((asset) => !selecting || asset.media_type !== "video/mp4")
+            .map((asset) => {
+              const url = `/api/files/${encodeURIComponent(asset.id)}`;
+              const available = asset.available && !asset.deleted;
+              return (
+                <article className="asset-card" key={asset.id}>
+                  {available ? (
+                    asset.media_type === "video/mp4" ? (
+                      // biome-ignore lint/a11y/useMediaCaption: 生成视频暂无字幕转录，不能伪造字幕轨道。
+                      <video
+                        className="asset-media"
+                        src={url}
+                        controls
+                        preload="metadata"
+                        aria-label={asset.name}
+                      />
+                    ) : (
+                      <a
+                        href={url}
+                        target="_blank"
+                        rel="noreferrer"
+                        aria-label={`预览 ${asset.name}`}
+                      >
+                        <img className="asset-media" src={url} alt={asset.name} loading="lazy" />
+                      </a>
+                    )
+                  ) : (
+                    <div className="asset-unavailable">文件不可用</div>
+                  )}
+                  <h3>{asset.name}</h3>
+                  <p>
+                    {asset.source === "input" ? "上传" : "生成"} · {asset.width} × {asset.height}
+                    {asset.duration != null ? ` · ${asset.duration} 秒` : ""}
+                  </p>
+                  {selecting ? (
+                    <button
+                      type="button"
+                      disabled={!available || busy}
+                      onClick={() => void select(asset)}
+                      aria-label={`选择 ${asset.name}`}
+                    >
+                      {busy ? "处理中…" : "选择图片"}
+                    </button>
+                  ) : (
+                    <>
+                      {available && (
+                        <a className="button" href={`${url}?download=true`} download>
+                          下载
+                        </a>
+                      )}
+                      {asset.can_delete ? (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          aria-label={`清理 ${asset.name}`}
+                          onClick={() => void remove(asset)}
+                        >
+                          删除电脑副本
+                        </button>
+                      ) : (
+                        <p className="asset-reason">
+                          {asset.delete_reason || "此资产不能单独清理"}
+                        </p>
+                      )}
+                      {asset.job_ids.length > 0 && (
+                        <div className="asset-jobs">
+                          {asset.job_ids.map((jobId) => (
+                            <button
+                              type="button"
+                              key={jobId}
+                              disabled={!onOpenJob}
+                              onClick={() => onOpenJob?.(jobId)}
+                              aria-label={`查看任务 ${jobId}`}
+                            >
+                              查看任务 {jobId.slice(0, 8)}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      {asset.source === "output" && asset.job_ids.length > 0 && (
+                        <p className="asset-reason">
+                          请进入相关任务清理，可能同时清理任务的输入、输出和临时文件。
+                        </p>
+                      )}
+                    </>
+                  )}
+                </article>
+              );
+            })}
+        </div>
+      ) : (
+        <p>没有符合条件的资产</p>
+      )}
+      <nav className="assets-pagination" aria-label="资产分页">
+        <button type="button" disabled={page <= 1} onClick={() => setPage((value) => value - 1)}>
+          上一页
+        </button>
+        <span>
+          第 {page} / {Math.max(1, Math.ceil((data?.total ?? 0) / 24))} 页 · 共 {data?.total ?? 0}{" "}
+          项
+        </span>
+        <button
+          type="button"
+          disabled={!data || page * 24 >= data.total}
+          onClick={() => setPage((value) => value + 1)}
+        >
+          下一页
+        </button>
+      </nav>
+    </>
+  );
+  return selecting ? (
+    <div className="assets-overlay">
+      <dialog
+        ref={dialog}
+        open
+        aria-modal="true"
+        aria-labelledby={`${id}-title`}
+        className="assets-dialog"
+      >
+        {content}
+      </dialog>
+    </div>
+  ) : (
+    <section className="assets-library" aria-labelledby={`${id}-title`}>
+      {content}
+    </section>
+  );
+}

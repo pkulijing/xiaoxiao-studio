@@ -1,0 +1,17 @@
+{
+  "port": 8189,
+  "pid": 692465,
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round11-20261105-230014.sqlite3",
+  "before_jobs": 119,
+  "statuses": {
+    "completed": 93,
+    "deleted": 25,
+    "unknown": 1
+  },
+  "history_page_count": 12,
+  "history_total": 119,
+  "active_count": 1,
+  "asset_page_count": 24,
+  "asset_total": 126,
+  "old_records_preserved": true
+}

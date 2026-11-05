@@ -4,9 +4,10 @@ import asyncio
 import hmac
 import threading
 from contextlib import asynccontextmanager
+from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Request, UploadFile
+from fastapi import FastAPI, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -164,8 +165,32 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         return {key: value for key, value in job.items() if key != "graph"}
 
     @app.get("/api/jobs")
-    def jobs():
-        return {"jobs": [public_job(job) for job in service.list_jobs()]}
+    def jobs(
+        page: int = Query(1, ge=1),
+        page_size: int = Query(12, ge=1, le=100),
+        snapshot: int | None = Query(None, ge=0, le=2**63 - 1),
+    ):
+        result = service.jobs_page(page, page_size, snapshot)
+        result["jobs"] = [public_job(job) for job in result["jobs"]]
+        return result
+
+    @app.get("/api/jobs/active")
+    def active_jobs():
+        return {"jobs": [public_job(job) for job in service.active_jobs()]}
+
+    @app.get("/api/jobs/{job_id}")
+    def get_job(job_id: str):
+        return public_job(service.get_job(job_id))
+
+    @app.get("/api/assets")
+    def assets(
+        page: int = Query(1, ge=1),
+        page_size: int = Query(24, ge=1, le=100),
+        query: str = Query("", max_length=255),
+        media_type: Literal["image", "video"] | None = None,
+        source: Literal["input", "output"] | None = None,
+    ):
+        return service.assets_page(page, page_size, query, media_type, source)
 
     @app.post("/api/jobs")
     def submit(body: JobRequest):

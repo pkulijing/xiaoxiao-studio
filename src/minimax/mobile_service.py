@@ -89,6 +89,16 @@ class MobileService:
             )
         if "duration" not in columns:
             self.db.execute("ALTER TABLE files ADD COLUMN duration REAL")
+        job_columns = {row["name"] for row in self.db.execute("PRAGMA table_info(jobs)")}
+        if "status" not in job_columns:
+            self.db.execute("ALTER TABLE jobs ADD COLUMN status TEXT")
+        for row in self.db.execute("SELECT id,body FROM jobs WHERE status IS NULL").fetchall():
+            self.db.execute(
+                "UPDATE jobs SET status=? WHERE id=?",
+                (json.loads(row["body"])["status"], row["id"]),
+            )
+        self.db.execute("CREATE INDEX IF NOT EXISTS jobs_status ON jobs(status)")
+        self.db.execute("CREATE INDEX IF NOT EXISTS refs_file ON refs(file)")
         fingerprint = hashlib.sha256(config.password.encode()).hexdigest()
         previous = self.db.execute("SELECT value FROM settings WHERE key='password'").fetchone()
         if previous is None or previous[0] != fingerprint:
@@ -200,7 +210,8 @@ class MobileService:
 
     def _save(self, job):
         self.db.execute(
-            "UPDATE jobs SET body=? WHERE id=?", (json.dumps(job, ensure_ascii=False), job["id"])
+            "UPDATE jobs SET body=?,status=? WHERE id=?",
+            (json.dumps(job, ensure_ascii=False), job["status"], job["id"]),
         )
         self.db.commit()
 
@@ -227,6 +238,99 @@ class MobileService:
                 for row in self.db.execute("SELECT id FROM jobs ORDER BY rowid DESC")
             ]
 
+    def active_jobs(self):
+        with self.lock:
+            rows = self.db.execute(
+                "SELECT id FROM jobs WHERE status IN (?,?,?,?) ORDER BY rowid DESC",
+                tuple(sorted(self.ACTIVE)),
+            ).fetchall()
+            return [self.get_job(row["id"]) for row in rows]
+
+    @staticmethod
+    def _page(total, page, page_size):
+        if not isinstance(page, int) or page < 1:
+            raise ValueError("页码必须为正整数")
+        if not isinstance(page_size, int) or not 1 <= page_size <= 100:
+            raise ValueError("每页数量必须在 1 到 100 之间")
+        return min(page, max(1, (total + page_size - 1) // page_size))
+
+    def jobs_page(self, page=1, page_size=12, snapshot=None):
+        with self.lock:
+            if snapshot is None:
+                snapshot = self.db.execute("SELECT COALESCE(MAX(rowid),0) FROM jobs").fetchone()[0]
+            if not isinstance(snapshot, int) or not 0 <= snapshot <= 2**63 - 1:
+                raise ValueError("历史快照无效")
+            total = self.db.execute(
+                "SELECT COUNT(*) FROM jobs WHERE rowid<=?", (snapshot,)
+            ).fetchone()[0]
+            page = self._page(total, page, page_size)
+            rows = self.db.execute(
+                "SELECT id FROM jobs WHERE rowid<=? ORDER BY rowid DESC LIMIT ? OFFSET ?",
+                (snapshot, page_size, (page - 1) * page_size),
+            ).fetchall()
+            return {
+                "jobs": [self.get_job(row["id"]) for row in rows],
+                "total": total,
+                "page": page,
+                "page_size": page_size,
+                "snapshot": snapshot,
+            }
+
+    def assets_page(self, page=1, page_size=24, query="", media_type=None, source=None):
+        with self.lock:
+            clauses, values = ["deleted=0"], []
+            if media_type:
+                if media_type not in {"image", "video"}:
+                    raise ValueError("媒体类型无效")
+                clauses.append("media_type LIKE ?")
+                values.append(media_type + "/%")
+            if source:
+                if source not in {"input", "output"}:
+                    raise ValueError("资产来源无效")
+                clauses.append("kind=?")
+                values.append(source)
+            if len(query) > 255:
+                raise ValueError("文件名搜索过长")
+            if query:
+                clauses.append("instr(lower(name),lower(?))>0")
+                values.append(query)
+            where = " AND ".join(clauses)
+            total = self.db.execute(f"SELECT COUNT(*) FROM files WHERE {where}", values).fetchone()[
+                0
+            ]
+            page = self._page(total, page, page_size)
+            rows = self.db.execute(
+                f"SELECT * FROM files WHERE {where} ORDER BY rowid DESC LIMIT ? OFFSET ?",
+                (*values, page_size, (page - 1) * page_size),
+            ).fetchall()
+            assets = []
+            for row in rows:
+                item = self._public_file(row)
+                try:
+                    available = self._path(row).is_file()
+                except (ValueError, OSError):
+                    available = False
+                job_ids = [
+                    ref["job"]
+                    for ref in self.db.execute(
+                        "SELECT DISTINCT job FROM refs WHERE file=? ORDER BY job", (row["id"],)
+                    )
+                ]
+                reason = None
+                if row["kind"] == "output":
+                    reason = "生成结果请通过关联任务删除电脑副本"
+                elif self._other_refs(row["id"]):
+                    reason = "图片仍被任务引用，不能清理"
+                item.update(
+                    source=row["kind"],
+                    available=available,
+                    job_ids=job_ids,
+                    can_delete=reason is None,
+                    delete_reason=reason,
+                )
+                assets.append(item)
+            return {"assets": assets, "total": total, "page": page, "page_size": page_size}
+
     def submit(self, payload):
         with self.lock:
             job_id = str(UUID(payload["id"]))
@@ -236,7 +340,13 @@ class MobileService:
                 return self.get_job(job_id)
             except KeyError:
                 pass
-            if sum(job["status"] in self.ACTIVE for job in self.list_jobs()) >= 10:
+            if (
+                self.db.execute(
+                    "SELECT COUNT(*) FROM jobs WHERE status IN (?,?,?,?)",
+                    tuple(sorted(self.ACTIVE)),
+                ).fetchone()[0]
+                >= 10
+            ):
                 raise ValueError("已有 10 个待处理任务，请等待后再生成")
             workflow = payload["workflow"]
             prompt = payload.get("prompt", "").strip()
@@ -290,7 +400,8 @@ class MobileService:
                 "graph": graph,
             }
             self.db.execute(
-                "INSERT INTO jobs VALUES(?,?)", (job_id, json.dumps(job, ensure_ascii=False))
+                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
+                (job_id, json.dumps(job, ensure_ascii=False), job["status"]),
             )
             for file_id in set(input_ids):
                 self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
@@ -321,7 +432,7 @@ class MobileService:
             return self.get_job(job["id"])
 
     def refresh(self, stopped=None):
-        for snapshot in self.list_jobs():
+        for snapshot in self.active_jobs():
             job = snapshot
             if stopped is not None and stopped.is_set():
                 return

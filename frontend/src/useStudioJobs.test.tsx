@@ -1,0 +1,120 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import type { Job } from "./api";
+import { useStudioJobs } from "./useStudioJobs";
+
+afterEach(() => {
+  vi.useRealTimers();
+  vi.restoreAllMocks();
+});
+const job = (status: Job["status"]): Job => ({
+  id: "tracked",
+  workflow: "moss",
+  status,
+  prompt: "画面",
+  seed: 1,
+  created_at: "2026-01-01T00:00:00Z",
+  error: null,
+  inputs: [],
+  outputs: [],
+});
+it("历史响应先吸收活动任务终态也会使资产失效", async () => {
+  let resolveHistory: (response: Response) => void = () => {};
+  const changed = vi.fn();
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/jobs/active") return Response.json({ jobs: [job("running")] });
+    if (url === "/api/jobs")
+      return new Promise<Response>((resolve) => {
+        resolveHistory = resolve;
+      });
+    throw new Error(String(url));
+  });
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), changed, true));
+  await waitFor(() => expect(result.current.latestJob("tracked")?.status).toBe("running"));
+  await act(async () => {
+    resolveHistory(
+      Response.json({ jobs: [job("completed")], total: 1, page: 1, page_size: 12, snapshot: 1 }),
+    );
+  });
+  expect(result.current.jobs[0]?.status).toBe("completed");
+  expect(changed).toHaveBeenCalledOnce();
+});
+it("定时只查询活动任务，离开活动列表后按ID补查终态", async () => {
+  const timer = vi.spyOn(window, "setInterval");
+  let active = true;
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/jobs/active") return Response.json({ jobs: active ? [job("running")] : [] });
+    if (url === "/api/jobs/tracked") return Response.json(job("completed"));
+    if (url === "/api/jobs")
+      return Response.json({
+        jobs: [job("running")],
+        total: 1,
+        page: 1,
+        page_size: 12,
+        snapshot: 1,
+      });
+    throw new Error(String(url));
+  });
+  const changed = vi.fn();
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), changed, true));
+  await waitFor(() => expect(result.current.jobs[0]?.status).toBe("running"));
+  active = false;
+  await act(async () => {
+    await (timer.mock.calls[0][0] as () => Promise<void>)();
+  });
+  expect(result.current.jobs[0]?.status).toBe("completed");
+  expect(changed).toHaveBeenCalledOnce();
+  expect(fetch.mock.calls.filter(([url]) => url === "/api/jobs")).toHaveLength(1);
+  expect(fetch.mock.calls.some(([url]) => url === "/api/files")).toBe(false);
+});
+it("翻页沿用快照，轮询不重复请求历史或改变页码", async () => {
+  const timer = vi.spyOn(window, "setInterval");
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    return Response.json({
+      jobs: [],
+      total: 25,
+      page: String(url).includes("page=2") ? 2 : 1,
+      page_size: 12,
+      snapshot: 25,
+    });
+  });
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.total).toBe(25));
+  act(() => result.current.setPage(2));
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(([url]) => url === "/api/jobs?page=2&page_size=12&snapshot=25"),
+    ).toBe(true),
+  );
+  const before = fetch.mock.calls.filter(([url]) => url !== "/api/jobs/active").length;
+  await act(async () => {
+    await (timer.mock.calls[0][0] as () => Promise<void>)();
+    await (timer.mock.calls[0][0] as () => Promise<void>)();
+  });
+  expect(result.current.page).toBe(2);
+  expect(fetch.mock.calls.filter(([url]) => url !== "/api/jobs/active")).toHaveLength(before);
+});
+it("待确认任务即使不在历史页也按ID核对，网络失败不会清除待确认状态", async () => {
+  const timer = vi.spyOn(window, "setInterval");
+  let offline = true;
+  const confirmed = vi.fn();
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    if (url === "/api/jobs/tracked") {
+      if (offline) throw new TypeError("offline");
+      return Response.json(job("completed"));
+    }
+    return Response.json({ jobs: [], total: 0, page: 1, page_size: 12, snapshot: 0 });
+  });
+  renderHook(() => useStudioJobs(true, "tracked", confirmed, vi.fn(), true));
+  await waitFor(() =>
+    expect(globalThis.fetch).toHaveBeenCalledWith("/api/jobs/tracked", expect.anything()),
+  );
+  expect(confirmed).not.toHaveBeenCalled();
+  offline = false;
+  await act(async () => {
+    await (timer.mock.calls[0][0] as () => Promise<void>)();
+  });
+  expect(confirmed).toHaveBeenCalledWith("tracked");
+});
