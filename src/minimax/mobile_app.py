@@ -28,6 +28,10 @@ class JobRequest(BaseModel):
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
 
 
+class DeleteRequest(BaseModel):
+    ids: list[str] = Field(min_length=1, max_length=100)
+
+
 class LoginRequest(BaseModel):
     password: str = Field(max_length=1024)
 
@@ -176,11 +180,26 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     @app.get("/api/jobs/active")
     def active_jobs():
-        return {"jobs": [public_job(job) for job in service.active_jobs()]}
+        return {"jobs": [public_job(job) for job in service.active_jobs(visible_only=True)]}
 
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str):
-        return public_job(service.get_job(job_id))
+        job = service.get_job(job_id)
+        if job["hidden"]:
+            raise KeyError("任务已删除")
+        return public_job(job)
+
+    @app.post("/api/jobs/delete")
+    def delete_jobs(body: DeleteRequest):
+        return service.delete_jobs(body.ids)
+
+    @app.delete("/api/jobs/{job_id}")
+    def delete_job(job_id: str):
+        return service.delete_jobs([job_id])["results"][0]
+
+    @app.post("/api/assets/delete")
+    def delete_assets(body: DeleteRequest):
+        return service.delete_assets(body.ids)
 
     @app.get("/api/assets")
     def assets(

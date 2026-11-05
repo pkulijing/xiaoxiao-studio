@@ -1,6 +1,14 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
-import { ApiError, type ImageFile, type Job, request, type Session, type Workflow } from "./api";
+import {
+  ApiError,
+  type DeleteResult,
+  type ImageFile,
+  type Job,
+  request,
+  type Session,
+  type Workflow,
+} from "./api";
 import { createJobId } from "./id";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
@@ -62,6 +70,8 @@ export default function App() {
   >([]);
   const [health, setHealth] = useState("正在连接电脑…");
   const [confirmJob, setConfirmJob] = useState<Job | null>(null);
+  const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
+  const [jobResults, setJobResults] = useState<DeleteResult[]>([]);
   const [theme, setTheme] = useState(() => localStorage.getItem("studio-theme") || "dark");
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(() =>
     readStored("studio-pending"),
@@ -87,10 +97,58 @@ export default function App() {
     filesChanged,
     view === "studio",
   );
-  const jobs = linkedJob ? [history.latestJob(linkedJob.id) ?? linkedJob] : history.jobs;
+  const jobs = (linkedJob ? [history.latestJob(linkedJob.id) ?? linkedJob] : history.jobs).filter(
+    (job) => !job.hidden && !history.isHidden(job.id),
+  );
+  useEffect(() => {
+    void history.page;
+    void view;
+    void linkedJob;
+    setSelectedJobs([]);
+  }, [history.page, view, linkedJob]);
+  useEffect(() => {
+    const visible = new Set(linkedJob ? [linkedJob.id] : history.jobs.map((job) => job.id));
+    setSelectedJobs((old) => {
+      const remaining = old.filter((id) => visible.has(id));
+      return remaining.length === old.length ? old : remaining;
+    });
+  }, [history.jobs, linkedJob]);
+  async function removeJobs(ids: string[], batch = false) {
+    if (
+      !ids.length ||
+      !window.confirm(
+        `从历史移除这 ${ids.length} 条作业？图片和视频保留在资产库，删除作业不会取消正在进行的生成。`,
+      )
+    )
+      return;
+    await action(async () => {
+      const response =
+        ids.length === 1 && !batch
+          ? {
+              results: [
+                await request<DeleteResult>(`/jobs/${encodeURIComponent(ids[0])}`, csrf, {
+                  method: "DELETE",
+                }),
+              ],
+            }
+          : await request<{ results: DeleteResult[] }>("/jobs/delete", csrf, {
+              method: "POST",
+              body: JSON.stringify({ ids }),
+            });
+      setJobResults(response.results);
+      const removed = response.results.filter((item) => item.deleted).map((item) => item.id);
+      history.removeJobs(removed);
+      for (const id of removed) confirmed(id);
+      setSelectedJobs((old) => old.filter((id) => !removed.includes(id)));
+      if (linkedJob && removed.includes(linkedJob.id)) setLinkedJob(null);
+      history.refresh();
+      filesChanged();
+    });
+  }
   const assetsChanged = (deletedId?: string) => {
     filesChanged();
     if (deletedId) {
+      history.markFilesDeleted([deletedId]);
       setTarget((current) => (current?.id === deletedId ? null : current));
       setReference((current) => (current?.id === deletedId ? null : current));
       history.refresh();
@@ -206,6 +264,10 @@ export default function App() {
       setReference((current) => (current?.id === pending.payload.reference_id ? null : current));
     }
     history.updateJob(job);
+    if (job.hidden || history.isHidden(job.id)) {
+      setNotice("原作业已从历史移除，生成结果仍可在资产库查看。");
+      return;
+    }
     setLinkedJob(null);
     history.showLatest();
     setNotice("任务已提交，锁屏或关闭页面后可回来查看。");
@@ -652,6 +714,41 @@ export default function App() {
                 </p>
               )}
               {history.hasNew && <p className="hint">有任务更新，可刷新查看最新记录。</p>}
+              <div className="batch-actions">
+                <button
+                  type="button"
+                  disabled={busy || history.loading || !jobs.length}
+                  onClick={() => setSelectedJobs(jobs.map((job) => job.id))}
+                >
+                  全选当前页作业
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || !selectedJobs.length}
+                  onClick={() => setSelectedJobs([])}
+                >
+                  取消选择
+                </button>
+                <button
+                  type="button"
+                  className="danger"
+                  disabled={busy || history.loading || !selectedJobs.length}
+                  onClick={() => void removeJobs(selectedJobs, true)}
+                >
+                  删除所选作业（{selectedJobs.length}）
+                </button>
+              </div>
+              {jobResults.length > 0 && (
+                <section className="notice" aria-label="作业删除结果">
+                  <ul>
+                    {jobResults.map((item) => (
+                      <li key={item.id}>
+                        {item.id}：{item.deleted ? "已移除" : `未移除 · ${item.error || "请重试"}`}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {history.loading && <output>正在加载历史…</output>}
               {linkedJob && (
                 <button type="button" onClick={() => setLinkedJob(null)}>
@@ -667,6 +764,23 @@ export default function App() {
               ) : (
                 jobs.map((job) => (
                   <article className="panel job" key={job.id}>
+                    <label className="check" htmlFor={`select-job-${job.id}`}>
+                      <input
+                        id={`select-job-${job.id}`}
+                        type="checkbox"
+                        aria-label={`勾选作业 ${job.id}`}
+                        disabled={busy}
+                        checked={selectedJobs.includes(job.id)}
+                        onChange={(event) =>
+                          setSelectedJobs((old) =>
+                            event.target.checked
+                              ? [...old, job.id]
+                              : old.filter((id) => id !== job.id),
+                          )
+                        }
+                      />
+                      选择作业
+                    </label>
                     <div className="job-heading">
                       <span>
                         {workflowNames[job.workflow]}
@@ -764,6 +878,9 @@ export default function App() {
                             ))}
                         </div>
                       ))}
+                    {job.outputs.some((file) => file.deleted) && (
+                      <p className="hint">部分作品图片或视频已删除，其余结果仍可查看。</p>
+                    )}
                     {activeStatuses.has(job.status) && (
                       <div className="working">
                         <span className="pulse" />
@@ -775,6 +892,14 @@ export default function App() {
                     {job.prompt && <p className="job-prompt">{job.prompt}</p>}
                     {job.error && <p className="error-text">{job.error}</p>}
                     <div className="job-meta">
+                      <button
+                        type="button"
+                        className="danger quiet"
+                        disabled={busy}
+                        onClick={() => void removeJobs([job.id])}
+                      >
+                        删除作业
+                      </button>
                       <span>
                         {new Date(job.created_at).toLocaleString("zh-CN")} · Seed{" "}
                         {job.seed ?? "随机"}
@@ -951,6 +1076,7 @@ export default function App() {
                     const deletedIds = new Set(
                       result.results.filter((item) => item.deleted).map((item) => item.id),
                     );
+                    history.markFilesDeleted([...deletedIds]);
                     setTarget((current) =>
                       current && deletedIds.has(current.id) ? null : current,
                     );

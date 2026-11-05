@@ -99,7 +99,13 @@ it("未引用上传确认后可清理，关联生成资产引导任务级清理"
   };
   const api = vi
     .spyOn(globalThis, "fetch")
-    .mockImplementation(async () => Response.json(page([asset, unused])));
+    .mockImplementation(async (url) =>
+      Response.json(
+        url === "/api/assets/delete"
+          ? { results: [{ id: "unused", deleted: true, error: null }] }
+          : page([asset, unused]),
+      ),
+    );
   const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
   const onOpenJob = vi.fn();
   const onChanged = vi.fn();
@@ -107,12 +113,12 @@ it("未引用上传确认后可清理，关联生成资产引导任务级清理"
   await userEvent.click(await screen.findByRole("button", { name: "清理 未用.png" }));
   expect(confirm).toHaveBeenCalledWith(expect.stringContaining("未用.png"));
   await waitFor(() =>
-    expect(api.mock.calls.some(([url]) => url === "/api/files/unused/delete")).toBe(true),
+    expect(api.mock.calls.some(([url]) => url === "/api/assets/delete")).toBe(true),
   );
   await userEvent.click(screen.getByRole("button", { name: "查看任务 job-1" }));
   expect(onChanged).toHaveBeenCalledWith("unused");
   expect(onOpenJob).toHaveBeenCalledWith("job-1");
-  expect(screen.getByText(/可能同时清理任务的输入、输出和临时文件/)).toBeInTheDocument();
+  expect(screen.getByText("生成结果请通过任务清理")).toBeInTheDocument();
 });
 it("加载失败可重试，视频只在资产库展示且不自动播放", async () => {
   const api = vi
@@ -158,4 +164,99 @@ it("弹层 Tab 焦点保持内部，关闭后不会回填迟到的复用响应",
   complete?.(Response.json({ ...asset, id: "late-copy" }));
   await Promise.resolve();
   expect(onSelect).not.toHaveBeenCalled();
+});
+it("批量图片删除逐项处理并保留失败选择供重试", async () => {
+  const second = { ...asset, id: "second", name: "失败.png", can_delete: true };
+  const first = { ...asset, can_delete: true };
+  let deleted = false;
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/assets/delete") {
+      deleted = true;
+      return Response.json({
+        results: [
+          { id: "original", deleted: true, error: null },
+          { id: "second", deleted: false, error: "仍被使用" },
+        ],
+      });
+    }
+    return Response.json(page(deleted ? [second] : [first, second]));
+  });
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const changed = vi.fn();
+  render(<Assets csrf="csrf" onChanged={changed} />);
+  await userEvent.click(await screen.findByRole("button", { name: "全选当前页图片" }));
+  await userEvent.click(screen.getByRole("button", { name: "删除所选图片（2）" }));
+  await screen.findByText(/仍被使用/);
+  expect(changed).toHaveBeenCalledWith("original");
+  expect(screen.getByRole("checkbox", { name: "勾选 失败.png" })).toBeChecked();
+  expect(
+    JSON.parse(String(api.mock.calls.find(([url]) => url === "/api/assets/delete")?.[1]?.body)),
+  ).toEqual({ ids: ["original", "second"] });
+});
+it("图片删除逐项失败不清除图片，翻页和筛选清空选择且视频不参与", async () => {
+  const image = { ...asset, can_delete: true };
+  const video = { ...image, id: "video", name: "视频.mp4", media_type: "video/mp4" as const };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    Response.json(
+      url === "/api/assets/delete"
+        ? { results: [{ id: "original", deleted: false, error: "任务仍在使用" }] }
+        : page([image, video], 25),
+    ),
+  );
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const changed = vi.fn();
+  render(<Assets csrf="csrf" onChanged={changed} />);
+  await userEvent.click(await screen.findByRole("checkbox", { name: "勾选 原图.png" }));
+  expect(screen.queryByRole("checkbox", { name: "勾选 视频.mp4" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "清理 原图.png" }));
+  await screen.findByText("任务仍在使用");
+  expect(changed).not.toHaveBeenCalled();
+  expect(screen.getByRole("checkbox", { name: "勾选 原图.png" })).toBeChecked();
+  await userEvent.click(screen.getByRole("button", { name: "下一页" }));
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "勾选 原图.png" })).not.toBeChecked(),
+  );
+  await userEvent.click(screen.getByRole("checkbox", { name: "勾选 原图.png" }));
+  await userEvent.selectOptions(screen.getByLabelText("资产来源"), "input");
+  await waitFor(() =>
+    expect(screen.getByRole("checkbox", { name: "勾选 原图.png" })).not.toBeChecked(),
+  );
+});
+it("同页外部刷新移除不可见图片选择并保留仍可见的选择", async () => {
+  const first = { ...asset, can_delete: true };
+  const second = { ...first, id: "second", name: "仍可见.png" };
+  let changed = false;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json(page(changed ? [second] : [first, second])),
+  );
+  const view = render(<Assets csrf="csrf" revision={0} />);
+  await userEvent.click(await screen.findByRole("button", { name: "全选当前页图片" }));
+  changed = true;
+  view.rerender(<Assets csrf="csrf" revision={1} />);
+  await waitFor(() =>
+    expect(screen.queryByRole("checkbox", { name: "勾选 原图.png" })).not.toBeInTheDocument(),
+  );
+  expect(await screen.findByRole("checkbox", { name: "勾选 仍可见.png" })).toBeChecked();
+  expect(screen.getByRole("button", { name: "删除所选图片（1）" })).toBeEnabled();
+});
+it.each(["single", "batch"])("%s 删除成功即使资产页已卸载也通知父层", async (mode) => {
+  let complete: (value: Response) => void = () => {};
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    url === "/api/assets/delete"
+      ? new Promise<Response>((resolve) => {
+          complete = resolve;
+        })
+      : Response.json(page([{ ...asset, can_delete: true }])),
+  );
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  const changed = vi.fn();
+  const view = render(<Assets csrf="csrf" onChanged={changed} />);
+  await screen.findByText("原图.png");
+  if (mode === "batch") {
+    await userEvent.click(screen.getByRole("button", { name: "全选当前页图片" }));
+    await userEvent.click(screen.getByRole("button", { name: "删除所选图片（1）" }));
+  } else await userEvent.click(screen.getByRole("button", { name: "清理 原图.png" }));
+  view.unmount();
+  complete(Response.json({ results: [{ id: asset.id, deleted: true, error: null }] }));
+  await waitFor(() => expect(changed).toHaveBeenCalledWith(asset.id));
 });

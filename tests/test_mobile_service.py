@@ -142,9 +142,9 @@ def test_assets_cover_referenced_inputs_and_outputs_with_filters(setup):
     assets = {item["id"]: item for item in service.assets_page()["assets"]}
     assert assets[unused["id"]]["can_delete"]
     assert assets[referenced["id"]]["job_ids"] == [job["id"]]
-    assert not assets[referenced["id"]]["can_delete"]
+    assert assets[referenced["id"]]["can_delete"]
     assert assets[output["id"]]["source"] == "output"
-    assert "任务" in assets[output["id"]]["delete_reason"]
+    assert assets[output["id"]]["can_delete"]
     assert not assets[missing["id"]]["available"]
     assert deleted["id"] not in assets
     assert service.assets_page(media_type="image", source="output")["total"] == 1

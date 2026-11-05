@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { type ImageFile, request } from "./api";
+import { type DeleteResult, type ImageFile, request } from "./api";
 import "./assets.css";
 
 export type Asset = ImageFile & {
@@ -31,11 +31,29 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [results, setResults] = useState<DeleteResult[]>([]);
+  const deleted = useRef(new Set<string>());
   const dialog = useRef<HTMLDialogElement>(null);
   const alive = useRef(false);
   const close = useRef(onClose);
   close.current = onClose;
   const id = useId();
+
+  useEffect(() => {
+    void page;
+    void query;
+    void source;
+    void mediaType;
+    setSelected([]);
+  }, [page, query, source, mediaType]);
+  useEffect(() => {
+    const visible = new Set(data?.assets.map((asset) => asset.id) ?? []);
+    setSelected((old) => {
+      const remaining = old.filter((id) => visible.has(id));
+      return remaining.length === old.length ? old : remaining;
+    });
+  }, [data]);
 
   useEffect(() => {
     alive.current = true;
@@ -104,7 +122,10 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
           setPage(lastPage);
           return;
         }
-        setData(result);
+        setData({
+          ...result,
+          assets: result.assets.filter((asset) => !deleted.current.has(asset.id)),
+        });
       })
       .catch((error: unknown) => {
         if (current) setLoadError(error instanceof Error ? error.message : "资产加载失败");
@@ -146,11 +167,62 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
     setBusy(true);
     setActionError("");
     try {
-      await request(`/files/${encodeURIComponent(asset.id)}/delete`, csrf, { method: "POST" });
+      if (asset.media_type !== "video/mp4") {
+        const result = await request<{ results: DeleteResult[] }>("/assets/delete", csrf, {
+          method: "POST",
+          body: JSON.stringify({ ids: [asset.id] }),
+        });
+        const item = result.results.find((item) => item.id === asset.id);
+        if (!item?.deleted) throw new Error(item?.error || "图片未删除，请重试");
+      } else {
+        const result = await request<{ deleted: boolean }>(
+          `/files/${encodeURIComponent(asset.id)}/delete`,
+          csrf,
+          { method: "POST" },
+        );
+        if (!result.deleted) throw new Error("文件未删除，请重试");
+      }
+      deleted.current.add(asset.id);
+      onChanged?.(asset.id);
       if (alive.current) {
-        onChanged?.(asset.id);
+        setSelected((old) => old.filter((id) => id !== asset.id));
         setRefresh((value) => value + 1);
       }
+    } catch (error) {
+      if (alive.current) setActionError(error instanceof Error ? error.message : "清理失败");
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
+
+  async function removeSelected() {
+    if (
+      busy ||
+      !selected.length ||
+      !window.confirm(`删除所选 ${selected.length} 张图片的电脑副本？此操作不可撤销。`)
+    )
+      return;
+    setBusy(true);
+    setActionError("");
+    try {
+      const result = await request<{ results: DeleteResult[] }>("/assets/delete", csrf, {
+        method: "POST",
+        body: JSON.stringify({ ids: selected }),
+      });
+      const successes = new Set(
+        result.results.filter((item) => item.deleted).map((item) => item.id),
+      );
+      for (const item of successes) {
+        deleted.current.add(item);
+        onChanged?.(item);
+      }
+      if (!alive.current) return;
+      setResults(result.results);
+      setSelected((old) => old.filter((item) => !successes.has(item)));
+      setData((old) =>
+        old ? { ...old, assets: old.assets.filter((item) => !successes.has(item.id)) } : old,
+      );
+      setRefresh((value) => value + 1);
     } catch (error) {
       if (alive.current) setActionError(error instanceof Error ? error.message : "清理失败");
     } finally {
@@ -223,6 +295,49 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
         </label>
       </div>
       {actionError && <p role="alert">{actionError}</p>}
+      {!selecting && (
+        <div className="batch-actions">
+          <button
+            type="button"
+            disabled={busy || loading}
+            onClick={() =>
+              setSelected(
+                data?.assets
+                  .filter(
+                    (asset) =>
+                      asset.media_type !== "video/mp4" && asset.can_delete && !asset.deleted,
+                  )
+                  .map((asset) => asset.id) ?? [],
+              )
+            }
+          >
+            全选当前页图片
+          </button>
+          <button type="button" disabled={busy || !selected.length} onClick={() => setSelected([])}>
+            取消选择
+          </button>
+          <button
+            type="button"
+            className="danger"
+            disabled={busy || loading || !selected.length}
+            onClick={() => void removeSelected()}
+          >
+            删除所选图片（{selected.length}）
+          </button>
+        </div>
+      )}
+      {results.length > 0 && (
+        <section className="notice" aria-label="图片删除结果">
+          <ul>
+            {results.map((item) => (
+              <li key={item.id}>
+                {data?.assets.find((asset) => asset.id === item.id)?.name || item.id}：
+                {item.deleted ? "已删除" : `未删除 · ${item.error || "请重试"}`}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
       {loading ? (
         <output>正在加载资产…</output>
       ) : loadError ? (
@@ -241,6 +356,25 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
               const available = asset.available && !asset.deleted;
               return (
                 <article className="asset-card" key={asset.id}>
+                  {!selecting && asset.media_type !== "video/mp4" && (
+                    <label className="check" htmlFor={`${id}-${asset.id}`}>
+                      <input
+                        id={`${id}-${asset.id}`}
+                        type="checkbox"
+                        aria-label={`勾选 ${asset.name}`}
+                        disabled={busy || !asset.can_delete || asset.deleted}
+                        checked={selected.includes(asset.id)}
+                        onChange={(event) =>
+                          setSelected((old) =>
+                            event.target.checked
+                              ? [...old, asset.id]
+                              : old.filter((item) => item !== asset.id),
+                          )
+                        }
+                      />
+                      选择图片
+                    </label>
+                  )}
                   {available ? (
                     asset.media_type === "video/mp4" ? (
                       // biome-ignore lint/a11y/useMediaCaption: 生成视频暂无字幕转录，不能伪造字幕轨道。
@@ -314,11 +448,13 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
                           ))}
                         </div>
                       )}
-                      {asset.source === "output" && asset.job_ids.length > 0 && (
-                        <p className="asset-reason">
-                          请进入相关任务清理，可能同时清理任务的输入、输出和临时文件。
-                        </p>
-                      )}
+                      {asset.source === "output" &&
+                        asset.media_type === "video/mp4" &&
+                        asset.job_ids.length > 0 && (
+                          <p className="asset-reason">
+                            请进入相关任务清理，可能同时清理任务的输入、输出和临时文件。
+                          </p>
+                        )}
                     </>
                   )}
                 </article>

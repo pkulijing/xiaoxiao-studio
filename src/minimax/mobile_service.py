@@ -92,6 +92,8 @@ class MobileService:
         job_columns = {row["name"] for row in self.db.execute("PRAGMA table_info(jobs)")}
         if "status" not in job_columns:
             self.db.execute("ALTER TABLE jobs ADD COLUMN status TEXT")
+        if "hidden" not in job_columns:
+            self.db.execute("ALTER TABLE jobs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
         for row in self.db.execute("SELECT id,body FROM jobs WHERE status IS NULL").fetchall():
             self.db.execute(
                 "UPDATE jobs SET status=? WHERE id=?",
@@ -217,10 +219,11 @@ class MobileService:
 
     def get_job(self, job_id):
         with self.lock:
-            row = self.db.execute("SELECT body FROM jobs WHERE id=?", (job_id,)).fetchone()
+            row = self.db.execute("SELECT body,hidden FROM jobs WHERE id=?", (job_id,)).fetchone()
             if row is None:
                 raise KeyError("找不到任务")
             job = json.loads(row["body"])
+            job["hidden"] = bool(row["hidden"])
             for role in ("inputs", "outputs"):
                 job[role] = [
                     self._public_file(self._file(ref["file"]))
@@ -235,13 +238,15 @@ class MobileService:
         with self.lock:
             return [
                 self.get_job(row[0])
-                for row in self.db.execute("SELECT id FROM jobs ORDER BY rowid DESC")
+                for row in self.db.execute("SELECT id FROM jobs WHERE hidden=0 ORDER BY rowid DESC")
             ]
 
-    def active_jobs(self):
+    def active_jobs(self, *, visible_only=False):
         with self.lock:
             rows = self.db.execute(
-                "SELECT id FROM jobs WHERE status IN (?,?,?,?) ORDER BY rowid DESC",
+                "SELECT id FROM jobs WHERE status IN (?,?,?,?)"
+                + (" AND hidden=0" if visible_only else "")
+                + " ORDER BY rowid DESC",
                 tuple(sorted(self.ACTIVE)),
             ).fetchall()
             return [self.get_job(row["id"]) for row in rows]
@@ -261,11 +266,11 @@ class MobileService:
             if not isinstance(snapshot, int) or not 0 <= snapshot <= 2**63 - 1:
                 raise ValueError("历史快照无效")
             total = self.db.execute(
-                "SELECT COUNT(*) FROM jobs WHERE rowid<=?", (snapshot,)
+                "SELECT COUNT(*) FROM jobs WHERE hidden=0 AND rowid<=?", (snapshot,)
             ).fetchone()[0]
             page = self._page(total, page, page_size)
             rows = self.db.execute(
-                "SELECT id FROM jobs WHERE rowid<=? ORDER BY rowid DESC LIMIT ? OFFSET ?",
+                "SELECT id FROM jobs WHERE hidden=0 AND rowid<=? ORDER BY rowid DESC LIMIT ? OFFSET ?",
                 (snapshot, page_size, (page - 1) * page_size),
             ).fetchall()
             return {
@@ -313,14 +318,16 @@ class MobileService:
                 job_ids = [
                     ref["job"]
                     for ref in self.db.execute(
-                        "SELECT DISTINCT job FROM refs WHERE file=? ORDER BY job", (row["id"],)
+                        "SELECT DISTINCT job FROM refs JOIN jobs ON jobs.id=refs.job "
+                        "WHERE file=? AND jobs.hidden=0 ORDER BY job",
+                        (row["id"],),
                     )
                 ]
                 reason = None
-                if row["kind"] == "output":
-                    reason = "生成结果请通过关联任务删除电脑副本"
-                elif self._other_refs(row["id"]):
-                    reason = "图片仍被任务引用，不能清理"
+                if row["media_type"] != "image/png":
+                    reason = "视频请通过关联任务删除电脑副本"
+                elif self._active_refs(row["id"]):
+                    reason = "图片仍被执行、排队或状态未知的任务引用，不能清理"
                 item.update(
                     source=row["kind"],
                     available=available,
@@ -548,6 +555,61 @@ class MobileService:
             if ref[0] != excluding and not released:
                 return True
         return False
+
+    @staticmethod
+    def _batch_ids(ids):
+        if (
+            not isinstance(ids, list)
+            or not 1 <= len(ids) <= 100
+            or any(not isinstance(value, str) or not value or len(value) > 128 for value in ids)
+        ):
+            raise ValueError("请选择 1 到 100 个有效编号")
+        return list(dict.fromkeys(ids))
+
+    def delete_jobs(self, ids):
+        ids = self._batch_ids(ids)
+        results = []
+        with self.lock:
+            for job_id in ids:
+                exists = self.db.execute("SELECT 1 FROM jobs WHERE id=?", (job_id,)).fetchone()
+                if exists:
+                    self.db.execute("UPDATE jobs SET hidden=1 WHERE id=?", (job_id,))
+                results.append(
+                    {
+                        "id": job_id,
+                        "deleted": bool(exists),
+                        "error": None if exists else "找不到任务",
+                    }
+                )
+            self.db.commit()
+        return {"results": results}
+
+    def _active_refs(self, file_id):
+        return (
+            self.db.execute(
+                "SELECT 1 FROM refs JOIN jobs ON jobs.id=refs.job "
+                "WHERE file=? AND jobs.status IN (?,?,?,?) LIMIT 1",
+                (file_id, *sorted(self.ACTIVE)),
+            ).fetchone()
+            is not None
+        )
+
+    def delete_assets(self, ids):
+        ids = self._batch_ids(ids)
+        results = []
+        with self.lock:
+            for file_id in ids:
+                try:
+                    row = self._file(file_id)
+                    if row["media_type"] != "image/png":
+                        raise ValueError("仅支持批量删除图片，视频请通过任务清理")
+                    if self._active_refs(file_id):
+                        raise ValueError("图片仍被执行、排队或状态未知的任务引用，不能清理")
+                    self._delete_file(file_id)
+                    results.append({"id": file_id, "deleted": True, "error": None})
+                except (KeyError, ValueError, OSError) as exc:
+                    results.append({"id": file_id, "deleted": False, "error": str(exc)})
+        return {"results": results}
 
     def _delete_file(self, file_id):
         row = self._file(file_id)

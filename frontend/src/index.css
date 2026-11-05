@@ -640,3 +640,22 @@ footer button {
     transition: none;
   }
 }
+.batch-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 18px;
+}
+.batch-actions button {
+  min-height: 44px;
+  font-size: 13px;
+}
+.job > .check,
+.asset-card > .check {
+  margin-bottom: 12px;
+  font-size: 13px;
+  min-height: 32px;
+}
+.notice li {
+  overflow-wrap: anywhere;
+}

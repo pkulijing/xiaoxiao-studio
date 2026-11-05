@@ -21,10 +21,28 @@ export function useStudioJobs(
   const snapshot = useRef<number | null>(null);
   const tracked = useRef(new Set<string>());
   const updates = useRef(new Map<string, Job>());
+  const hidden = useRef(new Set<string>());
+  const deletedFiles = useRef(new Set<string>());
   const callbacks = useRef({ pendingId, onConfirmed, onFilesChanged });
   callbacks.current = { pendingId, onConfirmed, onFilesChanged };
 
   const rememberJob = useCallback((job: Job) => {
+    // 文件删除不可逆；迟到的历史、补查或提交响应不能恢复预览。
+    job = {
+      ...job,
+      inputs: job.inputs.map((file) =>
+        deletedFiles.current.has(file.id) ? { ...file, deleted: true } : file,
+      ),
+      outputs: job.outputs.map((file) =>
+        deletedFiles.current.has(file.id) ? { ...file, deleted: true } : file,
+      ),
+    };
+    if (job.hidden) hidden.current.add(job.id);
+    if (hidden.current.has(job.id)) {
+      tracked.current.delete(job.id);
+      updates.current.delete(job.id);
+      return { ...job, hidden: true };
+    }
     const previous = updates.current.get(job.id);
     if (previous && !activeStatuses.has(previous.status) && activeStatuses.has(job.status))
       return previous;
@@ -44,11 +62,37 @@ export function useStudioJobs(
   const updateJob = useCallback(
     (job: Job) => {
       const current = rememberJob(job);
-      setJobs((old) => old.map((item) => (item.id === current.id ? current : item)));
+      setJobs((old) =>
+        old
+          .map((item) => (item.id === current.id ? current : item))
+          .filter((item) => !item.hidden && !hidden.current.has(item.id)),
+      );
     },
     [rememberJob],
   );
   const refresh = useCallback(() => setRevision((value) => value + 1), []);
+  const markFilesDeleted = useCallback((ids: string[]) => {
+    for (const id of ids) deletedFiles.current.add(id);
+    const mark = (job: Job): Job => ({
+      ...job,
+      inputs: job.inputs.map((file) =>
+        deletedFiles.current.has(file.id) ? { ...file, deleted: true } : file,
+      ),
+      outputs: job.outputs.map((file) =>
+        deletedFiles.current.has(file.id) ? { ...file, deleted: true } : file,
+      ),
+    });
+    for (const [id, job] of updates.current) updates.current.set(id, mark(job));
+    setJobs((old) => old.map(mark));
+  }, []);
+  const removeJobs = useCallback((ids: string[]) => {
+    for (const id of ids) {
+      hidden.current.add(id);
+      tracked.current.delete(id);
+      updates.current.delete(id);
+    }
+    setJobs((old) => old.filter((item) => !hidden.current.has(item.id)));
+  }, []);
   const showLatest = useCallback(() => {
     snapshot.current = null;
     setHasNew(false);
@@ -76,7 +120,7 @@ export function useStudioJobs(
           return;
         }
         setTotal(result.total);
-        setJobs(result.jobs.map(rememberJob));
+        setJobs(result.jobs.map(rememberJob).filter((item) => !item.hidden));
       })
       .catch((cause) => {
         if (live) setError(cause instanceof Error ? cause.message : "历史加载失败");
@@ -95,6 +139,8 @@ export function useStudioJobs(
       setJobs([]);
       tracked.current.clear();
       updates.current.clear();
+      hidden.current.clear();
+      deletedFiles.current.clear();
       snapshot.current = null;
       return;
     }
@@ -112,13 +158,14 @@ export function useStudioJobs(
         setError("");
         const active = new Set(result.jobs.map((job) => job.id));
         for (const job of result.jobs) {
+          if (hidden.current.has(job.id) || job.hidden) continue;
           if (!updates.current.has(job.id)) setHasNew(true);
           updateJob(job);
           if (callbacks.current.pendingId === job.id) callbacks.current.onConfirmed(job.id);
         }
         const missing = new Set([...tracked.current].filter((id) => !active.has(id)));
         const pending = callbacks.current.pendingId;
-        if (pending && !active.has(pending)) missing.add(pending);
+        if (pending && !active.has(pending) && !hidden.current.has(pending)) missing.add(pending);
         await Promise.all(
           [...missing].map(async (id) => {
             try {
@@ -166,6 +213,9 @@ export function useStudioJobs(
     refresh,
     showLatest,
     updateJob,
+    removeJobs,
+    markFilesDeleted,
+    isHidden: (id: string) => hidden.current.has(id),
     latestJob: (id: string) => updates.current.get(id),
   };
 }

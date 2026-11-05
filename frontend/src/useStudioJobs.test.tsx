@@ -118,3 +118,44 @@ it("待确认任务即使不在历史页也按ID核对，网络失败不会清�
   });
   expect(confirmed).toHaveBeenCalledWith("tracked");
 });
+it("删除后迟到历史、活动和提交响应都不能复活作业", async () => {
+  let complete: (value: Response) => void = () => {};
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/jobs/active") return Response.json({ jobs: [job("running")] });
+    return new Promise<Response>((resolve) => {
+      complete = resolve;
+    });
+  });
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.latestJob("tracked")).toBeDefined());
+  act(() => result.current.removeJobs(["tracked"]));
+  await act(async () => {
+    complete(Response.json({ jobs: [job("running")], total: 1, page: 1, snapshot: 1 }));
+    result.current.updateJob(job("running"));
+  });
+  expect(result.current.jobs).toEqual([]);
+  expect(result.current.isHidden("tracked")).toBe(true);
+});
+it("hidden 提交结果不进入历史且保持移除标记", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ jobs: [], total: 0, snapshot: 0 }),
+  );
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  act(() => result.current.updateJob({ ...job("running"), hidden: true }));
+  expect(result.current.isHidden("tracked")).toBe(true);
+});
+it("图片删除同步所有历史缓存且迟到响应不能恢复文件", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ jobs: [], total: 0, snapshot: 0 }),
+  );
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  const stale = {
+    ...job("completed"),
+    outputs: [{ id: "image", name: "图.png", width: 32, height: 32, deleted: false }],
+  };
+  act(() => result.current.updateJob(stale));
+  act(() => result.current.markFilesDeleted(["image"]));
+  expect(result.current.latestJob("tracked")?.outputs[0].deleted).toBe(true);
+  act(() => result.current.updateJob(stale));
+  expect(result.current.latestJob("tracked")?.outputs[0].deleted).toBe(true);
+});

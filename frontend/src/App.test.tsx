@@ -820,3 +820,106 @@ it.each([
     screen.getByLabelText(`快速模式 · Lightning 4 步（关闭后为 ${steps} 步慢档）`),
   ).toBeChecked();
 });
+it("状态未知作业可批量移除，确认保留资产且不取消生成", async () => {
+  const stuck: Job = {
+    id: "stuck",
+    workflow: "moss",
+    status: "unknown",
+    prompt: "卡住的作业",
+    seed: 1,
+    created_at: "2026-01-01",
+    error: null,
+    inputs: [],
+    outputs: [],
+  };
+  let removed = false;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (url === "/api/health") return Response.json({ comfy_available: true });
+    if (url === "/api/jobs/delete") {
+      removed = true;
+      return Response.json({ results: [{ id: "stuck", deleted: true, error: null }] });
+    }
+    return historyResponse({ jobs: removed ? [] : [stuck] });
+  });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "全选当前页作业" }));
+  await userEvent.click(screen.getByRole("button", { name: "删除所选作业（1）" }));
+  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/资产库.*不会取消/));
+  await waitFor(() => expect(screen.queryByText("卡住的作业")).not.toBeInTheDocument());
+});
+it("作业批量部分失败保留失败选择，重试和单条删除均不清理文件", async () => {
+  const base: Job = {
+    id: "ok",
+    workflow: "moss",
+    status: "completed",
+    prompt: "作业",
+    seed: 1,
+    created_at: "2026-01-01",
+    error: null,
+    inputs: [],
+    outputs: [],
+  };
+  let jobs = [base, { ...base, id: "retry" }];
+  let batch = 0;
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (url === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (url === "/api/health") return Response.json({ comfy_available: true });
+    if (url === "/api/jobs/delete") {
+      batch++;
+      jobs = jobs.filter((job) => job.id !== "ok");
+      return Response.json({
+        results: [
+          { id: "ok", deleted: true, error: null },
+          { id: "retry", deleted: false, error: "数据库暂忙" },
+        ],
+      });
+    }
+    if (url === "/api/jobs/retry" && options?.method === "DELETE") {
+      jobs = [];
+      return Response.json({ id: "retry", deleted: true, error: null });
+    }
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    return historyResponse({ jobs });
+  });
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(<App />);
+  await userEvent.click(await screen.findByRole("checkbox", { name: "勾选作业 ok" }));
+  await userEvent.click(screen.getByRole("checkbox", { name: "勾选作业 retry" }));
+  await userEvent.click(screen.getByRole("button", { name: "删除所选作业（2）" }));
+  await screen.findByText(/数据库暂忙/);
+  expect(screen.getByRole("checkbox", { name: "勾选作业 retry" })).toBeChecked();
+  expect(batch).toBe(1);
+  await userEvent.click(screen.getByRole("button", { name: "删除作业" }));
+  await waitFor(() =>
+    expect(screen.queryByRole("checkbox", { name: "勾选作业 retry" })).not.toBeInTheDocument(),
+  );
+  expect(api.mock.calls.some(([url]) => String(url).endsWith("/files"))).toBe(false);
+});
+it("刷新最新记录替换同页内容后取消不可见作业的选择", async () => {
+  const base: Job = {
+    id: "first",
+    workflow: "moss",
+    status: "completed",
+    prompt: "当前作品",
+    seed: 1,
+    created_at: "2026-01-01",
+    error: null,
+    inputs: [],
+    outputs: [],
+  };
+  let changed = false;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (url === "/api/health") return Response.json({ comfy_available: true });
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    return historyResponse({ jobs: [{ ...base, id: changed ? "second" : "first" }] });
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("checkbox", { name: "勾选作业 first" }));
+  changed = true;
+  await userEvent.click(screen.getByRole("button", { name: "刷新最新记录" }));
+  await screen.findByRole("checkbox", { name: "勾选作业 second" });
+  expect(screen.getByRole("button", { name: "删除所选作业（0）" })).toBeDisabled();
+});
