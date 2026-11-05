@@ -29,7 +29,7 @@ def test_hidden_unknown_survives_restart_and_keeps_internal_recovery(setup):
     service.refresh()
     assert service.get_job(job["id"])["status"] == "unknown"
     assert service.delete_jobs([job["id"], job["id"]])["results"] == [
-        {"id": job["id"], "deleted": True, "error": None}
+        {"id": job["id"], "deleted": True, "pending": True, "error": None, "file_results": []}
     ]
     assert service.jobs_page()["total"] == 0
     assert service.active_jobs(visible_only=True) == []
@@ -41,7 +41,7 @@ def test_hidden_unknown_survives_restart_and_keeps_internal_recovery(setup):
     assert service.jobs_page()["total"] == 0
     fake.records[job["id"]] = {"status": {"status_str": "error", "messages": []}}
     service.refresh()
-    assert service.get_job(job["id"])["status"] == "failed"
+    assert service.get_job(job["id"])["status"] == "deleted"
     assert service.get_job(job["id"])["hidden"]
     assert service.jobs_page()["jobs"] == []
     service.close()
@@ -91,7 +91,7 @@ def test_hidden_lost_job_releases_picture_without_deleting_it(setup):
     assert service.get_job(job["id"])["status"] == "unknown"
     service.delete_jobs([job["id"]])
     service.refresh()
-    assert service.get_job(job["id"])["status"] == "failed"
+    assert service.get_job(job["id"])["status"] == "deleted"
     assert service.file_path(image["id"]).exists()
     assert service.assets_page()["assets"][0]["can_delete"]
     assert service.delete_assets([image["id"]])["results"][0]["deleted"]
@@ -380,7 +380,7 @@ def test_hiding_terminal_job_prunes_only_its_empty_directory(setup):
     assert not directory.exists()
     kept_job, kept_directory = output_job(service, 1)
     assert service.delete_jobs([kept_job["id"]])["results"][0]["deleted"]
-    assert kept_directory.is_dir()
+    assert not kept_directory.exists()
 
 
 def test_empty_job_cleanup_reports_directory_failure_and_retries(setup, monkeypatch):
@@ -437,3 +437,152 @@ def test_startup_directory_failure_warns_and_preserves_directory(setup, monkeypa
         assert restarted.jobs_page()["total"] == 1
     finally:
         restarted.close()
+
+
+def test_delete_job_cascades_only_outputs_and_preserves_reuse_copy(setup):
+    _, fake, service = setup
+    job, directory = output_job(service, 1)
+    output = job["outputs"][0]
+    copied = service.reuse(output["id"])
+    next_job = service.submit(job_payload(workflow="i2i", target_id=copied["id"]))
+    result = service.delete_jobs([job["id"]])["results"][0]
+    assert result["deleted"] and not result["pending"]
+    assert result["file_results"][0]["id"] == output["id"]
+    assert service._file(output["id"])["deleted"]
+    assert not directory.exists()
+    assert service.file_path(copied["id"]).exists()
+    assert not service.get_job(next_job["id"])["hidden"]
+    assert service.get_job(job["id"])["hidden"]
+    assert service.submit({"id": job["id"]})["hidden"]
+    assert len(fake.sent) == 2
+
+
+def test_deleting_output_preserves_job_prompt_and_parameters(setup):
+    _, _, service = setup
+    job, _ = output_job(service, 1)
+    assert service.delete_assets([job["outputs"][0]["id"]])["results"][0]["deleted"]
+    kept = service.get_job(job["id"])
+    assert not kept["hidden"]
+    assert (kept["prompt"], kept["seed"], kept["status"]) == (
+        job["prompt"],
+        job["seed"],
+        "completed",
+    )
+
+
+def test_active_job_delete_cleans_later_output_after_restart(setup):
+    config, fake, service = setup
+    image = service.upload(image_bytes(), "input.png")
+    job = service.submit(job_payload(workflow="i2i", target_id=image["id"]))
+    result = service.delete_jobs([job["id"]])["results"][0]
+    assert result["deleted"] and result["pending"]
+    assert service.get_job(job["id"])["delete_outputs_pending"]
+    service.close()
+    restarted = MobileService(config, fake)
+    directory = restarted.roots["output"] / job["id"]
+    directory.mkdir()
+    (directory / "result_1.png").write_bytes(image_bytes())
+    fake.records[job["id"]] = {"status": {"completed": True}, "outputs": {}}
+    fake.queue = {"queue_running": [], "queue_pending": []}
+    restarted.refresh()
+    final = restarted.get_job(job["id"])
+    assert final["hidden"] and not final["delete_outputs_pending"]
+    assert final["outputs"] and all(item["deleted"] for item in final["outputs"])
+    assert not directory.exists()
+    assert restarted.file_path(image["id"]).exists()
+    restarted.close()
+
+
+def test_job_delete_failure_keeps_history_and_partial_results_for_retry(setup, monkeypatch):
+    _, _, service = setup
+    job, directory = output_job(service, 2)
+    denied = job["outputs"][1]["id"]
+    original = service._delete_file
+
+    def remove(file_id):
+        if file_id == denied:
+            raise PermissionError("输出清理权限不足")
+        return original(file_id)
+
+    monkeypatch.setattr(service, "_delete_file", remove)
+    result = service.delete_jobs([job["id"], "missing"])["results"]
+    assert not result[0]["deleted"] and "权限" in result[0]["error"]
+    assert any(item["deleted"] for item in result[0]["file_results"])
+    assert not result[1]["deleted"]
+    assert not service.get_job(job["id"])["hidden"]
+    monkeypatch.setattr(service, "_delete_file", original)
+    assert service.delete_jobs([job["id"]])["results"][0]["deleted"]
+    assert not directory.exists()
+
+
+def test_old_hidden_outputs_are_not_retroactively_deleted(setup):
+    config, fake, service = setup
+    job, directory = output_job(service, 1)
+    service.db.execute("UPDATE jobs SET hidden=1 WHERE id=?", (job["id"],))
+    service.db.commit()
+    service.close()
+    restarted = MobileService(config, fake)
+    restarted.refresh()
+    assert not restarted.get_job(job["id"])["delete_outputs_pending"]
+    assert restarted.file_path(job["outputs"][0]["id"]).exists()
+    assert directory.exists()
+    restarted.close()
+
+
+def test_job_delete_collects_broken_outputs_without_deleting_inputs(setup):
+    _, _, service = setup
+    image = service.upload(image_bytes(), "input.png")
+    job = service.submit(job_payload(workflow="i2i", target_id=image["id"]))
+    job["status"] = "failed"
+    service._save(job)
+    directory = service.roots["output"] / job["id"]
+    directory.mkdir()
+    (directory / "result_broken.png").write_bytes(b"broken")
+    result = service.delete_jobs([job["id"]])["results"][0]
+    assert result["deleted"]
+    assert not directory.exists()
+    assert service.file_path(image["id"]).exists()
+
+
+def test_lost_deleted_job_cleans_corrupt_output_without_decoding(setup):
+    _, fake, service = setup
+    job = service.submit(job_payload())
+    fake.queue = {"queue_running": [], "queue_pending": []}
+    service.refresh()
+    service.delete_jobs([job["id"]])
+    directory = service.roots["output"] / job["id"]
+    directory.mkdir()
+    (directory / "result_broken.png").write_bytes(b"broken")
+    service.refresh()
+    assert service.get_job(job["id"])["status"] == "deleted"
+    assert not directory.exists()
+
+
+def test_deferred_cleanup_failure_retries_after_restart(setup, monkeypatch):
+    config, fake, service = setup
+    job = service.submit(job_payload())
+    service.delete_jobs([job["id"]])
+    directory = service.roots["output"] / job["id"]
+    directory.mkdir()
+    (directory / "result_1.png").write_bytes(image_bytes())
+    fake.records[job["id"]] = {"status": {"completed": True}, "outputs": {}}
+
+    def denied(file_id):
+        raise PermissionError("待修复的权限错误")
+
+    monkeypatch.setattr(service, "_delete_file", denied)
+    service.refresh()
+    pending = service.get_job(job["id"])
+    assert pending["hidden"] and pending["delete_outputs_pending"]
+    assert pending["status"] == "delete_failed" and pending["error"]
+    assert service.jobs_page()["total"] == 0
+    assert directory.is_dir()
+    service.close()
+    reopened = MobileService(config, fake)
+    try:
+        reopened.refresh()
+        cleaned = reopened.get_job(job["id"])
+        assert cleaned["hidden"] and not cleaned["delete_outputs_pending"]
+        assert cleaned["status"] == "deleted" and not directory.exists()
+    finally:
+        reopened.close()

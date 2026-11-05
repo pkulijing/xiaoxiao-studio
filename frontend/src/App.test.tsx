@@ -820,7 +820,7 @@ it.each([
     screen.getByLabelText(`快速模式 · Lightning 4 步（关闭后为 ${steps} 步慢档）`),
   ).toBeChecked();
 });
-it("状态未知作业可批量移除，确认保留资产且不取消生成", async () => {
+it("状态未知作业可批量移除并提示输出待自动清理且不取消生成", async () => {
   const stuck: Job = {
     id: "stuck",
     workflow: "moss",
@@ -838,7 +838,9 @@ it("状态未知作业可批量移除，确认保留资产且不取消生成", a
     if (url === "/api/health") return Response.json({ comfy_available: true });
     if (url === "/api/jobs/delete") {
       removed = true;
-      return Response.json({ results: [{ id: "stuck", deleted: true, error: null }] });
+      return Response.json({
+        results: [{ id: "stuck", deleted: true, error: null, pending: true, file_results: [] }],
+      });
     }
     return historyResponse({ jobs: removed ? [] : [stuck] });
   });
@@ -846,10 +848,13 @@ it("状态未知作业可批量移除，确认保留资产且不取消生成", a
   render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "全选当前页作业" }));
   await userEvent.click(screen.getByRole("button", { name: "删除所选作业（1）" }));
-  expect(confirm).toHaveBeenCalledWith(expect.stringMatching(/资产库.*不会取消/));
+  expect(confirm).toHaveBeenCalledWith(
+    expect.stringMatching(/不可恢复.*输入.*参考.*复用副本保留.*不会取消.*自动清理/),
+  );
   await waitFor(() => expect(screen.queryByText("卡住的作业")).not.toBeInTheDocument());
+  expect(screen.getByText(/stuck：已移除，输出待自动清理/)).toBeInTheDocument();
 });
-it("作业批量部分失败保留失败选择，重试和单条删除均不清理文件", async () => {
+it("作业批量部分失败保留失败选择，重试和单条删除均通过作业删除接口清输出", async () => {
   const base: Job = {
     id: "ok",
     workflow: "moss",
@@ -922,4 +927,111 @@ it("刷新最新记录替换同页内容后取消不可见作业的选择", asyn
   await userEvent.click(screen.getByRole("button", { name: "刷新最新记录" }));
   await screen.findByRole("checkbox", { name: "勾选作业 second" });
   expect(screen.getByRole("button", { name: "删除所选作业（0）" })).toBeDisabled();
+});
+it("删除作业部分输出失败时保留Prompt和选择，同步成功文件失效且保留上传参考", async () => {
+  const output = {
+    id: "output",
+    name: "生成图.png",
+    width: 32,
+    height: 32,
+    deleted: false,
+    media_type: "image/png" as const,
+  };
+  const video = { ...output, id: "video", name: "视频.mp4", media_type: "video/mp4" as const };
+  const input = { ...output, id: "input", name: "上传参考.png" };
+  const job: Job = {
+    id: "partial",
+    workflow: "moss",
+    status: "completed",
+    prompt: "保留的Prompt",
+    seed: 1,
+    created_at: "2026-01-01",
+    error: null,
+    inputs: [input],
+    outputs: [output, video],
+  };
+  localStorage.setItem("studio-selection", JSON.stringify({ target: output, reference: input }));
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (url === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (url === "/api/health") return Response.json({ comfy_available: true });
+    if (url === "/api/jobs/partial" && options?.method === "DELETE")
+      return Response.json({
+        id: job.id,
+        deleted: false,
+        pending: false,
+        error: "输出未清完",
+        file_results: [
+          { id: output.id, deleted: true, error: null },
+          { id: video.id, deleted: false, error: "文件权限不足" },
+        ],
+      });
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    return historyResponse({ jobs: [job] });
+  });
+  vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(<App />);
+  await userEvent.click(await screen.findByRole("checkbox", { name: "勾选作业 partial" }));
+  await userEvent.click(screen.getByRole("button", { name: "删除作业" }));
+  await screen.findByText(/输出未清完/);
+  expect(screen.getByText(/文件权限不足/)).toBeInTheDocument();
+  expect(screen.getByText("保留的Prompt")).toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "勾选作业 partial" })).toBeChecked();
+  expect(screen.queryByRole("img", { name: "底图" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("img", { name: "保留的Prompt" })).not.toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "身份参考" })).toHaveAttribute("src", "/api/files/input");
+  expect(screen.getByLabelText("保留的Prompt")).toHaveAttribute("src", "/api/files/video");
+});
+it("批量删除区分已清完和运行中待清理作业，清除成功输出引用", async () => {
+  const output = { id: "output", name: "生成图.png", width: 32, height: 32, deleted: false };
+  const input = { ...output, id: "input", name: "输入.png" };
+  const base: Job = {
+    id: "done",
+    workflow: "moss",
+    status: "completed",
+    prompt: "完成作品",
+    seed: 1,
+    created_at: "2026-01-01",
+    error: null,
+    inputs: [input],
+    outputs: [output],
+  };
+  let removed = false;
+  localStorage.setItem("studio-selection", JSON.stringify({ target: output, reference: input }));
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (url === "/api/health") return Response.json({ comfy_available: true });
+    if (url === "/api/jobs/delete") {
+      removed = true;
+      return Response.json({
+        results: [
+          {
+            id: "done",
+            deleted: true,
+            pending: false,
+            error: null,
+            file_results: [{ id: output.id, deleted: true, error: null }],
+          },
+          { id: "active", deleted: true, pending: true, error: null, file_results: [] },
+        ],
+      });
+    }
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    return historyResponse({
+      jobs: removed
+        ? []
+        : [base, { ...base, id: "active", status: "running", prompt: "运行作品", outputs: [] }],
+    });
+  });
+  const confirm = vi.spyOn(window, "confirm").mockReturnValue(true);
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "全选当前页作业" }));
+  await userEvent.click(screen.getByRole("button", { name: "删除所选作业（2）" }));
+  await waitFor(() => expect(screen.queryByText("完成作品")).not.toBeInTheDocument());
+  expect(screen.getByText(/done：已删除，生成输出已清理/)).toBeInTheDocument();
+  expect(screen.getByText(/active：已移除，输出待自动清理/)).toBeInTheDocument();
+  expect(confirm).toHaveBeenCalledWith(
+    expect.stringMatching(/不可恢复.*输入.*参考.*复用副本保留.*不会取消.*自动清理/),
+  );
+  expect(screen.queryByRole("img", { name: "底图" })).not.toBeInTheDocument();
+  expect(screen.getByRole("img", { name: "身份参考" })).toHaveAttribute("src", "/api/files/input");
 });

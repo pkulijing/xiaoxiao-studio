@@ -97,6 +97,14 @@ class MobileService:
             self.db.execute("ALTER TABLE jobs ADD COLUMN status TEXT")
         if "hidden" not in job_columns:
             self.db.execute("ALTER TABLE jobs ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0")
+        if "delete_outputs_pending" not in job_columns:
+            self.db.execute(
+                "ALTER TABLE jobs ADD COLUMN delete_outputs_pending INTEGER NOT NULL DEFAULT 0"
+            )
+        self.db.execute(
+            "CREATE INDEX IF NOT EXISTS jobs_pending_outputs "
+            "ON jobs(delete_outputs_pending,hidden,status)"
+        )
         for row in self.db.execute("SELECT id,body FROM jobs WHERE status IS NULL").fetchall():
             self.db.execute(
                 "UPDATE jobs SET status=? WHERE id=?",
@@ -214,20 +222,30 @@ class MobileService:
             ).fetchall()
             return [self._public_file(dict(row)) for row in rows if not self._other_refs(row["id"])]
 
-    def _save(self, job):
+    def _save(self, job, *, hidden=None):
         self.db.execute(
-            "UPDATE jobs SET body=?,status=? WHERE id=?",
-            (json.dumps(job, ensure_ascii=False), job["status"], job["id"]),
+            "UPDATE jobs SET body=?,status=?,delete_outputs_pending=?,hidden=COALESCE(?,hidden) "
+            "WHERE id=?",
+            (
+                json.dumps(job, ensure_ascii=False),
+                job["status"],
+                bool(job.get("delete_outputs_pending")),
+                hidden,
+                job["id"],
+            ),
         )
         self.db.commit()
 
     def get_job(self, job_id):
         with self.lock:
-            row = self.db.execute("SELECT body,hidden FROM jobs WHERE id=?", (job_id,)).fetchone()
+            row = self.db.execute(
+                "SELECT body,hidden,delete_outputs_pending FROM jobs WHERE id=?", (job_id,)
+            ).fetchone()
             if row is None:
                 raise KeyError("找不到任务")
             job = json.loads(row["body"])
             job["hidden"] = bool(row["hidden"])
+            job["delete_outputs_pending"] = bool(row["delete_outputs_pending"])
             for role in ("inputs", "outputs"):
                 job[role] = [
                     self._public_file(self._file(ref["file"]))
@@ -488,6 +506,18 @@ class MobileService:
                         job["error"] = "暂时无法核对 ComfyUI，任务和图片仍保留"
                         self._save(job)
 
+        with self.lock:
+            pending = self.db.execute(
+                "SELECT id FROM jobs WHERE delete_outputs_pending=1 AND hidden=1 "
+                "AND status NOT IN (?,?,?,?)",
+                tuple(sorted(self.ACTIVE)),
+            ).fetchall()
+            for row in pending:
+                if stopped is not None and stopped.is_set():
+                    return
+                if row["id"] not in self.sending:
+                    self._delete_job_outputs(self.get_job(row["id"]))
+
     @staticmethod
     def _queue_job_ids(queue):
         # 不完整的队列响应不能充当「已不在队列」的证据。
@@ -576,7 +606,7 @@ class MobileService:
             "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
         )
         self.db.commit()
-        if job.get("cleanup_requested"):
+        if job.get("cleanup_requested") or job.get("delete_outputs_pending"):
             return
         if video:
             width, height, duration = MediaProbe.video(path)
@@ -613,23 +643,82 @@ class MobileService:
             raise ValueError("请选择 1 到 100 个有效编号")
         return list(dict.fromkeys(ids))
 
+    def _delete_job_outputs(self, job):
+        results = []
+        try:
+            # 归属登记不依赖解码，损坏的生成结果也应能删除。
+            self._collect_disk_outputs({**job, "cleanup_requested": True})
+        except (OSError, ValueError, KeyError) as exc:
+            results.append({"id": job["id"], "deleted": False, "error": str(exc)})
+        refs = self.db.execute(
+            "SELECT file FROM refs WHERE job=? AND role='outputs'", (job["id"],)
+        ).fetchall()
+        for ref in refs:
+            file_id = ref["file"]
+            try:
+                file = self._file(file_id)
+                if file["kind"] != "output" or Path(file["path"]).parts[0] != job["id"]:
+                    raise ValueError("结果不属于该任务的专用目录")
+                if self._other_refs(file_id, job["id"]):
+                    raise ValueError("结果仍被其他任务引用，不能清理")
+                self._delete_file(file_id)
+                results.append({"id": file_id, "deleted": True, "error": None})
+            except (OSError, ValueError, KeyError) as exc:
+                results.append({"id": file_id, "deleted": False, "error": str(exc)})
+        if all(item["deleted"] for item in results):
+            try:
+                self._prune_job_directory(job["id"])
+            except (OSError, ValueError) as exc:
+                results.append({"id": job["id"], "deleted": False, "error": str(exc)})
+        success = all(item["deleted"] for item in results)
+        error = None if success else "；".join(item["error"] for item in results if item["error"])
+        job.update(
+            status="deleted" if success else "delete_failed",
+            error=error,
+            delete_outputs_pending=not success,
+        )
+        self._save(job, hidden=True if success else None)
+        return {
+            "id": job["id"],
+            "deleted": success,
+            "pending": False,
+            "error": error,
+            "file_results": results,
+        }
+
     def delete_jobs(self, ids):
         ids = self._batch_ids(ids)
         results = []
         with self.lock:
             for job_id in ids:
-                exists = self.db.execute("SELECT 1 FROM jobs WHERE id=?", (job_id,)).fetchone()
-                if exists:
-                    self.db.execute("UPDATE jobs SET hidden=1 WHERE id=?", (job_id,))
-                results.append(
-                    {
-                        "id": job_id,
-                        "deleted": bool(exists),
-                        "error": None if exists else "找不到任务",
-                    }
-                )
-            self.db.commit()
-            self.prune_empty_job_directories([item["id"] for item in results if item["deleted"]])
+                try:
+                    job = self.get_job(job_id)
+                except KeyError:
+                    results.append(
+                        {
+                            "id": job_id,
+                            "deleted": False,
+                            "pending": False,
+                            "error": "找不到任务",
+                            "file_results": [],
+                        }
+                    )
+                    continue
+                job["delete_outputs_pending"] = True
+                if job["status"] in self.ACTIVE or job_id in self.sending:
+                    self._save(job, hidden=True)
+                    results.append(
+                        {
+                            "id": job_id,
+                            "deleted": True,
+                            "pending": True,
+                            "error": None,
+                            "file_results": [],
+                        }
+                    )
+                else:
+                    self._save(job)
+                    results.append(self._delete_job_outputs(job))
         return {"results": results}
 
     def _active_refs(self, file_id):

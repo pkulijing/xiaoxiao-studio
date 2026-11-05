@@ -2,9 +2,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
 import {
   ApiError,
-  type DeleteResult,
   type ImageFile,
   type Job,
+  type JobDeleteResult,
   request,
   type Session,
   type Workflow,
@@ -71,7 +71,7 @@ export default function App() {
   const [health, setHealth] = useState("正在连接电脑…");
   const [confirmJob, setConfirmJob] = useState<Job | null>(null);
   const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
-  const [jobResults, setJobResults] = useState<DeleteResult[]>([]);
+  const [jobResults, setJobResults] = useState<JobDeleteResult[]>([]);
   const [theme, setTheme] = useState(() => localStorage.getItem("studio-theme") || "dark");
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(() =>
     readStored("studio-pending"),
@@ -113,11 +113,18 @@ export default function App() {
       return remaining.length === old.length ? old : remaining;
     });
   }, [history.jobs, linkedJob]);
+  function markFilesDeleted(ids: string[]) {
+    if (!ids.length) return;
+    const deletedIds = new Set(ids);
+    history.markFilesDeleted(ids);
+    setTarget((current) => (current && deletedIds.has(current.id) ? null : current));
+    setReference((current) => (current && deletedIds.has(current.id) ? null : current));
+  }
   async function removeJobs(ids: string[], batch = false) {
     if (
       !ids.length ||
       !window.confirm(
-        `从历史移除这 ${ids.length} 条作业？图片和视频保留在资产库，删除作业不会取消正在进行的生成。`,
+        `删除这 ${ids.length} 条作业及其生成输出（图片、视频和空输出目录）？此操作不可恢复。上传输入图、参考图及复用副本保留。正在生成的作业会先从历史移除，不会取消生成，结束或确认失联后自动清理输出。`,
       )
     )
       return;
@@ -126,16 +133,21 @@ export default function App() {
         ids.length === 1 && !batch
           ? {
               results: [
-                await request<DeleteResult>(`/jobs/${encodeURIComponent(ids[0])}`, csrf, {
+                await request<JobDeleteResult>(`/jobs/${encodeURIComponent(ids[0])}`, csrf, {
                   method: "DELETE",
                 }),
               ],
             }
-          : await request<{ results: DeleteResult[] }>("/jobs/delete", csrf, {
+          : await request<{ results: JobDeleteResult[] }>("/jobs/delete", csrf, {
               method: "POST",
               body: JSON.stringify({ ids }),
             });
       setJobResults(response.results);
+      markFilesDeleted(
+        response.results.flatMap((item) =>
+          (item.file_results ?? []).filter((file) => file.deleted).map((file) => file.id),
+        ),
+      );
       const removed = response.results.filter((item) => item.deleted).map((item) => item.id);
       history.removeJobs(removed);
       for (const id of removed) confirmed(id);
@@ -148,9 +160,7 @@ export default function App() {
   const assetsChanged = (deletedId?: string) => {
     filesChanged();
     if (deletedId) {
-      history.markFilesDeleted([deletedId]);
-      setTarget((current) => (current?.id === deletedId ? null : current));
-      setReference((current) => (current?.id === deletedId ? null : current));
+      markFilesDeleted([deletedId]);
       history.refresh();
     }
   };
@@ -265,7 +275,7 @@ export default function App() {
     }
     history.updateJob(job);
     if (job.hidden || history.isHidden(job.id)) {
-      setNotice("原作业已从历史移除，生成结果仍可在资产库查看。");
+      setNotice("原作业已删除，请勿重复提交。");
       return;
     }
     setLinkedJob(null);
@@ -743,7 +753,24 @@ export default function App() {
                   <ul>
                     {jobResults.map((item) => (
                       <li key={item.id}>
-                        {item.id}：{item.deleted ? "已移除" : `未移除 · ${item.error || "请重试"}`}
+                        {item.id}：
+                        {item.deleted
+                          ? item.pending
+                            ? "已移除，输出待自动清理（生成结束或确认失联后执行，不会取消生成）"
+                            : "已删除，生成输出已清理"
+                          : `未删除 · ${item.error || "输出清理失败，请重试"}`}
+                        {(item.file_results ?? []).length > 0 && (
+                          <ul>
+                            {item.file_results.map((file) => (
+                              <li key={file.id}>
+                                {file.id}：
+                                {file.deleted
+                                  ? "输出已删除"
+                                  : `输出未删除 · ${file.error || "请重试"}`}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
                       </li>
                     ))}
                   </ul>
@@ -1076,13 +1103,7 @@ export default function App() {
                     const deletedIds = new Set(
                       result.results.filter((item) => item.deleted).map((item) => item.id),
                     );
-                    history.markFilesDeleted([...deletedIds]);
-                    setTarget((current) =>
-                      current && deletedIds.has(current.id) ? null : current,
-                    );
-                    setReference((current) =>
-                      current && deletedIds.has(current.id) ? null : current,
-                    );
+                    markFilesDeleted([...deletedIds]);
                     const updated = await request<Job>(`/jobs/${confirmJob.id}`);
                     history.updateJob(updated);
                     if (linkedJob?.id === updated.id) setLinkedJob(updated);

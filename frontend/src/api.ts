@@ -11,6 +11,7 @@ export type ImageFile = {
 export type Job = {
   id: string;
   hidden?: boolean;
+  delete_outputs_pending?: boolean;
   workflow: Workflow;
   seconds?: number;
   aspect?: string;
@@ -32,6 +33,7 @@ export type Job = {
   outputs: ImageFile[];
 };
 export type DeleteResult = { id: string; deleted: boolean; error: string | null };
+export type JobDeleteResult = DeleteResult & { pending: boolean; file_results: DeleteResult[] };
 export type Session = { authenticated: boolean; csrf_token: string | null };
 export class ApiError extends Error {
   constructor(
