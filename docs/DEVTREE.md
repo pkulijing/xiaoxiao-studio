@@ -16,40 +16,42 @@
 ```mermaid
 %%{init: {'flowchart': {'rankSpacing': 30, 'nodeSpacing': 20}}}%%
 graph TD
-  classDef genesis  fill:#d4edda,stroke:#28a745,color:#155724,font-weight:bold
-  classDef feature  fill:#cce5ff,stroke:#0d6efd,color:#003d8f,font-weight:bold
-  classDef bugfix   fill:#f8d7da,stroke:#dc3545,color:#721c24,font-weight:bold
+  classDef genesis fill:#d4edda,stroke:#28a745,color:#155724,font-weight:bold
+  classDef feature fill:#cce5ff,stroke:#0d6efd,color:#003d8f,font-weight:bold
+  classDef bugfix fill:#f8d7da,stroke:#dc3545,color:#721c24,font-weight:bold
   classDef refactor fill:#fff3cd,stroke:#ffc107,color:#664d03,font-weight:bold
-  classDef infra    fill:#e2d9f3,stroke:#6f42c1,color:#3d1a78,font-weight:bold
+  classDef infra fill:#e2d9f3,stroke:#6f42c1,color:#3d1a78,font-weight:bold
   classDef research fill:#e2e3e5,stroke:#6c757d,color:#383d41,font-weight:bold
-  classDef epic     fill:#f8f9fa,stroke:#adb5bd,color:#495057,font-weight:bold,font-size:15px
+  classDef epic fill:#f8f9fa,stroke:#adb5bd,color:#495057,font-weight:bold,font-size:15px
 
   ROOT["minimax"]:::epic
-  ROOT --> chain
-  ROOT --> image
-  ROOT --> portrait
+  ROOT --> epic0
+  ROOT --> epic1
+  ROOT --> epic2
 
-  subgraph chain["✅ 本地推理链路"]
+  subgraph epic0["✅ 本地推理链路"]
     direction TB
     N0["🌱 0 · 跑通首个视频生成"]:::genesis
-    N1["✨ 1 · ComfyUI界面跑通生成与超分"]:::feature
-    N7["✨ 7 · MOSS生图串联H3视频"]:::feature
+    N1["✨ 1 · ComfyUI 界面跑通生成与超分"]:::feature
+    N7["✨ 7 · MOSS 生图串联 H3 视频"]:::feature
     N0 ~~~ N1
     N1 ~~~ N7
   end
 
-  subgraph image["✅ 生图链路"]
+  subgraph epic1["✅ 生图链路"]
     direction TB
     N2["🌱 2 · 生图工作流调研与跑通"]:::genesis
     N4["🐛 4 · 默认千问编辑工作流提速"]:::bugfix
-    N6["🔬 6 · MOSS本地指令遵循对照"]:::research
+    N6["🔬 6 · MOSS 本地指令遵循对照"]:::research
     N9["✨ 9 · 手机远程生图与换脸"]:::feature
+    N10["✨ 10 · 网站图生图与图生视频"]:::feature
     N2 ~~~ N4
     N4 ~~~ N6
     N6 ~~~ N9
+    N9 ~~~ N10
   end
 
-  subgraph portrait["✅ 人像一致性生图"]
+  subgraph epic2["✅ 人像一致性生图"]
     direction TB
     N3["✨ 3 · 人像一致性生图"]:::feature
     N5["✨ 5 · 换脸与换头双工作流"]:::feature
@@ -59,7 +61,7 @@ graph TD
 
 ## 节点索引
 
-> 最后更新：2026-11-03 | 共 9 轮
+> 最后更新：2026-11-05 | 共 10 轮
 
 | # | 名称 | 类型 | 所属 Epic | 一句话描述 |
 | - | - | - | - | - |
@@ -72,6 +74,7 @@ graph TD
 | 6 | MOSS 本地指令遵循对照 | 🔬 探索 | 生图链路 | 在 RTX 4090 上完成 MOSS 自然语言、Layout 与 Z-Image 三 seed 对照，保留原图、参数和遥测证据 |
 | 7 | MOSS 生图串联 H3 视频 | ✨ 功能 | 本地推理链路 | MOSS 首图自动对齐到最近32倍数后接入 H3，独立描述与 seed、原生音轨及首图缓存均已实测 |
 | 9 | 手机远程生图与换脸 | ✨ 功能 | 生图链路 | 将 MOSS 生图与 Qwen + BFS 换头封装为手机网页，支持上传、下载、恢复任务和清理电脑图片副本，已获用户确认交付 |
+| 10 | 网站图生图与图生视频 | ✨ 功能 | 生图链路 | 在手机网站加入 Qwen 单图编辑和 H3 带音轨视频，时长 2～8 秒、默认 5 秒，支持复用、播放、下载和受控清理 |
 
 ## Epic 结构
 
@@ -85,7 +88,7 @@ graph TD
 ### 生图链路
 
 - 状态：已完成
-- 轮次：2, 4, 6, 9
+- 轮次：2, 4, 6, 9, 10
 
 ### 人像一致性生图
 
