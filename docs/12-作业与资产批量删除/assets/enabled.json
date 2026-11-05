@@ -54,5 +54,24 @@
     "history_total": 100,
     "asset_total": 93,
     "comfy_available": true
+  },
+  "one_way_delete": {
+    "verified_at": "2026-11-06T00:49:24.506430+08:00",
+    "commit": "693c227",
+    "pid": 921982,
+    "old_server_pid": 885786,
+    "port": 8189,
+    "backup": "/home/jing/Developer/minimax/.mobile-data/backups/one-way-delete-20261106-004923.sqlite3",
+    "job_records_preserved": true,
+    "file_deletion_flags_unchanged": true,
+    "existing_files_unchanged": true,
+    "original_file_count": 93,
+    "legacy_hidden_jobs_not_marked_for_cleanup": true,
+    "new_frontend_available": true,
+    "invalid_empty_delete_rejected": true,
+    "history_total": 100,
+    "asset_total": 93,
+    "comfy_available": true,
+    "server_pid": 921985
   }
 }
