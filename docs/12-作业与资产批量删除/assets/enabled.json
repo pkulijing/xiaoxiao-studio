@@ -20,5 +20,20 @@
   "total_job_records": 125,
   "server_pid": 793380,
   "verified_at": "2026-11-05T23:46:38.461262+08:00",
-  "note": "历史和资产数量为上线校验时的快照，网站开放后可继续变化；上线过程未发送真实删除请求。"
+  "note": "历史和资产数量为上线校验时的快照，网站开放后可继续变化；上线过程未发送真实删除请求。",
+  "lost_reference_fix": {
+    "verified_at": "2026-11-06T00:02:46.797639+08:00",
+    "commit": "97b1062",
+    "pid": 833210,
+    "old_server_pid": 793380,
+    "port": 8189,
+    "backup": "/home/jing/Developer/minimax/.mobile-data/backups/lost-reference-20261106-000246.sqlite3",
+    "asset_name": "18476b80-7ad3-4cfb-bfe8-ef5618553e3a.png",
+    "asset_can_delete": true,
+    "asset_delete_reason": null,
+    "file_deletion_flag_unchanged": true,
+    "job_status": "failed",
+    "job_hidden": true,
+    "comfy_available": true
+  }
 }
