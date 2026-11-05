@@ -1,6 +1,7 @@
 """作业移除与逐项图片删除契约。"""
 
 from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
 from threading import Event
 
 import httpx
@@ -260,3 +261,179 @@ def test_deletion_api_auth_csrf_visibility_and_partial_results(setup):
             is False
         )
         assert client.delete(f"/api/jobs/{job['id']}", headers=headers).json()["deleted"]
+
+
+def output_job(service, count=0):
+    job = service.submit(job_payload())
+    job["status"] = "completed"
+    service._save(job)
+    directory = service.roots["output"] / job["id"]
+    directory.mkdir()
+    for index in range(count):
+        (directory / f"result_{index}.png").write_bytes(image_bytes())
+    service._collect_disk_outputs(job)
+    return service.get_job(job["id"]), directory
+
+
+@pytest.mark.parametrize("last_action", ["asset", "job"])
+def test_last_output_removes_job_directory_but_not_roots(setup, last_action):
+    _, _, service = setup
+    job, directory = output_job(service, 2)
+    first, second = job["outputs"]
+    assert service.delete_assets([first["id"]])["results"][0]["deleted"]
+    assert directory.is_dir()
+    if last_action == "asset":
+        assert service.delete_assets([second["id"]])["results"][0]["deleted"]
+    else:
+        assert service.delete_job_files(job["id"])["deleted"]
+    assert not directory.exists()
+    assert service.roots["output"].is_dir()
+    assert service.roots["output"].parent.is_dir()
+
+
+def test_missing_output_retry_prunes_empty_directories(setup):
+    _, _, service = setup
+    job, directory = output_job(service, 1)
+    image = job["outputs"][0]
+    service.file_path(image["id"]).unlink()
+    (directory / "empty" / "nested").mkdir(parents=True)
+    assert service.delete_assets([image["id"]])["results"][0]["deleted"]
+    assert not directory.exists()
+    assert service.delete_assets([image["id"]])["results"][0]["deleted"]
+
+
+@pytest.mark.parametrize("status", ["submitting", "queued", "running", "unknown"])
+def test_empty_directory_cleanup_retains_active_unknown_nonempty_and_foreign(setup, status):
+    _, _, service = setup
+    empty, empty_directory = output_job(service)
+    (empty_directory / "empty" / "nested").mkdir(parents=True)
+    _, kept = output_job(service)
+    (kept / "notes.txt").write_text("未登记的文件也必须保留")
+    active = service.submit(job_payload())
+    active["status"] = status
+    service._save(active)
+    active_directory = service.roots["output"] / active["id"]
+    active_directory.mkdir()
+    foreign = service.roots["output"] / "11111111-1111-4111-8111-111111111111"
+    foreign.mkdir()
+    service.prune_empty_job_directories()
+    assert not empty_directory.exists()
+    assert kept.is_dir() and (kept / "notes.txt").exists()
+    assert active_directory.is_dir()
+    assert foreign.is_dir()
+    assert service.get_job(empty["id"])["status"] == "completed"
+
+
+def test_cleanup_does_not_follow_job_or_nested_symlinks(setup, tmp_path, caplog):
+    _, _, service = setup
+    _, directory = output_job(service)
+    outside = tmp_path / "outside"
+    outside.mkdir()
+    (directory / "linked").symlink_to(outside, target_is_directory=True)
+    _, linked_job = output_job(service)
+    linked_job.rmdir()
+    linked_job.symlink_to(outside, target_is_directory=True)
+    service.prune_empty_job_directories()
+    assert directory.is_dir()
+    assert (directory / "linked").is_symlink()
+    assert linked_job.is_symlink()
+    assert outside.is_dir()
+    assert "空目录" in caplog.text
+
+
+def test_directory_permission_failure_is_reported_and_retryable(setup, monkeypatch):
+    _, _, service = setup
+    job, directory = output_job(service, 1)
+    image = job["outputs"][0]
+    original = Path.rmdir
+
+    def rmdir(path):
+        if path == directory:
+            raise PermissionError("测试拒绝删除目录")
+        return original(path)
+
+    monkeypatch.setattr(Path, "rmdir", rmdir)
+    result = service.delete_assets([image["id"]])["results"][0]
+    assert not result["deleted"] and "目录" in result["error"]
+    assert not service._file(image["id"])["deleted"]
+    monkeypatch.setattr(Path, "rmdir", original)
+    assert service.delete_assets([image["id"]])["results"][0]["deleted"]
+    assert not directory.exists()
+
+
+def test_cleanup_empty_job_without_registered_files_and_on_restart(setup):
+    config, fake, service = setup
+    job, directory = output_job(service)
+    assert service.delete_job_files(job["id"])["deleted"]
+    assert not directory.exists()
+    _, legacy = output_job(service)
+    service.close()
+    restarted = MobileService(config, fake)
+    assert not legacy.exists()
+    restarted.close()
+
+
+def test_hiding_terminal_job_prunes_only_its_empty_directory(setup):
+    _, _, service = setup
+    job, directory = output_job(service)
+    assert service.delete_jobs([job["id"]])["results"][0]["deleted"]
+    assert not directory.exists()
+    kept_job, kept_directory = output_job(service, 1)
+    assert service.delete_jobs([kept_job["id"]])["results"][0]["deleted"]
+    assert kept_directory.is_dir()
+
+
+def test_empty_job_cleanup_reports_directory_failure_and_retries(setup, monkeypatch):
+    _, _, service = setup
+    job, directory = output_job(service)
+    original = Path.rmdir
+
+    def denied(path):
+        if path == directory:
+            raise PermissionError("拒绝回收空目录")
+        return original(path)
+
+    monkeypatch.setattr(Path, "rmdir", denied)
+    result = service.delete_job_files(job["id"])
+    assert not result["deleted"]
+    assert "空作业目录" in result["results"][0]["error"]
+    assert service.get_job(job["id"])["status"] == "delete_failed"
+    monkeypatch.setattr(Path, "rmdir", original)
+    assert service.delete_job_files(job["id"])["deleted"]
+    assert not directory.exists()
+
+
+def test_new_file_between_directory_scan_and_removal_is_retained(setup, monkeypatch):
+    _, _, service = setup
+    job, directory = output_job(service, 1)
+    original = Path.rmdir
+
+    def concurrent_file(path):
+        if path == directory:
+            (path / "late.txt").write_text("稍后写入的文件")
+        return original(path)
+
+    monkeypatch.setattr(Path, "rmdir", concurrent_file)
+    assert service.delete_assets([job["outputs"][0]["id"]])["results"][0]["deleted"]
+    assert (directory / "late.txt").read_text() == "稍后写入的文件"
+
+
+def test_startup_directory_failure_warns_and_preserves_directory(setup, monkeypatch, caplog):
+    config, fake, service = setup
+    _, directory = output_job(service)
+    original = Path.rmdir
+
+    def denied(path):
+        if path == directory:
+            raise PermissionError("启动清理权限不足")
+        return original(path)
+
+    service.close()
+    monkeypatch.setattr(Path, "rmdir", denied)
+    restarted = MobileService(config, fake)
+    try:
+        assert directory.exists()
+        assert "空目录回收失败" in caplog.text
+        assert restarted.jobs_page()["total"] == 1
+    finally:
+        restarted.close()

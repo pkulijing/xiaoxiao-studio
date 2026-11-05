@@ -1,8 +1,10 @@
 """手机任务、图片归属与持久恢复。"""
 
+import errno
 import hashlib
 import io
 import json
+import logging
 import secrets
 import sqlite3
 import threading
@@ -109,6 +111,7 @@ class MobileService:
             self.db.execute("INSERT OR REPLACE INTO settings VALUES('password',?)", (fingerprint,))
         self.db.commit()
         self.workflows = MobileWorkflows(config.repo_root)
+        self.prune_empty_job_directories()
 
     def close(self):
         self.db.close()
@@ -626,6 +629,7 @@ class MobileService:
                     }
                 )
             self.db.commit()
+            self.prune_empty_job_directories([item["id"] for item in results if item["deleted"]])
         return {"results": results}
 
     def _active_refs(self, file_id):
@@ -655,10 +659,63 @@ class MobileService:
                     results.append({"id": file_id, "deleted": False, "error": str(exc)})
         return {"results": results}
 
+    def _prune_job_directory(self, job_id):
+        try:
+            if str(UUID(job_id)) != job_id:
+                return []
+        except (ValueError, TypeError, AttributeError):
+            return []
+        row = self.db.execute("SELECT status FROM jobs WHERE id=?", (job_id,)).fetchone()
+        if row is None or row["status"] in self.ACTIVE or job_id in self.sending:
+            return []
+        removed = []
+
+        def prune(relative):
+            path = self._path({"kind": "output", "path": relative})
+            try:
+                for child in path.iterdir():
+                    if not child.is_symlink() and child.is_dir():
+                        prune(str(child.relative_to(self.roots["output"])))
+                # 原子地拒绝非空目录，避免扫描后新生成的文件被误删。
+                path.rmdir()
+            except FileNotFoundError:
+                return
+            except OSError as exc:
+                if exc.errno not in {errno.ENOTEMPTY, errno.EEXIST}:
+                    raise
+            else:
+                removed.append(relative)
+
+        prune(job_id)
+        return removed
+
+    def prune_empty_job_directories(self, job_ids=None):
+        removed = []
+        with self.lock:
+            if job_ids is None:
+                job_ids = [
+                    row["id"]
+                    for row in self.db.execute(
+                        "SELECT id FROM jobs WHERE status NOT IN (?,?,?,?)",
+                        tuple(sorted(self.ACTIVE)),
+                    )
+                ]
+            for job_id in job_ids:
+                try:
+                    removed.extend(self._prune_job_directory(job_id))
+                except (OSError, ValueError) as exc:
+                    logging.getLogger(__name__).warning("作业 %s 空目录回收失败：%s", job_id, exc)
+        return removed
+
     def _delete_file(self, file_id):
         row = self._file(file_id)
         path = self._path(row)
         path.unlink(missing_ok=True)
+        if row["kind"] == "output" and len(Path(row["path"]).parts) > 1:
+            try:
+                self._prune_job_directory(Path(row["path"]).parts[0])
+            except (OSError, ValueError) as exc:
+                raise ValueError(f"文件已移除，但空目录清理失败，可重试：{exc}") from exc
         self.db.execute("UPDATE files SET deleted=1 WHERE id=?", (file_id,))
         self.db.commit()
 
@@ -691,6 +748,13 @@ class MobileService:
                     results.append({"id": file_id, "deleted": True, "error": None})
                 except (OSError, ValueError) as exc:
                     results.append({"id": file_id, "deleted": False, "error": str(exc)})
+            if all(item["deleted"] for item in results):
+                try:
+                    self._prune_job_directory(job_id)
+                except (OSError, ValueError) as exc:
+                    results.append(
+                        {"id": job_id, "deleted": False, "error": f"空作业目录清理失败：{exc}"}
+                    )
             success = all(item["deleted"] for item in results)
             job.update(
                 status="deleted" if success else "delete_failed",
