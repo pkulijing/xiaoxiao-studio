@@ -1,5 +1,9 @@
 """作业移除与逐项图片删除契约。"""
 
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
+
+import httpx
 import pytest
 from fastapi.testclient import TestClient
 
@@ -75,6 +79,107 @@ def test_hidden_during_submit_response_is_not_restored(setup):
     assert job["hidden"]
     assert job["status"] == "queued"
     assert service.jobs_page()["total"] == 0
+
+
+def test_hidden_lost_job_releases_picture_without_deleting_it(setup):
+    _, fake, service = setup
+    image = service.upload(image_bytes(), "lost.png")
+    job = service.submit(job_payload(workflow="i2i", target_id=image["id"]))
+    fake.queue = {"queue_running": [], "queue_pending": []}
+    service.refresh()
+    assert service.get_job(job["id"])["status"] == "unknown"
+    service.delete_jobs([job["id"]])
+    service.refresh()
+    assert service.get_job(job["id"])["status"] == "failed"
+    assert service.file_path(image["id"]).exists()
+    assert service.assets_page()["assets"][0]["can_delete"]
+    assert service.delete_assets([image["id"]])["results"][0]["deleted"]
+    assert service.submit({"id": job["id"]})["hidden"]
+    assert len(fake.sent) == 1
+
+
+@pytest.mark.parametrize(
+    "condition", ["running", "pending", "history", "offline", "missing", "malformed", "visible"]
+)
+def test_unconfirmed_or_live_jobs_keep_picture_protected(setup, condition):
+    _, fake, service = setup
+    image = service.upload(image_bytes(), "protected.png")
+    job = service.submit(job_payload(workflow="i2i", target_id=image["id"]))
+    fake.queue = {"queue_running": [], "queue_pending": []}
+    service.refresh()
+    if condition != "visible":
+        service.delete_jobs([job["id"]])
+    if condition in {"running", "pending"}:
+        fake.queue["queue_" + condition] = [[0, job["id"]]]
+    elif condition == "history":
+        fake.records[job["id"]] = {"status": {"completed": False}}
+    elif condition == "offline":
+        fake.fail = True
+    elif condition == "missing":
+        fake.queue = {}
+    elif condition == "malformed":
+        fake.queue = {"queue_running": [], "queue_pending": [[0]]}
+    service.refresh()
+    assert service.get_job(job["id"])["status"] in service.ACTIVE
+    assert not service.delete_assets([image["id"]])["results"][0]["deleted"]
+    assert service.file_path(image["id"]).exists()
+
+
+def test_refresh_cannot_retire_a_submit_still_in_flight(setup):
+    _, fake, service = setup
+    image = service.upload(image_bytes(), "in-flight.png")
+    original = fake.request
+
+    def request(method, path, payload=None):
+        if path == "/prompt":
+            service.delete_jobs([payload["prompt_id"]])
+            service.refresh()
+            service.refresh()
+            assert service.get_job(payload["prompt_id"])["status"] == "unknown"
+            assert not service.delete_assets([image["id"]])["results"][0]["deleted"]
+        return original(method, path, payload)
+
+    fake.request = request
+    job = service.submit(job_payload(workflow="i2i", target_id=image["id"]))
+    assert job["hidden"] and job["status"] == "queued"
+    assert service.file_path(image["id"]).exists()
+
+
+def test_snapshot_read_before_submit_finishes_cannot_release_picture(setup):
+    _, fake, service = setup
+    image = service.upload(image_bytes(), "queued.png")
+    payload = job_payload(workflow="i2i", target_id=image["id"])
+    entered, release = Event(), Event()
+    original = fake.request
+    future = None
+
+    def request(method, path, body=None):
+        if path == "/prompt":
+            entered.set()
+            assert release.wait(timeout=5)
+            original(method, path, body)
+            raise httpx.ReadTimeout("队列已接受，响应超时")
+        if path == "/queue" and not release.is_set():
+            snapshot = {"queue_running": [], "queue_pending": []}
+            release.set()
+            assert future is not None
+            future.result(timeout=5)
+            return snapshot
+        return original(method, path, body)
+
+    fake.request = request
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        future = pool.submit(service.submit, payload)
+        try:
+            assert entered.wait(timeout=5)
+            service.delete_jobs([payload["id"]])
+            service.refresh()
+            assert service.get_job(payload["id"])["status"] == "unknown"
+            assert not service.assets_page()["assets"][0]["can_delete"]
+            service.refresh()
+            assert service.get_job(payload["id"])["status"] == "queued"
+        finally:
+            release.set()
 
 
 def test_missing_image_and_permission_failure_are_independent(setup, monkeypatch):

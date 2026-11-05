@@ -65,6 +65,7 @@ class MobileService:
         self.config = config
         self.gateway = gateway or MobileGateway(config.comfy_url)
         self.lock = threading.RLock()
+        self.sending = set()
         self.config.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.roots = {
             kind: config.comfy_dir / kind / "minimax-mobile" for kind in ("input", "output")
@@ -413,7 +414,12 @@ class MobileService:
             for file_id in set(input_ids):
                 self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
             self.db.commit()
-        return self._send(job, graph)
+            self.sending.add(job_id)
+        try:
+            return self._send(job, graph)
+        finally:
+            with self.lock:
+                self.sending.discard(job_id)
 
     def _send(self, job, graph):
         try:
@@ -445,6 +451,9 @@ class MobileService:
                 return
             if job["status"] not in self.ACTIVE:
                 continue
+            # 提交期间读取的空快照，不能在提交结束后用作失联证据。
+            with self.lock:
+                sending_at_read = job["id"] in self.sending
             try:
                 history = self.gateway.request("GET", "/history/" + job["id"])
                 record = history.get(job["id"])
@@ -453,7 +462,21 @@ class MobileService:
                     job = self.get_job(job["id"])
                     if job["status"] not in self.ACTIVE:
                         continue
+                    retire = (
+                        job["hidden"]
+                        and job["status"] == "unknown"
+                        and not sending_at_read
+                        and job["id"] not in self.sending
+                        and job["id"] not in history
+                    )
+                    if retire:
+                        retire = job["id"] not in self._queue_job_ids(queue)
                     self._apply_snapshot(job, record, queue)
+                    if retire and job["status"] == "unknown":
+                        job.update(
+                            status="failed",
+                            error="作业已从历史移除，ComfyUI 确认历史和队列均不存在，已废弃并释放图片引用",
+                        )
                     self._save(job)
             except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, IndexError):
                 with self.lock:
@@ -461,6 +484,27 @@ class MobileService:
                     if job["status"] in self.ACTIVE:
                         job["error"] = "暂时无法核对 ComfyUI，任务和图片仍保留"
                         self._save(job)
+
+    @staticmethod
+    def _queue_job_ids(queue):
+        # 不完整的队列响应不能充当「已不在队列」的证据。
+        if not isinstance(queue, dict):
+            raise ValueError("队列格式错误")
+        ids = set()
+        for key in ("queue_running", "queue_pending"):
+            items = queue.get(key)
+            if not isinstance(items, list):
+                raise ValueError("队列信息不完整")
+            for item in items:
+                if (
+                    not isinstance(item, list)
+                    or len(item) < 2
+                    or not isinstance(item[1], str)
+                    or not item[1]
+                ):
+                    raise ValueError("队列条目格式错误")
+                ids.add(item[1])
+        return ids
 
     def _apply_snapshot(self, job, record, queue):
         if record is not None and not isinstance(record, dict):
