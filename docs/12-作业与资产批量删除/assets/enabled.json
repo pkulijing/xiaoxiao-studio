@@ -35,5 +35,24 @@
     "job_status": "failed",
     "job_hidden": true,
     "comfy_available": true
+  },
+  "empty_directory_fix": {
+    "verified_at": "2026-11-06T00:31:54.321576+08:00",
+    "commit": "118a131",
+    "pid": 885783,
+    "old_server_pid": 833213,
+    "port": 8189,
+    "backup": "/home/jing/Developer/minimax/.mobile-data/backups/empty-job-dirs-20261106-003153.sqlite3",
+    "empty_job_dirs_before": 44,
+    "removed_job_dir_count": 44,
+    "original_file_count": 93,
+    "existing_files_unchanged": true,
+    "protected_directories_preserved": true,
+    "roots_preserved": true,
+    "job_records_preserved": true,
+    "file_deletion_flags_unchanged": true,
+    "history_total": 100,
+    "asset_total": 93,
+    "comfy_available": true
   }
 }
