@@ -36,7 +36,7 @@ ffprobe 验证成片分别为 2.000、5.000、8.000 秒，24 fps，均有音轨�
 - 全仓 Python：430 passed、1 skipped；跳过来自已有工作流校验中没有 CLIPLoader 的模板。前端：42 项测试通过；Biome、typecheck、build、Ruff 和改动文件格式检查通过。
 - `/review-loop` 重档五角度独立审查 clean，无高置信 correctness finding、无降级。见 [REVIEW.md](REVIEW.md)。
 - 新版已启用原 8189 网站地址，保留现有口令、localhost / Tailscale 配置与 98 条任务记录（80 completed、18 deleted）。升级前备份任务库，历史状态及媒体读取兼容检查通过，见 [assets/enabled.json](assets/enabled.json)。
-- 用户已确认交付并要求合入主分支；收尾把网页代码、前端构建、ComfyUI 权重配置和侧栏入口统一迁至主目录，任务库、图片、视频与口令继续沿用。两个服务采用独立后台进程，分别检查 localhost 与已配置 Tailscale 入口的鉴权后健康状态。
+- 用户已确认交付，代码、开发树和使用说明已合入 `master`，主目录前端构建通过，任务库、图片、视频与口令继续沿用。用户要求现有进程留给其他开发项使用，服务由用户从主工作树自行启动；本轮不迁移或关闭这些进程，仅清理第 10 轮工作树与已合入分支。
 
 ## 局限性
 
