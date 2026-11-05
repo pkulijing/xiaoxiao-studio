@@ -1,13 +1,19 @@
+export type Workflow = "moss" | "qwen" | "i2i" | "i2v";
 export type ImageFile = {
   id: string;
   name: string;
   width: number;
   height: number;
   deleted: boolean;
+  media_type?: "image/png" | "video/mp4";
+  duration?: number | null;
 };
 export type Job = {
   id: string;
-  workflow: "moss" | "qwen";
+  workflow: Workflow;
+  seconds?: number;
+  aspect?: string;
+  fast?: boolean;
   status:
     | "submitting"
     | "queued"

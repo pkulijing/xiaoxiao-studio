@@ -1,0 +1,239 @@
+{
+  "a1ef60f5-5aa3-4edb-a20c-b881e9a84066": {
+    "prompt": [
+      0,
+      "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+      {
+        "unet": {
+          "class_type": "UNETLoader",
+          "inputs": {
+            "unet_name": "qwen_image_edit_2511_int8_convrot.safetensors",
+            "weight_dtype": "default"
+          }
+        },
+        "clip": {
+          "class_type": "CLIPLoader",
+          "inputs": {
+            "clip_name": "qwen_2.5_vl_7b_fp8_scaled.safetensors",
+            "type": "qwen_image",
+            "device": "default"
+          }
+        },
+        "vae": {
+          "class_type": "VAELoader",
+          "inputs": {
+            "vae_name": "qwen_image_vae.safetensors"
+          }
+        },
+        "load": {
+          "class_type": "LoadImage",
+          "inputs": {
+            "image": "minimax-mobile/ddaa0f7d-1d2d-4102-a4fb-6e71db0d4b96.png",
+            "upload": "image"
+          }
+        },
+        "resize": {
+          "class_type": "ImageScale",
+          "inputs": {
+            "image": [
+              "load",
+              0
+            ],
+            "upscale_method": "lanczos",
+            "width": 1368,
+            "height": 768,
+            "crop": "center"
+          }
+        },
+        "shift": {
+          "class_type": "ModelSamplingAuraFlow",
+          "inputs": {
+            "model": [
+              "lora",
+              0
+            ],
+            "shift": 3.1
+          }
+        },
+        "cfgnorm": {
+          "class_type": "CFGNorm",
+          "inputs": {
+            "model": [
+              "shift",
+              0
+            ],
+            "strength": 1.0
+          }
+        },
+        "positive": {
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "inputs": {
+            "clip": [
+              "clip",
+              0
+            ],
+            "prompt": "Change the snowy ground into lush green grass and add small yellow wildflowers. Keep the fox, camera angle and lighting.",
+            "vae": [
+              "vae",
+              0
+            ],
+            "image1": [
+              "resize",
+              0
+            ]
+          }
+        },
+        "negative": {
+          "class_type": "TextEncodeQwenImageEditPlus",
+          "inputs": {
+            "clip": [
+              "clip",
+              0
+            ],
+            "prompt": "",
+            "vae": [
+              "vae",
+              0
+            ],
+            "image1": [
+              "resize",
+              0
+            ]
+          }
+        },
+        "latent": {
+          "class_type": "VAEEncode",
+          "inputs": {
+            "pixels": [
+              "resize",
+              0
+            ],
+            "vae": [
+              "vae",
+              0
+            ]
+          }
+        },
+        "sample": {
+          "class_type": "KSampler",
+          "inputs": {
+            "model": [
+              "cfgnorm",
+              0
+            ],
+            "positive": [
+              "positive",
+              0
+            ],
+            "negative": [
+              "negative",
+              0
+            ],
+            "latent_image": [
+              "latent",
+              0
+            ],
+            "seed": 42,
+            "steps": 4,
+            "cfg": 1.0,
+            "sampler_name": "euler",
+            "scheduler": "simple",
+            "denoise": 1.0
+          }
+        },
+        "decode": {
+          "class_type": "VAEDecode",
+          "inputs": {
+            "samples": [
+              "sample",
+              0
+            ],
+            "vae": [
+              "vae",
+              0
+            ]
+          }
+        },
+        "lora": {
+          "class_type": "LoraLoaderModelOnly",
+          "inputs": {
+            "model": [
+              "unet",
+              0
+            ],
+            "lora_name": "Qwen-Image-Edit-2511-Lightning-4steps-V1.0-bf16.safetensors",
+            "strength_model": 1.0
+          }
+        },
+        "save": {
+          "class_type": "SaveImage",
+          "inputs": {
+            "images": [
+              "decode",
+              0
+            ],
+            "filename_prefix": "minimax-mobile/a1ef60f5-5aa3-4edb-a20c-b881e9a84066/result"
+          }
+        }
+      },
+      {
+        "create_time": 1793883356532
+      },
+      [
+        "save"
+      ]
+    ],
+    "outputs": {
+      "save": {
+        "images": [
+          {
+            "filename": "result_00001_.png",
+            "subfolder": "minimax-mobile/a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+            "type": "output",
+            "metadata": {
+              "kind": "image",
+              "width": 1368,
+              "height": 768
+            }
+          }
+        ]
+      }
+    },
+    "status": {
+      "status_str": "success",
+      "completed": true,
+      "messages": [
+        [
+          "execution_start",
+          {
+            "prompt_id": "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+            "timestamp": 1793883356532
+          }
+        ],
+        [
+          "execution_cached",
+          {
+            "nodes": [],
+            "prompt_id": "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+            "timestamp": 1793883356535
+          }
+        ],
+        [
+          "execution_success",
+          {
+            "prompt_id": "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+            "timestamp": 1793883375949
+          }
+        ]
+      ]
+    },
+    "meta": {
+      "save": {
+        "node_id": "save",
+        "display_node": "save",
+        "parent_node": null,
+        "real_node_id": "save"
+      }
+    }
+  }
+}

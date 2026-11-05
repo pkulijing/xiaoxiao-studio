@@ -1,0 +1,8 @@
+{
+  "id": "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+  "workflow": "i2i",
+  "prompt": "Change the snowy ground into lush green grass and add small yellow wildflowers. Keep the fox, camera angle and lighting.",
+  "target_id": "570cfaa2-d217-4970-a826-b3bf116d575e",
+  "seed": 42,
+  "seconds": 5
+}

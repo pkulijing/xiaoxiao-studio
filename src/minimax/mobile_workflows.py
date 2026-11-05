@@ -1,8 +1,11 @@
-"""将已验证的生图参数封装为仅保存一张结果的固定 API 图。"""
+"""将已验证的生成参数封装为仅保存最终图片或视频的固定 API 图。"""
 
 import json
 import re
 from pathlib import Path, PurePosixPath
+
+from minimax.h3_workflow import H3TextToVideo
+from minimax.portrait_edit import PortraitEdit
 
 
 class MobileWorkflows:
@@ -25,9 +28,11 @@ class MobileWorkflows:
         target: str | None = None,
         reference: str | None = None,
         fast: bool = True,
+        seconds: int = 5,
+        target_size: tuple[int, int] | None = None,
         prefix: str,
     ) -> dict:
-        if workflow not in {"moss", "qwen"}:
+        if workflow not in {"moss", "qwen", "i2i", "i2v"}:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
             raise ValueError("请选择方图、横图或竖图")
@@ -51,6 +56,29 @@ class MobileWorkflows:
             graph["9"]["inputs"]["filename_prefix"] = prefix
             return graph
         self._validate_path(target)
+        if workflow in {"i2i", "i2v"}:
+            if not prompt.strip():
+                raise ValueError("请填写编辑指令或视频描述")
+            if (
+                not isinstance(target_size, tuple)
+                or len(target_size) != 2
+                or any(type(side) is not int or side <= 0 for side in target_size)
+            ):
+                raise ValueError("输入图片尺寸必须为正整数宽高")
+            width, height = target_size
+            if workflow == "i2i":
+                return PortraitEdit(
+                    image=target,
+                    prompt=prompt.strip(),
+                    aspect_ratio=width / height,
+                    fast=fast,
+                    seed=seed,
+                    proportion_guard=None,
+                    filename_prefix=prefix,
+                ).build()
+            if type(seconds) is not int or not 2 <= seconds <= 8:
+                raise ValueError("视频时长必须为 2 至 8 秒的整数")
+            return self._i2v(prompt.strip(), seed, target, target_size, seconds, prefix)
         self._validate_path(reference)
         return self._qwen(prompt.strip(), seed, target, reference, fast, prefix)
 
@@ -64,6 +92,56 @@ class MobileWorkflows:
             or any(part in {"", ".", ".."} for part in value.split("/"))
         ):
             raise ValueError("图片路径必须是受限目录中的安全相对路径")
+
+    @staticmethod
+    def _i2v(
+        prompt: str,
+        seed: int,
+        target: str,
+        target_size: tuple[int, int],
+        seconds: int,
+        prefix: str,
+    ) -> dict:
+        scale = min(1.0, 1024 / max(target_size))
+        # 与上传时的整数像素缩放一致，再按最近 32 倍数对齐，平手向上。
+        width, height = (max(32, ((round(side * scale) + 16) // 32) * 32) for side in target_size)
+        graph = H3TextToVideo(
+            prompt=prompt,
+            seed=seed,
+            width=width,
+            height=height,
+            seconds=seconds,
+            fps=24,
+            steps=20,
+            filename_prefix=prefix,
+        ).build()
+        graph.update(
+            {
+                "load": {"class_type": "LoadImage", "inputs": {"image": target}},
+                "resize": {
+                    "class_type": "ImageScale",
+                    "inputs": {
+                        "image": ["load", 0],
+                        "upscale_method": "lanczos",
+                        "width": width,
+                        "height": height,
+                        "crop": "disabled",
+                    },
+                },
+                "trim_frames": {
+                    "class_type": "ImageFromBatch",
+                    "inputs": {"image": ["10", 0], "batch_index": 0, "length": seconds * 24},
+                },
+                "trim_audio": {
+                    "class_type": "TrimAudioDuration",
+                    "inputs": {"audio": ["23", 0], "start_index": 0.0, "duration": float(seconds)},
+                },
+            }
+        )
+        graph["104"]["inputs"]["first_frame"] = ["resize", 0]
+        graph["91"]["inputs"].update(images=["trim_frames", 0], audio=["trim_audio", 0])
+        graph["92"]["inputs"].update(format="mp4", codec={"codec": "h264"})
+        return graph
 
     def _qwen(
         self, prompt: str, seed: int, target: str, reference: str, fast: bool, prefix: str

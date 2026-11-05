@@ -1,0 +1,8 @@
+{
+  "id": "9c30b376-92a1-456a-a9b7-ca9854fa1d44",
+  "workflow": "i2v",
+  "prompt": "The fox gently turns its head toward the camera and twitches its ears. The camera stays still. Audio: a soft breeze and distant birdsong.",
+  "target_id": "27548243-ca78-46c4-b131-5d726b884690",
+  "seed": 42,
+  "seconds": 8
+}

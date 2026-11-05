@@ -5,7 +5,10 @@ import App from "./App";
 import type { Job } from "./api";
 
 afterEach(() => vi.restoreAllMocks());
-beforeEach(() => localStorage.clear());
+beforeEach(() => {
+  localStorage.clear();
+  vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+});
 function mockApi(authenticated = true) {
   return vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
     const path = String(url);
@@ -548,4 +551,221 @@ it("提交中连续点击只发一次请求，卸载清理轮询和正在进行�
   view.unmount();
   expect(clear).toHaveBeenCalled();
   expect(query?.[1]?.signal?.aborted).toBe(true);
+});
+
+it.each(["i2i", "i2v"])("%s 单图入口需要图片和指令，视频默认5秒且只传单图", async (workflow) => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/files" && options?.method === "POST")
+      return Response.json({
+        id: "single",
+        name: "input.png",
+        width: 100,
+        height: 100,
+        deleted: false,
+      });
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  render(<App />);
+  await userEvent.click(
+    await screen.findByRole("button", { name: workflow === "i2i" ? "图片编辑" : "图生视频" }),
+  );
+  const submitName = workflow === "i2i" ? "开始编辑" : "生成视频";
+  expect(screen.getByRole("button", { name: submitName })).toBeDisabled();
+  await userEvent.upload(
+    screen.getByLabelText(/输入图片/),
+    new File(["png"], "input.png", { type: "image/png" }),
+  );
+  expect(screen.getByRole("button", { name: submitName })).toBeDisabled();
+  await userEvent.type(
+    screen.getByLabelText(workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"),
+    "让树叶随风摆动",
+  );
+  if (workflow === "i2v") expect(screen.getByLabelText("视频长度")).toHaveValue("5");
+  else {
+    await userEvent.click(screen.getByText("高级设置"));
+    await userEvent.click(screen.getByLabelText(/快速模式/));
+  }
+  await userEvent.click(screen.getByRole("button", { name: submitName }));
+  await screen.findByText("排队中");
+  const submit = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  const payload = JSON.parse(String(submit?.[1]?.body));
+  expect(payload).toMatchObject({
+    workflow,
+    target_id: "single",
+    reference_id: null,
+    prompt: "让树叶随风摆动",
+  });
+  if (workflow === "i2v") expect(payload.seconds).toBe(5);
+  else expect(payload.fast).toBe(false);
+});
+
+it.each([2, 3, 4, 5, 6, 7, 8])("视频可选择%d秒，非法值不能提交", async (seconds) => {
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "single", name: "input.png", width: 100, height: 100, deleted: false },
+      reference: null,
+    }),
+  );
+  const api = mockApi();
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图生视频" }));
+  await userEvent.type(screen.getByLabelText("动作、镜头与声音描述"), "微风");
+  const control = screen.getByLabelText("视频长度");
+  expect(Array.from((control as HTMLSelectElement).options).map((option) => option.value)).toEqual([
+    "2",
+    "3",
+    "4",
+    "5",
+    "6",
+    "7",
+    "8",
+  ]);
+  fireEvent.change(control, { target: { value: "9" } });
+  expect(screen.getByRole("button", { name: "生成视频" })).toBeDisabled();
+  await userEvent.selectOptions(control, String(seconds));
+  await userEvent.click(screen.getByRole("button", { name: "生成视频" }));
+  await screen.findByText("排队中");
+  const submit = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(submit?.[1]?.body)).seconds).toBe(seconds);
+});
+
+it("视频内联播放下载且不能复用，所有图片结果提供编辑和视频复用", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  const file = {
+    id: "video",
+    name: "clip.mp4",
+    width: 640,
+    height: 480,
+    deleted: false,
+    media_type: "video/mp4",
+    duration: 8,
+  };
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/jobs")
+      return Response.json({
+        jobs: [
+          {
+            id: "v",
+            workflow: "i2v",
+            seconds: 8,
+            status: "completed",
+            prompt: "微风",
+            seed: 1,
+            created_at: "2026-11-03T10:00:00Z",
+            error: null,
+            inputs: [],
+            outputs: [file],
+          },
+          {
+            id: "p",
+            workflow: "qwen",
+            status: "completed",
+            prompt: "换头",
+            seed: 1,
+            created_at: "2026-11-03T10:00:00Z",
+            error: null,
+            inputs: [],
+            outputs: [
+              { ...file, id: "image", name: "image.png", media_type: "image/png", duration: null },
+            ],
+          },
+        ],
+      });
+    if (url === "/api/files/image/reuse")
+      return Response.json({ ...file, id: "reused", media_type: "image/png" });
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  const view = render(<App />);
+  expect(await screen.findByRole("link", { name: "下载视频 ↓" })).toHaveAttribute(
+    "href",
+    "/api/files/video?download=true",
+  );
+  const video = view.container.querySelector("video");
+  expect(video).toHaveAttribute("controls");
+  expect(video).toHaveAttribute("playsinline");
+  expect(video).toHaveAttribute("src", "/api/files/video");
+  expect(screen.getByText("成片时长 8 秒")).toBeInTheDocument();
+  expect(screen.getAllByRole("button", { name: "用于图片编辑 →" })).toHaveLength(1);
+  await userEvent.click(screen.getByRole("button", { name: "用于生成视频 →" }));
+  expect(await screen.findByRole("img", { name: "输入图片" })).toHaveAttribute(
+    "src",
+    "/api/files/reused",
+  );
+  expect(screen.getByRole("button", { name: "图生视频" })).toHaveAttribute("aria-pressed", "true");
+});
+
+it.each([undefined, 2, 8])(
+  "视频未知提交刷新保留原参数（时长%s），旧缓存按5秒展示",
+  async (seconds) => {
+    const payload = {
+      id: "pending-video",
+      workflow: "i2v",
+      prompt: "原始动作",
+      aspect: "portrait",
+      seed: 8,
+      target_id: "saved-image",
+      reference_id: null,
+      fast: true,
+      ...(seconds === undefined ? {} : { seconds }),
+    };
+    localStorage.setItem("studio-pending", JSON.stringify({ id: payload.id, payload }));
+    const api = mockApi();
+    render(<App />);
+    await screen.findByText(new RegExp(`原任务：图生视频 · ${seconds ?? 5} 秒`));
+    expect(
+      api.mock.calls.some(([url, options]) => url === "/api/jobs" && options?.method === "POST"),
+    ).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "图生视频" }));
+    await userEvent.type(screen.getByLabelText("动作、镜头与声音描述"), "新动作");
+    await userEvent.selectOptions(screen.getByLabelText("视频长度"), "7");
+    expect(screen.getByRole("button", { name: "生成视频" })).toBeDisabled();
+    await userEvent.click(screen.getByRole("button", { name: "重试原任务" }));
+    await screen.findByText("排队中");
+    const submit = api.mock.calls.find(
+      ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+    );
+    expect(JSON.parse(String(submit?.[1]?.body))).toEqual(payload);
+  },
+);
+
+it("视频表单刷新恢复类型、图片、提示词与时长", async () => {
+  const target = { id: "saved-image", name: "image.png", width: 100, height: 100, deleted: false };
+  localStorage.setItem("studio-selection", JSON.stringify({ target, reference: null }));
+  mockApi();
+  const first = render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图生视频" }));
+  await userEvent.type(screen.getByLabelText("动作、镜头与声音描述"), "镜头向上移动");
+  await userEvent.selectOptions(screen.getByLabelText("视频长度"), "8");
+  first.unmount();
+  render(<App />);
+  expect(await screen.findByLabelText("动作、镜头与声音描述")).toHaveValue("镜头向上移动");
+  expect(screen.getByLabelText("视频长度")).toHaveValue("8");
+  expect(screen.getByRole("img", { name: "输入图片" })).toHaveAttribute(
+    "src",
+    "/api/files/saved-image",
+  );
+  expect(screen.getByRole("button", { name: "生成视频" })).toBeEnabled();
+});
+
+it.each([
+  ["千问换头", 20],
+  ["图片编辑", 40],
+] as const)("%s 说明实际慢档步数为%d步", async (name, steps) => {
+  mockApi();
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name }));
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(
+    screen.getByLabelText(`快速模式 · Lightning 4 步（关闭后为 ${steps} 步慢档）`),
+  ).toBeChecked();
 });

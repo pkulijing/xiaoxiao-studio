@@ -18,6 +18,7 @@ import httpx
 from dotenv import set_key
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from minimax.media_probe import MediaProbe
 from minimax.mobile_workflows import MobileWorkflows
 
 
@@ -81,6 +82,13 @@ class MobileService:
             CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, csrf TEXT, expires REAL);
             CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
         """)
+        columns = {row["name"] for row in self.db.execute("PRAGMA table_info(files)")}
+        if "media_type" not in columns:
+            self.db.execute(
+                "ALTER TABLE files ADD COLUMN media_type TEXT NOT NULL DEFAULT 'image/png'"
+            )
+        if "duration" not in columns:
+            self.db.execute("ALTER TABLE files ADD COLUMN duration REAL")
         fingerprint = hashlib.sha256(config.password.encode()).hexdigest()
         previous = self.db.execute("SELECT value FROM settings WHERE key='password'").fetchone()
         if previous is None or previous[0] != fingerprint:
@@ -102,7 +110,7 @@ class MobileService:
     def _public_file(row):
         return {
             key: bool(row[key]) if key == "deleted" else row[key]
-            for key in ("id", "name", "width", "height", "deleted")
+            for key in ("id", "name", "width", "height", "deleted", "media_type", "duration")
         }
 
     def _path(self, row):
@@ -128,11 +136,11 @@ class MobileService:
                 raise KeyError("图片文件不存在")
             return path
 
-    def _register(self, kind, relative, width, height):
+    def _register(self, kind, relative, width, height, media_type="image/png", duration=None):
         file_id = str(uuid4())
         self.db.execute(
-            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height) VALUES(?,?,?,?,?,?)",
-            (file_id, kind, relative, Path(relative).name, width, height),
+            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height,media_type,duration) VALUES(?,?,?,?,?,?,?,?)",
+            (file_id, kind, relative, Path(relative).name, width, height, media_type, duration),
         )
         self.db.commit()
         row = self.db.execute(
@@ -176,6 +184,8 @@ class MobileService:
 
     def reuse(self, file_id):
         with self.lock:
+            if self._file(file_id)["media_type"] != "image/png":
+                raise ValueError("只能将图片复用为输入")
             path = self.file_path(file_id)
             if path.stat().st_size > self.config.max_bytes:
                 raise ValueError("图片超过上传体积上限")
@@ -238,17 +248,20 @@ class MobileService:
                 raise ValueError("seed 必须在 0 到 4294967295 之间")
             input_ids = []
             paths = {}
-            if workflow == "qwen":
-                for key in ("target_id", "reference_id"):
+            target_size = None
+            if workflow in {"qwen", "i2i", "i2v"}:
+                for key in ("target_id", "reference_id") if workflow == "qwen" else ("target_id",):
                     file_id = payload.get(key)
                     if not file_id:
-                        raise ValueError("千问需要底图与身份参考图")
+                        raise ValueError("请上传所需的输入图片")
                     row = self._file(file_id)
-                    if row["kind"] != "input":
+                    if row["kind"] != "input" or row["media_type"] != "image/png":
                         raise ValueError("请先将结果选作底图")
                     self.file_path(file_id)
                     paths[key] = "minimax-mobile/" + row["path"]
                     input_ids.append(file_id)
+                    if key == "target_id":
+                        target_size = (row["width"], row["height"])
             graph = self.workflows.build(
                 workflow,
                 prompt=prompt,
@@ -257,6 +270,8 @@ class MobileService:
                 target=paths.get("target_id"),
                 reference=paths.get("reference_id"),
                 fast=payload.get("fast", True),
+                seconds=payload.get("seconds", 5),
+                target_size=target_size,
                 prefix=f"minimax-mobile/{job_id}/result",
             )
             job = {
@@ -264,6 +279,9 @@ class MobileService:
                 "workflow": workflow,
                 "prompt": prompt,
                 "seed": seed,
+                "seconds": payload.get("seconds", 5),
+                "aspect": payload.get("aspect", "square"),
+                "fast": payload.get("fast", True),
                 "created_at": datetime.fromtimestamp(self.config.clock(), UTC).isoformat(),
                 "status": "submitting",
                 "error": None,
@@ -339,13 +357,20 @@ class MobileService:
                     error="生成失败："
                     + json.dumps(status.get("messages", []), ensure_ascii=False)[-1800:],
                 )
-                self._collect_outputs(job, record)
+                try:
+                    self._collect_outputs(job, record)
+                except (ValueError, OSError) as exc:
+                    job["error"] += f"；部分结果无法读取：{exc}"
             elif status.get("completed"):
-                self._collect_outputs(job, record)
+                try:
+                    self._collect_outputs(job, record)
+                except (ValueError, OSError) as exc:
+                    job.update(status="failed", error=f"生成结果无法读取：{exc}")
+                    return
                 outputs = self.get_job(job["id"])["outputs"]
                 job.update(
                     status="completed" if outputs else "failed",
-                    error=None if outputs else "任务完成但没有可读取的图片",
+                    error=None if outputs else "任务完成但没有可读取的结果",
                 )
         elif any(item[1] == job["id"] for item in queue.get("queue_running", [])):
             job.update(status="running", error=None)
@@ -371,15 +396,35 @@ class MobileService:
 
     def _collect_disk_outputs(self, job):
         directory = self._path({"kind": "output", "path": job["id"]})
-        for path in directory.glob("result_*.png"):
+        suffix = "mp4" if job["workflow"] == "i2v" else "png"
+        for path in directory.glob(f"result_*.{suffix}"):
             self._output_file(job, f"{job['id']}/{path.name}")
 
     def _output_file(self, job, relative):
         path = self._path({"kind": "output", "path": relative})
-        with Image.open(path) as image:
-            file = self._register("output", relative, *image.size)
+        video = job["workflow"] == "i2v"
+        if path.suffix != (".mp4" if video else ".png"):
+            raise ValueError("生成结果媒体类型与任务不符")
+        # 先登记归属，损坏结果也能清理；清理过程不再依赖媒体解码成功。
+        file = self._register("output", relative, 0, 0, "video/mp4" if video else "image/png")
         self.db.execute(
             "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
+        )
+        self.db.commit()
+        if job.get("cleanup_requested"):
+            return
+        if video:
+            width, height, duration = MediaProbe.video(path)
+            if abs(duration - job.get("seconds", 5)) > 1 / 24:
+                raise ValueError("视频时长与所选时长不一致")
+        else:
+            with Image.open(path) as image:
+                image.verify()
+                width, height = image.size
+            duration = None
+        self.db.execute(
+            "UPDATE files SET width=?,height=?,duration=? WHERE id=?",
+            (width, height, duration, file["id"]),
         )
         self.db.commit()
 
@@ -414,11 +459,11 @@ class MobileService:
             job = self.get_job(job_id)
             if job["status"] in self.ACTIVE:
                 raise ValueError("任务仍在执行、排队或状态未确认，不能清理")
+            job["cleanup_requested"] = True
             self._collect_disk_outputs(job)
             ids = {
                 ref[0] for ref in self.db.execute("SELECT file FROM refs WHERE job=?", (job_id,))
             }
-            job["cleanup_requested"] = True
             self._save(job)
             results = []
             for file_id in ids:

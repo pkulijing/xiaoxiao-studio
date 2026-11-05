@@ -1,7 +1,8 @@
-import type { ImageFile } from "./api";
+import type { ImageFile, Workflow } from "./api";
 export type JobPayload = {
   id: string;
-  workflow: "moss" | "qwen";
+  workflow: Workflow;
+  seconds?: number;
   prompt: string;
   aspect: string;
   seed: number | null;
@@ -21,3 +22,12 @@ export function readStored<T>(key: string): T | null {
 export function readSelection(): { target: ImageFile | null; reference: ImageFile | null } {
   return readStored("studio-selection") ?? { target: null, reference: null };
 }
+
+export type ComposerDraft = {
+  workflow: Workflow;
+  prompt: string;
+  aspect: string;
+  seed: string;
+  fast: boolean;
+  seconds: number;
+};

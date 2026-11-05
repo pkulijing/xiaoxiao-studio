@@ -1,17 +1,29 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type ImageFile, type Job, request, type Session } from "./api";
+import { ApiError, type ImageFile, type Job, request, type Session, type Workflow } from "./api";
 import { createJobId } from "./id";
-import { type PendingSubmission, readSelection, readStored } from "./storage";
+import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 
 const statusNames: Record<Job["status"], string> = {
   submitting: "正在提交",
   queued: "排队中",
-  running: "正在绘制",
+  running: "正在生成",
   completed: "已完成",
   failed: "生成失败",
   unknown: "状态待确认",
   deleted: "电脑副本已删除",
   delete_failed: "部分文件未删除",
+};
+const workflowNames: Record<Workflow, string> = {
+  moss: "MOSS 生图",
+  qwen: "千问换头",
+  i2i: "图片编辑",
+  i2v: "图生视频",
+};
+const submitNames: Record<Workflow, string> = {
+  moss: "开始生成",
+  qwen: "开始换头",
+  i2i: "开始编辑",
+  i2v: "生成视频",
 };
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 function errorText(error: unknown) {
@@ -22,13 +34,16 @@ export default function App() {
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
-  const [workflow, setWorkflow] = useState<"moss" | "qwen">(() =>
-    readSelection().target || readSelection().reference ? "qwen" : "moss",
+  const [draft] = useState(() => readStored<ComposerDraft>("studio-draft"));
+  const [workflow, setWorkflow] = useState<Workflow>(
+    () =>
+      draft?.workflow ?? (readSelection().target || readSelection().reference ? "qwen" : "moss"),
   );
-  const [prompt, setPrompt] = useState("");
-  const [aspect, setAspect] = useState("portrait");
-  const [seed, setSeed] = useState("");
-  const [fast, setFast] = useState(true);
+  const [prompt, setPrompt] = useState(draft?.prompt ?? "");
+  const [aspect, setAspect] = useState(draft?.aspect ?? "portrait");
+  const [seed, setSeed] = useState(draft?.seed ?? "");
+  const [fast, setFast] = useState(draft?.fast ?? true);
+  const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [reference, setReference] = useState<ImageFile | null>(() => readSelection().reference);
   const [orphans, setOrphans] = useState<ImageFile[]>([]);
@@ -54,6 +69,12 @@ export default function App() {
     pendingRef.current = value;
     setPendingSubmission(value);
   }, []);
+  useEffect(() => {
+    localStorage.setItem(
+      "studio-draft",
+      JSON.stringify({ workflow, prompt, aspect, seed, fast, seconds }),
+    );
+  }, [workflow, prompt, aspect, seed, fast, seconds]);
   const csrf = session?.csrf_token ?? null;
   useEffect(() => {
     const requireLogin = () => {
@@ -165,7 +186,7 @@ export default function App() {
       job = confirmed;
     }
     savePending(null);
-    if (pending.payload.workflow === "qwen") {
+    if (pending.payload.workflow !== "moss") {
       setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       setReference((current) => (current?.id === pending.payload.reference_id ? null : current));
     }
@@ -217,7 +238,13 @@ export default function App() {
     });
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
-  const ready = workflow === "moss" ? Boolean(prompt.trim()) : Boolean(target && reference);
+  const validSeconds = Number.isInteger(seconds) && seconds >= 2 && seconds <= 8;
+  const ready =
+    workflow === "moss"
+      ? Boolean(prompt.trim())
+      : workflow === "qwen"
+        ? Boolean(target && reference)
+        : Boolean(target && prompt.trim() && (workflow !== "i2v" || validSeconds));
   const passwordLength = Array.from(newPassword).length;
   const validNewPassword =
     passwordLength >= 6 && passwordLength <= 128 && newPassword === confirmPassword;
@@ -358,12 +385,15 @@ export default function App() {
               <span /> {health}
             </p>
           </div>
-          <section className="panel composer" aria-label="创建图片">
+          <section className="panel composer" aria-label="创建作品">
             {pendingSubmission && (
               <section className="notice" aria-label="待确认提交">
                 <strong>上次任务提交尚未确认</strong>
                 <p>
-                  原任务：{pendingSubmission.payload.workflow === "moss" ? "MOSS 生图" : "千问换头"}{" "}
+                  原任务：{workflowNames[pendingSubmission.payload.workflow]}
+                  {pendingSubmission.payload.workflow === "i2v"
+                    ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
+                    : ""}{" "}
                   · {pendingSubmission.payload.prompt || pendingSubmission.id}
                 </p>
                 <p>
@@ -379,26 +409,17 @@ export default function App() {
               </section>
             )}
             <div className="tabs">
-              <button
-                type="button"
-                aria-pressed={workflow === "moss"}
-                disabled={busy || Boolean(uploading)}
-                onClick={() => {
-                  setWorkflow("moss");
-                }}
-              >
-                MOSS 生图
-              </button>
-              <button
-                type="button"
-                aria-pressed={workflow === "qwen"}
-                disabled={busy || Boolean(uploading)}
-                onClick={() => {
-                  setWorkflow("qwen");
-                }}
-              >
-                千问换头
-              </button>
+              {(Object.keys(workflowNames) as Workflow[]).map((kind) => (
+                <button
+                  key={kind}
+                  type="button"
+                  aria-pressed={workflow === kind}
+                  disabled={busy || Boolean(uploading)}
+                  onClick={() => setWorkflow(kind)}
+                >
+                  {workflowNames[kind]}
+                </button>
+              ))}
             </div>
             <form
               onSubmit={(e) => {
@@ -415,9 +436,10 @@ export default function App() {
                       prompt: prompt.trim(),
                       aspect,
                       seed: seed ? Number(seed) : null,
-                      target_id: workflow === "qwen" ? (target?.id ?? null) : null,
+                      target_id: workflow !== "moss" ? (target?.id ?? null) : null,
                       reference_id: workflow === "qwen" ? (reference?.id ?? null) : null,
                       fast,
+                      ...(workflow === "i2v" ? { seconds } : {}),
                     },
                   };
                   savePending(pending);
@@ -451,7 +473,7 @@ export default function App() {
                     <option value="landscape">横图 · 更宽的风景</option>
                   </select>
                 </>
-              ) : (
+              ) : workflow === "qwen" ? (
                 <>
                   <p className="workflow-note">保留底图的动作和场景，使用参考图中的人物身份。</p>
                   <div className="uploads">
@@ -462,6 +484,59 @@ export default function App() {
                     支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。上传后最长边缩至
                     1024，保留原始比例，并移除照片元信息。生成式换头可能改变底图细节。
                   </p>
+                </>
+              ) : (
+                <>
+                  <p className="workflow-note">
+                    {workflow === "i2i"
+                      ? "用文字编辑图片，生成式编辑可能改变原图细节。"
+                      : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
+                  </p>
+                  {imageInput(
+                    "target",
+                    "输入图片",
+                    workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
+                    target,
+                  )}
+                  <p className="hint">
+                    支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。输入图片最长边限制为
+                    1024。
+                    {workflow === "i2v"
+                      ? "视频尺寸对齐可能轻微改变比例。"
+                      : "生成画幅遵循输入图片比例。"}
+                  </p>
+                  <label htmlFor="prompt">
+                    {workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"}
+                  </label>
+                  <textarea
+                    id="prompt"
+                    rows={4}
+                    required
+                    value={prompt}
+                    onChange={(e) => setPrompt(e.target.value)}
+                    placeholder={
+                      workflow === "i2i"
+                        ? "例如：把背景改成雨后的山林，保留人物动作…"
+                        : "例如：镜头缓慢推进，树叶随风摆动，传来鸟鸣…"
+                    }
+                  />
+                  {workflow === "i2v" && (
+                    <>
+                      <label htmlFor="seconds">视频长度</label>
+                      <select
+                        id="seconds"
+                        value={seconds}
+                        onChange={(e) => setSeconds(Number(e.target.value))}
+                      >
+                        {[2, 3, 4, 5, 6, 7, 8].map((value) => (
+                          <option key={value} value={value}>
+                            {value} 秒
+                          </option>
+                        ))}
+                      </select>
+                      {!validSeconds && <p className="error-text">请选择 2 到 8 秒的整数。</p>}
+                    </>
+                  )}
                 </>
               )}
               <details>
@@ -477,7 +552,7 @@ export default function App() {
                   placeholder="每次一点新惊喜"
                 />
                 {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
-                {workflow === "qwen" && (
+                {(workflow === "qwen" || workflow === "i2i") && (
                   <label className="check" htmlFor="fast">
                     <input
                       id="fast"
@@ -487,7 +562,7 @@ export default function App() {
                         setFast(e.target.checked);
                       }}
                     />
-                    快速模式 · Lightning 4 步
+                    快速模式 · Lightning 4 步（关闭后为 {workflow === "qwen" ? 20 : 40} 步慢档）
                   </label>
                 )}
               </details>
@@ -498,7 +573,7 @@ export default function App() {
                   busy || Boolean(uploading) || !ready || !validSeed || Boolean(pendingSubmission)
                 }
               >
-                {busy ? "正在处理…" : workflow === "moss" ? "开始生成" : "开始换头"}
+                {busy ? "正在处理…" : submitNames[workflow]}
                 <span aria-hidden="true">↗</span>
               </button>
             </form>
@@ -520,7 +595,10 @@ export default function App() {
               jobs.map((job) => (
                 <article className="panel job" key={job.id}>
                   <div className="job-heading">
-                    <span>{job.workflow === "moss" ? "MOSS 生图" : "千问换头"}</span>
+                    <span>
+                      {workflowNames[job.workflow]}
+                      {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
+                    </span>
                     <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
                       {statusNames[job.status]}
                     </span>
@@ -529,20 +607,36 @@ export default function App() {
                     .filter((file) => !file.deleted)
                     .map((file) => (
                       <div className="result" key={file.id}>
-                        <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">
-                          <img
-                            loading="lazy"
-                            src={`/api/files/${file.id}`}
-                            alt={job.prompt || "千问换头结果"}
-                          />
-                        </a>
+                        {file.media_type === "video/mp4" ? (
+                          <>
+                            {/* biome-ignore lint/a11y/useMediaCaption: 生成视频尚无可用的字幕转录，不能伪造字幕轨道。 */}
+                            <video
+                              src={`/api/files/${file.id}`}
+                              controls
+                              playsInline
+                              preload="metadata"
+                              aria-label={job.prompt || "生成视频"}
+                            />
+                            {file.duration != null && (
+                              <p className="hint">成片时长 {file.duration} 秒</p>
+                            )}
+                          </>
+                        ) : (
+                          <a href={`/api/files/${file.id}`} target="_blank" rel="noreferrer">
+                            <img
+                              loading="lazy"
+                              src={`/api/files/${file.id}`}
+                              alt={job.prompt || "千问换头结果"}
+                            />
+                          </a>
+                        )}
                         <div className="result-actions">
                           <a
                             className="button"
                             href={`/api/files/${file.id}?download=true`}
                             download
                           >
-                            下载图片 ↓
+                            {file.media_type === "video/mp4" ? "下载视频 ↓" : "下载图片 ↓"}
                           </a>
                           <a
                             className="button quiet"
@@ -550,31 +644,50 @@ export default function App() {
                             target="_blank"
                             rel="noreferrer"
                           >
-                            打开原图 ↗
+                            {file.media_type === "video/mp4" ? "打开视频 ↗" : "打开原图 ↗"}
                           </a>
                         </div>
-                        {job.workflow === "moss" && (
-                          <button
-                            type="button"
-                            className="reuse"
-                            disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-                            onClick={() =>
-                              void action(async () => {
-                                const image = await request<ImageFile>(
-                                  `/files/${file.id}/reuse`,
-                                  csrf,
-                                  { method: "POST" },
-                                );
-                                setTarget(image);
-                                setWorkflow("qwen");
-                                setNotice("已设为换头底图，请上传身份参考。");
-                                window.scrollTo({ top: 0, behavior: "smooth" });
-                              })
-                            }
-                          >
-                            用这张图换头 →
-                          </button>
-                        )}
+                        {file.media_type !== "video/mp4" &&
+                          (
+                            [
+                              "i2i",
+                              "i2v",
+                              ...(job.workflow === "moss" ? ["qwen"] : []),
+                            ] as Workflow[]
+                          ).map((kind) => (
+                            <button
+                              key={kind}
+                              type="button"
+                              className="reuse"
+                              disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                              onClick={() =>
+                                void action(async () => {
+                                  const image = await request<ImageFile>(
+                                    `/files/${file.id}/reuse`,
+                                    csrf,
+                                    { method: "POST" },
+                                  );
+                                  setTarget(image);
+                                  setWorkflow(kind);
+                                  setPrompt("");
+                                  setNotice(
+                                    kind === "qwen"
+                                      ? "已设为换头底图，请上传身份参考。"
+                                      : kind === "i2i"
+                                        ? "已设为编辑图片，请填写编辑指令。"
+                                        : "已设为视频首图，请描述动作、镜头与声音。",
+                                  );
+                                  window.scrollTo({ top: 0, behavior: "smooth" });
+                                })
+                              }
+                            >
+                              {kind === "qwen"
+                                ? "用这张图换头 →"
+                                : kind === "i2i"
+                                  ? "用于图片编辑 →"
+                                  : "用于生成视频 →"}
+                            </button>
+                          ))}
                       </div>
                     ))}
                   {activeStatuses.has(job.status) && (
@@ -582,7 +695,7 @@ export default function App() {
                       <span className="pulse" />
                       {job.status === "unknown"
                         ? "等待电脑确认任务状态，请勿重复创建。"
-                        : "画面正在酝酿，可以放心离开页面。"}
+                        : "作品正在生成，可以放心离开页面。"}
                     </div>
                   )}
                   {job.prompt && <p className="job-prompt">{job.prompt}</p>}
@@ -686,7 +799,7 @@ export default function App() {
                 </button>
               </form>
             </details>
-            <p>图片在你的电脑上处理。下载后请确认手机已保存，再删除电脑副本。</p>
+            <p>图片和视频在你的电脑上处理。下载后请确认手机已保存，再删除电脑副本。</p>
             <button
               type="button"
               className="quiet"
@@ -716,12 +829,12 @@ export default function App() {
             aria-labelledby="delete-title"
           >
             <span className="eyebrow">清理电脑存储</span>
-            <h2 id="delete-title">删除这些图片副本？</h2>
+            <h2 id="delete-title">删除这些作品副本？</h2>
             <p>
-              将删除此任务登记的上传图、生成图和临时文件。正在使用或被其他任务引用的图片会保留并说明原因。
+              将删除此任务登记的上传图、生成图片、视频和临时文件。正在使用或被其他任务引用的图片会保留并说明原因。
             </p>
             <p className="hint">
-              手机已下载的图片不受影响。浏览器发起下载不代表图片已存入相册，请先确认保存。
+              手机已下载的作品不受影响。浏览器发起下载不代表作品已存入相册，请先确认保存。
             </p>
             <div className="modal-actions">
               <button type="button" disabled={busy} onClick={() => setConfirmJob(null)}>

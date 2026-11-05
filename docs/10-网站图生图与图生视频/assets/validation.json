@@ -1,0 +1,127 @@
+{
+  "url": "http://127.0.0.1:40253",
+  "runs": [
+    {
+      "workflow": "i2i",
+      "seconds": 5,
+      "job_id": "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+      "elapsed_seconds": 22.18,
+      "media": {
+        "id": "423c2e2e-b68a-4e43-9b5e-db69aecac606",
+        "name": "result_00001_.png",
+        "width": 1368,
+        "height": 768,
+        "deleted": false,
+        "media_type": "image/png",
+        "duration": null
+      },
+      "sha256": "a6e101294dfbc5403bb9eab5ab0dbd2d591ed477595ea2f3b507202f3bd23005",
+      "execution_seconds": 19.417
+    },
+    {
+      "workflow": "i2v",
+      "seconds": 2,
+      "job_id": "dfe6427b-1c55-4e2f-9399-3b66fcd02106",
+      "elapsed_seconds": 74.21,
+      "media": {
+        "id": "2a64176f-9dd8-43a7-856a-dfec187d7103",
+        "name": "result_00001_.mp4",
+        "width": 1024,
+        "height": 576,
+        "deleted": false,
+        "media_type": "video/mp4",
+        "duration": 2.0
+      },
+      "sha256": "81477d95283f6fa510d109b422e77f2c5b506d8d92e21bd38837f1c9706ee55b",
+      "range_ok": true,
+      "execution_seconds": 72.603
+    },
+    {
+      "workflow": "i2v",
+      "seconds": 5,
+      "job_id": "8697d321-180c-4c33-881f-5103d04bb497",
+      "elapsed_seconds": 166.277,
+      "media": {
+        "id": "6b81a76a-7be5-4a38-b754-493e88608321",
+        "name": "result_00001_.mp4",
+        "width": 1024,
+        "height": 576,
+        "deleted": false,
+        "media_type": "video/mp4",
+        "duration": 5.0
+      },
+      "sha256": "93a69be3bb501e9b57deb627f35b6cabf6ad580dbd522a717ab5d9c019ba7f24",
+      "range_ok": true,
+      "execution_seconds": 163.066
+    },
+    {
+      "workflow": "i2v",
+      "seconds": 8,
+      "job_id": "9c30b376-92a1-456a-a9b7-ca9854fa1d44",
+      "media": {
+        "id": "37ad5e4f-d733-4c6e-9ee7-db803a48fc0b",
+        "name": "result_00001_.mp4",
+        "width": 1024,
+        "height": 576,
+        "deleted": false,
+        "media_type": "video/mp4",
+        "duration": 8.0
+      },
+      "sha256": "978f494b0e4c31bd212d66ba78893648c6b077bbba90b18b54a2abe37d0450bc",
+      "range_ok": true,
+      "recovered_after_web_restart": true,
+      "execution_seconds": 305.861
+    }
+  ],
+  "web_restart_during_generation": {
+    "job_id": "9c30b376-92a1-456a-a9b7-ca9854fa1d44",
+    "same_id_recovered": true,
+    "automatically_resubmitted": false
+  },
+  "cleanup": {
+    "jobs": [
+      {
+        "job_id": "dfe6427b-1c55-4e2f-9399-3b66fcd02106",
+        "deleted": true,
+        "disk_absent": true,
+        "repeat_delete_ok": true
+      },
+      {
+        "job_id": "8697d321-180c-4c33-881f-5103d04bb497",
+        "deleted": true,
+        "disk_absent": true,
+        "repeat_delete_ok": true
+      },
+      {
+        "job_id": "9c30b376-92a1-456a-a9b7-ca9854fa1d44",
+        "deleted": true,
+        "disk_absent": true,
+        "repeat_delete_ok": true
+      },
+      {
+        "job_id": "a1ef60f5-5aa3-4edb-a20c-b881e9a84066",
+        "deleted": true,
+        "disk_absent": true,
+        "repeat_delete_ok": true
+      }
+    ],
+    "unused_uploads_cleared": true,
+    "original_source_unchanged": true,
+    "documentation_artifacts_preserved": true
+  },
+  "browser_validation": {
+    "viewport": [
+      390,
+      844
+    ],
+    "no_horizontal_overflow": true,
+    "four_entries": true,
+    "default_seconds": 5,
+    "selected_seconds_and_description_survive_refresh": true,
+    "result_reuse_to_first_frame": true,
+    "five_second_video_played_to_end": true,
+    "video_metadata_ready_state": 4,
+    "console_errors": [],
+    "real_phone_gallery_save_tested": false
+  }
+}

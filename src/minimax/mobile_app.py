@@ -24,6 +24,7 @@ class JobRequest(BaseModel):
     target_id: str | None = None
     reference_id: str | None = None
     fast: bool = True
+    seconds: int = Field(default=5, ge=2, le=8, strict=True)
 
 
 class LoginRequest(BaseModel):
@@ -89,7 +90,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         result.headers["X-Content-Type-Options"] = "nosniff"
         result.headers["Referrer-Policy"] = "no-referrer"
         result.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            "default-src 'self'; img-src 'self' blob: data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
         return result
 
@@ -186,7 +187,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         path = service.file_path(file_id)
         return FileResponse(
             path,
-            media_type="image/png",
+            media_type="video/mp4" if path.suffix == ".mp4" else "image/png",
             filename=path.name,
             content_disposition_type="attachment" if download else "inline",
         )

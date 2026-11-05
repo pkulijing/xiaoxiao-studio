@@ -169,3 +169,165 @@ def test_graph_has_only_one_output_and_no_dead_nodes(workflow):
         node["class_type"] not in {"PreviewImage", "SaveVideo", "CreateVideo"}
         for node in graph.values()
     )
+
+
+@pytest.mark.parametrize("fast,steps,cfg", [(True, 4, 1.0), (False, 40, 3.0)])
+def test_i2i_is_single_image_edit_without_portrait_prompt(fast, steps, cfg):
+    graph = MobileWorkflows(ROOT).build(
+        "i2i",
+        prompt="  把天空改为蓝色  ",
+        target="mobile/input.png",
+        target_size=(1600, 900),
+        fast=fast,
+        seed=73,
+        prefix="mobile/job/result",
+    )
+    assert graph["positive"]["inputs"]["prompt"] == "把天空改为蓝色"
+    assert graph["negative"]["inputs"]["prompt"] == ""
+    assert graph["sample"]["inputs"]["steps"] == steps
+    assert graph["sample"]["inputs"]["cfg"] == cfg
+    assert graph["sample"]["inputs"]["seed"] == 73
+    assert graph["clip"]["inputs"]["type"] == "qwen_image"
+    assert graph["resize"]["inputs"]["width"] == 1368
+    assert graph["resize"]["inputs"]["height"] == 768
+    assert graph["save"]["inputs"]["filename_prefix"] == "mobile/job/result"
+    assert ("lora" in graph) == fast
+    assert len([n for n in graph.values() if n["class_type"] == "LoadImage"]) == 1
+    assert all("bfs" not in str(n).lower() for n in graph.values())
+
+
+@pytest.mark.parametrize(
+    "seconds,frames", [(2, 56), (3, 73), (4, 107), (5, 124), (6, 158), (7, 175), (8, 192)]
+)
+def test_i2v_trims_legal_sampling_length_to_requested_video_and_audio(seconds, frames):
+    graph = MobileWorkflows(ROOT).build(
+        "i2v",
+        prompt="狐狸转头，风声",
+        target="mobile/input.png",
+        target_size=(720, 1280),
+        seconds=seconds,
+        seed=73,
+        prefix="mobile/job/result",
+    )
+    assert graph["104"]["inputs"]["length"] == frames
+    assert graph["104"]["inputs"]["first_frame"] == ["resize", 0]
+    assert (graph["104"]["inputs"]["width"], graph["104"]["inputs"]["height"]) == (576, 1024)
+    assert graph["resize"]["inputs"]["crop"] == "disabled"
+    assert graph["resize"]["inputs"]["image"] == ["load", 0]
+    assert graph["load"]["inputs"]["image"] == "mobile/input.png"
+    assert graph["9"]["inputs"]["steps"] == 20
+    assert graph["15"]["inputs"]["noise_seed"] == 73
+    assert graph["trim_frames"] == {
+        "class_type": "ImageFromBatch",
+        "inputs": {"image": ["10", 0], "batch_index": 0, "length": seconds * 24},
+    }
+    assert graph["trim_audio"] == {
+        "class_type": "TrimAudioDuration",
+        "inputs": {"audio": ["23", 0], "start_index": 0.0, "duration": float(seconds)},
+    }
+    assert graph["91"]["inputs"]["images"] == ["trim_frames", 0]
+    assert graph["91"]["inputs"]["audio"] == ["trim_audio", 0]
+    assert graph["91"]["inputs"]["fps"] == 24.0
+    assert graph["92"]["inputs"] == {
+        "video": ["91", 0],
+        "filename_prefix": "mobile/job/result",
+        "format": "mp4",
+        "codec": {"codec": "h264"},
+    }
+    assert [n["class_type"] for n in graph.values() if n["class_type"].startswith("Save")] == [
+        "SaveVideo"
+    ]
+
+
+def test_i2v_default_is_five_seconds_and_nearest_alignment_does_not_enlarge_image():
+    graph = MobileWorkflows(ROOT).build(
+        "i2v",
+        prompt="转头",
+        target="mobile/a.png",
+        target_size=(720, 960),
+        prefix="mobile/x",
+    )
+    assert graph["104"]["inputs"]["length"] == 124
+    assert graph["trim_frames"]["inputs"]["length"] == 120
+    assert (graph["resize"]["inputs"]["width"], graph["resize"]["inputs"]["height"]) == (736, 960)
+
+
+@pytest.mark.parametrize("seconds", [None, True, False, 1, 9, 2.0, 5.5, "5"])
+def test_i2v_rejects_invalid_seconds(seconds):
+    with pytest.raises(ValueError, match="2.*8"):
+        MobileWorkflows(ROOT).build(
+            "i2v",
+            prompt="转头",
+            target="mobile/a.png",
+            target_size=(512, 512),
+            seconds=seconds,
+            prefix="mobile/x",
+        )
+
+
+def test_seconds_validation_is_video_specific():
+    MobileWorkflows(ROOT).build("moss", prompt="猫", seconds=None, prefix="mobile/x")
+
+
+@pytest.mark.parametrize("workflow", ["i2i", "i2v"])
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"prompt": " "},
+        {"target": None},
+        {"target": "../a.png"},
+        {"target": "/a.png"},
+        {"target_size": None},
+        {"target_size": (0, 512)},
+        {"target_size": (512, True)},
+        {"target_size": (512.0, 512)},
+        {"target_size": (512,)},
+    ],
+)
+def test_single_image_workflows_reject_missing_instruction_or_unsafe_inputs(workflow, changes):
+    options = {
+        "prompt": "猫",
+        "target": "mobile/a.png",
+        "target_size": (512, 512),
+        "prefix": "mobile/x",
+        **changes,
+    }
+    with pytest.raises(ValueError):
+        MobileWorkflows(ROOT).build(workflow, **options)
+
+
+@pytest.mark.parametrize("workflow,output", [("i2i", "save"), ("i2v", "92")])
+def test_single_image_graph_only_contains_final_output_dependencies(workflow, output):
+    graph = MobileWorkflows(ROOT).build(
+        workflow, prompt="猫", target="mobile/a.png", target_size=(512, 512), prefix="mobile/x"
+    )
+    seen = set()
+
+    def visit(key):
+        assert key in graph
+        seen.add(key)
+        for value in graph[key]["inputs"].values():
+            if isinstance(value, list):
+                assert len(value) == 2 and type(value[1]) is int
+                if value[0] not in seen:
+                    visit(value[0])
+
+    visit(output)
+    assert seen == set(graph)
+
+
+@pytest.mark.parametrize(
+    "size,expected",
+    [
+        ((4000, 2000), (1024, 512)),
+        ((2048, 4096), (512, 1024)),
+        ((1, 1), (32, 32)),
+        ((1008, 720), (1024, 736)),
+    ],
+)
+def test_i2v_limits_longest_edge_then_aligns_without_crop(size, expected):
+    graph = MobileWorkflows(ROOT).build(
+        "i2v", prompt="猫", target="mobile/a.png", target_size=size, prefix="mobile/x"
+    )
+    assert (graph["104"]["inputs"]["width"], graph["104"]["inputs"]["height"]) == expected
+    assert graph["resize"]["inputs"]["crop"] == "disabled"
