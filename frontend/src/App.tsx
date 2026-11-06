@@ -52,6 +52,7 @@ export default function App() {
       draft?.workflow ?? (readSelection().target || readSelection().reference ? "qwen" : "moss"),
   );
   const [prompt, setPrompt] = useState(draft?.prompt ?? "");
+  const [headSwapDescription, setHeadSwapDescription] = useState(draft?.headSwapDescription ?? "");
   const [aspect, setAspect] = useState(draft?.aspect ?? "portrait");
   const [seed, setSeed] = useState(draft?.seed ?? "");
   const [fast, setFast] = useState(draft?.fast ?? true);
@@ -174,9 +175,9 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(
       "studio-draft",
-      JSON.stringify({ workflow, prompt, aspect, seed, fast, seconds }),
+      JSON.stringify({ workflow, prompt, headSwapDescription, aspect, seed, fast, seconds }),
     );
-  }, [workflow, prompt, aspect, seed, fast, seconds]);
+  }, [workflow, prompt, headSwapDescription, aspect, seed, fast, seconds]);
   const csrf = session?.csrf_token ?? null;
   useEffect(() => {
     const requireLogin = () => {
@@ -340,7 +341,10 @@ export default function App() {
       });
       if (video) setVideoTarget(image);
       else if (kind === "target") setTarget(image);
-      else setReference(image);
+      else {
+        setReference(image);
+        setHeadSwapDescription("");
+      }
       setUploadFeedback({ kind, text: "上传完成" });
       filesChanged();
     } catch (e) {
@@ -353,7 +357,10 @@ export default function App() {
   function clearInput(kind: "target" | "reference") {
     if (kind === "target" && workflow === "video_head_swap") setVideoTarget(null);
     else if (kind === "target") setTarget(null);
-    else setReference(null);
+    else {
+      setReference(null);
+      setHeadSwapDescription("");
+    }
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
   const validSeconds = Number.isInteger(seconds) && seconds >= 2 && seconds <= 8;
@@ -367,8 +374,7 @@ export default function App() {
               videoTarget.media_type === "video/mp4" &&
               reference &&
               !reference.deleted &&
-              reference.media_type !== "video/mp4" &&
-              prompt.trim(),
+              reference.media_type !== "video/mp4",
           )
         : workflow === "qwen"
           ? Boolean(target && reference)
@@ -632,7 +638,10 @@ export default function App() {
                       payload: {
                         id,
                         workflow,
-                        prompt: prompt.trim(),
+                        prompt:
+                          workflow === "video_head_swap"
+                            ? headSwapDescription.trim()
+                            : prompt.trim(),
                         aspect,
                         seed: seed ? Number(seed) : null,
                         target_id:
@@ -693,15 +702,6 @@ export default function App() {
                       原视频可有声或无声。参考图支持 JPEG、PNG、WebP，最大 20
                       MB。生成式换头可能改变画面细节。
                     </p>
-                    <label htmlFor="prompt">参考人物外貌特征</label>
-                    <textarea
-                      id="prompt"
-                      rows={4}
-                      required
-                      value={prompt}
-                      onChange={(e) => setPrompt(e.target.value)}
-                      placeholder="例如：一位白发、白胡须、有皱纹的老人。只描述参考人物的外貌。"
-                    />
                   </>
                 ) : workflow === "qwen" ? (
                   <>
@@ -771,6 +771,21 @@ export default function App() {
                 )}
                 <details>
                   <summary>高级设置</summary>
+                  {workflow === "video_head_swap" && (
+                    <>
+                      <label htmlFor="head-swap-description">外貌补充（可选）</label>
+                      <p className="hint">
+                        默认直接使用参考图，无需填写外貌文字。更换参考图会清空此项。
+                      </p>
+                      <textarea
+                        id="head-swap-description"
+                        rows={4}
+                        value={headSwapDescription}
+                        onChange={(e) => setHeadSwapDescription(e.target.value)}
+                        placeholder="仅在需要额外外貌约束时填写"
+                      />
+                    </>
+                  )}
                   <label htmlFor="seed">Seed（留空则随机）</label>
                   <input
                     id="seed"
@@ -1184,7 +1199,10 @@ export default function App() {
           onSelect={(image) => {
             if (picker === "target" && workflow === "video_head_swap") setVideoTarget(image);
             else if (picker === "target") setTarget(image);
-            else setReference(image);
+            else {
+              setReference(image);
+              setHeadSwapDescription("");
+            }
             setPicker(null);
           }}
         />

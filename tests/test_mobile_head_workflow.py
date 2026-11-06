@@ -46,8 +46,29 @@ def test_silent_source_has_no_audio_connection_to_video_muxer():
 
 @pytest.mark.parametrize(
     "changes",
-    [{"prompt": " "}, {"video_info": None}, {"target": "../bad.mp4"}, {"reference": "/ref.png"}],
+    [{"video_info": None}, {"target": "../bad.mp4"}, {"reference": "/ref.png"}],
 )
 def test_invalid_head_swap_input(changes):
     with pytest.raises(ValueError):
         build(**changes)
+
+
+def test_blank_description_uses_reference_image_without_caption_model():
+    g = build(prompt="  ")
+    prompt = g["104"]["inputs"]["prompt"]
+    assert isinstance(prompt, str)
+    assert "head_swap:" in prompt
+    assert "Facial details of <Subject 1>:" not in prompt
+    assert "{reference_details}" not in prompt
+    assert "from <Picture 1>" in prompt
+    assert g["104"]["inputs"]["ref_images.ref_image_0"] == ["30", 0]
+    assert not any(n["class_type"] == "TextGenerate" for n in g.values())
+    alternate = build(prompt="", reference="minimax-mobile/new.png")
+    assert alternate["104"]["inputs"]["prompt"] == prompt
+    assert alternate["30"]["inputs"]["image"] == "minimax-mobile/new.png"
+
+
+def test_manual_description_bypasses_caption_model():
+    g = build(prompt="白胡须老人")
+    assert not any(n["class_type"] == "TextGenerate" for n in g.values())
+    assert "白胡须老人" in g["104"]["inputs"]["prompt"]

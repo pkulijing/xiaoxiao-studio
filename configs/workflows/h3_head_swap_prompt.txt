@@ -4,7 +4,6 @@ subject_definitions:
 
 <Subject 1> is the reference head identity from <Picture 1>, including the complete head, facial identity, facial structure, head shape, hairstyle, hairline, skin appearance, proportions, and all distinctive visual features.
 
-Facial details of <Subject 1>:
 {reference_details}
 <Subject 2> is the original person in <Video 1>, whose body, neck, clothing, pose, physical proportions below the head, actions, motion, timing, and interaction with the environment must remain unchanged.
 

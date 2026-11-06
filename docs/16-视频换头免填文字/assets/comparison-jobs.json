@@ -1,0 +1,17 @@
+{
+  "with-details": {
+    "prompt_id": "56c6508a-976c-4840-9c19-fd6a7bc2aaf1",
+    "number": 129,
+    "node_errors": {}
+  },
+  "image-only": {
+    "prompt_id": "19ac28b3-c5a0-403f-97c5-b6bac845399d",
+    "number": 130,
+    "node_errors": {}
+  },
+  "elder-image-only": {
+    "prompt_id": "a020fbe7-cc1e-43da-ba3a-b74e7a9a7de6",
+    "number": 131,
+    "node_errors": {}
+  }
+}

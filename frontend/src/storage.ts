@@ -28,6 +28,7 @@ export function readSelection(): {
 }
 
 export type ComposerDraft = {
+  headSwapDescription?: string;
   workflow: Workflow;
   prompt: string;
   aspect: string;

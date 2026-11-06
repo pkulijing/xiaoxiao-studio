@@ -75,7 +75,7 @@ def test_corrupt_video_upload_leaves_no_file_or_asset(setup, monkeypatch, media)
 
 @pytest.mark.parametrize(
     "fault",
-    ["missing-reference", "wrong-target", "wrong-reference", "empty-prompt", "deleted", "missing"],
+    ["missing-reference", "wrong-target", "wrong-reference", "deleted", "missing"],
 )
 def test_reject_wrong_or_unavailable_input_without_submission(setup, media, fault):
     _, fake, service = setup
@@ -87,8 +87,6 @@ def test_reject_wrong_or_unavailable_input_without_submission(setup, media, faul
         args["target_id"] = image["id"]
     elif fault == "wrong-reference":
         args["reference_id"] = video["id"]
-    elif fault == "empty-prompt":
-        args["prompt"] = " "
     elif fault == "deleted":
         service._delete_file(video["id"])
     else:
@@ -378,3 +376,14 @@ def test_prepare_does_not_block_reads_and_refresh_preserves_local_submission(
     assert results[0]["hidden"]
     assert results[0]["delete_outputs_pending"]
     assert payload["id"] not in service.sending
+
+
+def test_blank_description_submits_current_reference_without_caption(setup, media):
+    _, fake, service = setup
+    video, image = inputs(service)
+    job = submit(service, video, image, prompt="")
+    assert job["status"] == "queued"
+    graph = fake.sent[-1]["prompt"]
+    assert graph["104"]["inputs"]["ref_images.ref_image_0"] == ["30", 0]
+    assert not any(n["class_type"] == "TextGenerate" for n in graph.values())
+    assert graph["30"]["inputs"]["image"].endswith(service.file_path(image["id"]).name)

@@ -410,8 +410,6 @@ class MobileService:
             input_ids = []
             paths = {}
             target_size = None
-            if workflow == "video_head_swap" and not prompt:
-                raise ValueError("请填写参考人物外貌特征")
             if workflow in {"qwen", "i2i", "i2v", "video_head_swap"}:
                 roles = (
                     ("target_id", "reference_id")

@@ -49,7 +49,7 @@ function mockApi() {
     throw new Error(path);
   });
 }
-it("上传视频和参考图，描述必填且图片输入隔离", async () => {
+it("上传视频和参考图即可提交，直接参考图片且图片输入隔离", async () => {
   localStorage.setItem("studio-selection", JSON.stringify({ target: image, reference: null }));
   const fetch = mockApi();
   render(<App />);
@@ -64,8 +64,9 @@ it("上传视频和参考图，描述必填且图片输入隔离", async () => {
     document.getElementById("reference") as HTMLInputElement,
     new File(["image"], "portrait.png", { type: "image/png" }),
   );
-  expect(screen.getByRole("button", { name: "开始视频换头" })).toBeDisabled();
-  await userEvent.type(screen.getByLabelText("参考人物外貌特征"), "白发、白胡须的老人");
+  expect(screen.getByRole("button", { name: "开始视频换头" })).toBeEnabled();
+  expect(screen.getByText("高级设置").closest("details")).not.toHaveAttribute("open");
+  expect(screen.getByLabelText("外貌补充（可选）")).not.toBeRequired();
   expect(screen.queryByLabelText("视频长度")).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/快速模式/)).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "开始视频换头" }));
@@ -81,7 +82,7 @@ it("上传视频和参考图，描述必填且图片输入隔离", async () => {
     workflow: "video_head_swap",
     target_id: "clip",
     reference_id: "portrait",
-    prompt: "白发、白胡须的老人",
+    prompt: "",
     fast: false,
   });
   expect(JSON.parse(String(call?.[1]?.body))).not.toHaveProperty("seconds");
@@ -188,4 +189,121 @@ it("历史视频可直接选作换头原片且保留原 ID", async () => {
     "href",
     "/api/files/clip?download=true",
   );
+});
+
+function restoreHeadDraft(extra: Record<string, unknown> = {}) {
+  localStorage.setItem(
+    "studio-draft",
+    JSON.stringify({
+      workflow: "video_head_swap",
+      prompt: "图片编辑的描述",
+      seed: "42",
+      aspect: "portrait",
+      fast: true,
+      seconds: 5,
+      ...extra,
+    }),
+  );
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({ target: null, reference: image, videoTarget: video }),
+  );
+}
+it("外貌覆盖独立恢复，切换工作流不会混入画面描述", async () => {
+  restoreHeadDraft({ headSwapDescription: "白发老人" });
+  mockApi();
+  render(<App />);
+  await screen.findByLabelText("原视频预览");
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText("外貌补充（可选）")).toHaveValue("白发老人");
+  await userEvent.clear(screen.getByLabelText("外貌补充（可选）"));
+  await userEvent.type(screen.getByLabelText("外貌补充（可选）"), "红发女子");
+  await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
+  expect(screen.getByPlaceholderText("例如：把背景改成雨后的山林，保留人物动作…")).toHaveValue(
+    "图片编辑的描述",
+  );
+  expect(JSON.parse(localStorage.getItem("studio-draft") || "null")).toMatchObject({
+    prompt: "图片编辑的描述",
+    headSwapDescription: "红发女子",
+  });
+});
+it("旧共享描述不作为换头覆盖，手动覆盖可提交", async () => {
+  restoreHeadDraft();
+  const fetch = mockApi();
+  render(<App />);
+  await screen.findByLabelText("原视频预览");
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText("外貌补充（可选）")).toHaveValue("");
+  await userEvent.type(screen.getByLabelText("外貌补充（可选）"), "  白发老人  ");
+  await userEvent.click(screen.getByRole("button", { name: "开始视频换头" }));
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(([url, options]) => url === "/api/jobs" && options?.method === "POST"),
+    ).toBe(true),
+  );
+  const call = fetch.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({ prompt: "白发老人" });
+});
+it("上传新的参考图清空外貌覆盖", async () => {
+  restoreHeadDraft({ headSwapDescription: "白发老人" });
+  mockApi();
+  render(<App />);
+  await screen.findByLabelText("原视频预览");
+  await userEvent.upload(
+    document.getElementById("reference") as HTMLInputElement,
+    new File(["image"], "new.png", { type: "image/png" }),
+  );
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText("外貌补充（可选）")).toHaveValue("");
+});
+it("未知提交重试保留原外貌参数，不使用当前草稿", async () => {
+  restoreHeadDraft({ headSwapDescription: "新草稿女子" });
+  const payload = {
+    id: "original",
+    workflow: "video_head_swap",
+    prompt: "原任务老人",
+    seed: 44,
+    aspect: "portrait",
+    target_id: "clip",
+    reference_id: "portrait",
+    fast: false,
+  };
+  localStorage.setItem("studio-pending", JSON.stringify({ id: payload.id, payload }));
+  const fetch = mockApi();
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "重试原任务" }));
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(([url, options]) => url === "/api/jobs" && options?.method === "POST"),
+    ).toBe(true),
+  );
+  const call = fetch.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toEqual(payload);
+});
+
+it("从资产库更换参考图也清空覆盖", async () => {
+  restoreHeadDraft({ headSwapDescription: "白发老人" });
+  const fetch = mockApi();
+  const fallback = fetch.getMockImplementation();
+  fetch.mockImplementation(async (url, options) => {
+    if (String(url).startsWith("/api/assets"))
+      return Response.json({
+        assets: [{ ...image, available: true, source: "input", job_ids: [], can_delete: false }],
+        total: 1,
+        page: 1,
+        page_size: 24,
+      });
+    if (String(url) === "/api/files/portrait/reuse") return Response.json(image);
+    if (fallback) return fallback(url, options);
+    throw new Error(String(url));
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "从资产库选择参考人像" }));
+  await userEvent.click(await screen.findByRole("button", { name: "选择 portrait.png" }));
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText("外貌补充（可选）")).toHaveValue("");
 });

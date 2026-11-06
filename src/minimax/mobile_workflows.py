@@ -157,8 +157,6 @@ class MobileWorkflows:
         return graph
 
     def _head_swap(self, details, seed, target, reference, info, prefix):
-        if not details.strip():
-            raise ValueError("请填写参考人物外貌特征")
         if (
             not isinstance(info, VideoInfo)
             or any(type(n) is not int or n <= 0 or n % 32 for n in (info.width, info.height))
@@ -169,7 +167,10 @@ class MobileWorkflows:
         ):
             raise ValueError("视频尚未完成归一化")
         template = (self.repo_root / "configs/workflows/h3_head_swap_prompt.txt").read_text()
-        prompt = template.replace("{reference_details}", details.strip())
+        description = (
+            f"Facial details of <Subject 1>:\n{details.strip()}\n" if details.strip() else ""
+        )
+        prompt = template.replace("{reference_details}", description)
         graph = HeadSwapWorkflow(
             target,
             reference,
