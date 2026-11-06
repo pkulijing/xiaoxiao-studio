@@ -68,6 +68,7 @@ export default function App() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadFeedback, setUploadFeedback] = useState<{ kind: string; text: string } | null>(null);
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
   const [deletionResults, setDeletionResults] = useState<
@@ -293,33 +294,59 @@ export default function App() {
   async function upload(file: File | undefined, kind: "target" | "reference") {
     if (!file || uploading || busyRef.current || pendingRef.current) return;
     const video = kind === "target" && workflow === "video_head_swap";
-    if (video ? !/\.mp4$/i.test(file.name) : !/\.(jpe?g|png|webp)$/i.test(file.name)) {
-      setMessage(
+    const report = (text: string) => {
+      setMessage(text);
+      setUploadFeedback({ kind, text });
+    };
+    const heic = /\.(heic|heif)$/i.test(file.name) || /^image\/hei[cf]/i.test(file.type);
+    const supportedImage =
+      !heic &&
+      (/^image\/(jpeg|png|webp)$/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name));
+    if (video ? !/\.mp4$/i.test(file.name) : !supportedImage) {
+      report(
         video
           ? "请上传 MP4 视频（2～8 秒）。"
           : "请上传 JPEG、PNG 或 WebP 图片；HEIC 请先转换格式。",
       );
       return;
     }
-    if (file.size > 20 * 1024 * 1024) {
-      setMessage(
-        video ? "视频不能超过 20 MiB，请先压缩视频。" : "图片不能超过 20 MB，请先缩小图片。",
-      );
+    // Android 相册提供的临时 File 可能在读取 size 后无法上传；图片大小交给后端校验。
+    if (video && file.size > 20 * 1024 * 1024) {
+      report("视频不能超过 20 MiB，请先压缩视频。");
       return;
     }
     setUploading(kind);
+    setUploadFeedback(null);
     setMessage("");
+    const controller = new AbortController();
+    const timeout = window.setTimeout(() => controller.abort(), 60_000);
     try {
       const body = new FormData();
-      body.append("file", file);
-      const image = await request<ImageFile>("/files", csrf, { method: "POST", body });
+      const extensions: Record<string, string> = {
+        "image/jpeg": "jpg",
+        "image/png": "png",
+        "image/webp": "webp",
+      };
+      const extension = video
+        ? "mp4"
+        : (extensions[file.type.toLowerCase()] ??
+          file.name.match(/\.(jpe?g|png|webp)$/i)?.[1]?.toLowerCase() ??
+          "jpg");
+      body.append("file", file, `upload.${extension}`);
+      const image = await request<ImageFile>("/files", csrf, {
+        method: "POST",
+        body,
+        signal: controller.signal,
+      });
       if (video) setVideoTarget(image);
       else if (kind === "target") setTarget(image);
       else setReference(image);
+      setUploadFeedback({ kind, text: "上传完成" });
       filesChanged();
     } catch (e) {
-      setMessage(errorText(e));
+      report(controller.signal.aborted ? "上传超时，请检查手机与电脑的连接后重试。" : errorText(e));
     } finally {
+      window.clearTimeout(timeout);
       setUploading(null);
     }
   }
@@ -391,15 +418,18 @@ export default function App() {
           id={kind}
           className="visually-hidden"
           type="file"
-          accept={
-            video ? "video/mp4,.mp4" : "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-          }
+          accept={video ? "video/mp4,.mp4" : "image/*"}
           disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
           onChange={(e) => {
             void upload(e.target.files?.[0], kind);
             e.target.value = "";
           }}
         />
+        {(uploading === kind || uploadFeedback?.kind === kind) && (
+          <output className="hint" aria-label={`${title}上传状态`}>
+            {uploading === kind ? "正在上传，请稍候…" : uploadFeedback?.text}
+          </output>
+        )}
         <button
           type="button"
           className="reuse"

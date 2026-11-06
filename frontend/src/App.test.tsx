@@ -548,6 +548,111 @@ it("上传双图后换头使用独立 ID，提交成功清空表单", async () =
   });
   expect(screen.getByRole("button", { name: "开始换头" })).toBeDisabled();
 });
+it.each(["image/jpeg", "image/png", "image/webp"])(
+  "相册返回无后缀文件名时按 MIME 上传 %s",
+  async (type) => {
+    const api = mockApi();
+    const fallback = api.getMockImplementation();
+    api.mockImplementation(async (url, options) => {
+      if (url === "/api/files" && options?.method === "POST")
+        return Response.json({ id: "photo", name: "photo.png", width: 768, height: 1024 });
+      if (fallback) return fallback(url, options);
+      throw new Error("缺少 mock");
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+    await userEvent.upload(
+      screen.getByLabelText(/底图/, { selector: "input" }),
+      new File(["photo"], "1000070541", { type }),
+    );
+    await waitFor(() =>
+      expect(screen.getByAltText("底图")).toHaveAttribute("src", "/api/files/photo"),
+    );
+    expect(
+      api.mock.calls.some(([url, opts]) => url === "/api/files" && opts?.method === "POST"),
+    ).toBe(true);
+  },
+);
+it("长文件名使用短名提交，不读取安卓相册 File.size", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/files" && options?.method === "POST")
+      return Response.json({ id: "long-name", name: "photo.png", width: 768, height: 1024 });
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+  const file = new File(["photo"], `${"照片".repeat(5000)}.jpg`, { type: "image/jpeg" });
+  const size = vi.spyOn(file, "size", "get").mockImplementation(() => {
+    throw new Error("不应读取相册临时文件的 size");
+  });
+  await userEvent.upload(screen.getByLabelText(/底图/, { selector: "input" }), file);
+  await screen.findByAltText("底图");
+  expect(size).not.toHaveBeenCalled();
+  const post = api.mock.calls.find(
+    ([url, opts]) => url === "/api/files" && opts?.method === "POST",
+  );
+  expect(post).toBeDefined();
+  expect(((post?.[1]?.body as FormData).get("file") as File).name).toBe("upload.jpg");
+});
+it("替换图片时在选图处显示上传状态，失败后保留旧图并展示原因", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  let finish: ((response: Response) => void) | undefined;
+  let count = 0;
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/files" && options?.method === "POST") {
+      if (++count === 1)
+        return Response.json({ id: "old", name: "old.png", width: 32, height: 24 });
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    }
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+  const input = screen.getByLabelText(/底图/, { selector: "input" });
+  await userEvent.upload(input, new File(["a"], "a.jpg", { type: "image/jpeg" }));
+  await screen.findByAltText("底图");
+  await userEvent.upload(input, new File(["b"], "b.jpg", { type: "image/jpeg" }));
+  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("正在上传");
+  await act(async () => finish?.(Response.json({ detail: "图片无法解码" }, { status: 400 })));
+  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("图片无法解码");
+  expect(screen.getByAltText("底图")).toHaveAttribute("src", "/api/files/old");
+  expect(input).toBeEnabled();
+});
+it("上传超时终止等待，并允许重新选图", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  let expire: (() => void) | undefined;
+  const schedule = window.setTimeout.bind(window);
+  vi.spyOn(window, "setTimeout").mockImplementation((handler, delay, ...args) => {
+    if (delay === 60_000) expire = handler as () => void;
+    return schedule(handler, delay, ...args);
+  });
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/files" && options?.method === "POST")
+      return new Promise<Response>((_, reject) => {
+        options.signal?.addEventListener("abort", () =>
+          reject(new DOMException("aborted", "AbortError")),
+        );
+      });
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+  const input = screen.getByLabelText(/底图/, { selector: "input" });
+  await userEvent.upload(input, new File(["a"], "a.jpg", { type: "image/jpeg" }));
+  expect(expire).toBeDefined();
+  await act(async () => expire?.());
+  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("上传超时");
+  expect(input).toBeEnabled();
+});
 it("HEIC 明确报错且不向电脑上传", async () => {
   const api = mockApi();
   render(<App />);
