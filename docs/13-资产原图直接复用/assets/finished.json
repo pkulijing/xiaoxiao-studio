@@ -20,5 +20,6 @@
   "repeat_reuse_returns_original_id": true,
   "reuse_created_no_files_or_records": true,
   "new_bundle_verified": true,
-  "lan_session_status": 200
+  "lan_session_status": 200,
+  "server_pid": 3289730
 }
