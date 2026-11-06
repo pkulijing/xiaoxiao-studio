@@ -11,6 +11,7 @@ import threading
 import time
 import warnings
 from collections.abc import Callable
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
@@ -20,6 +21,7 @@ import httpx
 from dotenv import set_key
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from minimax.head_swap_media import HeadSwapMedia
 from minimax.media_probe import MediaProbe
 from minimax.mobile_workflows import MobileWorkflows
 
@@ -175,7 +177,9 @@ class MobileService:
     def upload(self, content, filename):
         with self.lock:
             if len(content) > self.config.max_bytes:
-                raise ValueError("图片超过 20 MB 上限")
+                raise ValueError("文件超过 20 MB 上限")
+            if Path(filename or "").suffix.lower() == ".mp4":
+                return self._upload_video(content)
             if Path(filename or "").suffix.lower() in {".heic", ".heif"}:
                 raise ValueError("请先将 HEIC 转换为 JPEG 或 PNG 再上传")
             try:
@@ -206,12 +210,31 @@ class MobileService:
                 path.unlink(missing_ok=True)
                 raise
 
-    def reuse(self, file_id):
+    def _upload_video(self, content):
+        relative = str(uuid4()) + ".mp4"
+        path = self._path({"kind": "input", "path": relative})
+        try:
+            with path.open("xb") as stream:
+                stream.write(content)
+            info = HeadSwapMedia.inspect(path)
+            return self._register(
+                "input", relative, info.width, info.height, "video/mp4", info.duration
+            )
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+
+    def reuse(self, file_id, *, media_type="image"):
         with self.lock:
             row = self._file(file_id)
-            if row["media_type"] != "image/png":
-                raise ValueError("只能将图片复用为输入")
-            self.file_path(file_id)
+            expected = {"image": "image/png", "video": "video/mp4"}.get(media_type)
+            if expected is None or row["media_type"] != expected:
+                raise ValueError(
+                    "只能将图片复用为输入" if media_type == "image" else "请选择视频输入"
+                )
+            path = self.file_path(file_id)
+            if media_type == "video":
+                HeadSwapMedia.inspect(path)
             return self._public_file(row)
 
     def unused_uploads(self):
@@ -345,7 +368,7 @@ class MobileService:
                     )
                 ]
                 reason = None
-                if row["media_type"] != "image/png":
+                if row["media_type"] != "image/png" and row["kind"] != "input":
                     reason = "视频请通过关联任务删除电脑副本"
                 elif self._active_refs(row["id"]):
                     reason = "图片仍被执行、排队或状态未知的任务引用，不能清理"
@@ -387,14 +410,30 @@ class MobileService:
             input_ids = []
             paths = {}
             target_size = None
-            if workflow in {"qwen", "i2i", "i2v"}:
-                for key in ("target_id", "reference_id") if workflow == "qwen" else ("target_id",):
+            if workflow == "video_head_swap" and not prompt:
+                raise ValueError("请填写参考人物外貌特征")
+            if workflow in {"qwen", "i2i", "i2v", "video_head_swap"}:
+                roles = (
+                    ("target_id", "reference_id")
+                    if workflow in {"qwen", "video_head_swap"}
+                    else ("target_id",)
+                )
+                for key in roles:
                     file_id = payload.get(key)
                     if not file_id:
                         raise ValueError("请上传所需的输入图片")
                     row = self._file(file_id)
-                    if row["kind"] not in {"input", "output"} or row["media_type"] != "image/png":
-                        raise ValueError("只能使用图片作为输入")
+                    expected_type = (
+                        "video/mp4"
+                        if workflow == "video_head_swap" and key == "target_id"
+                        else "image/png"
+                    )
+                    if row["kind"] not in {"input", "output"} or row["media_type"] != expected_type:
+                        raise ValueError(
+                            "原片请选择视频，参考人像请选择图片"
+                            if workflow == "video_head_swap"
+                            else "只能使用图片作为输入"
+                        )
                     self.file_path(file_id)
                     paths[key] = "minimax-mobile/" + row["path"]
                     if row["kind"] == "output":
@@ -402,17 +441,21 @@ class MobileService:
                     input_ids.append(file_id)
                     if key == "target_id":
                         target_size = (row["width"], row["height"])
-            graph = self.workflows.build(
-                workflow,
-                prompt=prompt,
-                aspect=payload.get("aspect", "square"),
-                seed=seed,
-                target=paths.get("target_id"),
-                reference=paths.get("reference_id"),
-                fast=payload.get("fast", True),
-                seconds=payload.get("seconds", 5),
-                target_size=target_size,
-                prefix=f"minimax-mobile/{job_id}/result",
+            graph = (
+                {}
+                if workflow == "video_head_swap"
+                else self.workflows.build(
+                    workflow,
+                    prompt=prompt,
+                    aspect=payload.get("aspect", "square"),
+                    seed=seed,
+                    target=paths.get("target_id"),
+                    reference=paths.get("reference_id"),
+                    fast=payload.get("fast", True),
+                    seconds=payload.get("seconds", 5),
+                    target_size=target_size,
+                    prefix=f"minimax-mobile/{job_id}/result",
+                )
             )
             job = {
                 "id": job_id,
@@ -429,6 +472,8 @@ class MobileService:
                 "outputs": [],
                 "graph": graph,
             }
+            if workflow == "video_head_swap":
+                job["prepared_video"] = f"minimax-mobile/{job_id}/source.mp4"
             self.db.execute(
                 "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
                 (job_id, json.dumps(job, ensure_ascii=False), job["status"]),
@@ -438,6 +483,38 @@ class MobileService:
             self.db.commit()
             self.sending.add(job_id)
         try:
+            if workflow == "video_head_swap":
+                # 路径和引用已持久化，耗时媒体处理不占用会话与任务读取锁。
+                try:
+                    prepared = self._prepared_path(job)
+                    prepared.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+                    info = HeadSwapMedia.prepare(self.file_path(payload["target_id"]), prepared)
+                    graph = self.workflows.build(
+                        workflow,
+                        prompt=prompt,
+                        seed=seed,
+                        target=job["prepared_video"],
+                        reference=paths["reference_id"],
+                        video_info=info,
+                        prefix=f"minimax-mobile/{job_id}/result",
+                    )
+                    with self.lock:
+                        # 预处理期间用户可移除历史，合并最新记录保全延迟清理标记。
+                        job = self.get_job(job_id)
+                        job.update(
+                            graph=graph,
+                            seconds=info.duration,
+                            video_frames=info.frame_count,
+                            video_has_audio=info.has_audio,
+                        )
+                        self._save(job)
+                except Exception as exc:
+                    with self.lock:
+                        job = self.get_job(job_id)
+                        job.update(status="failed", error=f"视频准备失败：{exc}")
+                        self._cleanup_prepared(job)
+                        self._save(job)
+                    raise
             return self._send(job, graph)
         finally:
             with self.lock:
@@ -463,6 +540,8 @@ class MobileService:
             current = self.get_job(job["id"])
             if current["status"] in {"submitting", "unknown"}:
                 current.update(status=status, error=error)
+                if status == "failed":
+                    self._cleanup_prepared(current)
                 self._save(current)
             return self.get_job(job["id"])
 
@@ -476,6 +555,9 @@ class MobileService:
             # 提交期间读取的空快照，不能在提交结束后用作失联证据。
             with self.lock:
                 sending_at_read = job["id"] in self.sending
+                if sending_at_read and job["workflow"] == "video_head_swap" and not job["graph"]:
+                    # 本地预处理还没发送，ComfyUI 空历史不是失联证据。
+                    continue
             try:
                 history = self.gateway.request("GET", "/history/" + job["id"])
                 record = history.get(job["id"])
@@ -499,6 +581,8 @@ class MobileService:
                             status="failed",
                             error="作业已从历史移除，ComfyUI 确认历史和队列均不存在，已废弃并释放图片引用",
                         )
+                    if job["status"] not in self.ACTIVE:
+                        self._cleanup_prepared(job)
                     self._save(job)
             except (httpx.HTTPError, OSError, ValueError, KeyError, TypeError, IndexError):
                 with self.lock:
@@ -508,6 +592,15 @@ class MobileService:
                         self._save(job)
 
         with self.lock:
+            # 回收失败保留路径和错误，下次轮询或重启后重试。
+            for row in self.db.execute(
+                "SELECT id FROM jobs WHERE status NOT IN (?,?,?,?) AND body LIKE '%\"prepared_video\"%'",
+                tuple(sorted(self.ACTIVE)),
+            ).fetchall():
+                terminal = self.get_job(row["id"])
+                if terminal.get("prepared_video") and not terminal.get("prepared_reclaimed"):
+                    self._cleanup_prepared(terminal)
+                    self._save(terminal)
             pending = self.db.execute(
                 "SELECT id FROM jobs WHERE delete_outputs_pending=1 AND hidden=1 "
                 "AND status NOT IN (?,?,?,?)",
@@ -580,7 +673,10 @@ class MobileService:
 
     def _collect_outputs(self, job, record):
         expected = f"minimax-mobile/{job['id']}"
-        for value in record.get("outputs", {}).values():
+        outputs = record.get("outputs", {})
+        if job["workflow"] == "video_head_swap":
+            outputs = {"92": outputs["92"]} if "92" in outputs else {}
+        for value in outputs.values():
             for image in value.get("images", []):
                 if image.get("type") != "output" or image.get("subfolder") != expected:
                     raise ValueError("结果不属于该任务的专用目录")
@@ -592,13 +688,13 @@ class MobileService:
 
     def _collect_disk_outputs(self, job):
         directory = self._path({"kind": "output", "path": job["id"]})
-        suffix = "mp4" if job["workflow"] == "i2v" else "png"
+        suffix = "mp4" if job["workflow"] in {"i2v", "video_head_swap"} else "png"
         for path in directory.glob(f"result_*.{suffix}"):
             self._output_file(job, f"{job['id']}/{path.name}")
 
     def _output_file(self, job, relative):
         path = self._path({"kind": "output", "path": relative})
-        video = job["workflow"] == "i2v"
+        video = job["workflow"] in {"i2v", "video_head_swap"}
         if path.suffix != (".mp4" if video else ".png"):
             raise ValueError("生成结果媒体类型与任务不符")
         # 先登记归属，损坏结果也能清理；清理过程不再依赖媒体解码成功。
@@ -609,7 +705,11 @@ class MobileService:
         self.db.commit()
         if job.get("cleanup_requested") or job.get("delete_outputs_pending"):
             return
-        if video:
+        if job["workflow"] == "video_head_swap":
+            width, height, duration = MediaProbe.head_swap(
+                path, expected_frames=job["video_frames"], expected_audio=job["video_has_audio"]
+            )
+        elif video:
             width, height, duration = MediaProbe.video(path)
             if abs(duration - job.get("seconds", 5)) > 1 / 24:
                 raise ValueError("视频时长与所选时长不一致")
@@ -623,6 +723,25 @@ class MobileService:
             (width, height, duration, file["id"]),
         )
         self.db.commit()
+
+    def _prepared_path(self, job):
+        expected = f"minimax-mobile/{job['id']}/source.mp4"
+        if job.get("prepared_video") != expected or str(UUID(job["id"])) != job["id"]:
+            raise ValueError("预处理文件不属于该任务")
+        return self._path({"kind": "input", "path": f"{job['id']}/source.mp4"})
+
+    def _cleanup_prepared(self, job):
+        if not job.get("prepared_video") or job.get("prepared_reclaimed"):
+            return
+        try:
+            path = self._prepared_path(job)
+            path.unlink(missing_ok=True)
+            with suppress(FileNotFoundError):
+                path.parent.rmdir()
+            job["prepared_reclaimed"] = True
+            job.pop("prepared_cleanup_error", None)
+        except (ValueError, OSError) as exc:
+            job["prepared_cleanup_error"] = str(exc)
 
     def _other_refs(self, file_id, excluding=None):
         for ref in self.db.execute("SELECT job FROM refs WHERE file=?", (file_id,)):
@@ -646,6 +765,11 @@ class MobileService:
 
     def _delete_job_outputs(self, job):
         results = []
+        self._cleanup_prepared(job)
+        if job.get("prepared_cleanup_error"):
+            results.append(
+                {"id": job["id"], "deleted": False, "error": job["prepared_cleanup_error"]}
+            )
         try:
             # 归属登记不依赖解码，损坏的生成结果也应能删除。
             self._collect_disk_outputs({**job, "cleanup_requested": True})
@@ -739,8 +863,8 @@ class MobileService:
             for file_id in ids:
                 try:
                     row = self._file(file_id)
-                    if row["media_type"] != "image/png":
-                        raise ValueError("仅支持批量删除图片，视频请通过任务清理")
+                    if row["media_type"] != "image/png" and row["kind"] != "input":
+                        raise ValueError("生成视频请通过任务清理")
                     if self._active_refs(file_id):
                         raise ValueError("图片仍被执行、排队或状态未知的任务引用，不能清理")
                     self._delete_file(file_id)
@@ -824,12 +948,17 @@ class MobileService:
             if job["status"] in self.ACTIVE:
                 raise ValueError("任务仍在执行、排队或状态未确认，不能清理")
             job["cleanup_requested"] = True
+            self._cleanup_prepared(job)
             self._collect_disk_outputs(job)
             ids = {
                 ref[0] for ref in self.db.execute("SELECT file FROM refs WHERE job=?", (job_id,))
             }
             self._save(job)
             results = []
+            if job.get("prepared_cleanup_error"):
+                results.append(
+                    {"id": job_id, "deleted": False, "error": job["prepared_cleanup_error"]}
+                )
             for file_id in ids:
                 try:
                     if self._other_refs(file_id, job_id):

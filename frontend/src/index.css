@@ -272,6 +272,7 @@ footer {
   margin: 5px 0 12px;
 }
 .upload-card img,
+.upload-card video,
 .upload-placeholder {
   width: 100%;
   height: 190px;
@@ -615,6 +616,7 @@ footer button {
     gap: 10px;
   }
   .upload-card img,
+  .upload-card video,
   .upload-placeholder {
     height: 145px;
   }

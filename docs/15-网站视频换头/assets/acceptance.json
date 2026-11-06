@@ -1,0 +1,14 @@
+{
+  "id": "0bf5044b-7b5d-4d42-9103-213387784451",
+  "workflow": "video_head_swap",
+  "seed": 44,
+  "status": "completed",
+  "seconds": 2.3333333333333335,
+  "video_frames": 56,
+  "video_has_audio": true,
+  "prepared_reclaimed": true,
+  "execution_seconds": 78.439,
+  "website_origin": "http://127.0.0.1:8190",
+  "isolated_database": true,
+  "download_verified": true
+}

@@ -54,3 +54,33 @@ class MediaProbe:
             raise ValueError(
                 "视频无法读取或不符合要求，请确认 ffprobe 可用、MP4 有音轨且长度为 2～8 秒"
             ) from exc
+
+    @staticmethod
+    def head_swap(path: Path, expected_frames: int, expected_audio: bool) -> tuple[int, int, float]:
+        from fractions import Fraction
+
+        from minimax.head_swap_media import read_video_metadata
+
+        try:
+            data = read_video_metadata(path)
+            video = next(s for s in data["streams"] if s["codec_type"] == "video")
+            audio = next((s for s in data["streams"] if s["codec_type"] == "audio"), None)
+            width, height = int(video["width"]), int(video["height"])
+            duration = float(video.get("duration") or data["format"]["duration"])
+            if (
+                video.get("codec_name") != "h264"
+                or int(video["nb_frames"]) != expected_frames
+                or Fraction(video["r_frame_rate"]) != 24
+                or min(width, height) <= 0
+                or not math.isfinite(duration)
+                or abs(duration - expected_frames / 24) > 1 / 24
+                or (audio is not None) != expected_audio
+            ):
+                raise ValueError("换头视频帧数、尺寸、时长或音轨不符")
+            if audio is not None:
+                audio_duration = float(audio.get("duration") or data["format"]["duration"])
+                if not math.isfinite(audio_duration) or abs(audio_duration - duration) > 0.05:
+                    raise ValueError("换头视频音轨与画面时长不符")
+            return width, height, duration
+        except (KeyError, StopIteration, TypeError, ZeroDivisionError) as exc:
+            raise ValueError("换头视频无法读取或缺少必要媒体信息") from exc

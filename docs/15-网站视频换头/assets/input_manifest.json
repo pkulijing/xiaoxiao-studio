@@ -1,0 +1,10 @@
+{
+  "source.mp4": {
+    "bytes": 329198,
+    "sha256": "2e3bb61c14081c50db2d75437baee766ff7bca43b719ec393dc178f99df6e151"
+  },
+  "reference.png": {
+    "bytes": 1028526,
+    "sha256": "ce85806a6f83ae6c20071d9ef298a0166ef774622125fa49d8e1a8c3313ff922"
+  }
+}

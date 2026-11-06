@@ -4,7 +4,9 @@ import json
 import re
 from pathlib import Path, PurePosixPath
 
+from minimax.h3_head_swap import HeadSwapWorkflow
 from minimax.h3_workflow import H3TextToVideo
+from minimax.head_swap_media import VideoInfo
 from minimax.portrait_edit import PortraitEdit
 
 
@@ -30,9 +32,10 @@ class MobileWorkflows:
         fast: bool = True,
         seconds: int = 5,
         target_size: tuple[int, int] | None = None,
+        video_info: VideoInfo | None = None,
         prefix: str,
     ) -> dict:
-        if workflow not in {"moss", "qwen", "i2i", "i2v"}:
+        if workflow not in {"moss", "qwen", "i2i", "i2v", "video_head_swap"}:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
             raise ValueError("请选择方图、横图或竖图")
@@ -56,6 +59,9 @@ class MobileWorkflows:
             graph["9"]["inputs"]["filename_prefix"] = prefix
             return graph
         self._validate_image_path(target)
+        if workflow == "video_head_swap":
+            self._validate_image_path(reference)
+            return self._head_swap(prompt, seed, target, reference, video_info, prefix)
         if workflow in {"i2i", "i2v"}:
             if not prompt.strip():
                 raise ValueError("请填写编辑指令或视频描述")
@@ -147,6 +153,41 @@ class MobileWorkflows:
         )
         graph["104"]["inputs"]["first_frame"] = ["resize", 0]
         graph["91"]["inputs"].update(images=["trim_frames", 0], audio=["trim_audio", 0])
+        graph["92"]["inputs"].update(format="mp4", codec={"codec": "h264"})
+        return graph
+
+    def _head_swap(self, details, seed, target, reference, info, prefix):
+        if not details.strip():
+            raise ValueError("请填写参考人物外貌特征")
+        if (
+            not isinstance(info, VideoInfo)
+            or any(type(n) is not int or n <= 0 or n % 32 for n in (info.width, info.height))
+            or max(info.width, info.height) > 1024
+            or not 48 <= info.frame_count <= 192
+            or info.sample_frames != info.frame_count + (5 - info.frame_count % 17) % 17
+            or abs(info.duration - info.frame_count / 24) > 1e-6
+        ):
+            raise ValueError("视频尚未完成归一化")
+        template = (self.repo_root / "configs/workflows/h3_head_swap_prompt.txt").read_text()
+        prompt = template.replace("{reference_details}", details.strip())
+        graph = HeadSwapWorkflow(
+            target,
+            reference,
+            prompt,
+            width=info.width,
+            height=info.height,
+            seconds=info.frame_count / 24,
+            seed=seed,
+            turbo=None,
+            filename_prefix=prefix,
+        ).build()
+        graph["trim_frames"] = {
+            "class_type": "ImageFromBatch",
+            "inputs": {"image": ["10", 0], "batch_index": 0, "length": info.frame_count},
+        }
+        graph["91"]["inputs"]["images"] = ["trim_frames", 0]
+        if not info.has_audio:
+            del graph["91"]["inputs"]["audio"]
         graph["92"]["inputs"].update(format="mp4", codec={"codec": "h264"})
         return graph
 

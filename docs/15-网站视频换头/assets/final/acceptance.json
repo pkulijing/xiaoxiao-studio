@@ -1,0 +1,20 @@
+{
+  "id": "34854bf7-93cb-44c4-b64b-18e68fdde754",
+  "workflow": "video_head_swap",
+  "seed": 45,
+  "status": "completed",
+  "seconds": 2.3333333333333335,
+  "video_frames": 56,
+  "video_has_audio": true,
+  "prepared_reclaimed": true,
+  "execution_seconds": 82.998,
+  "reused_original_ids": true,
+  "input_refs": [
+    "6d088f2e-d2c6-4714-844c-9f472537baeb",
+    "dca9e6f6-6983-4e46-8baf-48d47ecd6352"
+  ],
+  "file_records": 4,
+  "playback_verified": true,
+  "download_verified": true,
+  "cached_nodes": []
+}

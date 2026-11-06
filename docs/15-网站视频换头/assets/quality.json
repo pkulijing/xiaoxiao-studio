@@ -1,0 +1,7 @@
+{
+  "method": "人工比较输入参考与源片和两次网页成片首中尾/转头抽帧",
+  "effective_head_swap": true,
+  "observations": "红棕长发、刘海、雀斑与女性面部外观迁移，持勺和转头动作保留；背景/衣物可能有重绘",
+  "identity_similarity_quantified": false,
+  "lip_sync_tested": false
+}

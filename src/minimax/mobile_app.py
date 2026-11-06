@@ -237,8 +237,8 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         )
 
     @app.post("/api/files/{file_id}/reuse")
-    def reuse(file_id: str):
-        return service.reuse(file_id)
+    def reuse(file_id: str, media_type: Literal["image", "video"] = "image"):
+        return service.reuse(file_id, media_type=media_type)
 
     @app.post("/api/files/{file_id}/delete")
     def delete_upload(file_id: str):

@@ -1,4 +1,4 @@
-export type Workflow = "moss" | "qwen" | "i2i" | "i2v";
+export type Workflow = "moss" | "qwen" | "i2i" | "i2v" | "video_head_swap";
 export type ImageFile = {
   id: string;
   name: string;

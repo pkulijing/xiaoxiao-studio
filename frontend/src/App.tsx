@@ -28,12 +28,14 @@ const workflowNames: Record<Workflow, string> = {
   qwen: "千问换头",
   i2i: "图片编辑",
   i2v: "图生视频",
+  video_head_swap: "视频换头",
 };
 const submitNames: Record<Workflow, string> = {
   moss: "开始生成",
   qwen: "开始换头",
   i2i: "开始编辑",
   i2v: "生成视频",
+  video_head_swap: "开始视频换头",
 };
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 function errorText(error: unknown) {
@@ -55,6 +57,9 @@ export default function App() {
   const [fast, setFast] = useState(draft?.fast ?? true);
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
+  const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
+    () => readSelection().videoTarget ?? null,
+  );
   const [reference, setReference] = useState<ImageFile | null>(() => readSelection().reference);
   const [view, setView] = useState<"studio" | "assets">("studio");
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
@@ -119,6 +124,7 @@ export default function App() {
     history.markFilesDeleted(ids);
     setTarget((current) => (current && deletedIds.has(current.id) ? null : current));
     setReference((current) => (current && deletedIds.has(current.id) ? null : current));
+    setVideoTarget((current) => (current && deletedIds.has(current.id) ? null : current));
   }
   async function removeJobs(ids: string[], batch = false) {
     if (
@@ -180,8 +186,8 @@ export default function App() {
     return () => window.removeEventListener("studio-auth-required", requireLogin);
   }, []);
   useEffect(() => {
-    localStorage.setItem("studio-selection", JSON.stringify({ target, reference }));
-  }, [target, reference]);
+    localStorage.setItem("studio-selection", JSON.stringify({ target, reference, videoTarget }));
+  }, [target, reference, videoTarget]);
   useEffect(() => {
     localStorage.setItem("studio-theme", theme);
     const media = theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -270,7 +276,9 @@ export default function App() {
     }
     savePending(null);
     if (pending.payload.workflow !== "moss") {
-      setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
+      if (pending.payload.workflow === "video_head_swap")
+        setVideoTarget((current) => (current?.id === pending.payload.target_id ? null : current));
+      else setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       setReference((current) => (current?.id === pending.payload.reference_id ? null : current));
     }
     history.updateJob(job);
@@ -284,12 +292,19 @@ export default function App() {
   }
   async function upload(file: File | undefined, kind: "target" | "reference") {
     if (!file || uploading || busyRef.current || pendingRef.current) return;
-    if (!/\.(jpe?g|png|webp)$/i.test(file.name)) {
-      setMessage("请上传 JPEG、PNG 或 WebP 图片；HEIC 请先转换格式。");
+    const video = kind === "target" && workflow === "video_head_swap";
+    if (video ? !/\.mp4$/i.test(file.name) : !/\.(jpe?g|png|webp)$/i.test(file.name)) {
+      setMessage(
+        video
+          ? "请上传 MP4 视频（2～8 秒）。"
+          : "请上传 JPEG、PNG 或 WebP 图片；HEIC 请先转换格式。",
+      );
       return;
     }
     if (file.size > 20 * 1024 * 1024) {
-      setMessage("图片不能超过 20 MB，请先缩小图片。");
+      setMessage(
+        video ? "视频不能超过 20 MiB，请先压缩视频。" : "图片不能超过 20 MB，请先缩小图片。",
+      );
       return;
     }
     setUploading(kind);
@@ -298,7 +313,8 @@ export default function App() {
       const body = new FormData();
       body.append("file", file);
       const image = await request<ImageFile>("/files", csrf, { method: "POST", body });
-      if (kind === "target") setTarget(image);
+      if (video) setVideoTarget(image);
+      else if (kind === "target") setTarget(image);
       else setReference(image);
       filesChanged();
     } catch (e) {
@@ -308,7 +324,8 @@ export default function App() {
     }
   }
   function clearInput(kind: "target" | "reference") {
-    if (kind === "target") setTarget(null);
+    if (kind === "target" && workflow === "video_head_swap") setVideoTarget(null);
+    else if (kind === "target") setTarget(null);
     else setReference(null);
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
@@ -316,9 +333,19 @@ export default function App() {
   const ready =
     workflow === "moss"
       ? Boolean(prompt.trim())
-      : workflow === "qwen"
-        ? Boolean(target && reference)
-        : Boolean(target && prompt.trim() && (workflow !== "i2v" || validSeconds));
+      : workflow === "video_head_swap"
+        ? Boolean(
+            videoTarget &&
+              !videoTarget.deleted &&
+              videoTarget.media_type === "video/mp4" &&
+              reference &&
+              !reference.deleted &&
+              reference.media_type !== "video/mp4" &&
+              prompt.trim(),
+          )
+        : workflow === "qwen"
+          ? Boolean(target && reference)
+          : Boolean(target && prompt.trim() && (workflow !== "i2v" || validSeconds));
   const passwordLength = Array.from(newPassword).length;
   const validNewPassword =
     passwordLength >= 6 && passwordLength <= 128 && newPassword === confirmPassword;
@@ -328,16 +355,35 @@ export default function App() {
     description: string,
     image: ImageFile | null,
   ) {
+    const video = kind === "target" && workflow === "video_head_swap";
     return (
       <div className="upload-card">
         <label htmlFor={kind}>
           <span className="field-title">{title}</span>
           <span className="muted">{description}</span>
           {image ? (
-            <img src={`/api/files/${image.id}`} alt={title} />
+            video ? (
+              // biome-ignore lint/a11y/useMediaCaption: 原视频未提供字幕轨道。
+              <video
+                src={`/api/files/${image.id}`}
+                controls
+                playsInline
+                preload="metadata"
+                aria-label="原视频预览"
+              />
+            ) : (
+              <img src={`/api/files/${image.id}`} alt={title} />
+            )
           ) : (
             <span className="upload-placeholder">
-              ＋<small>{uploading === kind ? "正在上传…" : "点击选择手机图片"}</small>
+              ＋
+              <small>
+                {uploading === kind
+                  ? "正在上传…"
+                  : video
+                    ? "点击选择 MP4 视频"
+                    : "点击选择手机图片"}
+              </small>
             </span>
           )}
         </label>
@@ -345,7 +391,9 @@ export default function App() {
           id={kind}
           className="visually-hidden"
           type="file"
-          accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          accept={
+            video ? "video/mp4,.mp4" : "image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
+          }
           disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
           onChange={(e) => {
             void upload(e.target.files?.[0], kind);
@@ -361,6 +409,7 @@ export default function App() {
         >
           从资产库选择
         </button>
+        {image?.duration != null && <p className="hint">原视频时长 {image.duration} 秒</p>}
         {image && (
           <button
             type="button"
@@ -556,9 +605,17 @@ export default function App() {
                         prompt: prompt.trim(),
                         aspect,
                         seed: seed ? Number(seed) : null,
-                        target_id: workflow !== "moss" ? (target?.id ?? null) : null,
-                        reference_id: workflow === "qwen" ? (reference?.id ?? null) : null,
-                        fast,
+                        target_id:
+                          workflow === "video_head_swap"
+                            ? (videoTarget?.id ?? null)
+                            : workflow !== "moss"
+                              ? (target?.id ?? null)
+                              : null,
+                        reference_id:
+                          workflow === "qwen" || workflow === "video_head_swap"
+                            ? (reference?.id ?? null)
+                            : null,
+                        fast: workflow === "video_head_swap" ? false : fast,
                         ...(workflow === "i2v" ? { seconds } : {}),
                       },
                     };
@@ -592,6 +649,29 @@ export default function App() {
                       <option value="square">方图 · 适合分享</option>
                       <option value="landscape">横图 · 更宽的风景</option>
                     </select>
+                  </>
+                ) : workflow === "video_head_swap" ? (
+                  <>
+                    <p className="workflow-note">
+                      替换整颗头部，保留身体动作、场景和原音轨。生成通常需要数分钟。
+                    </p>
+                    <div className="uploads">
+                      {imageInput("target", "原视频", "MP4 · 2～8 秒 · 最大 20 MiB", videoTarget)}
+                      {imageInput("reference", "参考人像", "脸部、头发与人物外貌", reference)}
+                    </div>
+                    <p className="hint">
+                      原视频可有声或无声。参考图支持 JPEG、PNG、WebP，最大 20
+                      MB。生成式换头可能改变画面细节。
+                    </p>
+                    <label htmlFor="prompt">参考人物外貌特征</label>
+                    <textarea
+                      id="prompt"
+                      rows={4}
+                      required
+                      value={prompt}
+                      onChange={(e) => setPrompt(e.target.value)}
+                      placeholder="例如：一位白发、白胡须、有皱纹的老人。只描述参考人物的外貌。"
+                    />
                   </>
                 ) : workflow === "qwen" ? (
                   <>
@@ -861,6 +941,29 @@ export default function App() {
                               {file.media_type === "video/mp4" ? "打开视频 ↗" : "打开原图 ↗"}
                             </a>
                           </div>
+                          {file.media_type === "video/mp4" && (
+                            <button
+                              type="button"
+                              className="reuse"
+                              disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                              onClick={() =>
+                                void action(async () => {
+                                  const video = await request<ImageFile>(
+                                    `/files/${file.id}/reuse?media_type=video`,
+                                    csrf,
+                                    { method: "POST" },
+                                  );
+                                  setVideoTarget(video);
+                                  setWorkflow("video_head_swap");
+                                  setPrompt("");
+                                  setNotice("已设为换头原视频，请选择参考人像并填写外貌特征。");
+                                  window.scrollTo({ top: 0, behavior: "smooth" });
+                                })
+                              }
+                            >
+                              用于视频换头 →
+                            </button>
+                          )}
                           {file.media_type !== "video/mp4" &&
                             (
                               [
@@ -1031,6 +1134,7 @@ export default function App() {
                   setView("studio");
                   setTarget(null);
                   setReference(null);
+                  setVideoTarget(null);
                   setPassword("");
                 })
               }
@@ -1043,11 +1147,13 @@ export default function App() {
       {session?.authenticated && picker && (
         <Assets
           csrf={csrf}
+          selectionType={picker === "target" && workflow === "video_head_swap" ? "video" : "image"}
           revision={assetRevision}
           onChanged={assetsChanged}
           onClose={() => setPicker(null)}
           onSelect={(image) => {
-            if (picker === "target") setTarget(image);
+            if (picker === "target" && workflow === "video_head_swap") setVideoTarget(image);
+            else if (picker === "target") setTarget(image);
             else setReference(image);
             setPicker(null);
           }}

@@ -17,9 +17,18 @@ type Props = {
   onOpenJob?: (id: string) => void;
   onChanged?: (deletedId?: string) => void;
   revision?: number;
+  selectionType?: "image" | "video";
 };
 
-export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision = 0 }: Props) {
+export function Assets({
+  csrf,
+  onSelect,
+  onClose,
+  onOpenJob,
+  onChanged,
+  revision = 0,
+  selectionType = "image",
+}: Props) {
   const selecting = Boolean(onSelect);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
@@ -112,7 +121,7 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
     setLoadError("");
     const params = new URLSearchParams({ page: String(page), page_size: "24" });
     if (query.trim()) params.set("query", query.trim());
-    if (selecting || mediaType) params.set("media_type", selecting ? "image" : mediaType);
+    if (selecting || mediaType) params.set("media_type", selecting ? selectionType : mediaType);
     if (source) params.set("source", source);
     void request<AssetPage>(`/assets?${params}`, null, { signal: controller.signal })
       .then((result) => {
@@ -137,16 +146,26 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
       current = false;
       controller.abort();
     };
-  }, [page, query, source, mediaType, selecting, revision, refresh]);
+  }, [page, query, source, mediaType, selecting, selectionType, revision, refresh]);
 
   async function select(asset: Asset) {
-    if (busy || !asset.available || asset.deleted || asset.media_type === "video/mp4") return;
+    if (
+      busy ||
+      !asset.available ||
+      asset.deleted ||
+      (asset.media_type === "video/mp4") !== (selectionType === "video")
+    )
+      return;
     setBusy(true);
     setActionError("");
     try {
-      const image = await request<ImageFile>(`/files/${encodeURIComponent(asset.id)}/reuse`, csrf, {
-        method: "POST",
-      });
+      const image = await request<ImageFile>(
+        `/files/${encodeURIComponent(asset.id)}/reuse${selectionType === "video" ? "?media_type=video" : ""}`,
+        csrf,
+        {
+          method: "POST",
+        },
+      );
       if (alive.current) {
         onSelect?.(image);
       }
@@ -233,8 +252,16 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
     <>
       <div className="assets-heading">
         <div>
-          <h2 id={`${id}-title`}>{selecting ? "选择历史图片" : "资产库"}</h2>
-          <p>{selecting ? "直接使用原图，不创建副本。" : "集中查看上传图片和生成结果。"}</p>
+          <h2 id={`${id}-title`}>
+            {selecting ? (selectionType === "video" ? "选择历史视频" : "选择历史图片") : "资产库"}
+          </h2>
+          <p>
+            {selecting
+              ? selectionType === "video"
+                ? "直接使用原视频，不创建副本。"
+                : "直接使用原图，不创建副本。"
+              : "集中查看上传图片和生成结果。"}
+          </p>
         </div>
         {onClose && (
           <button type="button" onClick={onClose}>
@@ -345,7 +372,10 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
       ) : data?.assets.length ? (
         <div className="assets-grid">
           {data.assets
-            .filter((asset) => !selecting || asset.media_type !== "video/mp4")
+            .filter(
+              (asset) =>
+                !selecting || (asset.media_type === "video/mp4") === (selectionType === "video"),
+            )
             .map((asset) => {
               const url = `/api/files/${encodeURIComponent(asset.id)}`;
               const available = asset.available && !asset.deleted;
@@ -405,7 +435,7 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
                       onClick={() => void select(asset)}
                       aria-label={`选择 ${asset.name}`}
                     >
-                      {busy ? "处理中…" : "选择图片"}
+                      {busy ? "处理中…" : selectionType === "video" ? "选择视频" : "选择图片"}
                     </button>
                   ) : (
                     <>
