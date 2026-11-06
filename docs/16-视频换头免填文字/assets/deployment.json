@@ -1,0 +1,19 @@
+{
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round16-20261107-030855",
+  "old_pid": 3557387,
+  "new_pid": 3649267,
+  "health": {
+    "comfy_available": true,
+    "message": "生成服务已连接"
+  },
+  "new_frontend_served": true,
+  "tailscale_host_accepted": true,
+  "table_data_unchanged": true,
+  "original_job_parameters_preserved": true,
+  "jobs_preserved": 215,
+  "file_records_preserved": 326,
+  "existing_media_preserved": 124,
+  "media_stat_unchanged": true,
+  "env_unchanged": true,
+  "source_root": "/home/jing/Developer/minimax"
+}
