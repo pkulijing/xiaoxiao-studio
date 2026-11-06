@@ -208,12 +208,11 @@ class MobileService:
 
     def reuse(self, file_id):
         with self.lock:
-            if self._file(file_id)["media_type"] != "image/png":
+            row = self._file(file_id)
+            if row["media_type"] != "image/png":
                 raise ValueError("只能将图片复用为输入")
-            path = self.file_path(file_id)
-            if path.stat().st_size > self.config.max_bytes:
-                raise ValueError("图片超过上传体积上限")
-            return self.upload(path.read_bytes(), path.name)
+            self.file_path(file_id)
+            return self._public_file(row)
 
     def unused_uploads(self):
         with self.lock:
@@ -394,10 +393,12 @@ class MobileService:
                     if not file_id:
                         raise ValueError("请上传所需的输入图片")
                     row = self._file(file_id)
-                    if row["kind"] != "input" or row["media_type"] != "image/png":
-                        raise ValueError("请先将结果选作底图")
+                    if row["kind"] not in {"input", "output"} or row["media_type"] != "image/png":
+                        raise ValueError("只能使用图片作为输入")
                     self.file_path(file_id)
                     paths[key] = "minimax-mobile/" + row["path"]
+                    if row["kind"] == "output":
+                        paths[key] += " [output]"
                     input_ids.append(file_id)
                     if key == "target_id":
                         target_size = (row["width"], row["height"])

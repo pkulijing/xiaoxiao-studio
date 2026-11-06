@@ -124,7 +124,7 @@ export default function App() {
     if (
       !ids.length ||
       !window.confirm(
-        `删除这 ${ids.length} 条作业及其生成输出（图片、视频和空输出目录）？此操作不可恢复。上传输入图、参考图及复用副本保留。正在生成的作业会先从历史移除，不会取消生成，结束或确认失联后自动清理输出。`,
+        `删除这 ${ids.length} 条作业及其生成输出（图片、视频和空输出目录）？此操作不可恢复。上传输入图、参考图保留，被其他作业引用的原图受保护。正在生成的作业会先从历史移除，不会取消生成，结束或确认失联后自动清理输出。`,
       )
     )
       return;
@@ -882,7 +882,6 @@ export default function App() {
                                       { method: "POST" },
                                     );
                                     setTarget(image);
-                                    filesChanged();
                                     setWorkflow(kind);
                                     setPrompt("");
                                     setNotice(

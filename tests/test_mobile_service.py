@@ -239,7 +239,7 @@ def test_unknown_submission_never_resubmits_or_allows_delete(setup):
         service.delete_job_files(job["id"])
 
 
-def test_shared_input_and_reuse_are_independent(setup):
+def test_shared_input_and_reuse_keep_original_identity(setup):
     config, fake, service = setup
     file = service.upload(image_bytes(), "photo.png")
     first = service.submit(
@@ -249,9 +249,13 @@ def test_shared_input_and_reuse_are_independent(setup):
         job_payload(workflow="qwen", target_id=file["id"], reference_id=file["id"])
     )
     first = complete(config, fake, service, first)
-    copy = service.reuse(first["outputs"][0]["id"])
+    selected = service.reuse(first["outputs"][0]["id"])
+    assert selected["id"] == first["outputs"][0]["id"]
     assert not service.delete_job_files(first["id"])["deleted"]
-    assert service.file_path(copy["id"]).exists()
+    # 选择本身不占用文件；原结果可清理，共享的上传图继续受第二个任务保护。
+    with pytest.raises(KeyError, match="删除"):
+        service.file_path(selected["id"])
+    assert service.file_path(file["id"]).exists()
     assert second["id"] != first["id"]
 
 

@@ -39,7 +39,7 @@ function api() {
         page: 1,
         page_size: 24,
       });
-    if (path === "/api/files/original/reuse") return Response.json({ ...image, id: "copy" });
+    if (path === "/api/files/original/reuse") return Response.json(image);
     throw new Error(path);
   });
 }
@@ -60,7 +60,10 @@ it("四个图片入口都可选择历史图片且只填回发起字段", async (
     await userEvent.click(screen.getByRole("button", { name: /从资产库选择/ }));
     await userEvent.click(await screen.findByRole("button", { name: /选择.*历史图片/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
-    expect(screen.getByRole("img", { name: "输入图片" })).toHaveAttribute("src", "/api/files/copy");
+    expect(screen.getByRole("img", { name: "输入图片" })).toHaveAttribute(
+      "src",
+      "/api/files/original",
+    );
   }
 });
 it("移除选择不删除原资产，资产库按需打开", async () => {

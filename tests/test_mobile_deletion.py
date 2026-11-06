@@ -439,21 +439,28 @@ def test_startup_directory_failure_warns_and_preserves_directory(setup, monkeypa
         restarted.close()
 
 
-def test_delete_job_cascades_only_outputs_and_preserves_reuse_copy(setup):
+def test_delete_job_preserves_original_referenced_by_another_job(setup):
     _, fake, service = setup
     job, directory = output_job(service, 1)
     output = job["outputs"][0]
-    copied = service.reuse(output["id"])
-    next_job = service.submit(job_payload(workflow="i2i", target_id=copied["id"]))
+    selected = service.reuse(output["id"])
+    next_job = service.submit(job_payload(workflow="i2i", target_id=selected["id"]))
+    assert selected["id"] == output["id"]
     result = service.delete_jobs([job["id"]])["results"][0]
-    assert result["deleted"] and not result["pending"]
-    assert result["file_results"][0]["id"] == output["id"]
-    assert service._file(output["id"])["deleted"]
+    assert not result["deleted"] and not result["pending"]
+    assert "引用" in result["file_results"][0]["error"]
+    assert directory.exists()
+    assert service.file_path(output["id"]).exists()
+    assert not service.delete_assets([output["id"]])["results"][0]["deleted"]
+    with pytest.raises(ValueError):
+        service.delete_job_files(next_job["id"])
+    # 只移除下游作业的输出，原图仍保留；待下游结束后来源作业可重试删除。
+    next_job["status"] = "completed"
+    service._save(next_job)
+    assert service.delete_jobs([next_job["id"]])["results"][0]["deleted"]
+    assert service.file_path(output["id"]).exists()
+    assert service.delete_jobs([job["id"]])["results"][0]["deleted"]
     assert not directory.exists()
-    assert service.file_path(copied["id"]).exists()
-    assert not service.get_job(next_job["id"])["hidden"]
-    assert service.get_job(job["id"])["hidden"]
-    assert service.submit({"id": job["id"]})["hidden"]
     assert len(fake.sent) == 2
 
 

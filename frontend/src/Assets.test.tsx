@@ -23,12 +23,11 @@ const page = (assets = [asset], total = assets.length) => ({
   page_size: 24,
 });
 afterEach(() => vi.restoreAllMocks());
-it("图片选择仅查询图片并通过带 CSRF 的复用返回独立副本", async () => {
-  const copy = { ...asset, id: "copy" };
+it("图片选择仅查询图片并通过带 CSRF 的校验返回原图", async () => {
   const api = vi
     .spyOn(globalThis, "fetch")
     .mockImplementation(async (url) =>
-      Response.json(String(url).endsWith("/reuse") ? copy : page()),
+      Response.json(String(url).endsWith("/reuse") ? asset : page()),
     );
   const onSelect = vi.fn();
   const onChanged = vi.fn();
@@ -38,8 +37,9 @@ it("图片选择仅查询图片并通过带 CSRF 的复用返回独立副本", a
     "true",
   );
   await userEvent.click(await screen.findByRole("button", { name: "选择 原图.png" }));
-  await waitFor(() => expect(onSelect).toHaveBeenCalledWith(copy));
-  expect(onChanged).toHaveBeenCalledWith();
+  await waitFor(() => expect(onSelect).toHaveBeenCalledWith(asset));
+  expect(onChanged).not.toHaveBeenCalled();
+  expect(screen.getByText("直接使用原图，不创建副本。")).toBeInTheDocument();
   expect(String(api.mock.calls[0][0])).toContain("media_type=image");
   const reuse = api.mock.calls.find(([url]) => String(url).endsWith("/reuse"));
   expect(reuse?.[1]?.method).toBe("POST");

@@ -144,12 +144,11 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
     setBusy(true);
     setActionError("");
     try {
-      const copy = await request<ImageFile>(`/files/${encodeURIComponent(asset.id)}/reuse`, csrf, {
+      const image = await request<ImageFile>(`/files/${encodeURIComponent(asset.id)}/reuse`, csrf, {
         method: "POST",
       });
       if (alive.current) {
-        onChanged?.();
-        onSelect?.(copy);
+        onSelect?.(image);
       }
     } catch (error) {
       if (alive.current) setActionError(error instanceof Error ? error.message : "图片选择失败");
@@ -235,11 +234,7 @@ export function Assets({ csrf, onSelect, onClose, onOpenJob, onChanged, revision
       <div className="assets-heading">
         <div>
           <h2 id={`${id}-title`}>{selecting ? "选择历史图片" : "资产库"}</h2>
-          <p>
-            {selecting
-              ? "选择后创建独立图片副本，原资产保持保留。"
-              : "集中查看上传图片和生成结果。"}
-          </p>
+          <p>{selecting ? "直接使用原图，不创建副本。" : "集中查看上传图片和生成结果。"}</p>
         </div>
         {onClose && (
           <button type="button" onClick={onClose}>

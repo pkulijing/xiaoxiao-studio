@@ -732,7 +732,7 @@ it("视频内联播放下载且不能复用，所有图片结果提供编辑和�
         ],
       });
     if (url === "/api/files/image/reuse")
-      return Response.json({ ...file, id: "reused", media_type: "image/png" });
+      return Response.json({ ...file, id: "image", media_type: "image/png" });
     if (fallback) return fallback(url, options);
     throw new Error("缺少 mock");
   });
@@ -750,7 +750,7 @@ it("视频内联播放下载且不能复用，所有图片结果提供编辑和�
   await userEvent.click(screen.getByRole("button", { name: "用于生成视频 →" }));
   expect(await screen.findByRole("img", { name: "输入图片" })).toHaveAttribute(
     "src",
-    "/api/files/reused",
+    "/api/files/image",
   );
   expect(screen.getByRole("button", { name: "图生视频" })).toHaveAttribute("aria-pressed", "true");
 });
@@ -849,7 +849,7 @@ it("状态未知作业可批量移除并提示输出待自动清理且不取消�
   await userEvent.click(await screen.findByRole("button", { name: "全选当前页作业" }));
   await userEvent.click(screen.getByRole("button", { name: "删除所选作业（1）" }));
   expect(confirm).toHaveBeenCalledWith(
-    expect.stringMatching(/不可恢复.*输入.*参考.*复用副本保留.*不会取消.*自动清理/),
+    expect.stringMatching(/不可恢复.*输入.*参考.*被其他作业引用的原图受保护.*不会取消.*自动清理/),
   );
   await waitFor(() => expect(screen.queryByText("卡住的作业")).not.toBeInTheDocument());
   expect(screen.getByText(/stuck：已移除，输出待自动清理/)).toBeInTheDocument();
@@ -1030,7 +1030,7 @@ it("批量删除区分已清完和运行中待清理作业，清除成功输出�
   expect(screen.getByText(/done：已删除，生成输出已清理/)).toBeInTheDocument();
   expect(screen.getByText(/active：已移除，输出待自动清理/)).toBeInTheDocument();
   expect(confirm).toHaveBeenCalledWith(
-    expect.stringMatching(/不可恢复.*输入.*参考.*复用副本保留.*不会取消.*自动清理/),
+    expect.stringMatching(/不可恢复.*输入.*参考.*被其他作业引用的原图受保护.*不会取消.*自动清理/),
   );
   expect(screen.queryByRole("img", { name: "底图" })).not.toBeInTheDocument();
   expect(screen.getByRole("img", { name: "身份参考" })).toHaveAttribute("src", "/api/files/input");

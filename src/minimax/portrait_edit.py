@@ -64,7 +64,7 @@ class PortraitEdit:
     """一次人像编辑生成的参数。
 
     Attributes:
-        image: ComfyUI `input/` 目录下的文件名。
+        image: ComfyUI 图片相对路径，可用 ` [output]` 后缀引用输出目录。
         prompt: 描述「这个人在做什么」的指令。
         aspect_ratio: 生成画幅的宽高比，默认竖版 3:4。
         target_area: 生成面积，默认 1024²，与模型归一化参考图用的面积一致。留出这个

@@ -331,3 +331,47 @@ def test_i2v_limits_longest_edge_then_aligns_without_crop(size, expected):
     )
     assert (graph["104"]["inputs"]["width"], graph["104"]["inputs"]["height"]) == expected
     assert graph["resize"]["inputs"]["crop"] == "disabled"
+
+
+@pytest.mark.parametrize("workflow", ["qwen", "i2i", "i2v"])
+def test_output_annotation_is_valid_only_for_image_inputs(workflow):
+    graph = MobileWorkflows(ROOT).build(
+        workflow,
+        prompt="猫",
+        target="minimax-mobile/job/a.png [output]",
+        reference="minimax-mobile/job/b.png [output]",
+        target_size=(1600, 1200),
+        prefix="minimax-mobile/next/result",
+    )
+    loads = [n["inputs"]["image"] for n in graph.values() if n["class_type"] == "LoadImage"]
+    assert loads[0] == "minimax-mobile/job/a.png [output]"
+    if workflow == "qwen":
+        assert loads[1] == "minimax-mobile/job/b.png [output]"
+
+
+@pytest.mark.parametrize(
+    "path",
+    [
+        "../a.png [output]",
+        "/a.png [output]",
+        "a/../b.png [output]",
+        "a.png [temp]",
+        "a.png [input]",
+        "a.png [output] [output]",
+        "a.png[output]",
+        "a.png [output]/b.png",
+        "a.png [output]\n",
+        "a//b.png [output]",
+    ],
+)
+def test_unsafe_or_unsupported_image_annotations_are_rejected(path):
+    with pytest.raises(ValueError):
+        MobileWorkflows(ROOT).build(
+            "i2i", prompt="猫", target=path, target_size=(32, 24), prefix="mobile/x"
+        )
+
+
+@pytest.mark.parametrize("prefix", ["mobile/x [output]", "mobile/x [input]", "mobile/x [temp]"])
+def test_output_prefix_cannot_use_image_annotations(prefix):
+    with pytest.raises(ValueError):
+        MobileWorkflows(ROOT).build("moss", prompt="猫", prefix=prefix)

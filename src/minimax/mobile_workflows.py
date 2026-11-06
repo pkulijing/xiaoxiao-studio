@@ -55,7 +55,7 @@ class MobileWorkflows:
             graph["7"]["inputs"]["seed"] = seed
             graph["9"]["inputs"]["filename_prefix"] = prefix
             return graph
-        self._validate_path(target)
+        self._validate_image_path(target)
         if workflow in {"i2i", "i2v"}:
             if not prompt.strip():
                 raise ValueError("请填写编辑指令或视频描述")
@@ -79,8 +79,15 @@ class MobileWorkflows:
             if type(seconds) is not int or not 2 <= seconds <= 8:
                 raise ValueError("视频时长必须为 2 至 8 秒的整数")
             return self._i2v(prompt.strip(), seed, target, target_size, seconds, prefix)
-        self._validate_path(reference)
+        self._validate_image_path(reference)
         return self._qwen(prompt.strip(), seed, target, reference, fast, prefix)
+
+    @classmethod
+    def _validate_image_path(cls, value: str | None) -> None:
+        # ComfyUI LoadImage 原生支持从输出目录读取，避免复制已有资产。
+        if isinstance(value, str) and value.endswith(" [output]"):
+            value = value.removesuffix(" [output]")
+        cls._validate_path(value)
 
     @staticmethod
     def _validate_path(value: str | None) -> None:
