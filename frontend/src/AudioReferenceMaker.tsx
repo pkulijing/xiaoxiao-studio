@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pauseAudioPlayers } from "./AudioPlayer";
 import { type ImageFile, request } from "./api";
+import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
 
 const reading =
   "今天忙完以后，我想出去走走。你要不要一起？如果下雨，我们就在家喝杯热茶，聊聊最近发生的事情。";
@@ -22,6 +23,8 @@ export function AudioReferenceMaker({
   const [duration, setDuration] = useState<number | null>(null);
   const [error, setError] = useState("");
   const [uploading, setUploading] = useState(false);
+  const [phase, setPhase] = useState<"local" | "upload" | "full" | "">("");
+  const [clipProgress, setClipProgress] = useState(0);
   const [recording, setRecording] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -66,10 +69,6 @@ export function AudioReferenceMaker({
     if (!file) return;
     if (!accepted.test(file.name)) {
       setError("请选择 MP3、MP4、WAV、FLAC、M4A、WebM 或 OGG 文件。");
-      return;
-    }
-    if (file.size > 200 * 1024 * 1024) {
-      setError("文件不能超过 200 MiB，请先缩小文件。");
       return;
     }
     recorded.current = seconds !== null;
@@ -205,20 +204,54 @@ export function AudioReferenceMaker({
     hint = "选段须为 5–30 秒，开始时间不能小于 0。";
   else if (duration !== null && end > duration + 0.05) hint = "结束时间不能超过文件时长。";
   const ready = Boolean(file && !hint && !recording && !requesting);
-  async function upload() {
+  const needsExtraction = !(
+    recorded.current &&
+    start === 0 &&
+    duration !== null &&
+    Math.abs(end - duration) < 0.05
+  );
+  const extractionUnavailable = needsExtraction ? localClipUnavailable() : "";
+  async function upload(fullFile = false) {
     if (!file || !ready || uploading) return;
+    if (fullFile && file.size > 200 * 1024 * 1024) {
+      setError("整段上传上限为 200 MiB；请选择支持本地提取的浏览器。");
+      return;
+    }
+    if (!fullFile && extractionUnavailable) {
+      setError(extractionUnavailable);
+      return;
+    }
     const version = ++generation.current;
     const controller = new AbortController();
     abort.current = controller;
     setUploading(true);
     setError("");
+    setPhase(fullFile ? "full" : needsExtraction ? "local" : "upload");
+    setClipProgress(0);
+    pauseAudioPlayers();
+    preview.current?.pause();
     const timeout = window.setTimeout(() => controller.abort(), 180_000);
     uploadTimer.current = timeout;
     try {
+      const clip =
+        fullFile || !needsExtraction
+          ? file
+          : await extractLocalAudioClip(file, {
+              start,
+              end,
+              signal: controller.signal,
+              onProgress: (seconds) => {
+                if (alive.current && generation.current === version) setClipProgress(seconds);
+              },
+            });
+      if (!alive.current || generation.current !== version || controller.signal.aborted) return;
+      if (!clip.size || (!fullFile && clip.size > 200 * 1024 * 1024))
+        throw new Error("本地提取结果为空或过大，未上传源文件。");
+      setPhase(fullFile ? "full" : "upload");
       const body = new FormData();
-      body.append("file", file);
-      body.append("start", String(start));
-      body.append("end", String(end));
+      body.append("file", clip);
+      body.append("start", String(fullFile ? start : 0));
+      body.append("end", String(fullFile ? end : length));
       const result = await request<ImageFile>("/audio/reference", csrf, {
         method: "POST",
         body,
@@ -292,7 +325,8 @@ export function AudioReferenceMaker({
               }}
             />
             <p className="hint">
-              支持 MP3 / MP4 / WAV / FLAC / M4A / WebM / OGG，最大 200 MiB。只提取所选音轨片段。
+              支持 MP3 / MP4 / WAV / FLAC / M4A / WebM /
+              OGG，先在本地提取所选音轨，只上传短片段；源文件不会整段上传。
             </p>
           </>
         ) : (
@@ -426,11 +460,42 @@ export function AudioReferenceMaker({
         <button
           type="button"
           className="primary"
-          disabled={!ready || uploading}
+          disabled={!ready || uploading || Boolean(extractionUnavailable)}
           onClick={() => void upload()}
         >
-          {uploading ? "正在截取并上传…" : "截取并使用"}
+          {uploading
+            ? phase === "local"
+              ? `本地提取 ${clipProgress.toFixed(1)} / ${length.toFixed(1)} 秒…`
+              : phase === "full"
+                ? "正在上传原文件…"
+                : "正在上传短片段…"
+            : "截取并使用"}
         </button>
+        {file && !recording && (
+          <p className="hint">
+            本地提取约需选段本身的时长，请保持页面在前台。只上传提取出的短音频。
+          </p>
+        )}
+        {extractionUnavailable && file && <p className="hint">{extractionUnavailable}</p>}
+        {(extractionUnavailable || error) && file && !uploading && (
+          <>
+            <button
+              type="button"
+              disabled={!ready || file.size > 200 * 1024 * 1024}
+              onClick={() => void upload(true)}
+            >
+              仍上传整段并由服务器截取（{(file.size / 1024 / 1024).toFixed(1)} MiB）
+            </button>
+            <p className="hint">
+              这是主动选择的备用方式，会发送整个源文件，弱网可能很慢；整段上传最大 200 MiB。
+            </p>
+          </>
+        )}
+        {uploading && (
+          <button type="button" onClick={cancelUpload}>
+            取消本次处理
+          </button>
+        )}
         {!file && !recording && !requesting && (
           <p className="hint">先选择文件，或切到现场录音录制一段参考声音。</p>
         )}

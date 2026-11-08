@@ -31,3 +31,9 @@
 用户要求不手填参考文字，新增 CPU 离线自动识别/缓存、TTS 空稿自动补齐；增加 200 MiB 音视频源的 5–30 秒参考片段制作，以及受控 MediaRecorder 组件。用户随后明确本轮不配置 HTTPS，采用手机录音 App 文件上传，故网页麦克风不作为实测交付。
 
 TDD 覆盖转写失败/缓存/删除竞态，真实 ffmpeg 验证 MP3/MP4/WAV/FLAC/M4A/Ogg 和没有 duration 的 WebM；完整应用验证登录/CSRF、流式 multipart 超限 413 及本地 blob 预览策略。全量 Python 632 passed、1 skipped，前端 103 passed；实际 VPN 地址下 60 秒 MP3/MP4 各裁成 12 秒，继续自动转写成功；空稿 TTS 自动补齐且 ComfyUI 完成。同档五角度独立审查全部 clean，无新增高置信 correctness 问题，无编队降级。
+
+## 弱网本地选段增量审查
+
+运行验证：前端 110 项通过，定向 helper/组件 12 项复核通过，lint/typecheck/build 通过；真实浏览器从 55 分钟 MP4 截取 180–192 秒，成功上传短片段并得到 12 秒 WAV 与正确 ASR 正文。服务端长文件同位置裁切约 0.208 秒，等待与用户确认的整文件弱网上传一致。
+
+重档五角度独立审查：契约与装配、缺陷、规范、历史、deep 异步生命周期均 clean，无高置信 correctness finding；未降级。审查由独立 orchestrator 汇总，reviewer 只读由任务书约束。

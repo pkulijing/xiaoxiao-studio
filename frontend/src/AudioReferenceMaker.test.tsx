@@ -1,7 +1,12 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
+import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
 
+vi.mock("./localAudioClip", () => ({
+  extractLocalAudioClip: vi.fn(),
+  localClipUnavailable: vi.fn(),
+}));
 const asset = {
   id: "made-reference",
   name: "reference.wav",
@@ -12,6 +17,12 @@ const asset = {
   height: 0,
 };
 beforeEach(() => {
+  vi.mocked(localClipUnavailable).mockReset().mockReturnValue("");
+  vi.mocked(extractLocalAudioClip)
+    .mockReset()
+    .mockResolvedValue(
+      new File([new Uint8Array(1024)], "short-reference.webm", { type: "audio/webm" }),
+    );
   vi.stubGlobal("isSecureContext", true);
   vi.stubGlobal("MediaRecorder", class {});
   vi.stubGlobal(
@@ -32,23 +43,28 @@ function setup() {
   const result = render(<AudioReferenceMaker csrf="csrf" onSelect={onSelect} onClose={onClose} />);
   return { ...result, onSelect, onClose };
 }
-it("MP4本地预览与明确秒数裁切，上传返回参考资产；卸载释放URL", async () => {
+it.each([14, 250])("%s MiB长MP4只上传12秒短音频；卸载释放URL", async (megabytes) => {
   const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(asset));
   const { onSelect, unmount } = setup();
-  fireEvent.change(screen.getByLabelText("选择音频或视频"), {
-    target: { files: [new File(["mp4"], "speech.mp4", { type: "video/mp4" })] },
-  });
+  const longFile = new File(["mp4"], "speech.mp4", { type: "video/mp4" });
+  Object.defineProperty(longFile, "size", { value: megabytes * 1024 * 1024 });
+  fireEvent.change(screen.getByLabelText("选择音频或视频"), { target: { files: [longFile] } });
   expect(await screen.findByLabelText("选中视频预览")).toHaveAttribute("src", "blob:preview");
-  fireEvent.change(screen.getByLabelText("开始时间（秒）"), { target: { value: "11" } });
-  fireEvent.change(screen.getByLabelText("结束时间（秒）"), { target: { value: "23" } });
+  fireEvent.change(screen.getByLabelText("开始时间（秒）"), { target: { value: "180" } });
+  fireEvent.change(screen.getByLabelText("结束时间（秒）"), { target: { value: "192" } });
   fireEvent.click(screen.getByRole("button", { name: "截取并使用" }));
   await waitFor(() => expect(onSelect).toHaveBeenCalledWith(asset));
   const [url, options] = fetch.mock.calls[0];
   expect(url).toBe("/api/audio/reference");
   const body = options?.body as FormData;
-  expect(body.get("start")).toBe("11");
-  expect(body.get("end")).toBe("23");
-  expect((body.get("file") as File).name).toBe("speech.mp4");
+  expect(body.get("start")).toBe("0");
+  expect(body.get("end")).toBe("12");
+  expect((body.get("file") as File).name).toBe("short-reference.webm");
+  expect((body.get("file") as File).size).toBe(1024);
+  expect(extractLocalAudioClip).toHaveBeenCalledWith(
+    expect.any(File),
+    expect.objectContaining({ start: 180, end: 192 }),
+  );
   expect(new Headers(options?.headers).get("X-CSRF-Token")).toBe("csrf");
   unmount();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
@@ -158,4 +174,55 @@ it("录音30秒自动停止并生成可预览文件，释放麦克风和定时�
   expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:preview");
   expect(stopTrack).toHaveBeenCalledTimes(2);
   expect(vi.getTimerCount()).toBe(0);
+});
+
+it("HTTP缺少本地能力给出原因；只有主动选择才整段上传", async () => {
+  vi.stubGlobal("isSecureContext", false);
+  vi.mocked(localClipUnavailable).mockReturnValue("当前浏览器不支持本地音频提取，请更换浏览器。");
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(asset));
+  setup();
+  fireEvent.change(screen.getByLabelText("选择音频或视频"), {
+    target: { files: [new File(["original"], "long.mp4", { type: "video/mp4" })] },
+  });
+  fireEvent.change(screen.getByLabelText("开始时间（秒）"), { target: { value: "180" } });
+  fireEvent.change(screen.getByLabelText("结束时间（秒）"), { target: { value: "192" } });
+  expect(screen.getByText(/当前浏览器不支持本地音频提取/)).toBeInTheDocument();
+  expect(fetch).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "截取并使用" })).toBeDisabled();
+  fireEvent.click(screen.getByRole("button", { name: /仍上传整段/ }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  const body = fetch.mock.calls[0][1]?.body as FormData;
+  expect((body.get("file") as File).name).toBe("long.mp4");
+  expect(body.get("start")).toBe("180");
+  expect(body.get("end")).toBe("192");
+});
+it("本地提取取消与空输出都不会上传原始长文件", async () => {
+  let finish: ((file: File) => void) | undefined;
+  let signal: AbortSignal | undefined;
+  vi.mocked(extractLocalAudioClip).mockImplementation(async (_file, options) => {
+    signal = options.signal;
+    return new Promise<File>((resolve) => {
+      finish = resolve;
+    });
+  });
+  const fetch = vi.spyOn(globalThis, "fetch");
+  const { onSelect } = setup();
+  const choose = (name: string) =>
+    fireEvent.change(screen.getByLabelText("选择音频或视频"), {
+      target: { files: [new File(["original"], name, { type: "video/mp4" })] },
+    });
+  choose("long.mp4");
+  fireEvent.click(screen.getByRole("button", { name: "截取并使用" }));
+  expect(await screen.findByRole("button", { name: /本地提取/ })).toHaveTextContent("12.0");
+  choose("new.mp4");
+  expect(signal?.aborted).toBe(true);
+  await act(async () => {
+    finish?.(new File(["short"], "short.webm"));
+  });
+  expect(fetch).not.toHaveBeenCalled();
+  expect(onSelect).not.toHaveBeenCalled();
+  vi.mocked(extractLocalAudioClip).mockResolvedValue(new File([], "empty.webm"));
+  fireEvent.click(screen.getByRole("button", { name: "截取并使用" }));
+  expect(await screen.findByRole("alert")).toHaveTextContent("结果为空");
+  expect(fetch).not.toHaveBeenCalled();
 });
