@@ -1,0 +1,15 @@
+{
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round18-20261109-015249",
+  "comfy_pid": 4137029,
+  "web_pid": 4137030,
+  "jobs_preserved": 363,
+  "files_preserved": 522,
+  "media_checked": 223,
+  "bundle": "/assets/index-B0qaj1EA.js",
+  "smoke_job": "d0311483-9021-4b3e-b6ea-5d58b7091432",
+  "smoke_seconds": 300.0,
+  "smoke_elapsed": 42.35456070397049,
+  "original_records_unchanged": true,
+  "existing_media_unchanged": true,
+  "env_unchanged": true
+}
