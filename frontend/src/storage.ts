@@ -9,6 +9,12 @@ export type JobPayload = {
   target_id: string | null;
   reference_id: string | null;
   fast: boolean;
+  audio_model?: string;
+  language?: string;
+  voice?: string;
+  instruct?: string;
+  reference_text?: string;
+  conversion_mode?: string;
 };
 export type PendingSubmission = { id: string; payload: JobPayload };
 export function readStored<T>(key: string): T | null {

@@ -260,3 +260,34 @@ it.each(["single", "batch"])("%s 删除成功即使资产页已卸载也通知�
   complete(Response.json({ results: [{ id: asset.id, deleted: true, error: null }] }));
   await waitFor(() => expect(changed).toHaveBeenCalledWith(asset.id));
 });
+it("音频选择只显示音频，复用原ID并传audio类型，不作为图片展示", async () => {
+  const audio: Asset = {
+    ...asset,
+    id: "voice",
+    name: "参考.flac",
+    media_type: "audio/flac",
+    width: 0,
+    height: 0,
+    duration: 5,
+  };
+  const api = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) =>
+      Response.json(String(url).includes("/reuse") ? audio : page([asset, audio])),
+    );
+  const onSelect = vi.fn();
+  const pause = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  const view = render(<Assets csrf="csrf" onSelect={onSelect} selectionType="audio" />);
+  expect(await screen.findByLabelText("参考.flac")).toHaveAttribute("src", "/api/files/voice");
+  expect(screen.queryByRole("img")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "选择 参考.flac" }));
+  expect(onSelect).toHaveBeenCalledWith(audio);
+  expect(String(api.mock.calls[0][0])).toContain("media_type=audio");
+  expect(
+    api.mock.calls.some(
+      ([url, opts]) => url === "/api/files/voice/reuse?media_type=audio" && opts?.method === "POST",
+    ),
+  ).toBe(true);
+  view.unmount();
+  pause.mockRestore();
+});

@@ -1,0 +1,9 @@
+{
+  "model": "ming3",
+  "sample_rate": 44100,
+  "seconds": 4.8,
+  "elapsed": 4.024069010047242,
+  "peak_vram_mib": 2896.6435546875,
+  "seed": 42,
+  "task": "clone"
+}

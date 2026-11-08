@@ -1,0 +1,68 @@
+{
+  "biden-to-trump": {
+    "reference": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt.",
+    "hypothesis": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them, what it comes to the rising cost of tuition in the accumulative student debt.",
+    "reference_normalized": "i'm speaking to you from the university of pittsburgh where i just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt",
+    "hypothesis_normalized": "i'm speaking to you from the university of pittsburgh where i just spoke to students here about what we've done to help ease the burden on them what it comes to the rising cost of tuition in the accumulative student debt",
+    "substitutions": 3,
+    "deletions": 0,
+    "insertions": 0,
+    "asr_derived_token_error_ratio": 0.07317073170731707,
+    "warning": "ASR hypotheses are not verified transcripts; this ratio is not synthesis ground-truth WER/CER."
+  },
+  "biden-to-obama": {
+    "reference": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt.",
+    "hypothesis": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition in the accumulated student debt",
+    "reference_normalized": "i'm speaking to you from the university of pittsburgh where i just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt",
+    "hypothesis_normalized": "i'm speaking to you from the university of pittsburgh where i just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition in the accumulated student debt",
+    "substitutions": 1,
+    "deletions": 0,
+    "insertions": 0,
+    "asr_derived_token_error_ratio": 0.024390243902439025,
+    "warning": "ASR hypotheses are not verified transcripts; this ratio is not synthesis ground-truth WER/CER."
+  },
+  "biden-to-michelle": {
+    "reference": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt.",
+    "hypothesis": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them, but it comes with a rising cost attuition and accumulating a student dead.",
+    "reference_normalized": "i'm speaking to you from the university of pittsburgh where i just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt",
+    "hypothesis_normalized": "i'm speaking to you from the university of pittsburgh where i just spoke to students here about what we've done to help ease the burden on them but it comes with a rising cost attuition and accumulating a student dead",
+    "substitutions": 7,
+    "deletions": 1,
+    "insertions": 0,
+    "asr_derived_token_error_ratio": 0.1951219512195122,
+    "warning": "ASR hypotheses are not verified transcripts; this ratio is not synthesis ground-truth WER/CER."
+  },
+  "ming-zh-warm": {
+    "reference": "今天终于忙完了。先坐下来，跟我说说你的故事吧。",
+    "hypothesis": "今天终于忙完了先坐下来跟我说说你的故事吧",
+    "reference_normalized": "今 天 终 于 忙 完 了 先 坐 下 来 跟 我 说 说 你 的 故 事 吧",
+    "hypothesis_normalized": "今 天 终 于 忙 完 了 先 坐 下 来 跟 我 说 说 你 的 故 事 吧",
+    "substitutions": 0,
+    "deletions": 0,
+    "insertions": 0,
+    "asr_derived_token_error_ratio": 0.0,
+    "warning": "ASR hypotheses are not verified transcripts; this ratio is not synthesis ground-truth WER/CER."
+  },
+  "breeze-design-en": {
+    "reference": "Welcome back.  It has been a long day. Tell me how you are feeling.",
+    "hypothesis": "Welcome back. It has been a long day. Tell me how you are feeling.",
+    "reference_normalized": "welcome back it has been a long day tell me how you are feeling",
+    "hypothesis_normalized": "welcome back it has been a long day tell me how you are feeling",
+    "substitutions": 0,
+    "deletions": 0,
+    "insertions": 0,
+    "asr_derived_token_error_ratio": 0.0,
+    "warning": "ASR hypotheses are not verified transcripts; this ratio is not synthesis ground-truth WER/CER."
+  },
+  "breeze-design-zh": {
+    "reference": "今天终于忙完了。 先坐下来，跟我说说你的故事吧。",
+    "hypothesis": "今天终于忙完了先坐下来跟我说说你的故事吧",
+    "reference_normalized": "今 天 终 于 忙 完 了 先 坐 下 来 跟 我 说 说 你 的 故 事 吧",
+    "hypothesis_normalized": "今 天 终 于 忙 完 了 先 坐 下 来 跟 我 说 说 你 的 故 事 吧",
+    "substitutions": 0,
+    "deletions": 0,
+    "insertions": 0,
+    "asr_derived_token_error_ratio": 0.0,
+    "warning": "ASR hypotheses are not verified transcripts; this ratio is not synthesis ground-truth WER/CER."
+  }
+}

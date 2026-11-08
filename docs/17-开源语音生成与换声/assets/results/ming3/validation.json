@@ -1,0 +1,62 @@
+[
+  {
+    "id": "en-female-caring",
+    "model": "ming3",
+    "sample_rate": 44100,
+    "seconds": 5.2,
+    "elapsed": 3.887644507922232,
+    "peak_vram_mib": 2899.2734375,
+    "seed": 42,
+    "task": "voice_design"
+  },
+  {
+    "id": "en-male-thoughtful",
+    "model": "ming3",
+    "sample_rate": 44100,
+    "seconds": 6.3,
+    "elapsed": 4.452060524839908,
+    "peak_vram_mib": 2901.6884765625,
+    "seed": 42,
+    "task": "voice_design"
+  },
+  {
+    "id": "zh-bright-surprised",
+    "model": "ming3",
+    "sample_rate": 44100,
+    "seconds": 6.2,
+    "elapsed": 5.2744804518297315,
+    "peak_vram_mib": 2896.95751953125,
+    "seed": 42,
+    "task": "voice_design"
+  },
+  {
+    "id": "zh-clone",
+    "model": "ming3",
+    "sample_rate": 44100,
+    "seconds": 4.8,
+    "elapsed": 4.024069010047242,
+    "peak_vram_mib": 2896.6435546875,
+    "seed": 42,
+    "task": "clone"
+  },
+  {
+    "id": "zh-long",
+    "model": "ming3",
+    "sample_rate": 44100,
+    "seconds": 42.4,
+    "elapsed": 24.91793263400905,
+    "peak_vram_mib": 2900.27783203125,
+    "seed": 42,
+    "task": "voice_design"
+  },
+  {
+    "id": "zh-male-calm",
+    "model": "ming3",
+    "sample_rate": 44100,
+    "seconds": 87.4,
+    "elapsed": 52.14483153214678,
+    "peak_vram_mib": 3114.48291015625,
+    "seed": 42,
+    "task": "voice_design"
+  }
+]

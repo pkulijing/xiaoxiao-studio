@@ -1,0 +1,9 @@
+{
+  "model": "ming3",
+  "sample_rate": 44100,
+  "seconds": 42.4,
+  "elapsed": 24.91793263400905,
+  "peak_vram_mib": 2900.27783203125,
+  "seed": 42,
+  "task": "voice_design"
+}

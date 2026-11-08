@@ -174,7 +174,7 @@ def test_paginated_api_validation_and_single_job(setup):
             "/api/jobs?page=0",
             "/api/jobs?page_size=101",
             "/api/jobs?snapshot=-1",
-            "/api/assets?media_type=audio",
+            "/api/assets?media_type=anything",
             "/api/assets?source=anything",
         ):
             assert client.get(path).status_code == 422, path

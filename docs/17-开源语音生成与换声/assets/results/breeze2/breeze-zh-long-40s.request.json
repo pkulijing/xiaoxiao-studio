@@ -1,0 +1,9 @@
+{
+  "text": "傍晚下过一场小雨，窗外的街道还带着湿润的光。我原本打算把今天没做完的事情继续做完，后来想了想，还是先给自己泡了一杯热茶。忙碌的时候，我们总觉得再坚持一会儿就能轻松下来，可事情往往一件接着一件，真正属于自己的时间反而越来越少。也许今天可以试试换一种方式，先把肩膀放松，慢慢呼吸，再问问自己，现在最需要的到底是什么。可能是一顿好好吃完的晚饭，也可能只是安静地坐上十分钟，什么都不做。今天不必急着找到答案，我们先把故事讲完。",
+  "language": "Chinese",
+  "instruct": "一位成熟女性，声音温柔清晰，像朋友夜晚聊天。语速中等、稍微轻快，真诚自然，有清晰重音，句间短暂停顿，不拖长尾音。",
+  "model_root": "/home/jing/Developer/minimax/models/audio/breeze2",
+  "seed": 42,
+  "output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-long-40s.wav",
+  "metadata_output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-long-40s.metadata.json"
+}

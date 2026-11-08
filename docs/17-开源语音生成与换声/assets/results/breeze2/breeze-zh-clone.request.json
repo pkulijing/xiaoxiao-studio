@@ -1,0 +1,11 @@
+{
+  "text": "别急，事情可以一件一件来。先把今天最想说的话告诉我，我会认真听。",
+  "language": "Chinese",
+  "instruct": "",
+  "reference": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-design-zh.wav",
+  "reference_text": "今天终于忙完了。[笑] 先坐下来，跟我说说你的故事吧。",
+  "model_root": "/home/jing/Developer/minimax/models/audio/breeze2",
+  "seed": 42,
+  "output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-clone.wav",
+  "metadata_output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-clone.metadata.json"
+}

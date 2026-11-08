@@ -1,0 +1,14 @@
+{
+  "model": "breeze2",
+  "source_commit": "daa6cb2efe5471f09369229f322d20bb956cb3c3",
+  "model_revision": "3e28c5151381a722f1d8661b4118c298caa77aa4",
+  "mode": "voice_design",
+  "elapsed_seconds": 9.449637545039877,
+  "duration": 4.88,
+  "sample_rate": 24000,
+  "seed": 42,
+  "execution": "eager",
+  "peak_allocated_mib": 7966.724609375,
+  "peak_reserved_mib": 8100.0,
+  "cfg_scale": 4
+}

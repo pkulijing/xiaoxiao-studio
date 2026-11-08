@@ -1,0 +1,78 @@
+{
+  "model": "openai/whisper-base",
+  "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+  "model_sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b",
+  "device": "cpu",
+  "torch": "2.5.1+cu124",
+  "transformers": "4.51.3",
+  "num_threads": 4,
+  "num_beams": 1,
+  "do_sample": false,
+  "task": "transcribe",
+  "text_prompt": null,
+  "samples": [
+    {
+      "id": "biden-source",
+      "audio": "reference/biden-source.wav",
+      "audio_sha256": "5145a46811d6b002fcd61cec822251e3d0c3b4fdb899717ce8b59f5ebc39e19c",
+      "language": "en",
+      "duration_seconds": 12.0,
+      "transcript": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition and the accumulated student debt.",
+      "elapsed_seconds": 0.8638186070602387
+    },
+    {
+      "id": "biden-to-trump",
+      "audio": "results/meanvc2/biden-to-trump.wav",
+      "audio_sha256": "47e1b6c6bb6686e2ba0a62e43f54e76408e887c55477b75dea458ce442cbbeee",
+      "language": "en",
+      "duration_seconds": 11.83,
+      "transcript": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them, what it comes to the rising cost of tuition in the accumulative student debt.",
+      "elapsed_seconds": 0.7337108829524368
+    },
+    {
+      "id": "biden-to-obama",
+      "audio": "results/meanvc2/biden-to-obama.wav",
+      "audio_sha256": "9b764463d8375be8e324e2a6a80f5a0ffed33c044cbb5e2d306c55aa318da100",
+      "language": "en",
+      "duration_seconds": 11.83,
+      "transcript": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them when it comes to the rising cost of tuition in the accumulated student debt",
+      "elapsed_seconds": 0.6607760118786246
+    },
+    {
+      "id": "biden-to-michelle",
+      "audio": "results/meanvc2/biden-to-michelle.wav",
+      "audio_sha256": "a3af343d5cbdf093871b7a605baf8565850b1bfb8a33e6541051ea772b9280df",
+      "language": "en",
+      "duration_seconds": 11.83,
+      "transcript": "I'm speaking to you from the University of Pittsburgh where I just spoke to students here about what we've done to help ease the burden on them, but it comes with a rising cost attuition and accumulating a student dead.",
+      "elapsed_seconds": 0.6840434181503952
+    },
+    {
+      "id": "ming-zh-warm",
+      "audio": "results/ming3/zh-warm.wav",
+      "audio_sha256": "4ebb98395bd3cbe6fff88fde2368f7a7a120bbca93525c4a9bb48d7cfdbb2562",
+      "language": "zh",
+      "duration_seconds": 3.9,
+      "transcript": "今天终于忙完了先坐下来跟我说说你的故事吧",
+      "elapsed_seconds": 0.401709291851148
+    },
+    {
+      "id": "breeze-design-en",
+      "audio": "results/breeze2/breeze-design-en.wav",
+      "audio_sha256": "e3f23501a77dc5f5b58b2140a800e6c573c1e48b9db01c7be888a86665f8f65a",
+      "language": "en",
+      "duration_seconds": 5.12,
+      "transcript": "Welcome back. It has been a long day. Tell me how you are feeling.",
+      "elapsed_seconds": 0.41450168704614043
+    },
+    {
+      "id": "breeze-design-zh",
+      "audio": "results/breeze2/breeze-design-zh.wav",
+      "audio_sha256": "cf82e9b5847986f9995e1ac63735c0027a57f15cd489816c583291c153f32854",
+      "language": "zh",
+      "duration_seconds": 4.56,
+      "transcript": "今天终于忙完了先坐下来跟我说说你的故事吧",
+      "elapsed_seconds": 0.41692127590067685
+    }
+  ]
+}

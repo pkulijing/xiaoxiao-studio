@@ -1,0 +1,12 @@
+{
+  "model_root": "/home/jing/Developer/minimax/models/audio/meanvc2",
+  "repo_root": "/home/jing/Developer/minimax/third_party/MeanVC2",
+  "source": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/reference/biden-source.wav",
+  "reference": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/reference/trump-reference.wav",
+  "output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/meanvc2/biden-to-trump.wav",
+  "metadata_output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/meanvc2/biden-to-trump.json",
+  "conversion_mode": "preserve",
+  "steps": 3,
+  "seed": 42,
+  "device": "cuda"
+}

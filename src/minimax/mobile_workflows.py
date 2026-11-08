@@ -33,8 +33,31 @@ class MobileWorkflows:
         seconds: int = 5,
         target_size: tuple[int, int] | None = None,
         video_info: VideoInfo | None = None,
+        audio_model: str = "ming3",
+        language: str = "Chinese",
+        voice: str = "",
+        instruct: str = "",
+        reference_text: str = "",
+        conversion_mode: str = "preserve",
         prefix: str,
     ) -> dict:
+        if workflow in {"tts", "voice_convert"}:
+            from minimax.audio_workflow import AudioWorkflow
+
+            return AudioWorkflow(self.repo_root).build(
+                workflow,
+                prompt=prompt,
+                audio_model=audio_model,
+                language=language,
+                voice=voice,
+                instruct=instruct,
+                reference_text=reference_text,
+                conversion_mode=conversion_mode,
+                target=target,
+                reference=reference,
+                seed=seed,
+                prefix=prefix,
+            )
         if workflow not in {"moss", "qwen", "i2i", "i2v", "video_head_swap"}:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:

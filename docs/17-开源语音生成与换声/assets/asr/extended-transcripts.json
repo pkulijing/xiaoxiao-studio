@@ -1,0 +1,913 @@
+{
+  "asr": "openai/whisper-base",
+  "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+  "device": "cpu",
+  "torch": "2.5.1+cu124",
+  "transformers": "4.51.3",
+  "chunk_seconds": 20,
+  "overlap_seconds": 0,
+  "text_prompt": null,
+  "samples": [
+    {
+      "request": "results/ming3/comparison/en-female-caring/request.json",
+      "audio": "results/ming3/comparison/en-female-caring/output.wav",
+      "audio_sha256": "74dce2da6224793df8918441a1e7fee126ecde33aa10253a1212d0d0af1a9d9a",
+      "duration_seconds": 5.2,
+      "expected_text": "Welcome back. It has been a long day. Sit down for a moment, and tell me how you are feeling.",
+      "language": "en",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.28846153846153844,
+          "-45": 0.3076923076923077,
+          "-40": 0.3269230769230769
+        },
+        "low_energy_intervals_at_minus45dbfs": [],
+        "longest_low_energy_seconds": 0,
+        "peak": 0.6363919973373413,
+        "rms": 0.09352349549102303,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 5.2,
+          "transcript": "Welcome back. It has been a long day. Sit down for a moment and tell me how you are feeling.",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.28846153846153844,
+              "-45": 0.3076923076923077,
+              "-40": 0.3269230769230769
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.6363919973373413,
+            "rms": 0.09352349549102303,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 0.4732885449193418
+    },
+    {
+      "request": "results/ming3/comparison/en-male-thoughtful/request.json",
+      "audio": "results/ming3/comparison/en-male-thoughtful/output.wav",
+      "audio_sha256": "222bc82ea2ddb4155b60d04ba624dd75ad9ccd97ed29586d44304ecbdde5c4f5",
+      "duration_seconds": 6.3,
+      "expected_text": "I thought the meeting was tomorrow. Wait, is it already Friday? Let me check the calendar before we make any plans.",
+      "language": "en",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.30793650793650795,
+          "-45": 0.346031746031746,
+          "-40": 0.3904761904761905
+        },
+        "low_energy_intervals_at_minus45dbfs": [],
+        "longest_low_energy_seconds": 0,
+        "peak": 0.4647093117237091,
+        "rms": 0.06018558104615434,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 6.3,
+          "transcript": "I thought the meeting was tomorrow. Wait, is it already Friday? Let me check the calendar before we make any plans.",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.30793650793650795,
+              "-45": 0.346031746031746,
+              "-40": 0.3904761904761905
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.4647093117237091,
+            "rms": 0.06018558104615434,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 0.4752513219136745
+    },
+    {
+      "request": "results/ming3/comparison/zh-bright-surprised/request.json",
+      "audio": "results/ming3/comparison/zh-bright-surprised/output.wav",
+      "audio_sha256": "2bc007ef9ad6e84b7849aab13278a095bf17b95843dfebe84de2484313c3ab81",
+      "duration_seconds": 6.2,
+      "expected_text": "真的？你已经把它完成了？等一下，让我看看……哇，这个结果还挺有意思的！",
+      "language": "zh",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.23870967741935484,
+          "-45": 0.27741935483870966,
+          "-40": 0.32903225806451614
+        },
+        "low_energy_intervals_at_minus45dbfs": [],
+        "longest_low_energy_seconds": 0,
+        "peak": 0.5490404367446899,
+        "rms": 0.07873876389542674,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 6.2,
+          "transcript": "真的你已经把它完成了等一下让我看看哇这个结果还挺有意思的",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.23870967741935484,
+              "-45": 0.27741935483870966,
+              "-40": 0.32903225806451614
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.5490404367446899,
+            "rms": 0.07873876389542674,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 0.4153888251166791
+    },
+    {
+      "request": "results/ming3/comparison/zh-clone/request.json",
+      "audio": "results/ming3/comparison/zh-clone/output.wav",
+      "audio_sha256": "7567b20f0acef581d9db47d4001c0bb29af3e6cc08775c64d205c1d49fe2dde1",
+      "duration_seconds": 4.8,
+      "expected_text": "没关系，今天就先到这里。明天早上，我们再一起把剩下的事情完成。",
+      "language": "zh",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.3125,
+          "-45": 0.32916666666666666,
+          "-40": 0.3458333333333333
+        },
+        "low_energy_intervals_at_minus45dbfs": [],
+        "longest_low_energy_seconds": 0,
+        "peak": 0.4219639301300049,
+        "rms": 0.06495296162503314,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 4.8,
+          "transcript": "没关系今天就先到这里明天早上我们在一起把剩下的事情完成",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.3125,
+              "-45": 0.32916666666666666,
+              "-40": 0.3458333333333333
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.4219639301300049,
+            "rms": 0.06495296162503314,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 0.4420290528796613
+    },
+    {
+      "request": "results/ming3/comparison/zh-long/request.json",
+      "audio": "results/ming3/comparison/zh-long/output.wav",
+      "audio_sha256": "d399986a2d8b9a65a47c3193d2f7906a3674541c25a5490299101ad8a68a306e",
+      "duration_seconds": 42.4,
+      "expected_text": "今天下班以后，我没有马上回家，而是沿着河边慢慢走了一段路。天色一点一点暗下来，路灯亮了，远处有人在遛狗，还有孩子追着风跑。我突然发现，这一天虽然忙了很多事情，却好像一直没有认真看过周围。于是我把手机放进口袋，停下来听了一会儿风声。你有没有这样的时刻？原本只是想休息五分钟，最后却想明白了一件困扰自己很久的小事。我想，生活也许不需要每一分钟都有结果。有时候，吃一顿热饭，给老朋友打个电话，或者安安静静地坐一会儿，就已经很好了。等你忙完了，我们也找个地方散散步吧。",
+      "language": "zh",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.2919811320754717,
+          "-45": 0.3089622641509434,
+          "-40": 0.33867924528301885
+        },
+        "low_energy_intervals_at_minus45dbfs": [
+          {
+            "start": 2.2800000000000002,
+            "end": 2.88
+          },
+          {
+            "start": 4.5200000000000005,
+            "end": 5.12
+          },
+          {
+            "start": 9.120000000000001,
+            "end": 9.8
+          },
+          {
+            "start": 16.76,
+            "end": 17.34
+          },
+          {
+            "start": 20.7,
+            "end": 21.38
+          },
+          {
+            "start": 24.16,
+            "end": 24.900000000000002
+          },
+          {
+            "start": 27.76,
+            "end": 28.42
+          },
+          {
+            "start": 31.48,
+            "end": 32.1
+          },
+          {
+            "start": 35.12,
+            "end": 35.86
+          },
+          {
+            "start": 38.58,
+            "end": 39.1
+          }
+        ],
+        "longest_low_energy_seconds": 0.740000000000002,
+        "peak": 0.4996652603149414,
+        "rms": 0.08134183047899622,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 20.0,
+          "transcript": "今天下班以后我没有马上回家而是沿着河边慢慢走了一段路天色一点一点按下来路灯亮了远处有人在溜狗还有孩子追着风跑我突然发现这一天虽然忙了很多事情却好像一直没有认真看过周围于是我把手机放进口袋停下来听",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.287,
+              "-45": 0.301,
+              "-40": 0.332
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 2.2800000000000002,
+                "end": 2.88
+              },
+              {
+                "start": 4.5200000000000005,
+                "end": 5.12
+              },
+              {
+                "start": 9.120000000000001,
+                "end": 9.8
+              },
+              {
+                "start": 16.76,
+                "end": 17.34
+              }
+            ],
+            "longest_low_energy_seconds": 0.6799999999999997,
+            "peak": 0.43538376688957214,
+            "rms": 0.08277721087262363,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 20.0,
+          "end": 40.0,
+          "transcript": "你又没有这样的时刻原本只是想休息五分钟最后去想明白了一件困扰自己很久的小事我想生活也许不需要每一分钟都有结果有时候吃一顿热饭给老朋友打个电话或者安安静静的坐一会儿就已经很好了等你忙碗了",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.299,
+              "-45": 0.32,
+              "-40": 0.35
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 0.7000000000000001,
+                "end": 1.3800000000000001
+              },
+              {
+                "start": 4.16,
+                "end": 4.9
+              },
+              {
+                "start": 7.76,
+                "end": 8.42
+              },
+              {
+                "start": 11.48,
+                "end": 12.1
+              },
+              {
+                "start": 15.120000000000001,
+                "end": 15.860000000000001
+              },
+              {
+                "start": 18.580000000000002,
+                "end": 19.1
+              }
+            ],
+            "longest_low_energy_seconds": 0.7400000000000002,
+            "peak": 0.4996652603149414,
+            "rms": 0.07921771138589205,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 40.0,
+          "end": 42.4,
+          "transcript": "我们也找个地方三三步吧",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.275,
+              "-45": 0.2833333333333333,
+              "-40": 0.3
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.3802698254585266,
+            "rms": 0.0865762448442162,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 2.5871398781891912
+    },
+    {
+      "request": "results/ming3/comparison/zh-male-calm/request.json",
+      "audio": "results/ming3/comparison/zh-male-calm/output.wav",
+      "audio_sha256": "e76b008715d7d9b1e7c08cc4e60494e0d5ecc1e709a481c0331f7a5ae0823b72",
+      "duration_seconds": 87.4,
+      "expected_text": "别着急，我们还有时间。把问题一个一个说清楚，事情总会慢慢解决的。",
+      "language": "zh",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.671395881006865,
+          "-45": 0.7045766590389017,
+          "-40": 0.7414187643020596
+        },
+        "low_energy_intervals_at_minus45dbfs": [
+          {
+            "start": 3.4,
+            "end": 58.88
+          },
+          {
+            "start": 63.46,
+            "end": 66.86
+          },
+          {
+            "start": 84.5,
+            "end": 85.16
+          },
+          {
+            "start": 86.56,
+            "end": 87.4
+          }
+        ],
+        "longest_low_energy_seconds": 55.480000000000004,
+        "peak": 0.513903021812439,
+        "rms": 0.01991356565665033,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 20.0,
+          "transcript": "别着急 我们还有时间把问题一个一个说清楚",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.862,
+              "-45": 0.866,
+              "-40": 0.87
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 3.4,
+                "end": 20.0
+              }
+            ],
+            "longest_low_energy_seconds": 16.6,
+            "peak": 0.513903021812439,
+            "rms": 0.02455338707265496,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 20.0,
+          "end": 40.0,
+          "transcript": "你不要再想我了",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 1.0,
+              "-45": 1.0,
+              "-40": 1.0
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 0.0,
+                "end": 20.0
+              }
+            ],
+            "longest_low_energy_seconds": 20.0,
+            "peak": 0.0,
+            "rms": 0.0,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 40.0,
+          "end": 60.0,
+          "transcript": "你不想要我",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.92,
+              "-45": 0.944,
+              "-40": 0.957
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 0.0,
+                "end": 18.88
+              }
+            ],
+            "longest_low_energy_seconds": 18.88,
+            "peak": 0.024751245975494385,
+            "rms": 0.0038310030527638154,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 60.0,
+          "end": 80.0,
+          "transcript": "我",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.121,
+              "-45": 0.18,
+              "-40": 0.228
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 3.46,
+                "end": 6.86
+              }
+            ],
+            "longest_low_energy_seconds": 3.4000000000000004,
+            "peak": 0.22743257880210876,
+            "rms": 0.032130700174720826,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 80.0,
+          "end": 87.4,
+          "transcript": "字幕製作人",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.08378378378378379,
+              "-45": 0.24054054054054055,
+              "-40": 0.5
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 4.5,
+                "end": 5.16
+              },
+              {
+                "start": 6.5600000000000005,
+                "end": 7.4
+              }
+            ],
+            "longest_low_energy_seconds": 0.8399999999999999,
+            "peak": 0.0907343178987503,
+            "rms": 0.014977156457014746,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 1.4589455788955092
+    },
+    {
+      "request": "results/breeze2/breeze-zh-long-calm.request.json",
+      "audio": "results/breeze2/breeze-zh-long-calm.wav",
+      "audio_sha256": "ed2aaccc78baf6585ea853f2f1e2259051156e4ee1aa10a24ac8bb2a835c0c9f",
+      "duration_seconds": 60.96,
+      "expected_text": "傍晚下过一场小雨，窗外的街道还带着湿润的光。我原本打算把今天没做完的事情继续做完，后来想了想，还是先给自己泡了一杯热茶。忙碌的时候，我们总觉得再坚持一会儿就能轻松下来，可事情往往一件接着一件，真正属于自己的时间反而越来越少。也许今天可以试试换一种方式，先把肩膀放松，慢慢呼吸，再问问自己，现在最需要的到底是什么。可能是一顿好好吃完的晚饭，可能是给远方的朋友打个电话，也可能只是安静地坐上十分钟，什么都不做。如果你愿意，也可以跟我讲讲今天发生的小事。开心的，烦心的，甚至那些说不清楚的感受，都可以慢慢说。不用急着找到答案，我们先把故事讲完。等茶稍微凉一点，再决定明天要从哪里开始。生活不一定每天都有特别的惊喜，但这些平凡的小片刻，也值得我们认真地记住。好了，先喝口水吧，今晚还有足够的时间。",
+      "language": "zh",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.22703412073490814,
+          "-45": 0.2365485564304462,
+          "-40": 0.25196850393700787
+        },
+        "low_energy_intervals_at_minus45dbfs": [
+          {
+            "start": 3.84,
+            "end": 4.5200000000000005
+          },
+          {
+            "start": 7.4,
+            "end": 8.02
+          },
+          {
+            "start": 10.66,
+            "end": 11.32
+          },
+          {
+            "start": 14.86,
+            "end": 15.48
+          },
+          {
+            "start": 19.66,
+            "end": 20.400000000000002
+          },
+          {
+            "start": 22.46,
+            "end": 23.0
+          },
+          {
+            "start": 28.04,
+            "end": 28.84
+          },
+          {
+            "start": 32.660000000000004,
+            "end": 33.22
+          },
+          {
+            "start": 35.78,
+            "end": 36.480000000000004
+          },
+          {
+            "start": 44.26,
+            "end": 44.94
+          },
+          {
+            "start": 47.46,
+            "end": 47.96
+          },
+          {
+            "start": 51.04,
+            "end": 51.72
+          },
+          {
+            "start": 57.22,
+            "end": 57.96
+          }
+        ],
+        "longest_low_energy_seconds": 0.8000000000000007,
+        "peak": 0.5975691676139832,
+        "rms": 0.10024715858878135,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 20.0,
+          "transcript": "放完下過一場小雨 窗外的街道還帶著失潤的光我原本打算把今天沒做完的事情繼續做完後來想了想還是先給自己泡了一杯熱茶忙碌的時候我們總覺得再堅持一會兒就能輕鬆下來可是請往往一見接著一見真正屬於自己的時間反而越來越少",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.171,
+              "-45": 0.185,
+              "-40": 0.199
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 3.84,
+                "end": 4.5200000000000005
+              },
+              {
+                "start": 7.4,
+                "end": 8.02
+              },
+              {
+                "start": 10.66,
+                "end": 11.32
+              },
+              {
+                "start": 14.86,
+                "end": 15.48
+              }
+            ],
+            "longest_low_energy_seconds": 0.6800000000000006,
+            "peak": 0.5975691676139832,
+            "rms": 0.10334728690080953,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 20.0,
+          "end": 40.0,
+          "transcript": "也許今天可以試試換一種方式先把肩膀放鬆慢慢呼吸再問問自己現在最需要的到底是什麼可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能只是安靜的坐上十分鐘什麼都不做如果你願意也可以跟我講講今天發生的小事",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.241,
+              "-45": 0.247,
+              "-40": 0.266
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 2.46,
+                "end": 3.0
+              },
+              {
+                "start": 8.040000000000001,
+                "end": 8.84
+              },
+              {
+                "start": 12.66,
+                "end": 13.22
+              },
+              {
+                "start": 15.780000000000001,
+                "end": 16.48
+              }
+            ],
+            "longest_low_energy_seconds": 0.7999999999999989,
+            "peak": 0.56217360496521,
+            "rms": 0.09810024107659342,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 40.0,
+          "end": 60.0,
+          "transcript": "不太新的 反新的甚至那些說不清楚的感受都可以慢慢說不用急著找到答案我們先把故事講完等茶稍微涼一點再決定明天要從哪裡開始生活不一定每天都有特別的驚喜但這些平凡的小片刻也值得我們認真的記住好了先喝口水吧今晚",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.275,
+              "-45": 0.284,
+              "-40": 0.296
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 4.26,
+                "end": 4.94
+              },
+              {
+                "start": 7.46,
+                "end": 7.96
+              },
+              {
+                "start": 11.040000000000001,
+                "end": 11.72
+              },
+              {
+                "start": 17.22,
+                "end": 17.96
+              }
+            ],
+            "longest_low_energy_seconds": 0.740000000000002,
+            "peak": 0.5946534276008606,
+            "rms": 0.10008945744417304,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 60.0,
+          "end": 60.96,
+          "transcript": "还有足够的时间",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.10416666666666667,
+              "-45": 0.10416666666666667,
+              "-40": 0.14583333333333334
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.3762851357460022,
+            "rms": 0.08018670524494367,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 3.6053088060580194
+    },
+    {
+      "request": "results/breeze2/breeze-zh-long-final.request.json",
+      "audio": "results/breeze2/breeze-zh-long-final.wav",
+      "audio_sha256": "3469fa075f50ed65624c163415c324073cc18794b78a6bf0ac09f6d0f8711d33",
+      "duration_seconds": 61.92,
+      "expected_text": "傍晚下过一场小雨，窗外的街道还带着湿润的光。我原本打算把今天没做完的事情继续做完，后来想了想，还是先给自己泡了一杯热茶。忙碌的时候，我们总觉得再坚持一会儿就能轻松下来，可事情往往一件接着一件，真正属于自己的时间反而越来越少。也许今天可以试试换一种方式，先把肩膀放松，慢慢呼吸，再问问自己，现在最需要的到底是什么。可能是一顿好好吃完的晚饭，可能是给远方的朋友打个电话，也可能只是安静地坐上十分钟，什么都不做。如果你愿意，也可以跟我讲讲今天发生的小事。开心的，烦心的，甚至那些说不清楚的感受，都可以慢慢说。不用急着找到答案，我们先把故事讲完。等茶稍微凉一点，再决定明天要从哪里开始。好了，先喝口水吧。",
+      "language": "zh",
+      "energy": {
+        "frame_seconds": 0.02,
+        "low_energy_fraction_dbfs": {
+          "-50": 0.23320413436692505,
+          "-45": 0.24967700258397932,
+          "-40": 0.2777777777777778
+        },
+        "low_energy_intervals_at_minus45dbfs": [
+          {
+            "start": 1.74,
+            "end": 2.38
+          },
+          {
+            "start": 4.64,
+            "end": 5.26
+          },
+          {
+            "start": 8.82,
+            "end": 9.42
+          },
+          {
+            "start": 12.66,
+            "end": 13.280000000000001
+          },
+          {
+            "start": 18.080000000000002,
+            "end": 18.66
+          },
+          {
+            "start": 24.080000000000002,
+            "end": 24.7
+          },
+          {
+            "start": 27.34,
+            "end": 27.92
+          },
+          {
+            "start": 33.72,
+            "end": 34.36
+          },
+          {
+            "start": 36.32,
+            "end": 36.82
+          },
+          {
+            "start": 39.0,
+            "end": 39.54
+          },
+          {
+            "start": 42.78,
+            "end": 43.32
+          },
+          {
+            "start": 52.28,
+            "end": 52.84
+          },
+          {
+            "start": 55.6,
+            "end": 56.14
+          },
+          {
+            "start": 59.46,
+            "end": 60.160000000000004
+          }
+        ],
+        "longest_low_energy_seconds": 0.7000000000000028,
+        "peak": 0.4435824155807495,
+        "rms": 0.06437224818454514,
+        "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+      },
+      "segments": [
+        {
+          "start": 0.0,
+          "end": 20.0,
+          "transcript": "放完下过一场小雨,窗外的街道还带着湿润的光,我原本打算把今天没做完的事情继续做完,后来想了想还是先给自己泡了一杯热茶,忙碌的时候我们总觉得在坚持一会儿就能轻松下来,可事情往往一见",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.215,
+              "-45": 0.223,
+              "-40": 0.249
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 1.74,
+                "end": 2.38
+              },
+              {
+                "start": 4.64,
+                "end": 5.26
+              },
+              {
+                "start": 8.82,
+                "end": 9.42
+              },
+              {
+                "start": 12.66,
+                "end": 13.280000000000001
+              },
+              {
+                "start": 18.080000000000002,
+                "end": 18.66
+              }
+            ],
+            "longest_low_energy_seconds": 0.6399999999999999,
+            "peak": 0.4435824155807495,
+            "rms": 0.06645012909687709,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 20.0,
+          "end": 40.0,
+          "transcript": "也許今天可以試試換一種方式先把肩膀放鬆慢慢呼吸再問問自己現在最需要的到底是什麼可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電話也可能是一頓好好吃完的晚飯可能是給遠方的朋友打個電",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.241,
+              "-45": 0.261,
+              "-40": 0.301
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 4.08,
+                "end": 4.7
+              },
+              {
+                "start": 7.34,
+                "end": 7.92
+              },
+              {
+                "start": 13.72,
+                "end": 14.36
+              },
+              {
+                "start": 16.32,
+                "end": 16.82
+              },
+              {
+                "start": 19.0,
+                "end": 19.54
+              }
+            ],
+            "longest_low_energy_seconds": 0.6399999999999988,
+            "peak": 0.3813342750072479,
+            "rms": 0.06202763591387386,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 40.0,
+          "end": 60.0,
+          "transcript": "只能只是安静的坐上十分鐘,什麼都不做如果你願意,也可以跟我講講今天發生的小事,開心的、反心的甚至那些說不清楚的感受,都可以慢慢說不用急著找到答案,我們先把故事講完,等茶稍微涼一點,再決定明天要從哪裡開始?",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.234,
+              "-45": 0.254,
+              "-40": 0.273
+            },
+            "low_energy_intervals_at_minus45dbfs": [
+              {
+                "start": 2.7800000000000002,
+                "end": 3.3200000000000003
+              },
+              {
+                "start": 12.280000000000001,
+                "end": 12.84
+              },
+              {
+                "start": 15.6,
+                "end": 16.14
+              },
+              {
+                "start": 19.46,
+                "end": 20.0
+              }
+            ],
+            "longest_low_energy_seconds": 0.5599999999999987,
+            "peak": 0.42539507150650024,
+            "rms": 0.06486617074657618,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        },
+        {
+          "start": 60.0,
+          "end": 61.92,
+          "transcript": "好了 先喝口水吧",
+          "energy": {
+            "frame_seconds": 0.02,
+            "low_energy_fraction_dbfs": {
+              "-50": 0.3333333333333333,
+              "-45": 0.3645833333333333,
+              "-40": 0.3854166666666667
+            },
+            "low_energy_intervals_at_minus45dbfs": [],
+            "longest_low_energy_seconds": 0,
+            "peak": 0.31944817304611206,
+            "rms": 0.061109116537744125,
+            "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+          }
+        }
+      ],
+      "elapsed_seconds": 4.688548827078193
+    }
+  ]
+}

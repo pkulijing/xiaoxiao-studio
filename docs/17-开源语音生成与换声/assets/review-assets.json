@@ -1,0 +1,140 @@
+[
+  {
+    "model": "ming3",
+    "name": "AI-ming3-en-female-caring.wav",
+    "id": "5184d32d-18ae-459f-9f6e-046936776d24",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/comparison/en-female-caring/output.wav"
+  },
+  {
+    "model": "ming3",
+    "name": "AI-ming3-en-male-thoughtful.wav",
+    "id": "7309c773-8f55-454f-9a4a-f8a9b24add52",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/comparison/en-male-thoughtful/output.wav"
+  },
+  {
+    "model": "ming3",
+    "name": "AI-ming3-zh-bright-surprised.wav",
+    "id": "36a155ce-b19d-41f7-9ec2-e5bc233d35f8",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/comparison/zh-bright-surprised/output.wav"
+  },
+  {
+    "model": "ming3",
+    "name": "AI-ming3-zh-clone.wav",
+    "id": "58ef91d8-e91b-474c-b375-f9df58dc5b02",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/comparison/zh-clone/output.wav"
+  },
+  {
+    "model": "ming3",
+    "name": "AI-ming3-zh-long.wav",
+    "id": "0c1c5018-1306-4d1f-a744-ec8f22635039",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/comparison/zh-long/output.wav"
+  },
+  {
+    "model": "ming3",
+    "name": "AI-异常长静音-ming3-男声.wav",
+    "id": "46681472-bc73-4640-97fa-f90a6c1322b7",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/comparison/zh-male-calm/output.wav"
+  },
+  {
+    "model": "ming3",
+    "name": "AI-ming3-zh-warm.wav",
+    "id": "f205dcab-bf02-49af-bfd0-7129af025b86",
+    "source": "docs/17-开源语音生成与换声/assets/results/ming3/zh-warm.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-design-en.wav",
+    "id": "3785d052-8072-465f-85e1-96f2a443bca9",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-design-en.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-design-zh.wav",
+    "id": "dfcbac26-add4-418f-bb7e-aa780b481978",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-design-zh.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-en-bright-calm.wav",
+    "id": "3cbfb2bd-4696-4bf3-91b0-c3b50fa6aa4d",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-bright-calm.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-en-female-surprised.wav",
+    "id": "cf9fde61-18f7-4d9e-add3-6c50724f1c06",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-female-surprised.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-en-male-caring.wav",
+    "id": "ca016b48-35e9-4cc3-b2d7-631ab9015895",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-male-caring.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-bright-surprised.wav",
+    "id": "c117c943-8cd1-470e-a4e8-8f98cf6aa7ad",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-bright-surprised.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-clone.wav",
+    "id": "e872027c-d7f2-4bcd-8850-ea69c294d444",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-clone.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-direction.wav",
+    "id": "a91d9b6b-60c9-4706-95db-841a0f88dcd7",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-direction.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-female-teasing.wav",
+    "id": "4401d232-0844-499f-b8d7-a51fd2afc6b5",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-female-teasing.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-long-40s.wav",
+    "id": "1186b811-30da-43e0-9c4f-89dec2ae0ac8",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-long-40s.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-long-calm.wav",
+    "id": "a009f172-5897-48bb-9792-ac1e6dc06c75",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-long-calm.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-long-final.wav",
+    "id": "f4789574-3bbf-465b-a85f-beb98af529ff",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-long-final.wav"
+  },
+  {
+    "model": "breeze2",
+    "name": "AI-breeze2-breeze-zh-male-calm.wav",
+    "id": "0351a745-6b72-4839-a9ca-b5640214182b",
+    "source": "docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-male-calm.wav"
+  },
+  {
+    "model": "meanvc2",
+    "name": "AI-meanvc2-biden-to-michelle.wav",
+    "id": "296ad586-39e3-4869-9d0f-f8607fb307c7",
+    "source": "docs/17-开源语音生成与换声/assets/results/meanvc2/biden-to-michelle.wav"
+  },
+  {
+    "model": "meanvc2",
+    "name": "AI-meanvc2-biden-to-obama.wav",
+    "id": "5dfba6fa-74da-4f58-8e7e-39de7887381b",
+    "source": "docs/17-开源语音生成与换声/assets/results/meanvc2/biden-to-obama.wav"
+  },
+  {
+    "model": "meanvc2",
+    "name": "AI-meanvc2-biden-to-trump.wav",
+    "id": "ce574cf0-ef31-4d4d-b384-69fcc8b3778a",
+    "source": "docs/17-开源语音生成与换声/assets/results/meanvc2/biden-to-trump.wav"
+  }
+]

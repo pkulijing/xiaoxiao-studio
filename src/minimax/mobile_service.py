@@ -6,7 +6,9 @@ import io
 import json
 import logging
 import secrets
+import shutil
 import sqlite3
+import tempfile
 import threading
 import time
 import warnings
@@ -21,6 +23,7 @@ import httpx
 from dotenv import set_key
 from PIL import Image, ImageOps, UnidentifiedImageError
 
+from minimax.audio_transcriber import AudioTranscriber
 from minimax.head_swap_media import HeadSwapMedia
 from minimax.media_probe import MediaProbe
 from minimax.mobile_workflows import MobileWorkflows
@@ -86,6 +89,7 @@ class MobileService:
             CREATE TABLE IF NOT EXISTS refs (job TEXT, file TEXT, role TEXT, UNIQUE(job,file,role));
             CREATE TABLE IF NOT EXISTS sessions (token TEXT PRIMARY KEY, csrf TEXT, expires REAL);
             CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT);
+            CREATE TABLE IF NOT EXISTS transcripts (file_id TEXT PRIMARY KEY, sha256 TEXT NOT NULL, text TEXT NOT NULL);
         """)
         columns = {row["name"] for row in self.db.execute("PRAGMA table_info(files)")}
         if "media_type" not in columns:
@@ -94,6 +98,9 @@ class MobileService:
             )
         if "duration" not in columns:
             self.db.execute("ALTER TABLE files ADD COLUMN duration REAL")
+        for name in ("sample_rate", "channels"):
+            if name not in columns:
+                self.db.execute(f"ALTER TABLE files ADD COLUMN {name} INTEGER")
         job_columns = {row["name"] for row in self.db.execute("PRAGMA table_info(jobs)")}
         if "status" not in job_columns:
             self.db.execute("ALTER TABLE jobs ADD COLUMN status TEXT")
@@ -120,6 +127,7 @@ class MobileService:
             self.db.execute("DELETE FROM sessions")
             self.db.execute("INSERT OR REPLACE INTO settings VALUES('password',?)", (fingerprint,))
         self.db.commit()
+        self.transcriber = AudioTranscriber(config.repo_root)
         self.workflows = MobileWorkflows(config.repo_root)
         self.prune_empty_job_directories()
 
@@ -136,7 +144,17 @@ class MobileService:
     def _public_file(row):
         return {
             key: bool(row[key]) if key == "deleted" else row[key]
-            for key in ("id", "name", "width", "height", "deleted", "media_type", "duration")
+            for key in (
+                "id",
+                "name",
+                "width",
+                "height",
+                "deleted",
+                "media_type",
+                "duration",
+                "sample_rate",
+                "channels",
+            )
         }
 
     def _path(self, row):
@@ -162,11 +180,33 @@ class MobileService:
                 raise KeyError("图片文件不存在")
             return path
 
-    def _register(self, kind, relative, width, height, media_type="image/png", duration=None):
+    def _register(
+        self,
+        kind,
+        relative,
+        width,
+        height,
+        media_type="image/png",
+        duration=None,
+        sample_rate=None,
+        channels=None,
+        display_name=None,
+    ):
         file_id = str(uuid4())
         self.db.execute(
-            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height,media_type,duration) VALUES(?,?,?,?,?,?,?,?)",
-            (file_id, kind, relative, Path(relative).name, width, height, media_type, duration),
+            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height,media_type,duration,sample_rate,channels) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            (
+                file_id,
+                kind,
+                relative,
+                display_name or Path(relative).name,
+                width,
+                height,
+                media_type,
+                duration,
+                sample_rate,
+                channels,
+            ),
         )
         self.db.commit()
         row = self.db.execute(
@@ -178,6 +218,8 @@ class MobileService:
         with self.lock:
             if len(content) > self.config.max_bytes:
                 raise ValueError("文件超过 20 MB 上限")
+            if Path(filename or "").suffix.lower() in {".wav", ".mp3", ".flac"}:
+                return self._upload_audio(content, Path(filename).suffix.lower(), filename)
             if Path(filename or "").suffix.lower() == ".mp4":
                 return self._upload_video(content)
             if Path(filename or "").suffix.lower() in {".heic", ".heif"}:
@@ -210,6 +252,36 @@ class MobileService:
                 path.unlink(missing_ok=True)
                 raise
 
+    def _upload_audio(self, content, suffix, filename=None):
+        from minimax.audio_media import AudioMedia
+
+        relative = str(uuid4()) + ".wav"
+        path = self._path({"kind": "input", "path": relative})
+        source = self._path({"kind": "input", "path": str(uuid4()) + suffix})
+        try:
+            with source.open("xb") as stream:
+                stream.write(content)
+            info = AudioMedia.normalize(source, path)
+            # 原文件名仅作展示，不参与存储路径；同时兼容浏览器传入的 Windows 路径。
+            basename = Path((filename or "").replace("\\", "/")).name
+            display_name = "".join(char for char in basename if char.isprintable()).strip()[:255]
+            return self._register(
+                "input",
+                relative,
+                0,
+                0,
+                "audio/wav",
+                info.duration,
+                info.sample_rate,
+                info.channels,
+                display_name=display_name,
+            )
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+        finally:
+            source.unlink(missing_ok=True)
+
     def _upload_video(self, content):
         relative = str(uuid4()) + ".mp4"
         path = self._path({"kind": "input", "path": relative})
@@ -228,11 +300,17 @@ class MobileService:
         with self.lock:
             row = self._file(file_id)
             expected = {"image": "image/png", "video": "video/mp4"}.get(media_type)
+            if media_type == "audio":
+                expected = row["media_type"] if row["media_type"].startswith("audio/") else None
             if expected is None or row["media_type"] != expected:
                 raise ValueError(
-                    "只能将图片复用为输入" if media_type == "image" else "请选择视频输入"
+                    "只能将图片复用为输入" if media_type == "image" else "请选择对应类型的媒体输入"
                 )
             path = self.file_path(file_id)
+            if media_type == "audio":
+                from minimax.audio_media import AudioMedia
+
+                AudioMedia.inspect(path)
             if media_type == "video":
                 HeadSwapMedia.inspect(path)
             return self._public_file(row)
@@ -329,7 +407,7 @@ class MobileService:
         with self.lock:
             clauses, values = ["deleted=0"], []
             if media_type:
-                if media_type not in {"image", "video"}:
+                if media_type not in {"image", "video", "audio"}:
                     raise ValueError("媒体类型无效")
                 clauses.append("media_type LIKE ?")
                 values.append(media_type + "/%")
@@ -368,7 +446,7 @@ class MobileService:
                     )
                 ]
                 reason = None
-                if row["media_type"] != "image/png" and row["kind"] != "input":
+                if row["media_type"] == "video/mp4" and row["kind"] != "input":
                     reason = "视频请通过关联任务删除电脑副本"
                 elif self._active_refs(row["id"]):
                     reason = "图片仍被执行、排队或状态未知的任务引用，不能清理"
@@ -382,7 +460,57 @@ class MobileService:
                 assets.append(item)
             return {"assets": assets, "total": total, "page": page, "page_size": page_size}
 
+    def transcript(self, file_id):
+        from minimax.audio_media import AudioMedia
+
+        with tempfile.TemporaryDirectory(prefix="asr-", dir=self.config.data_dir) as folder:
+            with self.lock:
+                row = self._file(file_id)
+                if not row["media_type"].startswith("audio/"):
+                    raise ValueError("请选择音频作为识别输入")
+                path = self.file_path(file_id)
+                snapshot = Path(folder) / ("reference" + path.suffix)
+                shutil.copyfile(path, snapshot)
+            with snapshot.open("rb") as stream:
+                digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            AudioMedia.inspect(snapshot, max_duration=90)
+            with self.lock:
+                self.file_path(file_id)
+                cached = self.db.execute(
+                    "SELECT text FROM transcripts WHERE file_id=? AND sha256=?", (file_id, digest)
+                ).fetchone()
+                if cached:
+                    return {"text": cached["text"]}
+            text = self.transcriber.transcribe(snapshot)
+            with self.lock:
+                current = self.file_path(file_id)
+                with current.open("rb") as stream:
+                    if hashlib.file_digest(stream, "sha256").hexdigest() != digest:
+                        raise ValueError("音频已变化，请重新识别")
+                self.db.execute(
+                    "INSERT OR REPLACE INTO transcripts VALUES(?,?,?)", (file_id, digest, text)
+                )
+                self.db.commit()
+            return {"text": text}
+
     def submit(self, payload):
+        if (
+            payload.get("workflow") == "tts"
+            and payload.get("reference_id")
+            and not payload.get("reference_text", "").strip()
+        ):
+            with self.lock:
+                job_id = str(UUID(payload["id"]))
+                if job_id != payload["id"]:
+                    raise ValueError("任务 ID 格式无效")
+                try:
+                    return self.get_job(job_id)
+                except KeyError:
+                    pass
+            payload = {
+                **payload,
+                "reference_text": self.transcript(payload["reference_id"])["text"],
+            }
         with self.lock:
             job_id = str(UUID(payload["id"]))
             if job_id != payload["id"]:
@@ -439,6 +567,40 @@ class MobileService:
                     input_ids.append(file_id)
                     if key == "target_id":
                         target_size = (row["width"], row["height"])
+            audio_options = {}
+            if workflow in {"tts", "voice_convert"}:
+                audio_options = {
+                    "audio_model": payload.get("audio_model")
+                    or ("meanvc2" if workflow == "voice_convert" else "ming3"),
+                    "language": payload.get("language", "Chinese"),
+                    "voice": payload.get("voice", ""),
+                    "instruct": payload.get("instruct", ""),
+                    "reference_text": payload.get("reference_text", ""),
+                    "conversion_mode": payload.get("conversion_mode", "preserve"),
+                }
+                roles = (
+                    ("target_id", "reference_id")
+                    if workflow == "voice_convert"
+                    else ("reference_id",)
+                )
+                for key in roles:
+                    file_id = payload.get(key)
+                    if not file_id:
+                        if workflow == "voice_convert":
+                            raise ValueError("请上传源音频和目标参考音频")
+                        continue
+                    row = self._file(file_id)
+                    if not row["media_type"].startswith("audio/"):
+                        raise ValueError("请选择音频输入")
+                    from minimax.audio_media import AudioMedia
+
+                    info = AudioMedia.inspect(self.file_path(file_id), max_duration=90)
+                    if workflow == "voice_convert" and info.duration < 0.5:
+                        raise ValueError("声音转换的源录音和目标参考音均须至少 0.5 秒")
+                    paths[key] = "minimax-mobile/" + row["path"]
+                    if row["kind"] == "output":
+                        paths[key] += " [output]"
+                    input_ids.append(file_id)
             graph = (
                 {}
                 if workflow == "video_head_swap"
@@ -452,6 +614,7 @@ class MobileService:
                     fast=payload.get("fast", True),
                     seconds=payload.get("seconds", 5),
                     target_size=target_size,
+                    **audio_options,
                     prefix=f"minimax-mobile/{job_id}/result",
                 )
             )
@@ -470,6 +633,12 @@ class MobileService:
                 "outputs": [],
                 "graph": graph,
             }
+            if workflow in {"tts", "voice_convert"}:
+                job.update(
+                    audio_options,
+                    target_id=payload.get("target_id"),
+                    reference_id=payload.get("reference_id"),
+                )
             if workflow == "video_head_swap":
                 job["prepared_video"] = f"minimax-mobile/{job_id}/source.mp4"
             self.db.execute(
@@ -675,7 +844,7 @@ class MobileService:
         if job["workflow"] == "video_head_swap":
             outputs = {"92": outputs["92"]} if "92" in outputs else {}
         for value in outputs.values():
-            for image in value.get("images", []):
+            for image in value.get("images", []) + value.get("audio", []):
                 if image.get("type") != "output" or image.get("subfolder") != expected:
                     raise ValueError("结果不属于该任务的专用目录")
                 name = image["filename"]
@@ -686,22 +855,43 @@ class MobileService:
 
     def _collect_disk_outputs(self, job):
         directory = self._path({"kind": "output", "path": job["id"]})
-        suffix = "mp4" if job["workflow"] in {"i2v", "video_head_swap"} else "png"
-        for path in directory.glob(f"result_*.{suffix}"):
-            self._output_file(job, f"{job['id']}/{path.name}")
+        suffixes = (
+            ("wav", "flac", "mp3")
+            if job["workflow"] in {"tts", "voice_convert"}
+            else (("mp4",) if job["workflow"] in {"i2v", "video_head_swap"} else ("png",))
+        )
+        for suffix in suffixes:
+            for path in directory.glob(f"result_*.{suffix}"):
+                self._output_file(job, f"{job['id']}/{path.name}")
 
     def _output_file(self, job, relative):
         path = self._path({"kind": "output", "path": relative})
         video = job["workflow"] in {"i2v", "video_head_swap"}
-        if path.suffix != (".mp4" if video else ".png"):
+        audio = job["workflow"] in {"tts", "voice_convert"}
+        if path.suffix not in (
+            {".wav", ".flac", ".mp3"} if audio else ({".mp4"} if video else {".png"})
+        ):
             raise ValueError("生成结果媒体类型与任务不符")
         # 先登记归属，损坏结果也能清理；清理过程不再依赖媒体解码成功。
-        file = self._register("output", relative, 0, 0, "video/mp4" if video else "image/png")
+        media_type = {".wav": "audio/wav", ".flac": "audio/flac", ".mp3": "audio/mpeg"}.get(
+            path.suffix, "video/mp4" if video else "image/png"
+        )
+        file = self._register("output", relative, 0, 0, media_type)
         self.db.execute(
             "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
         )
         self.db.commit()
         if job.get("cleanup_requested") or job.get("delete_outputs_pending"):
+            return
+        if audio:
+            from minimax.audio_media import AudioMedia
+
+            info = AudioMedia.inspect(path)
+            self.db.execute(
+                "UPDATE files SET duration=?,sample_rate=?,channels=? WHERE id=?",
+                (info.duration, info.sample_rate, info.channels, file["id"]),
+            )
+            self.db.commit()
             return
         if job["workflow"] == "video_head_swap":
             width, height, duration = MediaProbe.head_swap(
@@ -861,7 +1051,7 @@ class MobileService:
             for file_id in ids:
                 try:
                     row = self._file(file_id)
-                    if row["media_type"] != "image/png" and row["kind"] != "input":
+                    if row["media_type"] == "video/mp4" and row["kind"] != "input":
                         raise ValueError("生成视频请通过任务清理")
                     if self._active_refs(file_id):
                         raise ValueError("图片仍被执行、排队或状态未知的任务引用，不能清理")

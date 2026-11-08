@@ -1,0 +1,43 @@
+{
+  "model": "breeze2",
+  "source": "https://github.com/breezeblue-ai/breeze-tts",
+  "source_commit": "daa6cb2efe5471f09369229f322d20bb956cb3c3",
+  "model_id": "BreezeBlue/breeze-tts-2",
+  "model_revision": "3e28c5151381a722f1d8661b4118c298caa77aa4",
+  "execution": "eager",
+  "cfg_scale": 4,
+  "seed": 42,
+  "samples": [
+    {
+      "id": "breeze-design-zh",
+      "text": "今天终于忙完了。[笑] 先坐下来，跟我说说你的故事吧。",
+      "language": "Chinese",
+      "instruct": "一位成年女性，声音温柔清晰，语气亲切自然，略带笑意，有日常交谈中的轻微停顿。"
+    },
+    {
+      "id": "breeze-design-en",
+      "text": "Welcome back. (sigh) It has been a long day. Tell me how you are feeling.",
+      "language": "English",
+      "instruct": "A mature woman with a warm, clear voice, speaking in a calm and intimate conversational tone with natural pauses."
+    }
+  ],
+  "download_mirror": "https://modelscope.cn/models/BreezeBlue/Breeze-TTS-2/resolve/master/",
+  "download_verification": "三份 safetensors 的大小和 SHA256 已与固定 Hugging Face revision 核对一致；使用 scripts/download_audio_file.py 下载并校验。",
+  "weights": [
+    {
+      "path": "audio_tokenizer/model.safetensors",
+      "bytes": 682293092,
+      "sha256": "836b7b357f5ea43e889936a3709af68dfe3751881acefe4ecf0dbd30ba571258"
+    },
+    {
+      "path": "model-00001-of-00002.safetensors",
+      "bytes": 4961989890,
+      "sha256": "abf813781256e10cbe81f2dbb415f897556225d4dfa0282d67aa8ea164e114a9"
+    },
+    {
+      "path": "model-00002-of-00002.safetensors",
+      "bytes": 2004567152,
+      "sha256": "36aa73b1a11361e1774db90d9c63c63303b294c022de112aa51904d940edcef1"
+    }
+  ]
+}

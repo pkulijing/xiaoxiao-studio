@@ -11,8 +11,11 @@ from fastapi import FastAPI, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
+from starlette.formparsers import MultiPartException
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
+from minimax.audio_reference import AudioReference
+from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.mobile_service import MobileConfig, MobileService
 
 
@@ -24,6 +27,12 @@ class JobRequest(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=4294967295)
     target_id: str | None = None
     reference_id: str | None = None
+    audio_model: str | None = None
+    language: str = Field(default="Chinese", max_length=64)
+    voice: str = Field(default="", max_length=2000)
+    instruct: str = Field(default="", max_length=2000)
+    reference_text: str = Field(default="", max_length=8000)
+    conversion_mode: str = "preserve"
     fast: bool = True
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
 
@@ -61,11 +70,14 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
+    register_audio_reference_routes(app, service)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
     attempts = {}
 
     @app.middleware("http")
     async def protect(request: Request, call_next):
+        upload_too_large = False
+
         async def response():
             if request.url.path.startswith("/api/"):
                 csrf = service.session(request.cookies.get("mobile_session"))
@@ -81,21 +93,46 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         or not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf)
                     ):
                         return JSONResponse({"detail": "请刷新页面后重试"}, status_code=403)
-                    limit = config.max_bytes + 65536 if request.url.path == "/api/files" else 65536
-                    body = bytearray()
-                    async for chunk in request.stream():
-                        body.extend(chunk)
-                        if len(body) > limit:
-                            return JSONResponse({"detail": "上传或请求内容过大"}, status_code=413)
-                    request._body = bytes(body)
+                    if request.url.path == "/api/audio/reference":
+                        # UploadFile 原生落临时文件；仅计数，不把长媒体额外缓存进内存。
+                        receive = request._receive
+                        received = 0
+                        limit = AudioReference.MAX_BYTES + 65536
+
+                        async def limited_receive():
+                            nonlocal received, upload_too_large
+                            message = await receive()
+                            if message["type"] == "http.request":
+                                received += len(message.get("body", b""))
+                                if received > limit:
+                                    upload_too_large = True
+                                    # 让 multipart parser 按其原生异常路径关闭已落盘临时文件。
+                                    raise MultiPartException("上传或请求内容过大")
+                            return message
+
+                        request._receive = limited_receive
+                    else:
+                        limit = (
+                            config.max_bytes + 65536 if request.url.path == "/api/files" else 65536
+                        )
+                        body = bytearray()
+                        async for chunk in request.stream():
+                            body.extend(chunk)
+                            if len(body) > limit:
+                                return JSONResponse(
+                                    {"detail": "上传或请求内容过大"}, status_code=413
+                                )
+                        request._body = bytes(body)
             return await call_next(request)
 
         result = await response()
+        if upload_too_large:
+            result = JSONResponse({"detail": "上传或请求内容过大"}, status_code=413)
         result.headers["Cache-Control"] = "no-store"
         result.headers["X-Content-Type-Options"] = "nosniff"
         result.headers["Referrer-Policy"] = "no-referrer"
         result.headers["Content-Security-Policy"] = (
-            "default-src 'self'; img-src 'self' blob: data:; media-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
+            "default-src 'self'; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
         )
         return result
 
@@ -206,10 +243,16 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         page: int = Query(1, ge=1),
         page_size: int = Query(24, ge=1, le=100),
         query: str = Query("", max_length=255),
-        media_type: Literal["image", "video"] | None = None,
+        media_type: Literal["image", "video", "audio"] | None = None,
         source: Literal["input", "output"] | None = None,
     ):
         return service.assets_page(page, page_size, query, media_type, source)
+
+    @app.get("/api/audio/models")
+    def audio_models():
+        from minimax.audio_workflow import audio_models as available_models
+
+        return {"models": available_models(config.repo_root)}
 
     @app.post("/api/jobs")
     def submit(body: JobRequest):
@@ -231,13 +274,22 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         path = service.file_path(file_id)
         return FileResponse(
             path,
-            media_type="video/mp4" if path.suffix == ".mp4" else "image/png",
+            media_type={
+                ".mp4": "video/mp4",
+                ".wav": "audio/wav",
+                ".flac": "audio/flac",
+                ".mp3": "audio/mpeg",
+            }.get(path.suffix, "image/png"),
             filename=path.name,
             content_disposition_type="attachment" if download else "inline",
         )
 
+    @app.post("/api/files/{file_id}/transcript")
+    def transcript(file_id: str):
+        return service.transcript(file_id)
+
     @app.post("/api/files/{file_id}/reuse")
-    def reuse(file_id: str, media_type: Literal["image", "video"] = "image"):
+    def reuse(file_id: str, media_type: Literal["image", "video", "audio"] = "image"):
         return service.reuse(file_id, media_type=media_type)
 
     @app.post("/api/files/{file_id}/delete")

@@ -1,0 +1,14 @@
+{
+  "model": "openai/whisper-base",
+  "source": "https://huggingface.co/openai/whisper-base",
+  "revision": "e37978b90ca9030d5170a5c07aadb050351a65bb",
+  "weight": "model.safetensors",
+  "bytes": 290403936,
+  "sha256": "07cadb9f25677c8d50df603e66a98fbd842cce45047139baeb16e6219a1e807b",
+  "license": "Apache-2.0",
+  "local_root": "/home/jing/Developer/minimax/models/audio/asr/whisper-base",
+  "python": "/home/jing/Developer/minimax/third_party/MeanVC2/.venv/bin/python",
+  "dependencies_modified": false,
+  "device": "cpu",
+  "download_budget": "Weight + tokenizer/config files about 295 MB, below 1 GiB; no alternative duplicate weights downloaded."
+}

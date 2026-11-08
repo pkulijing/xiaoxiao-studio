@@ -56,6 +56,8 @@ it("四个图片入口都可选择历史图片且只填回发起字段", async (
   }
   expect(screen.getAllByRole("img")).toHaveLength(2);
   for (const workflow of ["图片编辑", "图生视频"]) {
+    if (workflow === "图生视频")
+      await userEvent.click(screen.getByRole("button", { name: "视频" }));
     await userEvent.click(screen.getByRole("button", { name: workflow }));
     await userEvent.click(screen.getByRole("button", { name: /从资产库选择/ }));
     await userEvent.click(await screen.findByRole("button", { name: /选择.*历史图片/ }));
@@ -106,7 +108,7 @@ it("批量删除表单所选图片后清空字段并保留未删除的参考图"
   await userEvent.click(await screen.findByRole("checkbox", { name: "勾选 历史图片.png" }));
   await userEvent.click(screen.getByRole("button", { name: "删除所选图片（1）" }));
   await screen.findByText("没有符合条件的资产");
-  await userEvent.click(screen.getByRole("button", { name: "创作与历史" }));
+  await userEvent.click(screen.getByRole("button", { name: "图片" }));
   expect(screen.queryByRole("img", { name: "底图" })).not.toBeInTheDocument();
   expect(screen.getByRole("img", { name: "身份参考" })).toHaveAttribute(
     "src",
@@ -158,7 +160,7 @@ it("删除非当前历史页关联作业的输出后清除缓存预览与复用�
   await userEvent.click(await screen.findByRole("checkbox", { name: "勾选 历史图片.png" }));
   await userEvent.click(screen.getByRole("button", { name: "删除所选图片（1）" }));
   await screen.findByText("没有符合条件的资产");
-  await userEvent.click(screen.getByRole("button", { name: "创作与历史" }));
+  await userEvent.click(screen.getByRole("button", { name: "图片" }));
   expect(screen.queryByRole("img", { name: "旧页作品" })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "下载图片 ↓" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "用于图片编辑 →" })).not.toBeInTheDocument();
@@ -191,7 +193,7 @@ it("批量删除尚未返回就离开资产页，迟到成功仍清除表单引�
   await userEvent.click(await screen.findByRole("button", { name: "资产库" }));
   await userEvent.click(await screen.findByRole("button", { name: "全选当前页图片" }));
   await userEvent.click(screen.getByRole("button", { name: "删除所选图片（1）" }));
-  await userEvent.click(screen.getByRole("button", { name: "创作与历史" }));
+  await userEvent.click(screen.getByRole("button", { name: "图片" }));
   expect(screen.getByRole("img", { name: "底图" })).toBeInTheDocument();
   complete(Response.json({ results: [{ id: image.id, deleted: true, error: null }] }));
   await waitFor(() => expect(screen.queryByRole("img", { name: "底图" })).not.toBeInTheDocument());
@@ -275,7 +277,7 @@ it("会话过期重登后旧删除成功仍清除保留的同一图片引用", a
   act(() => window.dispatchEvent(new Event("studio-auth-required")));
   await userEvent.type(await screen.findByLabelText("访问口令"), "password");
   await userEvent.click(screen.getByRole("button", { name: "进入画室" }));
-  await userEvent.click(await screen.findByRole("button", { name: "创作与历史" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片" }));
   expect(screen.getByRole("img", { name: "底图" })).toBeInTheDocument();
   await act(async () => {
     complete(Response.json({ results: [{ id: image.id, deleted: true, error: null }] }));

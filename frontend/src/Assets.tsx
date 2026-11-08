@@ -1,6 +1,7 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { type DeleteResult, type ImageFile, request } from "./api";
+import { type DeleteResult, type ImageFile, isAudio, request } from "./api";
 import "./assets.css";
+import { AudioPlayer } from "./AudioPlayer";
 
 export type Asset = ImageFile & {
   source: "input" | "output";
@@ -17,7 +18,7 @@ type Props = {
   onOpenJob?: (id: string) => void;
   onChanged?: (deletedId?: string) => void;
   revision?: number;
-  selectionType?: "image" | "video";
+  selectionType?: "image" | "video" | "audio";
 };
 
 export function Assets({
@@ -84,7 +85,7 @@ export function Assets({
       if (event.key !== "Tab") return;
       const nodes = Array.from(
         dialog.current?.querySelectorAll<HTMLElement>(
-          "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), video[controls]",
+          "button:not(:disabled), a[href], input:not(:disabled), select:not(:disabled), video[controls], audio[controls]",
         ) ?? [],
       );
       const first = nodes[0];
@@ -153,14 +154,16 @@ export function Assets({
       busy ||
       !asset.available ||
       asset.deleted ||
-      (asset.media_type === "video/mp4") !== (selectionType === "video")
+      (selectionType === "audio"
+        ? !isAudio(asset)
+        : isAudio(asset) || (asset.media_type === "video/mp4") !== (selectionType === "video"))
     )
       return;
     setBusy(true);
     setActionError("");
     try {
       const image = await request<ImageFile>(
-        `/files/${encodeURIComponent(asset.id)}/reuse${selectionType === "video" ? "?media_type=video" : ""}`,
+        `/files/${encodeURIComponent(asset.id)}/reuse${selectionType !== "image" ? `?media_type=${selectionType}` : ""}`,
         csrf,
         {
           method: "POST",
@@ -253,14 +256,22 @@ export function Assets({
       <div className="assets-heading">
         <div>
           <h2 id={`${id}-title`}>
-            {selecting ? (selectionType === "video" ? "选择历史视频" : "选择历史图片") : "资产库"}
+            {selecting
+              ? selectionType === "audio"
+                ? "选择历史音频"
+                : selectionType === "video"
+                  ? "选择历史视频"
+                  : "选择历史图片"
+              : "资产库"}
           </h2>
           <p>
             {selecting
-              ? selectionType === "video"
-                ? "直接使用原视频，不创建副本。"
-                : "直接使用原图，不创建副本。"
-              : "集中查看上传图片和生成结果。"}
+              ? selectionType === "audio"
+                ? "直接使用原音频，不创建副本。"
+                : selectionType === "video"
+                  ? "直接使用原视频，不创建副本。"
+                  : "直接使用原图，不创建副本。"
+              : "集中查看图片、视频、录音和生成结果。"}
           </p>
         </div>
         {onClose && (
@@ -297,6 +308,7 @@ export function Assets({
               <option value="">全部类型</option>
               <option value="image">图片</option>
               <option value="video">视频</option>
+              <option value="audio">音频</option>
             </select>
           </label>
         )}
@@ -327,7 +339,10 @@ export function Assets({
                 data?.assets
                   .filter(
                     (asset) =>
-                      asset.media_type !== "video/mp4" && asset.can_delete && !asset.deleted,
+                      !isAudio(asset) &&
+                      asset.media_type !== "video/mp4" &&
+                      asset.can_delete &&
+                      !asset.deleted,
                   )
                   .map((asset) => asset.id) ?? [],
               )
@@ -374,14 +389,18 @@ export function Assets({
           {data.assets
             .filter(
               (asset) =>
-                !selecting || (asset.media_type === "video/mp4") === (selectionType === "video"),
+                !selecting ||
+                (selectionType === "audio"
+                  ? isAudio(asset)
+                  : !isAudio(asset) &&
+                    (asset.media_type === "video/mp4") === (selectionType === "video")),
             )
             .map((asset) => {
               const url = `/api/files/${encodeURIComponent(asset.id)}`;
               const available = asset.available && !asset.deleted;
               return (
                 <article className="asset-card" key={asset.id}>
-                  {!selecting && asset.media_type !== "video/mp4" && (
+                  {!selecting && !isAudio(asset) && asset.media_type !== "video/mp4" && (
                     <label className="check" htmlFor={`${id}-${asset.id}`}>
                       <input
                         id={`${id}-${asset.id}`}
@@ -401,7 +420,9 @@ export function Assets({
                     </label>
                   )}
                   {available ? (
-                    asset.media_type === "video/mp4" ? (
+                    isAudio(asset) ? (
+                      <AudioPlayer id={asset.id} label={asset.name} />
+                    ) : asset.media_type === "video/mp4" ? (
                       // biome-ignore lint/a11y/useMediaCaption: 生成视频暂无字幕转录，不能伪造字幕轨道。
                       <video
                         className="asset-media"
@@ -425,7 +446,8 @@ export function Assets({
                   )}
                   <h3>{asset.name}</h3>
                   <p>
-                    {asset.source === "input" ? "上传" : "生成"} · {asset.width} × {asset.height}
+                    {asset.source === "input" ? "上传" : "生成"}
+                    {!isAudio(asset) && ` · ${asset.width} × ${asset.height}`}
                     {asset.duration != null ? ` · ${asset.duration} 秒` : ""}
                   </p>
                   {selecting ? (
@@ -435,7 +457,13 @@ export function Assets({
                       onClick={() => void select(asset)}
                       aria-label={`选择 ${asset.name}`}
                     >
-                      {busy ? "处理中…" : selectionType === "video" ? "选择视频" : "选择图片"}
+                      {busy
+                        ? "处理中…"
+                        : selectionType === "audio"
+                          ? "选择音频"
+                          : selectionType === "video"
+                            ? "选择视频"
+                            : "选择图片"}
                     </button>
                   ) : (
                     <>

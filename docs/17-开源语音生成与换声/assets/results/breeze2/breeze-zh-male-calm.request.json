@@ -1,0 +1,9 @@
+{
+  "text": "今天终于忙完了。[笑] 先坐下来，跟我说说你的故事吧。",
+  "language": "Chinese",
+  "instruct": "一位成年男性，音色低沉浑厚但清晰，语气平静自然，像和朋友面对面交谈，停顿舒展，不要播音腔。",
+  "model_root": "/home/jing/Developer/minimax/models/audio/breeze2",
+  "seed": 42,
+  "output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-male-calm.wav",
+  "metadata_output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-zh-male-calm.metadata.json"
+}

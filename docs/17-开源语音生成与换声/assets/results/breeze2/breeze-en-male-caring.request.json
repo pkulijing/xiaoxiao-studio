@@ -1,0 +1,9 @@
+{
+  "text": "Welcome back. (sigh) It has been a long day. Tell me how you are feeling.",
+  "language": "English",
+  "instruct": "An adult man with a deep, warm, slightly textured voice. Speak with gentle concern and patient natural pauses, as if checking on a close friend after a difficult day.",
+  "model_root": "/home/jing/Developer/minimax/models/audio/breeze2",
+  "seed": 42,
+  "output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-male-caring.wav",
+  "metadata_output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-male-caring.metadata.json"
+}

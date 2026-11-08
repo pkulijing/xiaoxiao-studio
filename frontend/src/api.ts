@@ -1,18 +1,29 @@
-export type Workflow = "moss" | "qwen" | "i2i" | "i2v" | "video_head_swap";
+export type Workflow =
+  | "moss"
+  | "qwen"
+  | "i2i"
+  | "i2v"
+  | "video_head_swap"
+  | "tts"
+  | "voice_convert";
 export type ImageFile = {
   id: string;
   name: string;
   width: number;
   height: number;
   deleted: boolean;
-  media_type?: "image/png" | "video/mp4";
+  media_type?: "image/png" | "video/mp4" | `audio/${string}`;
   duration?: number | null;
+  sample_rate?: number | null;
+  channels?: number | null;
 };
 export type Job = {
   id: string;
   hidden?: boolean;
   delete_outputs_pending?: boolean;
   workflow: Workflow;
+  target_id?: string | null;
+  reference_id?: string | null;
   seconds?: number;
   aspect?: string;
   fast?: boolean;
@@ -66,4 +77,25 @@ export async function request<T>(
   }
   if (response.status === 204) return undefined as T;
   return response.json() as Promise<T>;
+}
+
+export type AudioModel = {
+  id: string;
+  label: string;
+  workflow: "tts" | "voice_convert";
+  available: boolean;
+  reason?: string;
+  capabilities: {
+    voice_design?: boolean;
+    voices?: string[];
+    languages?: string[];
+    reference_audio?: boolean;
+    reference_audio_optional?: boolean;
+    reference_text?: boolean;
+    instruct?: boolean;
+    conversion_modes?: string[];
+  };
+};
+export function isAudio(file: ImageFile) {
+  return file.media_type?.startsWith("audio/") ?? false;
 }

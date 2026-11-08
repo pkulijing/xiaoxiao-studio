@@ -1,0 +1,23 @@
+{
+  "audio": {
+    "class_type": "MinimaxSpeech",
+    "inputs": {
+      "audio_model": "breeze2",
+      "text": "今天终于忙完了。先坐下来，跟我说说你的故事吧。",
+      "language": "Chinese",
+      "instruct": "成年女性，温柔自然，轻松聊天的语气。",
+      "reference_text": "",
+      "seed": 42
+    }
+  },
+  "save": {
+    "class_type": "MinimaxSaveAudio",
+    "inputs": {
+      "audio": [
+        "audio",
+        0
+      ],
+      "filename_prefix": "audio/tts-breeze2"
+    }
+  }
+}

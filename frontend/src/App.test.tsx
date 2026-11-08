@@ -725,6 +725,8 @@ it.each(["i2i", "i2v"])("%s 单图入口需要图片和指令，视频默认5秒
     throw new Error("缺少 mock");
   });
   render(<App />);
+  if (workflow === "i2v")
+    await userEvent.click(await screen.findByRole("button", { name: "视频" }));
   await userEvent.click(
     await screen.findByRole("button", { name: workflow === "i2i" ? "图片编辑" : "图生视频" }),
   );
@@ -770,6 +772,7 @@ it.each([2, 3, 4, 5, 6, 7, 8])("视频可选择%d秒，非法值不能提交", a
   );
   const api = mockApi();
   render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "视频" }));
   await userEvent.click(await screen.findByRole("button", { name: "图生视频" }));
   await userEvent.type(screen.getByLabelText("动作、镜头与声音描述"), "微风");
   const control = screen.getByLabelText("视频长度");
@@ -881,6 +884,7 @@ it.each([undefined, 2, 8])(
     expect(
       api.mock.calls.some(([url, options]) => url === "/api/jobs" && options?.method === "POST"),
     ).toBe(false);
+    await userEvent.click(screen.getByRole("button", { name: "视频" }));
     await userEvent.click(screen.getByRole("button", { name: "图生视频" }));
     await userEvent.type(screen.getByLabelText("动作、镜头与声音描述"), "新动作");
     await userEvent.selectOptions(screen.getByLabelText("视频长度"), "7");
@@ -899,6 +903,7 @@ it("视频表单刷新恢复类型、图片、提示词与时长", async () => {
   localStorage.setItem("studio-selection", JSON.stringify({ target, reference: null }));
   mockApi();
   const first = render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "视频" }));
   await userEvent.click(await screen.findByRole("button", { name: "图生视频" }));
   await userEvent.type(screen.getByLabelText("动作、镜头与声音描述"), "镜头向上移动");
   await userEvent.selectOptions(screen.getByLabelText("视频长度"), "8");

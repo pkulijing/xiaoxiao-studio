@@ -1,0 +1,26 @@
+[
+  {
+    "id": "zh-male-calm",
+    "audio": "zh-male-calm/output.wav"
+  },
+  {
+    "id": "en-female-caring",
+    "audio": "en-female-caring/output.wav"
+  },
+  {
+    "id": "zh-bright-surprised",
+    "audio": "zh-bright-surprised/output.wav"
+  },
+  {
+    "id": "en-male-thoughtful",
+    "audio": "en-male-thoughtful/output.wav"
+  },
+  {
+    "id": "zh-clone",
+    "audio": "zh-clone/output.wav"
+  },
+  {
+    "id": "zh-long",
+    "audio": "zh-long/output.wav"
+  }
+]

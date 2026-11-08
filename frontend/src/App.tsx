@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
+import { AudioComposer } from "./AudioComposer";
+import { AudioPlayer, pauseAudioPlayers } from "./AudioPlayer";
 import {
   ApiError,
   type ImageFile,
+  isAudio,
   type Job,
   type JobDeleteResult,
   request,
@@ -29,6 +32,8 @@ const workflowNames: Record<Workflow, string> = {
   i2i: "图片编辑",
   i2v: "图生视频",
   video_head_swap: "视频换头",
+  tts: "文字生成语音",
+  voice_convert: "声音转换",
 };
 const submitNames: Record<Workflow, string> = {
   moss: "开始生成",
@@ -36,6 +41,8 @@ const submitNames: Record<Workflow, string> = {
   i2i: "开始编辑",
   i2v: "生成视频",
   video_head_swap: "开始视频换头",
+  tts: "生成语音",
+  voice_convert: "开始声音转换",
 };
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 function errorText(error: unknown) {
@@ -62,7 +69,20 @@ export default function App() {
     () => readSelection().videoTarget ?? null,
   );
   const [reference, setReference] = useState<ImageFile | null>(() => readSelection().reference);
+  const [domain, setDomain] = useState<"image" | "video" | "audio">(() => {
+    const saved = localStorage.getItem("studio-domain");
+    if (saved === "image" || saved === "video" || saved === "audio") return saved;
+    return draft?.workflow === "i2v" || draft?.workflow === "video_head_swap" ? "video" : "image";
+  });
+  useEffect(() => {
+    localStorage.setItem("studio-domain", domain);
+  }, [domain]);
   const [view, setView] = useState<"studio" | "assets">("studio");
+  useEffect(() => {
+    void view;
+    void domain;
+    pauseAudioPlayers();
+  }, [view, domain]);
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
@@ -277,7 +297,7 @@ export default function App() {
       job = confirmed;
     }
     savePending(null);
-    if (pending.payload.workflow !== "moss") {
+    if (!["moss", "tts", "voice_convert"].includes(pending.payload.workflow)) {
       if (pending.payload.workflow === "video_head_swap")
         setVideoTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       else setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
@@ -554,13 +574,21 @@ export default function App() {
             </p>
           </div>
           <nav className="tabs" aria-label="画室导航">
-            <button
-              type="button"
-              aria-pressed={view === "studio"}
-              onClick={() => setView("studio")}
-            >
-              创作与历史
-            </button>
+            {(["image", "video", "audio"] as const).map((kind) => (
+              <button
+                key={kind}
+                type="button"
+                aria-pressed={view === "studio" && domain === kind}
+                onClick={() => {
+                  setView("studio");
+                  setDomain(kind);
+                  if (kind !== "audio" && kind !== domain)
+                    setWorkflow(kind === "image" ? "moss" : "i2v");
+                }}
+              >
+                {kind === "image" ? "图片" : kind === "video" ? "视频" : "语音"}
+              </button>
+            ))}
             <button
               type="button"
               aria-pressed={view === "assets"}
@@ -579,7 +607,16 @@ export default function App() {
                   const job = await request<Job>(`/jobs/${id}`);
                   history.updateJob(job);
                   setLinkedJob(job);
+                  if (job.workflow !== "tts" && job.workflow !== "voice_convert")
+                    setWorkflow(job.workflow);
                   setView("studio");
+                  setDomain(
+                    job.workflow === "tts" || job.workflow === "voice_convert"
+                      ? "audio"
+                      : job.workflow === "i2v" || job.workflow === "video_head_swap"
+                        ? "video"
+                        : "image",
+                  );
                   window.setTimeout(
                     () =>
                       document.getElementById("history")?.scrollIntoView({ behavior: "smooth" }),
@@ -590,41 +627,64 @@ export default function App() {
             />
           )}
           <div hidden={view !== "studio"}>
-            <section className="panel composer" aria-label="创建作品">
-              {pendingSubmission && (
-                <section className="notice" aria-label="待确认提交">
-                  <strong>上次任务提交尚未确认</strong>
-                  <p>
-                    原任务：{workflowNames[pendingSubmission.payload.workflow]}
-                    {pendingSubmission.payload.workflow === "i2v"
-                      ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
-                      : ""}{" "}
-                    · {pendingSubmission.payload.prompt || pendingSubmission.id}
-                  </p>
-                  <p>
-                    已保存原参数和任务编号。刷新不会重新创建；任务列表出现相同编号后会自动确认。修改下方表单也不会改变原任务。
-                  </p>
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => void action(() => sendPending(pendingSubmission))}
-                  >
-                    重试原任务
-                  </button>
-                </section>
-              )}
+            {pendingSubmission && (
+              <section className="notice" aria-label="待确认提交">
+                <strong>上次任务提交尚未确认</strong>
+                <p>
+                  原任务：{workflowNames[pendingSubmission.payload.workflow]}
+                  {pendingSubmission.payload.workflow === "i2v"
+                    ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
+                    : ""}{" "}
+                  · {pendingSubmission.payload.prompt || pendingSubmission.id}
+                </p>
+                <p>
+                  已保存原参数和任务编号。刷新不会重新创建；任务列表出现相同编号后会自动确认。修改下方表单也不会改变原任务。
+                </p>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void action(() => sendPending(pendingSubmission))}
+                >
+                  重试原任务
+                </button>
+              </section>
+            )}
+            {domain === "audio" && view === "studio" && (
+              <AudioComposer
+                csrf={csrf}
+                disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                revision={assetRevision}
+                onChanged={filesChanged}
+                onSubmit={(payload) =>
+                  action(async () => {
+                    if (pendingRef.current) return;
+                    const id = createJobId();
+                    const pending = { id, payload: { ...payload, id } };
+                    savePending(pending);
+                    await sendPending(pending, true);
+                  })
+                }
+              />
+            )}
+            <section hidden={domain === "audio"} className="panel composer" aria-label="创建作品">
               <div className="tabs">
-                {(Object.keys(workflowNames) as Workflow[]).map((kind) => (
-                  <button
-                    key={kind}
-                    type="button"
-                    aria-pressed={workflow === kind}
-                    disabled={busy || Boolean(uploading)}
-                    onClick={() => setWorkflow(kind)}
-                  >
-                    {workflowNames[kind]}
-                  </button>
-                ))}
+                {(Object.keys(workflowNames) as Workflow[])
+                  .filter((kind) =>
+                    domain === "video"
+                      ? kind === "i2v" || kind === "video_head_swap"
+                      : !["i2v", "video_head_swap", "tts", "voice_convert"].includes(kind),
+                  )
+                  .map((kind) => (
+                    <button
+                      key={kind}
+                      type="button"
+                      aria-pressed={workflow === kind}
+                      disabled={busy || Boolean(uploading)}
+                      onClick={() => setWorkflow(kind)}
+                    >
+                      {workflowNames[kind]}
+                    </button>
+                  ))}
               </div>
               <form
                 onSubmit={(e) => {
@@ -942,11 +1002,40 @@ export default function App() {
                         {statusNames[job.status]}
                       </span>
                     </div>
+                    {(job.workflow === "tts" || job.workflow === "voice_convert") && (
+                      <div className="audio-comparison">
+                        {job.inputs
+                          .filter((file) => !file.deleted && isAudio(file))
+                          .map((file) => {
+                            const source =
+                              job.workflow === "voice_convert" && file.id === job.target_id;
+                            const reference = file.id === job.reference_id;
+                            const label =
+                              source && reference
+                                ? "原录音与目标参考音"
+                                : source
+                                  ? "原录音"
+                                  : reference
+                                    ? "目标参考音"
+                                    : "输入音频";
+                            return (
+                              <div key={file.id}>
+                                <p>
+                                  {label} · {file.name}
+                                </p>
+                                <AudioPlayer id={file.id} label={`${label}对照`} />
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
                     {job.outputs
                       .filter((file) => !file.deleted)
                       .map((file) => (
                         <div className="result" key={file.id}>
-                          {file.media_type === "video/mp4" ? (
+                          {isAudio(file) ? (
+                            <AudioPlayer id={file.id} label="生成音频" />
+                          ) : file.media_type === "video/mp4" ? (
                             <>
                               {/* biome-ignore lint/a11y/useMediaCaption: 生成视频尚无可用的字幕转录，不能伪造字幕轨道。 */}
                               <video
@@ -975,7 +1064,11 @@ export default function App() {
                               href={`/api/files/${file.id}?download=true`}
                               download
                             >
-                              {file.media_type === "video/mp4" ? "下载视频 ↓" : "下载图片 ↓"}
+                              {isAudio(file)
+                                ? "下载音频 ↓"
+                                : file.media_type === "video/mp4"
+                                  ? "下载视频 ↓"
+                                  : "下载图片 ↓"}
                             </a>
                             <a
                               className="button quiet"
@@ -983,7 +1076,11 @@ export default function App() {
                               target="_blank"
                               rel="noreferrer"
                             >
-                              {file.media_type === "video/mp4" ? "打开视频 ↗" : "打开原图 ↗"}
+                              {isAudio(file)
+                                ? "打开音频 ↗"
+                                : file.media_type === "video/mp4"
+                                  ? "打开视频 ↗"
+                                  : "打开原图 ↗"}
                             </a>
                           </div>
                           {file.media_type === "video/mp4" && (
@@ -1000,6 +1097,7 @@ export default function App() {
                                   );
                                   setVideoTarget(video);
                                   setWorkflow("video_head_swap");
+                                  setDomain("video");
                                   setPrompt("");
                                   setNotice("已设为换头原视频，请选择参考人像并填写外貌特征。");
                                   window.scrollTo({ top: 0, behavior: "smooth" });
@@ -1009,7 +1107,8 @@ export default function App() {
                               用于视频换头 →
                             </button>
                           )}
-                          {file.media_type !== "video/mp4" &&
+                          {!isAudio(file) &&
+                            file.media_type !== "video/mp4" &&
                             (
                               [
                                 "i2i",
@@ -1031,6 +1130,7 @@ export default function App() {
                                     );
                                     setTarget(image);
                                     setWorkflow(kind);
+                                    setDomain(kind === "i2v" ? "video" : "image");
                                     setPrompt("");
                                     setNotice(
                                       kind === "qwen"
@@ -1165,7 +1265,7 @@ export default function App() {
                 </button>
               </form>
             </details>
-            <p>图片和视频在你的电脑上处理。下载后请确认手机已保存，再删除电脑副本。</p>
+            <p>图片、视频和语音在你的电脑上处理。下载后请确认手机已保存，再删除电脑副本。</p>
             <button
               type="button"
               className="quiet"

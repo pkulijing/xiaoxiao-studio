@@ -1,0 +1,221 @@
+{
+  "seed": 42,
+  "validation": "ffprobe容器/编码/时长与PCM16采样解码检查；非静音仅证明存在有效振幅，不作为自然度或语义完整性评分。",
+  "listening_review": "未独立逐字人工听审；音色性别、情绪自然度、克隆相似度和长文漏读重复需试听判读。",
+  "long_form_primary": "breeze-zh-long-40s",
+  "samples": [
+    {
+      "id": "breeze-design-en",
+      "duration": 5.12,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 15612,
+      "rms": 1851.076,
+      "sha256": "e3f23501a77dc5f5b58b2140a800e6c573c1e48b9db01c7be888a86665f8f65a",
+      "mode": "voice_design",
+      "elapsed_seconds": 9.660221153171733,
+      "peak_allocated_mib": 7964.380859375,
+      "peak_reserved_mib": 8098.0
+    },
+    {
+      "id": "breeze-design-zh",
+      "duration": 4.56,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 19265,
+      "rms": 3198.468,
+      "sha256": "cf82e9b5847986f9995e1ac63735c0027a57f15cd489816c583291c153f32854",
+      "mode": "voice_design",
+      "elapsed_seconds": 10.683403027942404,
+      "peak_allocated_mib": 7965.083984375,
+      "peak_reserved_mib": 8100.0
+    },
+    {
+      "id": "breeze-en-bright-calm",
+      "duration": 4.48,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 24656,
+      "rms": 2933.777,
+      "sha256": "4160dfe7f084538dac547d5e222b2b59b9ec54db091271aca76fd3ab888f1bd3",
+      "mode": "voice_design",
+      "elapsed_seconds": 9.08859939314425,
+      "peak_allocated_mib": 7965.787109375,
+      "peak_reserved_mib": 8100.0
+    },
+    {
+      "id": "breeze-en-female-surprised",
+      "duration": 4.72,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 26533,
+      "rms": 2946.075,
+      "sha256": "f9f5ed48d1de444ff696b047b9257e81e47064795aeef41e28d1f06d3a147779",
+      "mode": "voice_design",
+      "elapsed_seconds": 9.36612328584306,
+      "peak_allocated_mib": 7966.255859375,
+      "peak_reserved_mib": 8100.0
+    },
+    {
+      "id": "breeze-en-male-caring",
+      "duration": 5.2,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 14627,
+      "rms": 2305.355,
+      "sha256": "d814f811e9f6149f2cfe5bc3a2df8dbff4c6438fc4ad3bd555c3d8308c9125a3",
+      "mode": "voice_design",
+      "elapsed_seconds": 9.76920844684355,
+      "peak_allocated_mib": 7967.193359375,
+      "peak_reserved_mib": 8104.0
+    },
+    {
+      "id": "breeze-zh-bright-surprised",
+      "duration": 5.92,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 21674,
+      "rms": 2709.365,
+      "sha256": "288dd0473483cb3b8114d53d2157413b1b3fbf39ebf2335e1ce673c293e77e94",
+      "mode": "voice_design",
+      "elapsed_seconds": 10.393241764046252,
+      "peak_allocated_mib": 7967.193359375,
+      "peak_reserved_mib": 8104.0
+    },
+    {
+      "id": "breeze-zh-clone",
+      "duration": 6.48,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 17747,
+      "rms": 2636.84,
+      "sha256": "c60726bc8811736648d346d5a1b1828df51eee1dd0bb2e3e357f748905f130f6",
+      "mode": "voice_clone",
+      "elapsed_seconds": 10.686642036074772,
+      "peak_allocated_mib": 7804.97314453125,
+      "peak_reserved_mib": 7850.0
+    },
+    {
+      "id": "breeze-zh-direction",
+      "duration": 6.24,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 16595,
+      "rms": 2331.977,
+      "sha256": "23bc3313c2c1bd79219616fbc573367a3d0c85b997f3f5c3f27037293dbdda68",
+      "mode": "voice_direction",
+      "elapsed_seconds": 10.615224245004356,
+      "peak_allocated_mib": 8050.64404296875,
+      "peak_reserved_mib": 8174.0
+    },
+    {
+      "id": "breeze-zh-female-teasing",
+      "duration": 4.88,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 22442,
+      "rms": 4405.931,
+      "sha256": "b348a183ac10cdb4246033860f4fe65aa6a3ecf50b743564376101e7a697a96e",
+      "mode": "voice_design",
+      "elapsed_seconds": 9.449637545039877,
+      "peak_allocated_mib": 7966.724609375,
+      "peak_reserved_mib": 8100.0
+    },
+    {
+      "id": "breeze-zh-long-calm",
+      "duration": 60.96,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 19624,
+      "rms": 3294.177,
+      "sha256": "ed2aaccc78baf6585ea853f2f1e2259051156e4ee1aa10a24ac8bb2a835c0c9f",
+      "mode": "voice_design",
+      "elapsed_seconds": 57.42397943115793,
+      "peak_allocated_mib": 8034.5546875,
+      "peak_reserved_mib": 8092.0
+    },
+    {
+      "id": "breeze-zh-long-final",
+      "duration": 61.92,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 14610,
+      "rms": 2118.437,
+      "sha256": "3469fa075f50ed65624c163415c324073cc18794b78a6bf0ac09f6d0f8711d33",
+      "mode": "voice_design",
+      "elapsed_seconds": 58.19975795713253,
+      "peak_allocated_mib": 8008.361328125,
+      "peak_reserved_mib": 8142.0
+    },
+    {
+      "id": "breeze-zh-male-calm",
+      "duration": 4.88,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 20223,
+      "rms": 1950.801,
+      "sha256": "c38e31ea42065cced334cd05e20bbc19916a8843f70ccab50f68fc1e3b554883",
+      "mode": "voice_design",
+      "elapsed_seconds": 9.538174635963514,
+      "peak_allocated_mib": 7966.724609375,
+      "peak_reserved_mib": 8100.0
+    },
+    {
+      "id": "breeze-zh-long-40s",
+      "duration": 40.4,
+      "codec": {
+        "codec_name": "pcm_s16le",
+        "sample_rate": "24000",
+        "channels": 1
+      },
+      "peak_amplitude": 22299,
+      "rms": 2462.616,
+      "sha256": "98a4b2d7e9af657dbb2a47a6913f748950a57aa0ce7a52c02fe9a6e25cbf9884",
+      "source_commit": "daa6cb2efe5471f09369229f322d20bb956cb3c3",
+      "model_revision": "3e28c5151381a722f1d8661b4118c298caa77aa4",
+      "mode": "voice_design",
+      "elapsed_seconds": 40.21874931990169,
+      "seed": 42,
+      "execution": "eager",
+      "peak_allocated_mib": 7996.498046875,
+      "peak_reserved_mib": 8144.0,
+      "cfg_scale": 4
+    }
+  ]
+}

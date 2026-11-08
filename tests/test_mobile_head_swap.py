@@ -211,7 +211,7 @@ def test_video_upload_and_typed_reuse_api(setup, media):
         url = f"/api/files/{reply.json()['id']}/reuse"
         assert client.post(url, headers=headers).status_code == 409
         assert client.post(url + "?media_type=video", headers=headers).json() == reply.json()
-        assert client.post(url + "?media_type=audio", headers=headers).status_code == 422
+        assert client.post(url + "?media_type=audio", headers=headers).status_code == 409
 
 
 def test_unknown_submission_preserves_prepared_until_queue_absence_is_confirmed(

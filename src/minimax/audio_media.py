@@ -1,0 +1,157 @@
+"""有界地解码音频，输入统一为 24 kHz 单声道 PCM WAV。"""
+
+import array
+import json
+import math
+import subprocess
+import tempfile
+from dataclasses import dataclass
+from pathlib import Path
+
+
+@dataclass(frozen=True)
+class AudioInfo:
+    duration: float
+    sample_rate: int
+    channels: int
+
+
+class AudioMedia:
+    @classmethod
+    def validate_output(cls, path: Path) -> AudioInfo:
+        info = cls.inspect(path)
+        try:
+            result = subprocess.run(
+                [
+                    "ffmpeg",
+                    "-v",
+                    "error",
+                    "-xerror",
+                    "-nostdin",
+                    "-protocol_whitelist",
+                    "file,pipe",
+                    "-i",
+                    str(path),
+                    "-map",
+                    "0:a:0",
+                    "-t",
+                    "181",
+                    "-ac",
+                    "1",
+                    "-ar",
+                    "24000",
+                    "-f",
+                    "s16le",
+                    "pipe:1",
+                ],
+                check=True,
+                capture_output=True,
+                timeout=30,
+            )
+            samples = array.array("h", result.stdout)
+            if len(samples) < 7200 or max(abs(value) for value in samples) < 8:
+                raise ValueError("模型输出为静音或有效音频过短")
+        except (OSError, subprocess.SubprocessError) as exc:
+            raise ValueError("模型音频输出无法完整解码") from exc
+        return info
+
+    @staticmethod
+    def inspect(path: Path, *, max_duration: float = 180) -> AudioInfo:
+        try:
+            result = subprocess.run(
+                [
+                    "ffprobe",
+                    "-v",
+                    "error",
+                    "-protocol_whitelist",
+                    "file,pipe",
+                    "-show_streams",
+                    "-show_format",
+                    "-of",
+                    "json",
+                    str(path),
+                ],
+                check=True,
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            data = json.loads(result.stdout)
+            if not set(data["format"]["format_name"].split(",")) & {"wav", "mp3", "flac"}:
+                raise ValueError("只支持 WAV、MP3 或 FLAC 音频")
+            streams = [s for s in data["streams"] if s["codec_type"] == "audio"]
+            if len(streams) != 1 or any(
+                s["codec_type"] == "video" and not s.get("disposition", {}).get("attached_pic")
+                for s in data["streams"]
+            ):
+                raise ValueError("请上传单音轨纯音频")
+            stream = streams[0]
+            info = AudioInfo(
+                float(stream.get("duration") or data["format"]["duration"]),
+                int(stream["sample_rate"]),
+                int(stream["channels"]),
+            )
+            if not math.isfinite(info.duration) or not 0.3 <= info.duration <= max_duration:
+                raise ValueError(f"音频时长须为 0.3～{max_duration:g} 秒")
+            if not 8000 <= info.sample_rate <= 192000 or info.channels not in {1, 2}:
+                raise ValueError("音频须为 8～192 kHz、单声道或双声道")
+            return info
+        except (OSError, subprocess.SubprocessError, KeyError, TypeError, OverflowError) as exc:
+            raise ValueError("音频无法读取，请上传有效的 WAV、MP3 或 FLAC") from exc
+
+    @classmethod
+    def prepare(cls, source: Path, destination: Path) -> AudioInfo:
+        if destination.exists():
+            raise FileExistsError(f"音频目标已存在：{destination}")
+        cls.inspect(source, max_duration=90)
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="audio-", dir=destination.parent) as folder:
+            normalized = Path(folder) / "normalized.wav"
+            try:
+                subprocess.run(
+                    [
+                        "ffmpeg",
+                        "-v",
+                        "error",
+                        "-nostdin",
+                        "-protocol_whitelist",
+                        "file,pipe",
+                        "-i",
+                        str(source),
+                        "-map",
+                        "0:a:0",
+                        "-t",
+                        "91",
+                        "-ac",
+                        "1",
+                        "-ar",
+                        "24000",
+                        "-c:a",
+                        "pcm_s16le",
+                        "-map_metadata",
+                        "-1",
+                        str(normalized),
+                    ],
+                    check=True,
+                    capture_output=True,
+                    timeout=30,
+                )
+                info = cls.inspect(normalized, max_duration=90)
+                # 解码后再检查，不能仅凭容器时长或 ffprobe 成功视为有效输入。
+                import wave
+
+                with wave.open(str(normalized), "rb") as handle:
+                    samples = array.array("h", handle.readframes(handle.getnframes()))
+                if not samples or max(abs(value) for value in samples) < 8:
+                    raise ValueError("音频为静音或音量过低")
+                with destination.open("xb") as output:
+                    try:
+                        output.write(normalized.read_bytes())
+                    except BaseException:
+                        destination.unlink(missing_ok=True)
+                        raise
+                return info
+            except (OSError, subprocess.SubprocessError) as exc:
+                raise ValueError("音频解码失败") from exc
+
+    normalize = prepare

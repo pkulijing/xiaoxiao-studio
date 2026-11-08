@@ -661,3 +661,54 @@ footer button {
 .notice li {
   overflow-wrap: anywhere;
 }
+
+.audio-composer audio,
+.audio-comparison audio,
+.result audio,
+.asset-card audio {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  margin: 12px 0;
+}
+.audio-composer input[type="file"] {
+  width: 100%;
+}
+.audio-comparison {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+[hidden],
+.composer[hidden] {
+  display: none;
+}
+@media (max-width: 600px) {
+  nav[aria-label="画室导航"] {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+  }
+  nav[aria-label="画室导航"] button {
+    padding: 10px 4px;
+  }
+}
+.reference-maker audio,
+.reference-maker video {
+  display: block;
+  width: 100%;
+  max-height: 320px;
+  margin: 12px 0;
+}
+.reference-maker input[type="file"] {
+  width: 100%;
+}
+.reference-times {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.reference-maker blockquote {
+  margin: 16px 0;
+  padding: 12px;
+  border-left: 3px solid var(--accent);
+}

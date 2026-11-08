@@ -1,0 +1,86 @@
+[
+  {
+    "audio": "results/breeze2/breeze-zh-long-40s.wav",
+    "start": 32.4,
+    "end": 40.4,
+    "transcript": "也可能只是安靜的坐上十分鐘什麼都不做今天不必急著找到答案我們先把故事講完",
+    "energy": {
+      "frame_seconds": 0.02,
+      "low_energy_fraction_dbfs": {
+        "-50": 0.2375,
+        "-45": 0.2575,
+        "-40": 0.2925
+      },
+      "low_energy_intervals_at_minus45dbfs": [
+        {
+          "start": 0.44,
+          "end": 0.98
+        },
+        {
+          "start": 3.8200000000000003,
+          "end": 4.68
+        }
+      ],
+      "longest_low_energy_seconds": 0.8599999999999994,
+      "peak": 0.47641289234161377,
+      "rms": 0.06877031157958936,
+      "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+    }
+  },
+  {
+    "audio": "results/ming3/comparison/zh-long/output.wav",
+    "start": 34.4,
+    "end": 42.4,
+    "transcript": "没有打个电话或者安安静静地坐一会儿就已经很好了等你忙完了我们也找个地方33步吧",
+    "energy": {
+      "frame_seconds": 0.02,
+      "low_energy_fraction_dbfs": {
+        "-50": 0.32,
+        "-45": 0.3425,
+        "-40": 0.3775
+      },
+      "low_energy_intervals_at_minus45dbfs": [
+        {
+          "start": 0.72,
+          "end": 1.46
+        },
+        {
+          "start": 4.18,
+          "end": 4.7
+        }
+      ],
+      "longest_low_energy_seconds": 0.74,
+      "peak": 0.4610042870044708,
+      "rms": 0.07852927885483292,
+      "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+    }
+  },
+  {
+    "audio": "results/ming3/comparison/zh-male-calm/output.wav",
+    "start": 79.4,
+    "end": 87.4,
+    "transcript": "字幕製作人",
+    "energy": {
+      "frame_seconds": 0.02,
+      "low_energy_fraction_dbfs": {
+        "-50": 0.0775,
+        "-45": 0.2225,
+        "-40": 0.4625
+      },
+      "low_energy_intervals_at_minus45dbfs": [
+        {
+          "start": 5.1000000000000005,
+          "end": 5.76
+        },
+        {
+          "start": 7.16,
+          "end": 8.0
+        }
+      ],
+      "longest_low_energy_seconds": 0.8399999999999999,
+      "peak": 0.0907343178987503,
+      "rms": 0.015137943465982545,
+      "warning": "Energy thresholding is not speech VAD; quiet speech and unvoiced sounds can be low-energy."
+    }
+  }
+]

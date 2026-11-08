@@ -1,0 +1,9 @@
+{
+  "text": "Welcome back. (sigh) It has been a long day. Tell me how you are feeling.",
+  "language": "English",
+  "instruct": "A mature adult woman with a rich, clear voice. Sound pleasantly surprised to see an old friend, with lively changes of pitch and natural conversational pauses.",
+  "model_root": "/home/jing/Developer/minimax/models/audio/breeze2",
+  "seed": 42,
+  "output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-female-surprised.wav",
+  "metadata_output": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/breeze2/breeze-en-female-surprised.metadata.json"
+}

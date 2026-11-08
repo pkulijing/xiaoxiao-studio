@@ -53,6 +53,7 @@ it("上传视频和参考图即可提交，直接参考图片且图片输入隔�
   localStorage.setItem("studio-selection", JSON.stringify({ target: image, reference: null }));
   const fetch = mockApi();
   render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "视频" }));
   await userEvent.click(await screen.findByRole("button", { name: "视频换头" }));
   expect(screen.getByRole("button", { name: "开始视频换头" })).toBeDisabled();
   await userEvent.upload(
@@ -86,6 +87,7 @@ it("上传视频和参考图即可提交，直接参考图片且图片输入隔�
     fast: false,
   });
   expect(JSON.parse(String(call?.[1]?.body))).not.toHaveProperty("seconds");
+  await userEvent.click(screen.getByRole("button", { name: "图片" }));
   await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
   expect(screen.getByRole("img", { name: "输入图片" })).toHaveAttribute(
     "src",
@@ -135,6 +137,7 @@ it("视频上传拒绝错误类型和超限文件，服务器探测错误可见"
     throw new Error(String(url));
   });
   render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "视频" }));
   await userEvent.click(await screen.findByRole("button", { name: "视频换头" }));
   const input = document.getElementById("target") as HTMLInputElement;
   fireEvent.change(input, {
@@ -218,6 +221,7 @@ it("外貌覆盖独立恢复，切换工作流不会混入画面描述", async (
   expect(screen.getByLabelText("外貌补充（可选）")).toHaveValue("白发老人");
   await userEvent.clear(screen.getByLabelText("外貌补充（可选）"));
   await userEvent.type(screen.getByLabelText("外貌补充（可选）"), "红发女子");
+  await userEvent.click(screen.getByRole("button", { name: "图片" }));
   await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
   expect(screen.getByPlaceholderText("例如：把背景改成雨后的山林，保留人物动作…")).toHaveValue(
     "图片编辑的描述",

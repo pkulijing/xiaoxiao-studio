@@ -1,0 +1,76 @@
+{
+  "model": "ming3",
+  "source_repository": "https://github.com/inclusionAI/Ming-3.0-tts",
+  "native_adapter_repository": "https://github.com/Saganaki22/ComfyUI-Ming-3-tts",
+  "native_adapter_revision": "1b154ead25d22bea6457f79cee26ed80afb45052",
+  "model_repository": "inclusionAI/Ming-3.0-tts-0.5B",
+  "model_revision": "7247f4c94a5b2e987404ed28a5cfec41b1a4ca61",
+  "license": "MIT",
+  "precision": "bf16",
+  "flow_steps": 10,
+  "cfg": 2.0,
+  "max_steps": 750,
+  "samples": [
+    {
+      "id": "zh-male-calm",
+      "text": "别着急，我们还有时间。把问题一个一个说清楚，事情总会慢慢解决的。",
+      "instruct": "成年男性，低沉有磁性的声音，平静沉稳，日常聊天，自然停顿。",
+      "language": "Chinese",
+      "seed": 42
+    },
+    {
+      "id": "en-female-caring",
+      "text": "Welcome back. It has been a long day. Sit down for a moment, and tell me how you are feeling.",
+      "instruct": "An adult woman with a warm, clear voice. Calm, caring conversational delivery, with natural pauses.",
+      "language": "English",
+      "seed": 42
+    },
+    {
+      "id": "zh-bright-surprised",
+      "text": "真的？你已经把它完成了？等一下，让我看看……哇，这个结果还挺有意思的！",
+      "instruct": "成年年轻女性，明亮清晰的声音，自然惊讶，略带笑意，不要夸张。",
+      "language": "Chinese",
+      "seed": 42
+    },
+    {
+      "id": "en-male-thoughtful",
+      "text": "I thought the meeting was tomorrow. Wait, is it already Friday? Let me check the calendar before we make any plans.",
+      "instruct": "An adult man with a deep, relaxed voice. Thoughtful and slightly amused, natural conversational rhythm.",
+      "language": "English",
+      "seed": 42
+    },
+    {
+      "id": "zh-clone",
+      "text": "没关系，今天就先到这里。明天早上，我们再一起把剩下的事情完成。",
+      "instruct": "",
+      "language": "Chinese",
+      "reference": "/home/jing/Developer/minimax/.worktrees/round17-tts-voice-convert/docs/17-开源语音生成与换声/assets/results/ming3/zh-warm.wav",
+      "reference_text": "今天终于忙完了。先坐下来，跟我说说你的故事吧。",
+      "seed": 42
+    },
+    {
+      "id": "zh-long",
+      "text": "今天下班以后，我没有马上回家，而是沿着河边慢慢走了一段路。天色一点一点暗下来，路灯亮了，远处有人在遛狗，还有孩子追着风跑。我突然发现，这一天虽然忙了很多事情，却好像一直没有认真看过周围。于是我把手机放进口袋，停下来听了一会儿风声。你有没有这样的时刻？原本只是想休息五分钟，最后却想明白了一件困扰自己很久的小事。我想，生活也许不需要每一分钟都有结果。有时候，吃一顿热饭，给老朋友打个电话，或者安安静静地坐一会儿，就已经很好了。等你忙完了，我们也找个地方散散步吧。",
+      "instruct": "成年女性，温暖自然的聊天音色，语速舒缓，按照标点自然断句，不朗诵。",
+      "language": "Chinese",
+      "seed": 42
+    }
+  ],
+  "weights": [
+    {
+      "path": "model.safetensors",
+      "bytes": 2959055504,
+      "sha256": "45c4d78d8ad6b1d942e3da86ba035fece02de569f7b2ca7e9d121dfaf18d674c"
+    },
+    {
+      "path": "campplus.onnx",
+      "bytes": 28303423,
+      "sha256": "a6ac6a63997761ae2997373e2ee1c47040854b4b759ea41ec48e4e42df0f4d73"
+    },
+    {
+      "path": "tokenizer.json",
+      "bytes": 11431389,
+      "sha256": "87d54ca3b44ea2f822ba39a0a45cb1b61644bd6606d9d3536dea75367bffb06d"
+    }
+  ]
+}

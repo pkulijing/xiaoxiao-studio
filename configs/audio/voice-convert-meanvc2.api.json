@@ -1,0 +1,43 @@
+{
+  "source": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "biden-source.wav"
+    }
+  },
+  "reference": {
+    "class_type": "LoadAudio",
+    "inputs": {
+      "audio": "trump-reference.wav"
+    }
+  },
+  "audio": {
+    "class_type": "MinimaxSpeech",
+    "inputs": {
+      "audio_model": "meanvc2",
+      "text": "",
+      "language": "Chinese",
+      "instruct": "",
+      "reference_text": "",
+      "seed": 42,
+      "source": [
+        "source",
+        0
+      ],
+      "reference": [
+        "reference",
+        0
+      ]
+    }
+  },
+  "save": {
+    "class_type": "MinimaxSaveAudio",
+    "inputs": {
+      "audio": [
+        "audio",
+        0
+      ],
+      "filename_prefix": "audio/voice-convert-meanvc2"
+    }
+  }
+}
