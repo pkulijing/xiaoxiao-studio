@@ -1,0 +1,27 @@
+{
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round17-20261109-005131",
+  "comfy_pid": 4021840,
+  "web_pid": 4021841,
+  "original_jobs": 333,
+  "imported_jobs": 19,
+  "counts": {
+    "files": 506,
+    "jobs": 352,
+    "refs": 512
+  },
+  "media_files_checked": 215,
+  "models_ready": [
+    "ming3",
+    "breeze2",
+    "meanvc2"
+  ],
+  "frontend_bundle": "/assets/index-cH9mmyV4.js",
+  "smoke_job": "cf9cbb3e-1636-46f5-a6f7-1e9d2a477e65",
+  "smoke_outputs": 1,
+  "smoke_audio_seconds": 1.84,
+  "original_records_unchanged": true,
+  "existing_media_unchanged": true,
+  "env_unchanged": true,
+  "production_port": 8189,
+  "comfy_port": 8188
+}
