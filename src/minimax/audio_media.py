@@ -3,6 +3,7 @@
 import array
 import json
 import math
+import shutil
 import subprocess
 import tempfile
 from dataclasses import dataclass
@@ -18,8 +19,12 @@ class AudioInfo:
 
 class AudioMedia:
     @classmethod
-    def validate_output(cls, path: Path) -> AudioInfo:
-        info = cls.inspect(path)
+    def validate_output(
+        cls, path: Path, *, max_duration: float = 180, expected_duration: float | None = None
+    ) -> AudioInfo:
+        info = cls.inspect(path, max_duration=max_duration)
+        if expected_duration is not None and abs(info.duration - expected_duration) > 0.25:
+            raise ValueError("换声输出时长与源录音不一致，可能缺失尾部")
         try:
             result = subprocess.run(
                 [
@@ -35,7 +40,7 @@ class AudioMedia:
                     "-map",
                     "0:a:0",
                     "-t",
-                    "181",
+                    str(max_duration + 1),
                     "-ac",
                     "1",
                     "-ar",
@@ -46,9 +51,11 @@ class AudioMedia:
                 ],
                 check=True,
                 capture_output=True,
-                timeout=30,
+                timeout=max(30, max_duration / 4),
             )
             samples = array.array("h", result.stdout)
+            if abs(len(samples) / 24000 - info.duration) > 0.1:
+                raise ValueError("模型音频未完整解码，时长与容器不一致")
             if len(samples) < 7200 or max(abs(value) for value in samples) < 8:
                 raise ValueError("模型输出为静音或有效音频过短")
         except (OSError, subprocess.SubprocessError) as exc:
@@ -100,10 +107,10 @@ class AudioMedia:
             raise ValueError("音频无法读取，请上传有效的 WAV、MP3 或 FLAC") from exc
 
     @classmethod
-    def prepare(cls, source: Path, destination: Path) -> AudioInfo:
+    def prepare(cls, source: Path, destination: Path, *, max_duration: float = 90) -> AudioInfo:
         if destination.exists():
             raise FileExistsError(f"音频目标已存在：{destination}")
-        cls.inspect(source, max_duration=90)
+        original = cls.inspect(source, max_duration=max_duration)
         destination.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="audio-", dir=destination.parent) as folder:
             normalized = Path(folder) / "normalized.wav"
@@ -114,6 +121,7 @@ class AudioMedia:
                         "-v",
                         "error",
                         "-nostdin",
+                        "-xerror",
                         "-protocol_whitelist",
                         "file,pipe",
                         "-i",
@@ -121,7 +129,7 @@ class AudioMedia:
                         "-map",
                         "0:a:0",
                         "-t",
-                        "91",
+                        str(max_duration + 1),
                         "-ac",
                         "1",
                         "-ar",
@@ -134,9 +142,11 @@ class AudioMedia:
                     ],
                     check=True,
                     capture_output=True,
-                    timeout=30,
+                    timeout=max(30, max_duration / 4),
                 )
-                info = cls.inspect(normalized, max_duration=90)
+                info = cls.inspect(normalized, max_duration=max_duration)
+                if abs(info.duration - original.duration) > 0.1:
+                    raise ValueError("音频解码不完整，时长与原始录音不一致")
                 # 解码后再检查，不能仅凭容器时长或 ffprobe 成功视为有效输入。
                 import wave
 
@@ -146,7 +156,8 @@ class AudioMedia:
                     raise ValueError("音频为静音或音量过低")
                 with destination.open("xb") as output:
                     try:
-                        output.write(normalized.read_bytes())
+                        with normalized.open("rb") as input_stream:
+                            shutil.copyfileobj(input_stream, output, length=1024 * 1024)
                     except BaseException:
                         destination.unlink(missing_ok=True)
                         raise

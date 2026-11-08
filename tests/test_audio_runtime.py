@@ -207,7 +207,7 @@ def test_timeout_kills_term_resistant_worker_and_child_process_group(runtime):
     runner, folder, _, _ = runtime
     started = time.monotonic()
     try:
-        with pytest.raises(TimeoutError, match="语音生成超时"):
+        with pytest.raises(TimeoutError, match="语音处理超时"):
             runner.run("stub", {"test_mode": "timeout"}, folder, timeout=0.8)
         assert time.monotonic() - started < 7
         assert_group_stopped(folder)
@@ -235,3 +235,25 @@ def test_interrupt_propagates_and_kills_child_that_ignores_term(runtime):
         assert_group_stopped(folder)
     finally:
         cleanup_group(folder)
+
+
+@pytest.mark.parametrize("source_seconds", [0.5, 1.0])
+def test_conversion_runtime_checks_source_duration_contract(runtime, source_seconds):
+    runner, folder, _, _ = runtime
+    config = json.loads(runner.runtime.read_text())
+    config["meanvc2"] = config["stub"]
+    runner.runtime.write_text(json.dumps(config))
+    for name, duration in (("source", source_seconds), ("reference", 0.5)):
+        with wave.open(str(folder / (name + ".wav")), "wb") as handle:
+            handle.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+            handle.writeframes(b"\x10\x01" * int(duration * 16000))
+    request = {
+        "test_mode": "success",
+        "source": str(folder / "source.wav"),
+        "reference": str(folder / "reference.wav"),
+    }
+    if source_seconds == 0.5:
+        assert runner.run("meanvc2", request, folder).exists()
+    else:
+        with pytest.raises(ValueError, match="时长"):
+            runner.run("meanvc2", request, folder)

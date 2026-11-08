@@ -15,8 +15,17 @@ class AudioRunner:
     def __init__(self, runtime: Path):
         self.runtime = runtime
 
-    def run(self, model: str, request: dict, folder: Path, *, interrupt=lambda: None, timeout=900):
+    def run(self, model: str, request: dict, folder: Path, *, interrupt=lambda: None, timeout=None):
         folder = folder.resolve(strict=True)
+        source_duration = None
+        if request.get("reference"):
+            AudioMedia.inspect(Path(request["reference"]), max_duration=90)
+        if model == "meanvc2":
+            if not request.get("source") or not request.get("reference"):
+                raise ValueError("声音转换需要源录音和目标参考音")
+            source_duration = AudioMedia.inspect(Path(request["source"]), max_duration=600).duration
+        if timeout is None:
+            timeout = max(900, source_duration * 8 + 300) if source_duration else 900
         config = json.loads(self.runtime.read_text()).get(model, {})
         if not config.get("ready"):
             raise ValueError("语音模型尚未准备和验证完成")
@@ -51,14 +60,18 @@ class AudioRunner:
                 while process.poll() is None:
                     interrupt()
                     if time.monotonic() - started > timeout:
-                        raise TimeoutError("语音生成超时，请缩短台词或参考音频")
+                        raise TimeoutError("语音处理超时，请缩短台词或源录音")
                     time.sleep(0.1)
                 if process.returncode:
                     stream.seek(max(0, stream.tell() - 2500))
                     raise RuntimeError("语音模型执行失败：" + stream.read()[-2500:])
                 if not output.is_file():
                     raise RuntimeError("语音模型没有生成输出文件")
-                AudioMedia.validate_output(output)
+                AudioMedia.validate_output(
+                    output,
+                    max_duration=600.1 if model == "meanvc2" else 180,
+                    expected_duration=source_duration,
+                )
                 return output
             finally:
                 # 进程组包括 worker 的子进程；仅杀 wrapper 不能保证释放 CUDA。

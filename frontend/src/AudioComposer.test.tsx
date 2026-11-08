@@ -3,7 +3,10 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AudioComposer } from "./AudioComposer";
 import type { AudioModel } from "./api";
+import { uploadAudioSource } from "./audioSourceUpload";
 import type { JobPayload } from "./storage";
+
+vi.mock("./audioSourceUpload");
 
 const models: AudioModel[] = [
   {
@@ -31,6 +34,14 @@ const models: AudioModel[] = [
 ];
 beforeEach(() => {
   localStorage.clear();
+  vi.mocked(uploadAudioSource).mockReset();
+  vi.mocked(uploadAudioSource).mockImplementation(async (file, _csrf, signal, progress) => {
+    progress(50);
+    const body = new FormData();
+    body.append("file", file);
+    const response = await fetch("/api/audio/source", { method: "POST", body, signal });
+    return response.json();
+  });
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
 });
 afterEach(() => {
@@ -42,7 +53,7 @@ function setup() {
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
     if (url === "/api/audio/models") return Response.json({ models });
     if (String(url).endsWith("/transcript")) return Response.json({ text: "自动参考台词" });
-    if (url === "/api/files") {
+    if (url === "/api/files" || url === "/api/audio/source") {
       const file = (options?.body as FormData).get("file") as File;
       return Response.json({
         id: file.name,
@@ -259,4 +270,131 @@ it("更换参考取消旧识别，过时结果不能覆盖新参考；换声不�
   } finally {
     models[0].capabilities = original;
   }
+});
+
+it("长录音上传显示进度和取消，取消后可以重新上传", async () => {
+  setup();
+  await screen.findByLabelText("声音描述");
+  await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
+  vi.mocked(uploadAudioSource).mockImplementation((_file, _csrf, signal, progress) => {
+    progress(37);
+    return new Promise((_resolve, reject) =>
+      signal.addEventListener("abort", () => reject(new DOMException("取消", "AbortError"))),
+    );
+  });
+  fireEvent.change(screen.getByLabelText("原录音", { selector: "input" }), {
+    target: { files: [new File(["wav"], "long.wav")] },
+  });
+  await screen.findByText(/上传原录音：37%/);
+  await userEvent.click(screen.getByRole("button", { name: "取消上传" }));
+  await screen.findByText("上传已取消，可以重新选择文件上传。");
+  expect(screen.getByLabelText("原录音", { selector: "input" })).toBeEnabled();
+});
+it("长源资产不能用作参考，恢复草稿时就阻止提交和转写", async () => {
+  const original = models[0].capabilities;
+  cloneDraft();
+  const draft = JSON.parse(localStorage.getItem("studio-audio-draft") ?? "{}");
+  draft.reference.duration = 300;
+  localStorage.setItem("studio-audio-draft", JSON.stringify(draft));
+  try {
+    const { fetch } = setup();
+    await screen.findByText(/目标参考音最长 90 秒/);
+    expect(screen.getByRole("button", { name: "生成语音" })).toBeDisabled();
+    expect(fetch.mock.calls.some(([url]) => String(url).endsWith("/transcript"))).toBe(false);
+  } finally {
+    models[0].capabilities = original;
+  }
+});
+it("源录音 600 秒可提交，超过 600 秒的旧草稿明确拒绝", async () => {
+  localStorage.setItem(
+    "studio-audio-draft",
+    JSON.stringify({
+      workflow: "voice_convert",
+      model: "meanvc2",
+      source: {
+        id: "long",
+        name: "long.wav",
+        media_type: "audio/wav",
+        deleted: false,
+        duration: 600,
+      },
+      reference: {
+        id: "ref",
+        name: "ref.wav",
+        media_type: "audio/wav",
+        deleted: false,
+        duration: 12,
+      },
+    }),
+  );
+  const first = setup();
+  await screen.findByLabelText("语音模型");
+  expect(screen.getByRole("button", { name: "开始声音转换" })).toBeEnabled();
+  first.unmount();
+  const draft = JSON.parse(localStorage.getItem("studio-audio-draft") ?? "{}");
+  draft.source.duration = 600.1;
+  localStorage.setItem("studio-audio-draft", JSON.stringify(draft));
+  setup();
+  await screen.findByText(/原录音最长 10 分钟/);
+  expect(screen.getByRole("button", { name: "开始声音转换" })).toBeDisabled();
+});
+it("源文件超过 200 MiB 在上传前拒绝", async () => {
+  setup();
+  await screen.findByLabelText("声音描述");
+  await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
+  const file = new File(["wav"], "big.wav");
+  Object.defineProperty(file, "size", { value: 200 * 1024 * 1024 + 1 });
+  fireEvent.change(screen.getByLabelText("原录音", { selector: "input" }), {
+    target: { files: [file] },
+  });
+  await screen.findByText("原录音不能超过 200 MiB。");
+  expect(uploadAudioSource).not.toHaveBeenCalled();
+});
+it("上传取消后的迟到成功不写入草稿，卸载会取消源上传", async () => {
+  const result = setup();
+  await screen.findByLabelText("声音描述");
+  await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
+  let finish: ((value: import("./api").ImageFile) => void) | undefined;
+  let signal: AbortSignal | undefined;
+  vi.mocked(uploadAudioSource).mockImplementation((_file, _csrf, abort) => {
+    signal = abort;
+    return new Promise((resolve) => {
+      finish = resolve;
+    });
+  });
+  fireEvent.change(screen.getByLabelText("原录音", { selector: "input" }), {
+    target: { files: [new File(["wav"], "late.wav")] },
+  });
+  await screen.findByRole("button", { name: "取消上传" });
+  await userEvent.click(screen.getByRole("button", { name: "取消上传" }));
+  expect(signal?.aborted).toBe(true);
+  await act(async () =>
+    finish?.({
+      id: "late",
+      name: "late.wav",
+      width: 0,
+      height: 0,
+      deleted: false,
+      media_type: "audio/wav",
+    }),
+  );
+  expect(JSON.parse(localStorage.getItem("studio-audio-draft") ?? "{}").source).toBeNull();
+  fireEvent.change(screen.getByLabelText("原录音", { selector: "input" }), {
+    target: { files: [new File(["wav"], "next.wav")] },
+  });
+  result.unmount();
+  expect(signal?.aborted).toBe(true);
+});
+it("参考音大小仍限制 20 MiB，不走长源入口", async () => {
+  const { fetch } = setup();
+  await screen.findByLabelText("声音描述");
+  await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
+  const file = new File(["wav"], "big.wav");
+  Object.defineProperty(file, "size", { value: 20 * 1024 * 1024 + 1 });
+  fireEvent.change(screen.getByLabelText("目标参考音", { selector: "input" }), {
+    target: { files: [file] },
+  });
+  await screen.findByText("目标参考音不能超过 20 MiB。");
+  expect(uploadAudioSource).not.toHaveBeenCalled();
+  expect(fetch.mock.calls.some(([url]) => url === "/api/files")).toBe(false);
 });

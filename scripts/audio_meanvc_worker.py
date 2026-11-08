@@ -62,17 +62,81 @@ def validate_request(request: dict) -> dict:
     return result
 
 
-def validate_audio(path: Path):
+def validate_audio(path: Path, *, max_duration: float = 90):
     import numpy as np
     import soundfile as sf
 
     audio, rate = sf.read(path, dtype="float32", always_2d=True)
     duration = len(audio) / rate
-    if not 0.5 <= duration <= 120:
-        raise ValueError(f"{path.name}: audio duration must be 0.5–120 seconds")
+    if not 0.5 <= duration <= max_duration:
+        raise ValueError(f"{path.name}: audio duration must be 0.5–{max_duration:g} seconds")
     if not np.isfinite(audio).all() or float(np.max(np.abs(audio))) < 1e-5:
         raise ValueError(f"{path.name}: audio is silent or contains non-finite samples")
     return audio.mean(axis=1), rate
+
+
+def convert_windows(source, render):
+    """Bound native GPU tensors and preserve the source time axis.
+
+    Native ASR strides 160 ms and drops its incomplete final window. Window
+    origins share that grid. Only input context outside the recording is zero
+    padded; missing converted output is an error, never padded into success.
+    """
+    import numpy as np
+
+    rate, core, context, overlap, grid = 16000, 320000, 15360, 640, 2560
+    source = np.asarray(source, dtype=np.float32)
+    if source.ndim != 1 or not len(source) or not np.isfinite(source).all():
+        raise ValueError("source must contain finite mono samples")
+    result = np.zeros(len(source), dtype=np.float32)
+    weights = np.zeros(len(source), dtype=np.float32)
+    count = skipped = max_window = 0
+    generated_lengths = []
+    for start in range(0, len(source), core):
+        end = min(start + core, len(source))
+        keep_start, keep_end = max(0, start - overlap), min(len(source), end + overlap)
+        input_start = ((keep_start - context) // grid) * grid
+        input_end = keep_end + context
+        window = np.zeros(input_end - input_start, dtype=np.float32)
+        real_start, real_end = max(0, input_start), min(len(source), input_end)
+        window[real_start - input_start : real_end - input_start] = source[real_start:real_end]
+        max_window = max(max_window, len(window))
+        count += 1
+        if float(np.max(np.abs(window))) < 1e-5:
+            converted = window
+            skipped += 1
+        else:
+            converted = np.asarray(render(window), dtype=np.float32)
+        left, right = keep_start - input_start, keep_end - input_start
+        if converted.ndim != 1 or len(converted) < right or not np.isfinite(converted).all():
+            raise RuntimeError("MeanVC2 window output does not cover its source interval")
+        generated_lengths.append(len(converted))
+        retained = converted[left:right]
+        weight = np.ones(len(retained), dtype=np.float32)
+        if start:
+            fade = min(2 * overlap, len(weight))
+            weight[:fade] = np.linspace(0, 1, fade, dtype=np.float32)
+        if end < len(source):
+            fade = min(2 * overlap, len(weight))
+            weight[-fade:] = np.minimum(weight[-fade:], np.linspace(1, 0, fade, dtype=np.float32))
+        result[keep_start:keep_end] += retained * weight
+        weights[keep_start:keep_end] += weight
+    if not (weights > 0).all():
+        raise RuntimeError("MeanVC2 windows failed to cover every source sample")
+    result /= weights
+    return result, {
+        "window_count": count,
+        "silent_window_count": skipped,
+        "core_seconds": core / rate,
+        "context_seconds": context / rate,
+        "crossfade_seconds": 2 * overlap / rate,
+        "input_origin_grid_seconds": grid / rate,
+        "boundary_context": "zero input padding outside source only",
+        "covered_source_samples": len(source),
+        "maximum_input_window_samples": max_window,
+        "generated_window_samples": generated_lengths,
+        "global_input_padding_samples": {"before": context, "after": context},
+    }
 
 
 def prepare_waveform(samples):
@@ -90,6 +154,20 @@ def prepare_waveform(samples):
 def publish_exclusive(temporary: Path, destination: Path) -> None:
     # Hard linking a completed local file fails rather than overwriting a racing job.
     os.link(temporary, destination)
+
+
+def publish_metadata(metadata: dict, destination: Path) -> None:
+    temporary = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w", encoding="utf-8", dir=destination.parent, delete=False, suffix=".json"
+        ) as stream:
+            temporary = Path(stream.name)
+            json.dump(metadata, stream, ensure_ascii=False, indent=2)
+        publish_exclusive(temporary, destination)
+    finally:
+        if temporary is not None:
+            temporary.unlink(missing_ok=True)
 
 
 def run(request: dict) -> dict:
@@ -123,8 +201,8 @@ def run(request: dict) -> dict:
     ).stdout.strip()
     if revision != SOURCE_REVISION:
         raise ValueError(f"MeanVC2 source revision differs from pinned version: {revision}")
-    source, source_rate = validate_audio(request["source"])
-    reference, reference_rate = validate_audio(request["reference"])
+    source, source_rate = validate_audio(request["source"], max_duration=600)
+    reference, reference_rate = validate_audio(request["reference"], max_duration=90)
     device = request["device"]
     if device == "cuda" and not torch.cuda.is_available():
         raise RuntimeError("CUDA requested but not available; no silent CPU fallback")
@@ -163,7 +241,7 @@ def run(request: dict) -> dict:
     speaker.to(device).eval()
     asr = load_asr_model(str(model_root / "fastu2pp_160ms.pt"), "cpu")
     configuration = json.loads(
-        (request["repo_root"] / "src/config/config_120ms_40ms.json").read_text()
+        (request["repo_root"] / "src/config/config_120ms_40ms.json").read_text(encoding="utf-8")
     )
     converter = DiT(**configuration["model"])
     state = load_file(str(model_root / "meanvc2_120ms_40ms.safetensors"))
@@ -184,28 +262,39 @@ def run(request: dict) -> dict:
         source_wav, reference_wav = temporary / "source.wav", temporary / "reference.wav"
         sf.write(source_wav, source, source_rate, subtype="PCM_16")
         sf.write(reference_wav, reference, reference_rate, subtype="PCM_16")
-        bn = extract_bn(
-            str(source_wav),
-            asr,
-            window=preset["bn_window"],
-            stride=preset["bn_stride"],
-            offset_init=preset["offset_init"],
-            offset_step=preset["offset_step"],
-            req_cache=preset["req_cache"],
-        )
-        embedding = extract_spk_emb(str(reference_wav), speaker, device)
-        with torch.inference_mode():
-            _, waveform = vc_inference(
-                converter,
-                vocoder,
-                bn,
-                embedding,
-                preset["chunk_size"],
-                preset["block_size"],
-                request["steps"],
-                device,
+        if source_rate != 16000:
+            import librosa
+
+            source = librosa.resample(
+                source, orig_sr=source_rate, target_sr=16000, res_type="soxr_hq"
             )
-        result = waveform.detach().cpu().squeeze().numpy()
+        embedding = extract_spk_emb(str(reference_wav), speaker, device)
+
+        def render(window):
+            sf.write(source_wav, window, 16000, subtype="PCM_16")
+            with torch.inference_mode():
+                bn = extract_bn(
+                    str(source_wav),
+                    asr,
+                    window=preset["bn_window"],
+                    stride=preset["bn_stride"],
+                    offset_init=preset["offset_init"],
+                    offset_step=preset["offset_step"],
+                    req_cache=preset["req_cache"],
+                )
+                _, waveform = vc_inference(
+                    converter,
+                    vocoder,
+                    bn,
+                    embedding,
+                    preset["chunk_size"],
+                    preset["block_size"],
+                    request["steps"],
+                    device,
+                )
+            return waveform.detach().cpu().reshape(-1).numpy()
+
+        result, window_metadata = convert_windows(source, render)
         result, raw_output_peak, output_gain = prepare_waveform(result)
         temporary_wav = temporary / "converted.wav"
         sf.write(temporary_wav, result, 16000, subtype="PCM_16")
@@ -231,7 +320,8 @@ def run(request: dict) -> dict:
             "elapsed_seconds": time.perf_counter() - started,
             "source_sha256": hashlib.sha256(request["source"].read_bytes()).hexdigest(),
             "reference_sha256": hashlib.sha256(request["reference"].read_bytes()).hexdigest(),
-            "source_duration_seconds": len(source) / source_rate,
+            "source_duration_seconds": len(source) / 16000,
+            "window_processing": window_metadata,
             "reference_duration_seconds": len(reference) / reference_rate,
             "source": str(request["source"]),
             "reference": str(request["reference"]),
@@ -243,15 +333,7 @@ def run(request: dict) -> dict:
         }
         # Both final artifacts appear only after successful inference and decoding.
         publish_exclusive(temporary_wav, output)
-        with tempfile.NamedTemporaryFile(
-            mode="w", dir=metadata_output.parent, delete=False, suffix=".json"
-        ) as stream:
-            json.dump(metadata, stream, ensure_ascii=False, indent=2)
-            metadata_temporary = Path(stream.name)
-        try:
-            publish_exclusive(metadata_temporary, metadata_output)
-        finally:
-            metadata_temporary.unlink(missing_ok=True)
+        publish_metadata(metadata, metadata_output)
     return metadata
 
 
@@ -259,11 +341,11 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--request", type=Path, required=True)
     args = parser.parse_args()
-    request = json.loads(args.request.read_text())
+    request = json.loads(args.request.read_text(encoding="utf-8"))
     if not isinstance(request, dict):
         raise ValueError("request must be a JSON object")
     metadata = run(request)
-    print(json.dumps(metadata, ensure_ascii=False))
+    print(json.dumps(metadata, ensure_ascii=True))
     return 0
 
 

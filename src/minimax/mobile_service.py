@@ -66,6 +66,8 @@ class MobileGateway:
 
 
 class MobileService:
+    MAX_AUDIO_SOURCE_BYTES = 200 * 1024 * 1024
+
     ACTIVE = {"submitting", "queued", "running", "unknown"}
 
     def __init__(self, config: MobileConfig, gateway=None):
@@ -282,6 +284,45 @@ class MobileService:
         finally:
             source.unlink(missing_ok=True)
 
+    def upload_audio_source(self, stream, filename):
+        """Normalize a spooled long upload with bounded reads; only registration takes the DB lock."""
+        from minimax.audio_media import AudioMedia
+        from minimax.audio_source_routes import SourceTooLargeError
+
+        suffix = Path(filename or "").suffix.lower()
+        if suffix not in {".wav", ".mp3", ".flac"}:
+            raise ValueError("源录音只支持 WAV、MP3 或 FLAC")
+        relative = str(uuid4()) + ".wav"
+        path = self._path({"kind": "input", "path": relative})
+        try:
+            with tempfile.TemporaryDirectory(prefix="source-", dir=path.parent) as folder:
+                source = Path(folder) / ("source" + suffix)
+                total = 0
+                with source.open("xb") as output:
+                    while chunk := stream.read(1024 * 1024):
+                        total += len(chunk)
+                        if total > self.MAX_AUDIO_SOURCE_BYTES:
+                            raise SourceTooLargeError("源录音超过 200 MiB 上限")
+                        output.write(chunk)
+                info = AudioMedia.prepare(source, path, max_duration=600)
+            basename = Path((filename or "").replace("\\", "/")).name
+            display_name = "".join(char for char in basename if char.isprintable()).strip()[:255]
+            with self.lock:
+                return self._register(
+                    "input",
+                    relative,
+                    0,
+                    0,
+                    "audio/wav",
+                    info.duration,
+                    info.sample_rate,
+                    info.channels,
+                    display_name=display_name,
+                )
+        except BaseException:
+            path.unlink(missing_ok=True)
+            raise
+
     def _upload_video(self, content):
         relative = str(uuid4()) + ".mp4"
         path = self._path({"kind": "input", "path": relative})
@@ -310,7 +351,7 @@ class MobileService:
             if media_type == "audio":
                 from minimax.audio_media import AudioMedia
 
-                AudioMedia.inspect(path)
+                AudioMedia.inspect(path, max_duration=600.1)
             if media_type == "video":
                 HeadSwapMedia.inspect(path)
             return self._public_file(row)
@@ -568,6 +609,7 @@ class MobileService:
                     if key == "target_id":
                         target_size = (row["width"], row["height"])
             audio_options = {}
+            source_duration = None
             if workflow in {"tts", "voice_convert"}:
                 audio_options = {
                     "audio_model": payload.get("audio_model")
@@ -594,7 +636,12 @@ class MobileService:
                         raise ValueError("请选择音频输入")
                     from minimax.audio_media import AudioMedia
 
-                    info = AudioMedia.inspect(self.file_path(file_id), max_duration=90)
+                    is_source = workflow == "voice_convert" and key == "target_id"
+                    info = AudioMedia.inspect(
+                        self.file_path(file_id), max_duration=600 if is_source else 90
+                    )
+                    if is_source:
+                        source_duration = info.duration
                     if workflow == "voice_convert" and info.duration < 0.5:
                         raise ValueError("声音转换的源录音和目标参考音均须至少 0.5 秒")
                     paths[key] = "minimax-mobile/" + row["path"]
@@ -639,6 +686,8 @@ class MobileService:
                     target_id=payload.get("target_id"),
                     reference_id=payload.get("reference_id"),
                 )
+            if source_duration is not None:
+                job["source_duration"] = source_duration
             if workflow == "video_head_swap":
                 job["prepared_video"] = f"minimax-mobile/{job_id}/source.mp4"
             self.db.execute(
@@ -886,7 +935,17 @@ class MobileService:
         if audio:
             from minimax.audio_media import AudioMedia
 
-            info = AudioMedia.inspect(path)
+            conversion = job["workflow"] == "voice_convert"
+            expected_duration = job.get("source_duration")
+            if conversion and expected_duration is None and job.get("target_id"):
+                expected_duration = AudioMedia.inspect(
+                    self.file_path(job["target_id"]), max_duration=600
+                ).duration
+            info = AudioMedia.validate_output(
+                path,
+                max_duration=600.1 if conversion else 180,
+                expected_duration=expected_duration if conversion else None,
+            )
             self.db.execute(
                 "UPDATE files SET duration=?,sample_rate=?,channels=? WHERE id=?",
                 (info.duration, info.sample_rate, info.channels, file["id"]),

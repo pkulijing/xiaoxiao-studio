@@ -3,6 +3,7 @@ import { Assets } from "./Assets";
 import { AudioPlayer } from "./AudioPlayer";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
 import { type AudioModel, type ImageFile, isAudio, request } from "./api";
+import { uploadAudioSource } from "./audioSourceUpload";
 import { type JobPayload, readStored } from "./storage";
 
 type Draft = {
@@ -17,6 +18,14 @@ type Draft = {
   source: ImageFile | null;
   reference: ImageFile | null;
 };
+function roleError(file: ImageFile | null, kind: "source" | "reference") {
+  if (!file || file.deleted || !isAudio(file)) return "";
+  if (typeof file.duration === "number" && file.duration > (kind === "source" ? 600 : 90))
+    return kind === "source"
+      ? "原录音最长 10 分钟，请先截取后上传。"
+      : "目标参考音最长 90 秒，请用“制作参考音”截取，推荐 5–30 秒。";
+  return "";
+}
 const initial: Draft = {
   workflow: "tts",
   model: "",
@@ -53,6 +62,8 @@ export function AudioComposer({
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadKind, setUploadKind] = useState<"source" | "reference">("source");
   const [transcriptRetry, setTranscriptRetry] = useState(0);
   const [transcript, setTranscript] = useState<{
     id: string;
@@ -136,6 +147,7 @@ export function AudioComposer({
       !caps?.reference_text ||
       !reference ||
       reference.deleted ||
+      roleError(reference, "reference") ||
       draftRef.current.referenceText.trim()
     ) {
       setTranscript(null);
@@ -174,8 +186,12 @@ export function AudioComposer({
   const transcribing = Boolean(
     draft.workflow === "tts" && transcript?.loading && transcript.id === draft.reference?.id,
   );
+  const sourceError = draft.workflow === "voice_convert" ? roleError(draft.source, "source") : "";
+  const referenceError = caps?.reference_audio ? roleError(draft.reference, "reference") : "";
   const valid = Boolean(
     model?.available &&
+      !sourceError &&
+      !referenceError &&
       (draft.workflow === "tts"
         ? draft.text.trim()
         : draft.source && !draft.source.deleted && isAudio(draft.source)) &&
@@ -191,7 +207,9 @@ export function AudioComposer({
   );
   let validationHint = transcribing ? "正在识别参考音，完成后即可生成，无需手填文字。" : "";
   if (!valid && model?.available) {
-    if (draft.workflow === "tts" && !draft.text.trim()) {
+    if (sourceError || referenceError) {
+      validationHint = sourceError || referenceError;
+    } else if (draft.workflow === "tts" && !draft.text.trim()) {
       validationHint = "请填写要朗读的台词。";
     } else if (draft.workflow === "voice_convert" && (!draft.source || draft.source.deleted)) {
       validationHint = "请选择原录音。";
@@ -213,38 +231,54 @@ export function AudioComposer({
       setError("请上传 WAV、MP3 或 FLAC 音频。");
       return;
     }
+    const maxMiB = kind === "source" ? 200 : 20;
+    if (file.size > maxMiB * 1024 * 1024) {
+      setError(`${kind === "source" ? "原录音" : "目标参考音"}不能超过 ${maxMiB} MiB。`);
+      return;
+    }
     locked.current = true;
+    setUploadKind(kind);
+    setUploadProgress(null);
     setUploading(true);
     setError("");
     const abort = new AbortController();
     controller.current = abort;
-    const timeout = window.setTimeout(() => abort.abort(), 60_000);
+    const timeout =
+      kind === "reference" ? window.setTimeout(() => abort.abort(), 60_000) : undefined;
     uploadTimer.current = timeout;
     try {
       const body = new FormData();
       body.append("file", file);
-      const result = await request<ImageFile>("/files", csrf, {
-        method: "POST",
-        body,
-        signal: abort.signal,
-      });
-      if (alive.current) {
+      const result =
+        kind === "source"
+          ? await uploadAudioSource(file, csrf, abort.signal, (percent) => {
+              if (alive.current && controller.current === abort) setUploadProgress(percent);
+            })
+          : await request<ImageFile>("/files", csrf, {
+              method: "POST",
+              body,
+              signal: abort.signal,
+            });
+      if (alive.current && controller.current === abort && !abort.signal.aborted) {
         patch({ [kind]: result });
         onChanged();
       }
     } catch (e) {
-      if (alive.current)
+      if (alive.current && controller.current === abort)
         setError(
           abort.signal.aborted
-            ? "上传超时或已取消，请重试。"
+            ? "上传已取消，可以重新选择文件上传。"
             : e instanceof Error
               ? e.message
               : "上传失败",
         );
     } finally {
       window.clearTimeout(timeout);
-      locked.current = false;
-      if (alive.current) setUploading(false);
+      if (controller.current === abort) {
+        controller.current = null;
+        locked.current = false;
+        if (alive.current) setUploading(false);
+      }
     }
   }
   const input = (kind: "source" | "reference", label: string) => (
@@ -262,6 +296,11 @@ export function AudioComposer({
           e.target.value = "";
         }}
       />
+      <p className="hint">
+        {kind === "source"
+          ? "原录音：最长 10 分钟，最大 200 MiB。"
+          : "目标参考音：最长 90 秒，最大 20 MiB，推荐 5–30 秒。"}
+      </p>
       {draft[kind] && (
         <>
           <p>{draft[kind]?.name}</p>
@@ -488,6 +527,24 @@ export function AudioComposer({
           <p className="hint">
             录音支持 WAV / MP3 / FLAC，时长与格式由服务器检查。输出为 AI 语音实验产物。
           </p>
+          {uploading && (
+            <div>
+              <output>
+                {uploadKind === "source" ? "上传原录音" : "上传目标参考音"}：
+                {uploadProgress === null
+                  ? "正在连接…"
+                  : uploadProgress < 100
+                    ? `${uploadProgress}%`
+                    : "100%，服务器正在校验音频…"}
+              </output>
+              {uploadKind === "source" && (
+                <p className="hint">弱网可继续等待；上传完成后还需检查格式和时长。</p>
+              )}
+              <button type="button" onClick={() => controller.current?.abort()}>
+                取消上传
+              </button>
+            </div>
+          )}
           <button
             className="primary generate"
             type="submit"

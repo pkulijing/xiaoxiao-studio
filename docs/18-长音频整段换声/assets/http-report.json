@@ -1,0 +1,66 @@
+[
+  {
+    "requested_seconds": 300,
+    "uploaded_bytes": 14400282,
+    "upload_and_normalize_seconds": 0.36347280093468726,
+    "source": {
+      "id": "5bf57f74-e572-428d-8d84-90c38314dc78",
+      "name": "source-300s.wav",
+      "width": 0,
+      "height": 0,
+      "deleted": false,
+      "media_type": "audio/wav",
+      "duration": 300.0,
+      "sample_rate": 24000,
+      "channels": 1
+    },
+    "reference_id": "ea9b3047-a109-4797-95bb-01dda07dc866",
+    "job_id": "7cea8bc7-3930-4bcf-8eb9-c7753e8fd605",
+    "output": {
+      "id": "baf0c0b0-72a6-44da-a414-4edd70fe33a9",
+      "name": "result_00001_.wav",
+      "width": 0,
+      "height": 0,
+      "deleted": false,
+      "media_type": "audio/wav",
+      "duration": 300.0,
+      "sample_rate": 16000,
+      "channels": 1
+    },
+    "output_seconds": 300.0,
+    "elapsed_seconds": 44.0423290040344,
+    "downloaded": "/tmp/minimax-round18-validation/http-output-300s.wav"
+  },
+  {
+    "requested_seconds": 600,
+    "uploaded_bytes": 28799080,
+    "upload_and_normalize_seconds": 0.5929300431162119,
+    "source": {
+      "id": "79e3caad-8b77-4dd3-b285-36bed726987b",
+      "name": "source-600s.wav",
+      "width": 0,
+      "height": 0,
+      "deleted": false,
+      "media_type": "audio/wav",
+      "duration": 599.974958,
+      "sample_rate": 24000,
+      "channels": 1
+    },
+    "reference_id": "ea9b3047-a109-4797-95bb-01dda07dc866",
+    "job_id": "005f646c-8f8a-4c4e-a67e-4e2f0b2fc992",
+    "output": {
+      "id": "c20ff3de-698b-4e84-a3fb-71a044ed19d0",
+      "name": "result_00001_.wav",
+      "width": 0,
+      "height": 0,
+      "deleted": false,
+      "media_type": "audio/wav",
+      "duration": 599.975,
+      "sample_rate": 16000,
+      "channels": 1
+    },
+    "output_seconds": 599.975,
+    "elapsed_seconds": 77.06758928392082,
+    "downloaded": "/tmp/minimax-round18-validation/http-output-600s.wav"
+  }
+]

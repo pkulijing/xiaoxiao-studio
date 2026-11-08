@@ -16,6 +16,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from minimax.audio_reference import AudioReference
 from minimax.audio_reference_routes import register_audio_reference_routes
+from minimax.audio_source_routes import register_audio_source_routes
 from minimax.mobile_service import MobileConfig, MobileService
 
 
@@ -71,6 +72,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
     register_audio_reference_routes(app, service)
+    register_audio_source_routes(app, service)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
     attempts = {}
 
@@ -93,11 +95,15 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         or not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf)
                     ):
                         return JSONResponse({"detail": "请刷新页面后重试"}, status_code=403)
-                    if request.url.path == "/api/audio/reference":
+                    if request.url.path in {"/api/audio/reference", "/api/audio/source"}:
                         # UploadFile 原生落临时文件；仅计数，不把长媒体额外缓存进内存。
                         receive = request._receive
                         received = 0
-                        limit = AudioReference.MAX_BYTES + 65536
+                        limit = (
+                            service.MAX_AUDIO_SOURCE_BYTES
+                            if request.url.path == "/api/audio/source"
+                            else AudioReference.MAX_BYTES
+                        ) + 65536
 
                         async def limited_receive():
                             nonlocal received, upload_too_large

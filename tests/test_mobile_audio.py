@@ -29,6 +29,7 @@ def audio(monkeypatch):
 
     monkeypatch.setattr(AudioMedia, "normalize", normalize)
     monkeypatch.setattr(AudioMedia, "inspect", inspect)
+    monkeypatch.setattr(AudioMedia, "validate_output", inspect)
     return info
 
 
