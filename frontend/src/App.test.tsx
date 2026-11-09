@@ -508,46 +508,55 @@ it("刷新恢复作品，提供下载，删除前确认且显示逐项失败", a
   await userEvent.click(screen.getByRole("button", { name: "确认删除" }));
   expect(await screen.findByText(/部分副本未删除：图片被其他任务引用/)).toBeInTheDocument();
 });
-it("上传双图后换头使用独立 ID，提交成功清空表单", async () => {
-  const api = mockApi();
-  const fallback = api.getMockImplementation();
-  let count = 0;
-  api.mockImplementation(async (url, options) => {
-    if (url === "/api/files" && options?.method === "POST")
-      return Response.json({
-        id: `input-${++count}`,
-        name: "phone.jpg",
-        width: 100,
-        height: 100,
-        deleted: false,
-      });
-    if (fallback) return fallback(url, options);
-    throw new Error("缺少 mock");
-  });
-  render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
-  await userEvent.upload(
-    screen.getByLabelText(/底图/, { selector: "input" }),
-    new File(["jpg"], "phone.jpg", { type: "image/jpeg" }),
-  );
-  await userEvent.upload(
-    screen.getByLabelText(/身份参考/, { selector: "input" }),
-    new File(["jpg"], "face.jpg", { type: "image/jpeg" }),
-  );
-  await waitFor(() => expect(screen.getByRole("button", { name: "开始换头" })).toBeEnabled());
-  await userEvent.click(screen.getByRole("button", { name: "开始换头" }));
-  await screen.findByText("排队中");
-  const submit = api.mock.calls.find(
-    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
-  );
-  expect(JSON.parse(String(submit?.[1]?.body))).toMatchObject({
-    workflow: "qwen",
-    target_id: "input-1",
-    reference_id: "input-2",
-    fast: true,
-  });
-  expect(screen.getByRole("button", { name: "开始换头" })).toBeDisabled();
-});
+it.each(["", "雨后山间的小木屋"])(
+  "换头不携带 MOSS 描述（%s），使用独立 ID 并清空表单",
+  async (prompt) => {
+    const api = mockApi();
+    const fallback = api.getMockImplementation();
+    let count = 0;
+    api.mockImplementation(async (url, options) => {
+      if (url === "/api/files" && options?.method === "POST")
+        return Response.json({
+          id: `input-${++count}`,
+          name: "phone.jpg",
+          width: 100,
+          height: 100,
+          deleted: false,
+        });
+      if (fallback) return fallback(url, options);
+      throw new Error("缺少 mock");
+    });
+    render(<App />);
+    await screen.findByRole("button", { name: "开始生成" });
+    if (prompt) await userEvent.type(screen.getByLabelText("画面描述"), prompt);
+    await userEvent.click(screen.getByRole("button", { name: "千问换头" }));
+    await userEvent.click(screen.getByRole("button", { name: "MOSS 生图" }));
+    expect(screen.getByLabelText("画面描述")).toHaveValue(prompt);
+    await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+    await userEvent.upload(
+      screen.getByLabelText(/底图/, { selector: "input" }),
+      new File(["jpg"], "phone.jpg", { type: "image/jpeg" }),
+    );
+    await userEvent.upload(
+      screen.getByLabelText(/身份参考/, { selector: "input" }),
+      new File(["jpg"], "face.jpg", { type: "image/jpeg" }),
+    );
+    await waitFor(() => expect(screen.getByRole("button", { name: "开始换头" })).toBeEnabled());
+    await userEvent.click(screen.getByRole("button", { name: "开始换头" }));
+    await screen.findByText("排队中");
+    const submit = api.mock.calls.find(
+      ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+    );
+    expect(JSON.parse(String(submit?.[1]?.body))).toMatchObject({
+      workflow: "qwen",
+      prompt: "",
+      target_id: "input-1",
+      reference_id: "input-2",
+      fast: true,
+    });
+    expect(screen.getByRole("button", { name: "开始换头" })).toBeDisabled();
+  },
+);
 it.each(["image/jpeg", "image/png", "image/webp"])(
   "相册返回无后缀文件名时按 MIME 上传 %s",
   async (type) => {

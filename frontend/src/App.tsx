@@ -701,7 +701,9 @@ export default function App() {
                         prompt:
                           workflow === "video_head_swap"
                             ? headSwapDescription.trim()
-                            : prompt.trim(),
+                            : workflow === "qwen"
+                              ? ""
+                              : prompt.trim(),
                         aspect,
                         seed: seed ? Number(seed) : null,
                         target_id:
