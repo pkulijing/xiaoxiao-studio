@@ -1,0 +1,9 @@
+{
+  "model": "MuseTalk 1.5",
+  "width": 768,
+  "height": 1024,
+  "audio_seconds": 5.9,
+  "elapsed_seconds": 35.02256327401847,
+  "batch_size": 8,
+  "audio_source": "input audio, decoded to PCM16 then AAC"
+}

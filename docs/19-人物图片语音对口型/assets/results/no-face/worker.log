@@ -1,0 +1,17 @@
+/home/jing/Developer/minimax/third_party/MuseTalk/.venv/lib/python3.10/site-packages/mmengine/utils/package_utils.py:48: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+An error occurred while trying to fetch models/sd-vae: Error no file named diffusion_pytorch_model.safetensors found in directory models/sd-vae.
+Defaulting to unsafe serialization. Pass `allow_pickle=False` to raise an error instead.
+/home/jing/Developer/minimax/third_party/MuseTalk/.venv/lib/python3.10/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+Loads checkpoint by local backend from path: ./models/dwpose/dw-ll_ucoco_384.pth
+cuda start
+load unet model from models/musetalkV15/unet.pth
+Loaded inference config: {'portrait': {'video_path': '/tmp/musetalk-84ii_dk6/portrait.png', 'audio_path': '/tmp/musetalk-84ii_dk6/speech.wav', 'result_name': 'result.mp4'}}
+Extracting landmarks... time-consuming operation
+reading images...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 1416.99it/s]
+get key_landmark and face bounding boxes with the default value
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  1.18it/s]100%|██████████| 1/1 [00:00<00:00,  1.18it/s]
+********************************************bbox_shift parameter adjustment**********************************************************
+Error occurred during processing: division by zero

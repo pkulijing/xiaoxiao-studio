@@ -1,0 +1,13 @@
+{
+  "outside_cwd": "/tmp",
+  "normal_generation": {
+    "video": "/tmp/gradio/5ff86e4986d61aca3348ea9b8e41384fb75b0896c027ab87603ac2c84790456b/video.mp4",
+    "subtitles": null
+  },
+  "interrupted_pids": [
+    96464
+  ],
+  "live_inference_after_shutdown": [],
+  "shutdown_seconds": 5.370330078992993,
+  "server_exit": 0
+}

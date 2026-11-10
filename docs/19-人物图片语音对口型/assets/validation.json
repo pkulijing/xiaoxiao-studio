@@ -1,0 +1,54 @@
+[
+  {
+    "sample": "official",
+    "input_samples": 128000,
+    "output_samples": 128000,
+    "correlation": 0.9993831899589893,
+    "source_sha256": "fdf4acbeb6e036c8c58e3abad046d02aee1e77fd563a0bd11e55ba418daeef62",
+    "video_sha256": "e4d10a1351c247f332314b3e4cbc59698ad2c6501ba46eac99495d55c5163257",
+    "metadata": {
+      "model": "MuseTalk 1.5",
+      "width": 594,
+      "height": 1024,
+      "audio_seconds": 8.0,
+      "elapsed_seconds": 42.53488270402886,
+      "batch_size": 8,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    }
+  },
+  {
+    "sample": "ming",
+    "input_samples": 62400,
+    "output_samples": 62415,
+    "correlation": 0.9999716293487847,
+    "source_sha256": "4ebb98395bd3cbe6fff88fde2368f7a7a120bbca93525c4a9bb48d7cfdbb2562",
+    "video_sha256": "d4603f83c82b5a1b9bca440e8d996d53f1f51022b46d2ca1d10793d034511c45",
+    "metadata": {
+      "model": "MuseTalk 1.5",
+      "width": 768,
+      "height": 1024,
+      "audio_seconds": 3.9,
+      "elapsed_seconds": 29.071449419949204,
+      "batch_size": 8,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    }
+  },
+  {
+    "sample": "pause",
+    "input_samples": 94400,
+    "output_samples": 94738,
+    "correlation": 0.9999717113101181,
+    "source_sha256": "94887a42cd2ede15c8f86318b87507c206d4c94004e0e35c99bb2dea6c3d8776",
+    "video_sha256": "f16defad297b782d7154cecb80d10d9a721f07cf77575a5af3faeeafd9f118a3",
+    "metadata": {
+      "model": "MuseTalk 1.5",
+      "width": 768,
+      "height": 1024,
+      "audio_seconds": 5.9,
+      "elapsed_seconds": 35.02256327401847,
+      "batch_size": 8,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    },
+    "silence_rms": 0.0
+  }
+]
