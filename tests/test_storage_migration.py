@@ -428,12 +428,17 @@ def test_database_startup_is_retried_and_keeps_initial_container_set(tmp_path, m
             if readiness < 3:
                 raise subprocess.CalledProcessError(1, args)
         if args[:2] == ["docker", "inspect"]:
-            return json.dumps({"Running": True, "Health": {"Status": "healthy"}})
+            return json.dumps(
+                {
+                    "name": "/database-example",
+                    "state": {"Running": True, "Health": {"Status": "healthy"}},
+                }
+            )
         return ""
 
     monkeypatch.setattr(migration, "command", command)
     waits = []
-    migration.finish_docker(attempts=3, pause=waits.append)
+    migration.finish_docker(attempts=3, pause=waits.append, clock=lambda: 0)
     assert waits == [2, 2]
     assert ["docker", "start", "A", "B"] in calls
     assert migration.load()["docker"]["phase"] == "verified"
@@ -901,3 +906,130 @@ def test_database_dump_failure_does_not_echo_captured_stdout(tmp_path):
     with pytest.raises(subprocess.CalledProcessError) as captured:
         Migration(tmp_path / "state", run=run).command(["docker", "exec", "db", "pg_dumpall"])
     assert not getattr(captured.value, "__notes__", [])
+
+
+@pytest.mark.parametrize("ready_after,timeout,success", [(180, 600, True), (1000, 6, False)])
+def test_container_health_uses_deadline_and_reports_pending_name(
+    tmp_path, monkeypatch, ready_after, timeout, success
+):
+    migration = Migration(tmp_path / "state")
+    migration.save(
+        {
+            "docker": {
+                "phase": "switched",
+                "running": ["container-id"],
+                "images": ["image"],
+                "volumes": ["volume"],
+                "databases": [],
+            }
+        }
+    )
+    now = [0.0]
+    calls = []
+
+    def pause(seconds):
+        now[0] += seconds
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[:3] == ["docker", "image", "ls"]:
+            return "image\n"
+        if args[:3] == ["docker", "volume", "ls"]:
+            return "volume\n"
+        if args[:2] == ["docker", "inspect"]:
+            return json.dumps(
+                {
+                    "name": "/supabase_auth_example",
+                    "state": {
+                        "Running": True,
+                        "Status": "running",
+                        "Health": {"Status": "healthy" if now[0] >= ready_after else "starting"},
+                    },
+                }
+            )
+        return ""
+
+    monkeypatch.setattr(migration, "command", command)
+    if success:
+        migration.finish_docker(start=False, timeout=timeout, clock=lambda: now[0], pause=pause)
+        assert migration.load()["docker"]["phase"] == "verified"
+        assert now[0] >= 180  # 不能沿用原来约两分钟的硬编码循环。
+    else:
+        with pytest.raises(RuntimeError, match="supabase_auth_example.*starting"):
+            migration.finish_docker(start=False, timeout=timeout, clock=lambda: now[0], pause=pause)
+        assert migration.load()["docker"]["phase"] == "switched"
+        assert now[0] <= timeout
+    assert not any(c[:2] == ["docker", "start"] for c in calls)
+
+
+def test_finalize_only_verifies_new_root_and_never_migrates(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    disk = tmp_path / "ssd"
+    disk.mkdir()
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state")
+    migration.save({"ssd_uuid": "new-uuid", "docker": {"phase": "switched"}})
+    events = []
+    monkeypatch.setattr(migration, "mounted", lambda mount: events.append(mount))
+    monkeypatch.setattr(migration, "guard_sources", lambda: events.append("binds"))
+
+    def command(args, **kwargs):
+        if args[0] == "systemctl":
+            return "active\n"
+        assert args[:2] == ["docker", "info"]
+        return json.dumps({"DockerRootDir": str(disk / "docker"), "Driver": "overlay2"})
+
+    monkeypatch.setattr(migration, "command", command)
+    monkeypatch.setattr(migration, "finish_docker", lambda **kwargs: events.append(kwargs))
+    migration.finalize_docker()
+    assert events == [Mount(disk, "new-uuid", "ext4"), "binds", {"start": False}]
+
+
+def test_finalize_rejects_old_docker_root_before_marking_complete(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    disk = tmp_path / "ssd"
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state")
+    migration.save({"ssd_uuid": "new-uuid", "docker": {"phase": "switched"}})
+    monkeypatch.setattr(migration, "mounted", lambda mount: None)
+    monkeypatch.setattr(migration, "guard_sources", lambda: None)
+
+    def command(args, **kwargs):
+        if args[0] == "systemctl":
+            return "active\n"
+        assert args[:2] == ["docker", "info"]
+        return json.dumps({"DockerRootDir": "/var/lib/docker", "Driver": "overlay2"})
+
+    monkeypatch.setattr(migration, "command", command)
+    with pytest.raises(RuntimeError, match="新盘"):
+        migration.finalize_docker()
+    assert migration.load()["docker"]["phase"] == "switched"
+
+
+def test_finalize_refuses_socket_activation_when_daemon_is_inactive(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    disk = tmp_path / "ssd"
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state")
+    migration.save({"ssd_uuid": "new-uuid", "docker": {"phase": "switched"}})
+    monkeypatch.setattr(migration, "mounted", lambda mount: None)
+    monkeypatch.setattr(migration, "guard_sources", lambda: None)
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[0] == "systemctl":
+            return "inactive\n"
+        return json.dumps({"DockerRootDir": str(disk / "docker"), "Driver": "overlay2"})
+
+    monkeypatch.setattr(migration, "command", command)
+    monkeypatch.setattr(migration, "finish_docker", lambda **kwargs: None)
+    with pytest.raises(RuntimeError, match="未运行"):
+        migration.finalize_docker()
+    assert not any(args[0] == "docker" for args in calls)

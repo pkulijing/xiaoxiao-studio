@@ -690,29 +690,75 @@ class Migration:
             self.save(state)
             self.finish_docker()
         except BaseException:
-            print(
-                "Docker 迁移未完成；旧 /var/lib/docker 与数据库备份均保留，请按状态文件恢复。",
-                flush=True,
-            )
+            if self.load().get("docker", {}).get("phase") == "switched":
+                print(
+                    "Docker 已切到新盘，健康验收尚未完成；旧目录仅作备份。待服务就绪后执行 finalize-docker，不要重跑复制或直接切回旧盘。",
+                    flush=True,
+                )
+            else:
+                print(
+                    "Docker 迁移未完成；旧 /var/lib/docker 与数据库备份均保留，请按状态文件恢复。",
+                    flush=True,
+                )
             raise
 
-    def finish_docker(self, *, attempts=60, pause=None):
+    def finalize_docker(self):
+        self.root()
+        state = self.load()
+        if not state.get("ssd_uuid") or not state.get("docker"):
+            raise RuntimeError("缺少原始迁移快照，不能补验收")
+        self.mounted(Mount(SSD, state["ssd_uuid"], "ext4"))
+        self.guard_sources()
+        active = self.command(
+            ["systemctl", "show", "docker.service", "--property=ActiveState", "--value"], timeout=10
+        ).strip()
+        if active != "active":
+            raise RuntimeError("Docker 守护进程未运行，拒绝连接 socket 触发启动；请先检查服务状态")
+        info = json.loads(self.command(["docker", "info", "--format", "{{json .}}"], timeout=10))
+        if info.get("DockerRootDir") != str(SSD / "docker") or info.get("Driver") != "overlay2":
+            raise RuntimeError("Docker 未从已确认的新盘目录运行，不能标记完成")
+        self.finish_docker(start=False)
+
+    def finish_docker(self, *, attempts=None, pause=None, start=True, timeout=600, clock=None):
+        if timeout <= 0 or (attempts is not None and attempts < 1):
+            raise ValueError("健康检查期限和重试次数必须为正数")
         pause = time.sleep if pause is None else pause
+        clock = time.monotonic if clock is None else clock
+        deadline = clock() + timeout
         state = self.load()
         snapshot = state["docker"]
+        pending = []
+
+        def expired():
+            return RuntimeError(
+                "Docker 健康验收超时；仍未就绪：" + ("; ".join(pending) or "健康查询未完成")
+            )
+
+        def execute(args, *, limit=10):
+            remaining = deadline - clock()
+            if remaining <= 0:
+                raise expired()
+            return self.command(args, timeout=min(limit, remaining))
+
         if (
-            sorted(self.command(["docker", "image", "ls", "-q", "--no-trunc"]).split())
+            sorted(execute(["docker", "image", "ls", "-q", "--no-trunc"]).split())
             != snapshot["images"]
         ):
             raise RuntimeError("Docker 镜像清单不一致")
-        if sorted(self.command(["docker", "volume", "ls", "-q"]).split()) != snapshot["volumes"]:
+        if sorted(execute(["docker", "volume", "ls", "-q"]).split()) != snapshot["volumes"]:
             raise RuntimeError("Docker 卷清单不一致")
-        if snapshot["running"]:
-            self.command(["docker", "start", *snapshot["running"]])
-        for attempt in range(attempts):
-            try:
-                for name in snapshot.get("databases", []):
-                    self.command(
+        if start and snapshot["running"]:
+            execute(["docker", "start", *snapshot["running"]], limit=120)
+        attempt = 0
+        previous = None
+        while True:
+            if clock() >= deadline:
+                raise expired()
+            attempt += 1
+            pending = []
+            for name in snapshot.get("databases", []):
+                try:
+                    execute(
                         [
                             "docker",
                             "exec",
@@ -721,28 +767,55 @@ class Migration:
                             "--username",
                             "postgres",
                             "--timeout=2",
-                        ],
-                        timeout=10,
+                        ]
                     )
-                for container in snapshot["running"]:
-                    row = json.loads(
-                        self.command(
-                            ["docker", "inspect", "--format", "{{json .State}}", container],
-                            timeout=10,
+                except (subprocess.CalledProcessError, subprocess.TimeoutExpired):
+                    pending.append(f"数据库 {name} 未就绪")
+            for container in snapshot["running"]:
+                try:
+                    payload = json.loads(
+                        execute(
+                            [
+                                "docker",
+                                "inspect",
+                                "--format",
+                                '{"name":{{json .Name}},"state":{{json .State}}}',
+                                container,
+                            ]
                         )
                     )
+                    row = payload["state"]
+                    name = payload["name"].lstrip("/")
+                    health = row.get("Health", {}).get("Status", "none")
                     if (
                         not row.get("Running")
-                        or row.get("Health", {}).get("Status", "healthy") != "healthy"
+                        or row.get("Paused")
+                        or row.get("Restarting")
+                        or health not in ("healthy", "none")
                     ):
-                        raise RuntimeError("容器尚未恢复健康")
+                        pending.append(
+                            f"{name}: state={row.get('Status', 'unknown')}, health={health}"
+                        )
+                except (
+                    subprocess.CalledProcessError,
+                    subprocess.TimeoutExpired,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                ):
+                    pending.append(f"容器 {container[:12]} 状态查询失败")
+            if not pending:
                 snapshot["phase"] = "verified"
                 self.save(state)
+                print("Docker 原镜像、数据卷和迁移前运行容器已通过健康验收。", flush=True)
                 return
-            except (subprocess.CalledProcessError, subprocess.TimeoutExpired, RuntimeError):
-                if attempt == attempts - 1:
-                    raise
-                pause(2)
+            if clock() >= deadline or (attempts is not None and attempt >= attempts):
+                raise expired()
+            current = "; ".join(pending)
+            if current != previous:
+                print("等待服务就绪：" + current, flush=True)
+                previous = current
+            pause(min(2, max(0, deadline - clock())))
 
 
 def model_pairs():
@@ -777,6 +850,7 @@ def main(argv=None):
             "verify",
             "cleanup",
             "restore-apps",
+            "finalize-docker",
         ),
     )
     parser.add_argument(
@@ -786,7 +860,8 @@ def main(argv=None):
     migration = Migration(Path("/var/lib/minimax-storage"))
     if args.action == "check":
         migration.mounted(DATA_MOUNT)
-        print(migration.command(["df", "-hT", "/", DATA, "/media/jing/E6205E35205E0D45"]))
+        target = SSD if SSD.exists() else Path("/media/jing/E6205E35205E0D45")
+        print(migration.command(["df", "-hT", "/", DATA, target]))
         return
     if args.action in ("stage-models", "stage-caches"):
         migration.stage(
@@ -817,6 +892,8 @@ def main(argv=None):
                 migration.runtime(mount)
             migration.docker(mount)
             print("切换完成；旧副本保留。验收应用并安排重启验证后，再执行 cleanup。")
+        elif args.action == "finalize-docker":
+            migration.finalize_docker()
         elif args.action == "restore-apps":
             migration.restore_apps()
         elif args.action == "cleanup":

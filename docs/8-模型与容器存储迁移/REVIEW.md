@@ -50,3 +50,21 @@ Review: 2 轮未收敛，遗留 0 条 finding，见 docs/8-模型与容器存储
 新增回归先复现旧查询退出 4 和错误详情缺失，再验证正常核心健康、告警、介质错误、缺字段、异常状态及身份错误分支。完整测试 51 项通过。变异 JSON exit_status 拦截条件时对应测试实际变红，还原后全绿。
 
 默认档①②③独立审查 clean。用户 root 诊断同时证明 sfdisk、数据盘挂载、Docker storage 查询和 daemon 配置校验均通过；真实 mkfs.ext4 参数和 blkid UUID 读取另在 64 MiB 临时镜像中通过。隔离挂载命名空间实际调用失败，返回 `unshare: write failed /proc/self/uid_map: Operation not permitted`，未以此宣称真实 bind 测试通过。
+
+## Docker 健康验收与收尾入口
+
+2026-11-12，真实迁移已将 Docker 切到 `/srv/ai-storage/docker`；原约两分钟的健康循环结束时，Supabase 依赖仍在冷启动。现场数据库日志有启动期拒绝连接，部分依赖容器多次重试，随后原 11 个运行容器全部恢复：10 个 healthy，1 个未配置 healthcheck。数据库 pg_isready 和只读 SQL 均通过。
+
+健康等待改为单调时钟总期限，默认 600 秒，API 调用和暂停均受剩余时间约束；错误列出具体容器名、运行状态和健康状态。新增 `finalize-docker`：校验新盘 UUID、原路径映射及新 Docker Root Dir，核对原镜像/卷/运行集后补写 verified，不重新复制、格式化或显式发起容器 start/stop。
+
+首轮重档发现仅 socket 活跃时 docker info 可触发 daemon 启动；现已在连接前核对 docker.service 必须 active。回归先红后绿，变异活跃判断和插入 docker start 命令均能使守护测试变红，还原后 56 项全绿。第二轮仍保留如下并发限制：
+
+| 未收敛遗留 | 证据与触发条件 | 取舍 |
+| --- | --- | --- |
+| 活跃检查与后续 API 连接之间不存在跨 systemd/Docker 的原子互斥 | 管理员在 active 检查后停止 daemon、保留 docker.socket，后续连接可能通过 socket activation 唤醒 daemon；本机 Triggers=docker.service、dockerd -H fd:// 已核对 | 不为只验收入口新增停 socket、mask 或修改 daemon 配置等管理副作用。要求验收窗口无并发 daemon 管理操作；当前现场 daemon 持续 active，API 全部检查通过 |
+
+已达到本增量两轮上限，保留此边界并留痕放行，不宣称绝对阻止外部管理员并发停服后的 socket 激活。
+
+运行验证：56 项迁移测试通过；真实只读验收覆盖 14 个映射、11 个容器及数据库，只写临时状态。迁移后的四套 PyTorch 环境均导入成功，ComfyUI 实际生成 512×512 图片，三个 HTTP 入口均返回 200。摘要见 `assets/runtime-verification-20261112.json`。root 正式迁移记录的 verified 尚待用户执行补记。
+
+Review: 2 轮未收敛，遗留 1 条 finding，见 docs/8-模型与容器存储迁移/REVIEW.md

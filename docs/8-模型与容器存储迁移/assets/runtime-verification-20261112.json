@@ -1,0 +1,128 @@
+{
+  "checked_at": "2026-11-12T00:22:16.174692+08:00",
+  "docker_root": "/srv/ai-storage/docker",
+  "containers": [
+    {
+      "name": "/supabase_db_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_studio_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_pg_meta_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_storage_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_rest_luoyangchan",
+      "running": true,
+      "health": "none"
+    },
+    {
+      "name": "/supabase_realtime_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_inbucket_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_auth_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_kong_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_vector_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    },
+    {
+      "name": "/supabase_analytics_luoyangchan",
+      "running": true,
+      "health": "healthy"
+    }
+  ],
+  "apps": {
+    "minimax-comfyui.service": "active",
+    "minimax-lip-sync.service": "active",
+    "minimax-mobile.service": "active"
+  },
+  "image_verification": {
+    "prompt_id": "97be11fc-59ba-4481-99f9-5ae1bbe05c9e",
+    "status": {
+      "status_str": "success",
+      "completed": true,
+      "messages": [
+        [
+          "execution_start",
+          {
+            "prompt_id": "97be11fc-59ba-4481-99f9-5ae1bbe05c9e",
+            "timestamp": 1794413657601
+          }
+        ],
+        [
+          "execution_cached",
+          {
+            "nodes": [],
+            "prompt_id": "97be11fc-59ba-4481-99f9-5ae1bbe05c9e",
+            "timestamp": 1794413657602
+          }
+        ],
+        [
+          "execution_success",
+          {
+            "prompt_id": "97be11fc-59ba-4481-99f9-5ae1bbe05c9e",
+            "timestamp": 1794413671789
+          }
+        ]
+      ]
+    },
+    "outputs": {
+      "10": {
+        "images": [
+          {
+            "filename": "verify-z-image_00001_.png",
+            "subfolder": "storage-migration",
+            "type": "output",
+            "metadata": {
+              "kind": "image",
+              "width": 512,
+              "height": 512
+            }
+          }
+        ]
+      }
+    }
+  },
+  "http": {
+    "8188": 200,
+    "8189": 200,
+    "8190": 200
+  },
+  "database_query": "postgres|55",
+  "ssd_mount": {
+    "filesystems": [
+      {
+        "target": "/srv/ai-storage",
+        "uuid": "99c8797b-8c83-4472-98a4-3e43d271112b",
+        "fstype": "ext4"
+      }
+    ]
+  }
+}
