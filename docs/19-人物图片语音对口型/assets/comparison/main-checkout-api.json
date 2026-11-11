@@ -1,0 +1,11 @@
+{
+  "seconds": 45.315408527851105,
+  "result": [
+    {
+      "video": "/tmp/gradio/caad7cf45761ec1cd6da4708ec1b11baab3b258763abb6a1899496a1eb8f9fc6/video.mp4",
+      "subtitles": null
+    },
+    "完成，用时 44.9 秒。"
+  ],
+  "release": "模型已释放，下次生成会重新加载。"
+}
