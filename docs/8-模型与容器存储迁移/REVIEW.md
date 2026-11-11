@@ -40,3 +40,13 @@ Review: 2 轮未收敛，遗留 0 条 finding，见 docs/8-模型与容器存储
 真实只读探针已验证磁盘身份、稳定分区路径、单分区布局及完整目标盘文件哈希匹配，明确止于需要 sudo 的 SMART 阶段，未执行卸载、格式化或挂载。
 
 本次增量按默认档重新执行独立审查，①契约、②缺陷、③规范均为 clean。审查范围仅本次设备查询与回归用例，不替代初版收尾修复的既有覆盖限制。
+
+## SMART 最小查询契约验证
+
+用户执行只读诊断后，取得同一设备的两组原始结果：`smartctl -a -j` 返回 4，唯一错误为 `Read Self-test Log failed: Invalid Field in Command (0x002)`；`smartctl -H -A -i -j` 返回 0，身份匹配、健康通过、critical_warning=0、media_errors=0。使用后一组已实测可用的身份和核心健康查询，不在迁移中请求自检日志，不屏蔽非零退出状态。
+
+设备命令异常保留原始 stdout/stderr 作为异常诊断，仍抛出原异常；诊断输出采用设备/挂载命令白名单，不回显数据库 dump 等任意命令 stdout。
+
+新增回归先复现旧查询退出 4 和错误详情缺失，再验证正常核心健康、告警、介质错误、缺字段、异常状态及身份错误分支。完整测试 51 项通过。变异 JSON exit_status 拦截条件时对应测试实际变红，还原后全绿。
+
+默认档①②③独立审查 clean。用户 root 诊断同时证明 sfdisk、数据盘挂载、Docker storage 查询和 daemon 配置校验均通过；真实 mkfs.ext4 参数和 blkid UUID 读取另在 64 MiB 临时镜像中通过。隔离挂载命名空间实际调用失败，返回 `unshare: write failed /proc/self/uid_map: Operation not permitted`，未以此宣称真实 bind 测试通过。

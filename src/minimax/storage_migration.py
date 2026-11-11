@@ -131,14 +131,31 @@ class Migration:
         self.fstab = fstab
 
     def command(self, args, **kwargs):
-        return self.run(
-            [str(arg) for arg in args],
-            check=True,
-            text=True,
-            capture_output=True,
-            env={**os.environ, "LC_ALL": "C", "LANGUAGE": ""},
-            **kwargs,
-        ).stdout
+        try:
+            return self.run(
+                [str(arg) for arg in args],
+                check=True,
+                text=True,
+                capture_output=True,
+                env={**os.environ, "LC_ALL": "C", "LANGUAGE": ""},
+                **kwargs,
+            ).stdout
+        except subprocess.CalledProcessError as error:
+            # 只展示设备/挂载诊断；不把数据库备份或其他可能敏感的 stdout 打进终端。
+            if Path(args[0]).name in {
+                "smartctl",
+                "lsblk",
+                "findmnt",
+                "sfdisk",
+                "mount",
+                "umount",
+                "mkfs.ext4",
+                "blkid",
+            }:
+                detail = "\n".join(part for part in (error.stdout, error.stderr) if part)
+                if detail:
+                    error.add_note(f"原生命令诊断输出：\n{detail[:8000]}")
+            raise
 
     @staticmethod
     def root():
@@ -413,14 +430,18 @@ class Migration:
             atomic_write(
                 self.state / "ssd-inventory.json", json.dumps(expected_inventory, indent=2)
             )
-            health = json.loads(self.command(["smartctl", "-a", "-j", DEVICE]))
+            # -a 还会查询该 NVMe 拒绝的自检日志；只请求身份、健康状态及必要属性。
+            health = json.loads(self.command(["smartctl", "-H", "-A", "-i", "-j", DEVICE]))
             nvme = health.get("nvme_smart_health_information_log", {})
             if (
-                not health.get("smart_status", {}).get("passed")
+                health.get("smart_status", {}).get("passed") is not True
                 or nvme.get("critical_warning") != 0
                 or nvme.get("media_errors") != 0
+                or health.get("smartctl", {}).get("exit_status") != 0
             ):
                 raise RuntimeError("SMART 不完整或存在健康异常，停止格式化")
+            if health.get("serial_number") != "MJH305T000789":
+                raise RuntimeError("SMART 返回的设备身份与目标盘不符，停止格式化")
             atomic_write(self.state / "ssd-smart.json", json.dumps(health, indent=2))
             atomic_write(
                 self.state / "ssd-partitions.txt", self.command(["sfdisk", "--dump", DEVICE])

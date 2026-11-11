@@ -780,3 +780,124 @@ def test_device_probe_explicitly_requests_json_tree(tmp_path, monkeypatch, parti
     with pytest.raises(RuntimeError, match="SMART" if partition_count == 1 else "单分区"):
         migration.prepare_ssd()
     assert not any(c[0] in ("umount", "mkfs.ext4", "mount") for c in calls)
+
+
+@pytest.mark.parametrize(
+    "condition", ["healthy", "critical", "media", "not_passed", "missing", "status", "identity"]
+)
+def test_smart_probe_requests_only_supported_health_and_identity(tmp_path, monkeypatch, condition):
+    from minimax import storage_migration as module
+
+    device = tmp_path / "disk"
+    partition = tmp_path / "disk-part1"
+    monkeypatch.setattr(module, "DEVICE", device)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    manifest = tmp_path / "inventory.json"
+    manifest.write_text('[{"path":"known"}]')
+    monkeypatch.setattr(module, "TARGET_INVENTORY", manifest)
+    monkeypatch.setattr(module, "inventory", lambda root: [{"path": "known"}])
+    healthy = {
+        "smartctl": {"exit_status": 0},
+        "serial_number": "MJH305T000789",
+        "smart_status": {"passed": True},
+        "nvme_smart_health_information_log": {"critical_warning": 0, "media_errors": 0},
+    }
+    if condition == "critical":
+        healthy["nvme_smart_health_information_log"]["critical_warning"] = 1
+    elif condition == "media":
+        healthy["nvme_smart_health_information_log"]["media_errors"] = 1
+    elif condition == "not_passed":
+        healthy["smart_status"]["passed"] = False
+    elif condition == "missing":
+        healthy.pop("nvme_smart_health_information_log")
+    elif condition == "status":
+        healthy["smartctl"]["exit_status"] = 4
+    elif condition == "identity":
+        healthy["serial_number"] = "OTHER_DEVICE"
+    calls = []
+
+    class ReadOnlyBoundary(Exception):
+        pass
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[0] == "lsblk":
+            return json.dumps(
+                {
+                    "blockdevices": [
+                        {
+                            "serial": "MJH305T000789",
+                            "size": 1024209543168,
+                            "children": [
+                                {
+                                    "type": "part",
+                                    "path": str(partition),
+                                    "fstype": "ntfs",
+                                    "uuid": "E6205E35205E0D45",
+                                    "mountpoints": ["/media/jing/E6205E35205E0D45"],
+                                }
+                            ],
+                        }
+                    ]
+                }
+            )
+        if args[0] == "smartctl":
+            if "-a" in args:
+                raise subprocess.CalledProcessError(
+                    4,
+                    args,
+                    output=json.dumps(
+                        {
+                            "smartctl": {
+                                "exit_status": 4,
+                                "messages": [
+                                    {
+                                        "string": "Read Self-test Log failed: Invalid Field in Command (0x002)",
+                                        "severity": "error",
+                                    }
+                                ],
+                            }
+                        }
+                    ),
+                )
+            assert args == ["smartctl", "-H", "-A", "-i", "-j", device]
+            return json.dumps(healthy)
+        if args[0] == "sfdisk":
+            return "label: dos\n"
+        if args[0] == "umount":
+            raise ReadOnlyBoundary
+        raise AssertionError(f"unexpected command: {args}")
+
+    migration = Migration(tmp_path / "state")
+    monkeypatch.setattr(migration, "command", command)
+    with pytest.raises(ReadOnlyBoundary if condition == "healthy" else RuntimeError):
+        migration.prepare_ssd()
+    if condition == "healthy":
+        assert json.loads((migration.state / "ssd-smart.json").read_text()) == healthy
+    else:
+        assert not any(c[0] == "umount" for c in calls)
+    assert not any(c[0] == "mkfs.ext4" for c in calls)
+
+
+def test_smart_failure_includes_captured_device_diagnostic(tmp_path):
+    def run(args, **kwargs):
+        assert kwargs["check"] is True
+        raise subprocess.CalledProcessError(
+            4, args, output='{"error":"Read Self-test Log failed"}', stderr=""
+        )
+
+    migration = Migration(tmp_path / "state", run=run)
+    with pytest.raises(subprocess.CalledProcessError) as captured:
+        migration.command(["smartctl", "-a", "-j", "sandbox"])
+    assert "Read Self-test Log failed" in "\n".join(getattr(captured.value, "__notes__", []))
+
+
+def test_database_dump_failure_does_not_echo_captured_stdout(tmp_path):
+    def run(args, **kwargs):
+        raise subprocess.CalledProcessError(
+            1, args, output="PRIVATE_DATABASE_CONTENT", stderr="dump failed"
+        )
+
+    with pytest.raises(subprocess.CalledProcessError) as captured:
+        Migration(tmp_path / "state", run=run).command(["docker", "exec", "db", "pg_dumpall"])
+    assert not getattr(captured.value, "__notes__", [])
