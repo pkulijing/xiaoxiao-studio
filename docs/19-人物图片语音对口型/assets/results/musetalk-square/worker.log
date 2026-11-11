@@ -1,0 +1,27 @@
+/home/jing/Developer/minimax/third_party/MuseTalk/.venv/lib/python3.10/site-packages/mmengine/utils/package_utils.py:48: UserWarning: pkg_resources is deprecated as an API. See https://setuptools.pypa.io/en/latest/pkg_resources.html. The pkg_resources package is slated for removal as early as 2025-11-30. Refrain from using this package or pin to Setuptools<81.
+  from pkg_resources import DistributionNotFound, get_distribution
+An error occurred while trying to fetch models/sd-vae: Error no file named diffusion_pytorch_model.safetensors found in directory models/sd-vae.
+Defaulting to unsafe serialization. Pass `allow_pickle=False` to raise an error instead.
+/home/jing/Developer/minimax/third_party/MuseTalk/.venv/lib/python3.10/site-packages/torch/_utils.py:776: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
+  return self.fget.__get__(instance, owner)()
+Loads checkpoint by local backend from path: ./models/dwpose/dw-ll_ucoco_384.pth
+cuda start
+load unet model from models/musetalkV15/unet.pth
+Loaded inference config: {'portrait': {'video_path': '/tmp/musetalk-wqmccmrl/portrait.png', 'audio_path': '/tmp/musetalk-wqmccmrl/speech.wav', 'result_name': 'result.mp4'}}
+Extracting landmarks... time-consuming operation
+reading images...
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00, 151.86it/s]
+get key_landmark and face bounding boxes with the default value
+  0%|          | 0/1 [00:00<?, ?it/s]100%|██████████| 1/1 [00:00<00:00,  1.13it/s]100%|██████████| 1/1 [00:00<00:00,  1.13it/s]
+********************************************bbox_shift parameter adjustment**********************************************************
+Total frame:「1」 Manually adjust range : [ -26~27 ] , the current value: 0
+*************************************************************************************************************************************
+Number of frames: 1
+Starting inference
+  0%|          | 0/13 [00:00<?, ?it/s]  8%|▊         | 1/13 [00:07<01:25,  7.09s/it] 15%|█▌        | 2/13 [00:07<00:33,  3.06s/it] 23%|██▎       | 3/13 [00:07<00:17,  1.77s/it] 31%|███       | 4/13 [00:07<00:10,  1.16s/it] 38%|███▊      | 5/13 [00:08<00:06,  1.21it/s] 46%|████▌     | 6/13 [00:08<00:04,  1.61it/s] 54%|█████▍    | 7/13 [00:08<00:02,  2.02it/s] 62%|██████▏   | 8/13 [00:08<00:02,  2.43it/s] 69%|██████▉   | 9/13 [00:08<00:01,  2.82it/s] 77%|███████▋  | 10/13 [00:09<00:00,  3.17it/s] 85%|████████▍ | 11/13 [00:09<00:00,  3.45it/s] 92%|█████████▏| 12/13 [00:09<00:00,  3.67it/s]100%|██████████| 13/13 [00:10<00:00,  2.84it/s]100%|██████████| 13/13 [00:10<00:00,  1.28it/s]
+Padding generated images to original video size
+  0%|          | 0/97 [00:00<?, ?it/s]  1%|          | 1/97 [00:00<00:11,  8.22it/s]  5%|▌         | 5/97 [00:00<00:03, 23.73it/s]  9%|▉         | 9/97 [00:00<00:03, 28.42it/s] 13%|█▎        | 13/97 [00:00<00:02, 31.14it/s] 18%|█▊        | 17/97 [00:00<00:02, 32.53it/s] 22%|██▏       | 21/97 [00:00<00:02, 33.58it/s] 26%|██▌       | 25/97 [00:00<00:02, 34.27it/s] 30%|██▉       | 29/97 [00:00<00:01, 34.74it/s] 34%|███▍      | 33/97 [00:01<00:01, 35.00it/s] 38%|███▊      | 37/97 [00:01<00:01, 35.13it/s] 42%|████▏     | 41/97 [00:01<00:01, 34.93it/s] 46%|████▋     | 45/97 [00:01<00:01, 34.89it/s] 51%|█████     | 49/97 [00:01<00:01, 35.14it/s] 55%|█████▍    | 53/97 [00:01<00:01, 35.33it/s] 59%|█████▉    | 57/97 [00:01<00:01, 35.48it/s] 63%|██████▎   | 61/97 [00:01<00:01, 35.33it/s] 67%|██████▋   | 65/97 [00:01<00:00, 35.45it/s] 71%|███████   | 69/97 [00:02<00:00, 35.49it/s] 75%|███████▌  | 73/97 [00:02<00:00, 35.50it/s] 79%|███████▉  | 77/97 [00:02<00:00, 35.54it/s] 84%|████████▎ | 81/97 [00:02<00:00, 35.52it/s] 88%|████████▊ | 85/97 [00:02<00:00, 35.51it/s] 92%|█████████▏| 89/97 [00:02<00:00, 35.52it/s] 96%|█████████▌| 93/97 [00:02<00:00, 35.56it/s]100%|██████████| 97/97 [00:02<00:00, 35.53it/s]100%|██████████| 97/97 [00:02<00:00, 34.23it/s]
+[aist#0:0/pcm_s16le @ 0x5e9f49e3b0c0] Guessed Channel Layout: mono
+Video generation command: ffmpeg -y -v warning -r 25 -f image2 -i /tmp/musetalk-wqmccmrl/results/v15/portrait_speech/%08d.png -vcodec libx264 -vf format=yuv420p -crf 18 /tmp/musetalk-wqmccmrl/results/v15/temp_portrait_speech.mp4
+Audio combination command: ffmpeg -y -v warning -i /tmp/musetalk-wqmccmrl/speech.wav -i /tmp/musetalk-wqmccmrl/results/v15/temp_portrait_speech.mp4 /tmp/musetalk-wqmccmrl/results/v15/result.mp4
+Error occurred during processing: local variable 'save_dir_full' referenced before assignment

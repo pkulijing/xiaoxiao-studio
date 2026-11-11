@@ -1,0 +1,8 @@
+{
+  "server_pid": 2432258,
+  "worker_pid": 2432360,
+  "worker_had_gpu_memory": true,
+  "shutdown_seconds": 5.270507191075012,
+  "server_exit_code": 0,
+  "worker_alive": false
+}

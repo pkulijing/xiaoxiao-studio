@@ -1,0 +1,27 @@
+[
+  {
+    "name": "first",
+    "seconds": 45.847481986973435,
+    "result": [
+      {
+        "video": "/tmp/lip-sync-ui-downloads/caad7cf45761ec1cd6da4708ec1b11baab3b258763abb6a1899496a1eb8f9fc6/video.mp4",
+        "subtitles": null
+      },
+      "完成，用时 45.5 秒。"
+    ]
+  },
+  {
+    "name": "repeat",
+    "seconds": 11.437860243022442,
+    "result": [
+      {
+        "video": "/tmp/lip-sync-ui-downloads/caad7cf45761ec1cd6da4708ec1b11baab3b258763abb6a1899496a1eb8f9fc6/video.mp4",
+        "subtitles": null
+      },
+      "完成，用时 11.2 秒。"
+    ]
+  },
+  {
+    "release": "模型已释放，下次生成会重新加载。"
+  }
+]

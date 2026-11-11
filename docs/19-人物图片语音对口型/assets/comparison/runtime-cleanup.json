@@ -1,0 +1,12 @@
+{
+  "time": 1794404953.2226272,
+  "free_before": 29262610432,
+  "removed": [
+    "/home/jing/Developer/minimax/third_party/MuseTalk",
+    "/home/jing/Developer/minimax/models/MuseTalk",
+    "/home/jing/Developer/minimax/models/EchoMimicV3",
+    "/tmp/musetalk-wheels",
+    "/tmp/flashhead-wheel"
+  ],
+  "free_after": 59025502208
+}

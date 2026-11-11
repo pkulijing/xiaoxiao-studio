@@ -1,0 +1,51 @@
+2026-11-11 21:00:45.490 | INFO     | generate_video:generate:126 - Data preparation done. Start to generate video...
+[generate] model denoise per step: 0.2958664894104004s
+[generate] model denoise per step: 0.29535913467407227s
+[generate] model denoise per step: 0.29554057121276855s
+[generate] model denoise per step: 0.29548025131225586s
+[generate] decode video frames: 0.9417815208435059s
+[generate] color correction: 0.006274700164794922s
+[generate] encode motion frames: 0.07611823081970215s
+2026-11-11 21:00:47.956 | INFO     | generate_video:generate:193 - Generate video chunk-0 done, cost time: 2.216s
+[generate] model denoise per step: 0.29524850845336914s
+[generate] model denoise per step: 0.29538583755493164s
+[generate] model denoise per step: 0.29508137702941895s
+[generate] model denoise per step: 0.29517698287963867s
+[generate] decode video frames: 0.9410638809204102s
+[generate] color correction: 0.006266593933105469s
+[generate] encode motion frames: 0.07586288452148438s
+2026-11-11 21:00:50.178 | INFO     | generate_video:generate:193 - Generate video chunk-1 done, cost time: 2.214s
+[generate] model denoise per step: 0.29496073722839355s
+[generate] model denoise per step: 0.29527831077575684s
+[generate] model denoise per step: 0.2953832149505615s
+[generate] model denoise per step: 0.2954545021057129s
+[generate] decode video frames: 0.9424362182617188s
+[generate] color correction: 0.006333827972412109s
+[generate] encode motion frames: 0.07586812973022461s
+2026-11-11 21:00:52.403 | INFO     | generate_video:generate:193 - Generate video chunk-2 done, cost time: 2.215s
+[generate] model denoise per step: 0.29517674446105957s
+[generate] model denoise per step: 0.2954244613647461s
+[generate] model denoise per step: 0.29540395736694336s
+[generate] model denoise per step: 0.295330286026001s
+[generate] decode video frames: 0.9415841102600098s
+[generate] color correction: 0.0062639713287353516s
+[generate] encode motion frames: 0.0757603645324707s
+2026-11-11 21:00:54.627 | INFO     | generate_video:generate:193 - Generate video chunk-3 done, cost time: 2.215s
+[generate] model denoise per step: 0.2951984405517578s
+[generate] model denoise per step: 0.2954392433166504s
+[generate] model denoise per step: 0.2951314449310303s
+[generate] model denoise per step: 0.2954897880554199s
+[generate] decode video frames: 0.942847490310669s
+[generate] color correction: 0.0062868595123291016s
+[generate] encode motion frames: 0.07579946517944336s
+2026-11-11 21:00:56.852 | INFO     | generate_video:generate:193 - Generate video chunk-4 done, cost time: 2.216s
+[generate] model denoise per step: 0.2953763008117676s
+[generate] model denoise per step: 0.29523706436157227s
+[generate] model denoise per step: 0.29555606842041016s
+[generate] model denoise per step: 0.2953677177429199s
+[generate] decode video frames: 0.9417858123779297s
+[generate] color correction: 0.006294727325439453s
+[generate] encode motion frames: 0.07578086853027344s
+2026-11-11 21:00:59.077 | INFO     | generate_video:generate:193 - Generate video chunk-5 done, cost time: 2.215s
+2026-11-11 21:00:59.480 | INFO     | generate_video:generate:209 - Saving generated video to /tmp/lip-sync-_sd8_3c6/result.mp4
+2026-11-11 21:00:59.481 | INFO     | generate_video:generate:210 - Finished.

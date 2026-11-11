@@ -9,7 +9,13 @@ from pathlib import Path
 import pytest
 from PIL import Image
 
-from minimax.lip_sync import LipSyncRunner
+from minimax.lip_sync import LipSyncRunner as RealRunner
+
+
+def LipSyncRunner(app, python, **kwargs):
+    return RealRunner(
+        app, python, models=app / "models", worker=app / "scripts/inference.py", **kwargs
+    )
 
 
 @pytest.fixture
@@ -26,23 +32,27 @@ def media(tmp_path):
 def fake_app(tmp_path, behavior="success"):
     app = tmp_path / "app with spaces"
     (app / "scripts").mkdir(parents=True)
+    (app / "models").mkdir()
+    (app / "generate_video.py").touch()
     (app / "scripts/__init__.py").touch()
     (app / "scripts/inference.py").write_text(
-        "import argparse,json,subprocess\n"
+        "import json,os,sys,subprocess,time\n"
         "from pathlib import Path\n"
-        "p=argparse.ArgumentParser()\n"
-        "p.add_argument('--inference_config')\n"
-        "p.add_argument('--result_dir')\n"
-        "a,_=p.parse_known_args()\n"
-        "r=json.loads(Path(a.inference_config).read_text())['portrait']\n"
-        "d=Path(a.result_dir)/'v15';d.mkdir(parents=True)\n"
+        "for line in sys.stdin:\n"
+        " r=json.loads(Path(json.loads(line)['config']).read_text())\n"
+        " print(json.dumps({'event':'accepted'}),flush=True)\n"
         + (
-            "subprocess.run(['ffmpeg','-v','error','-y','-loop','1','-i',r['video_path'],"
-            "'-i',r['audio_path'],'-t','1','-c:v','libx264','-pix_fmt','yuv420p',"
-            "'-c:a','aac',str(d/'result.mp4')],check=True)\n"
+            " subprocess.run(['ffmpeg','-v','error','-nostdin','-y','-loop','1','-i',r['image'],"
+            "'-i',r['audio'],'-t','1','-c:v','libx264','-pix_fmt','yuv420p',"
+            "'-c:a','aac',r['output']],check=True)\n"
             if behavior == "success"
-            else "print('Error occurred during processing: no face')\n"
+            else (
+                " sys.stdout.write('partial');sys.stdout.flush();time.sleep(20)\n"
+                if behavior == "partial"
+                else " Path(r['log']).write_text('no face')\n"
+            )
         )
+        + " print(json.dumps({'ok':True,'worker_pid':os.getpid()}),flush=True)\n"
     )
     return app
 
@@ -52,12 +62,16 @@ def test_main_flow_preserves_source_and_handles_untrusted_names(tmp_path, media)
     original = image.read_bytes(), audio.read_bytes()
     app = fake_app(tmp_path)
     out = tmp_path / "输出 with spaces"
-    result = LipSyncRunner(app, Path(sys.executable)).run(image, audio, out)
+    runner = LipSyncRunner(app, Path(sys.executable))
+    try:
+        result = runner.run(image, audio, out)
+    finally:
+        runner.close()
     assert result == out / "video.mp4"
     assert result.is_file()
     metadata = json.loads((out / "metadata.json").read_text())
     assert metadata["audio_seconds"] == pytest.approx(1)
-    assert metadata["width"] == 128 and metadata["height"] == 130
+    assert metadata["width"] == 512 and metadata["height"] == 512
     assert (image.read_bytes(), audio.read_bytes()) == original
     assert not (app / "SHOULD_NOT_EXIST").exists()
 
@@ -65,8 +79,12 @@ def test_main_flow_preserves_source_and_handles_untrusted_names(tmp_path, media)
 def test_upstream_zero_exit_without_result_is_failure(tmp_path, media):
     app = fake_app(tmp_path, "empty")
     out = tmp_path / "output"
-    with pytest.raises(RuntimeError, match="未生成"):
-        LipSyncRunner(app, Path(sys.executable)).run(*media, out)
+    runner = LipSyncRunner(app, Path(sys.executable))
+    try:
+        with pytest.raises(RuntimeError, match="未生成"):
+            runner.run(*media, out)
+    finally:
+        runner.close()
     assert not (out / "video.mp4").exists()
     assert "no face" in (out / "worker.log").read_text()
 
@@ -99,7 +117,7 @@ def test_reject_bad_inputs_before_creating_output(tmp_path, media, case):
 
 
 def test_runtime_missing_is_clear(tmp_path, media):
-    with pytest.raises(FileNotFoundError, match="MuseTalk"):
+    with pytest.raises(FileNotFoundError, match="SoulX"):
         LipSyncRunner(tmp_path / "absent", Path(sys.executable)).run(*media, tmp_path / "out")
 
 
@@ -141,9 +159,7 @@ def test_close_reaps_inference_and_its_child_and_refuses_new_work(tmp_path, igno
     )
     runner = LipSyncRunner(app, Path(sys.executable))
     with ThreadPoolExecutor() as pool:
-        future = pool.submit(
-            runner._infer, tmp_path / "request", tmp_path / "result", tmp_path / "log", 8
-        )
+        future = pool.submit(runner._infer, tmp_path / "request", tmp_path / "log")
         deadline = time.monotonic() + 5
         while not pid_file.exists() and time.monotonic() < deadline:
             time.sleep(0.01)
@@ -155,4 +171,129 @@ def test_close_reaps_inference_and_its_child_and_refuses_new_work(tmp_path, igno
         state = Path(f"/proc/{pid}/stat")
         assert not state.exists() or state.read_text().split()[2] == "Z"
     with pytest.raises(RuntimeError, match="停止"):
-        runner._infer(tmp_path / "request", tmp_path / "result", tmp_path / "log2", 8)
+        runner._infer(tmp_path / "request", tmp_path / "log2")
+
+
+def test_reuses_worker_and_release_allows_a_new_worker(tmp_path, media):
+    runner = LipSyncRunner(fake_app(tmp_path), Path(sys.executable))
+    try:
+        for name in ("first", "second"):
+            runner.run(*media, tmp_path / name)
+        first = json.loads((tmp_path / "first/metadata.json").read_text())
+        second = json.loads((tmp_path / "second/metadata.json").read_text())
+        assert first["worker_pid"] == second["worker_pid"]
+        runner.release()
+        runner.run(*media, tmp_path / "third")
+        third = json.loads((tmp_path / "third/metadata.json").read_text())
+        assert third["worker_pid"] != first["worker_pid"]
+    finally:
+        runner.close()
+
+
+def test_partial_response_cannot_bypass_timeout(tmp_path, media):
+    runner = LipSyncRunner(fake_app(tmp_path, "partial"), Path(sys.executable), timeout=0.2)
+    try:
+        with pytest.raises(subprocess.TimeoutExpired):
+            runner.run(*media, tmp_path / "out")
+        assert not (tmp_path / "out/video.mp4").exists()
+    finally:
+        runner.close()
+
+
+def test_worker_exiting_before_acceptance_is_restarted_once(tmp_path, media):
+    app = fake_app(tmp_path)
+    script = app / "scripts/inference.py"
+    original = script.read_text()
+    script.write_text(
+        "import sys\nfrom pathlib import Path\n"
+        f"marker=Path({str(app / 'first-start')!r})\n"
+        "if not marker.exists():\n marker.touch();sys.stdin.readline();sys.exit(0)\n" + original
+    )
+    runner = LipSyncRunner(app, Path(sys.executable))
+    try:
+        result = runner.run(*media, tmp_path / "out")
+        assert result.is_file()
+    finally:
+        runner.close()
+
+
+def test_worker_failure_after_acceptance_is_not_retried(tmp_path, media):
+    app = fake_app(tmp_path)
+    starts = app / "starts"
+    (app / "scripts/inference.py").write_text(
+        "import json,sys\nfrom pathlib import Path\n"
+        f'with Path({str(starts)!r}).open("a") as f:f.write("1\\n")\n'
+        'sys.stdin.readline()\nprint(json.dumps({"event":"accepted"}),flush=True)\n'
+    )
+    runner = LipSyncRunner(app, Path(sys.executable))
+    try:
+        with pytest.raises(RuntimeError, match="停止"):
+            runner.run(*media, tmp_path / "out")
+        assert starts.read_text() == "1\n"
+    finally:
+        runner.close()
+
+
+def test_broken_pipe_cleanup_does_not_prevent_preacceptance_restart(tmp_path, media, monkeypatch):
+    app = fake_app(tmp_path)
+    path = app / "scripts/inference.py"
+    original = path.read_text()
+    marker, ready = app / "started-once", app / "stdin-closed"
+    path.write_text(
+        "import os,sys,time\nfrom pathlib import Path\n"
+        f"marker=Path({str(marker)!r})\n"
+        "if not marker.exists():\n marker.touch();os.close(0)\n"
+        f" Path({str(ready)!r}).touch()\n time.sleep(20)\n" + original
+    )
+    runner = LipSyncRunner(app, Path(sys.executable))
+    get_worker = runner._get_worker
+
+    def wait_for_closed_stdin():
+        process = get_worker()
+        deadline = time.monotonic() + 2
+        while not ready.exists() and time.monotonic() < deadline:
+            time.sleep(0.01)
+        assert ready.exists()
+        return process
+
+    monkeypatch.setattr(runner, "_get_worker", wait_for_closed_stdin)
+    try:
+        assert runner.run(*media, tmp_path / "out").is_file()
+    finally:
+        runner.close()
+
+
+def test_close_before_selector_wait_wakes_without_job_timeout(tmp_path, monkeypatch):
+    import threading
+
+    import minimax.lip_sync as module
+
+    app = fake_app(tmp_path)
+    (app / "scripts/inference.py").write_text(
+        "import sys,time\nsys.stdin.readline()\ntime.sleep(20)\n"
+    )
+    runner = LipSyncRunner(app, Path(sys.executable), timeout=0.8)
+    registered, resume = threading.Event(), threading.Event()
+    selector_type = module.selectors.DefaultSelector
+
+    class PausedSelector(selector_type):
+        def register(self, *args, **kwargs):
+            result = super().register(*args, **kwargs)
+            registered.set()
+            assert resume.wait(2)
+            return result
+
+    monkeypatch.setattr(module.selectors, "DefaultSelector", PausedSelector)
+    with ThreadPoolExecutor() as pool:
+        future = pool.submit(runner._infer, tmp_path / "request", tmp_path / "log")
+        try:
+            assert registered.wait(2)
+            runner.close()
+            started = time.monotonic()
+            resume.set()
+            with pytest.raises(RuntimeError):
+                future.result(timeout=0.4)
+            assert time.monotonic() - started < 0.4
+        finally:
+            resume.set()
+            runner.close()

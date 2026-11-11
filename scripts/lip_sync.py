@@ -2,6 +2,7 @@
 """人物图片 + 语音对口型；--serve 打开独立本机操作页。"""
 
 import argparse
+import json
 import signal
 import subprocess
 import sys
@@ -25,7 +26,12 @@ def create_ui(runner, output_root):
             result = runner.run(Path(image), Path(audio), output_root / uuid.uuid4().hex)
         except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
             raise gr.Error(str(error)) from error
-        return str(result)
+        metrics = json.loads((result.parent / "metadata.json").read_text())
+        return str(result), f"完成，用时 {metrics['elapsed_seconds']:.1f} 秒。"
+
+    def release():
+        runner.release()
+        return "模型已释放，下次生成会重新加载。"
 
     with gr.Blocks(title="人物图片语音对口型") as ui:
         gr.Markdown(
@@ -35,11 +41,27 @@ def create_ui(runner, output_root):
             image = gr.Image(label="人物图片", type="filepath", sources=["upload"])
             audio = gr.Audio(label="语音（最长 60 秒）", type="filepath", sources=["upload"])
         gr.Markdown(
-            "建议先用正脸、嘴部无遮挡的图片和 5–10 秒干净语音。图片最长边会缩到 1024；头部与背景基本保持静止。"
+            "请使用脸部居中、嘴部无遮挡的单人人像。图片会居中裁剪为 512×512，生成自然表情和轻微头动。"
         )
+        gr.Markdown("连续生成更快；空闲约一分钟后自动释放。首次使用需要较长准备时间。")
         button = gr.Button("开始对口型", variant="primary")
         video = gr.Video(label="对口型视频", format="mp4", interactive=False)
-        button.click(generate, [image, audio], video, concurrency_limit=1, api_name="lip_sync")
+        status = gr.Markdown()
+        button.click(
+            generate,
+            [image, audio],
+            [video, status],
+            concurrency_limit=1,
+            concurrency_id="generation",
+            api_name="lip_sync",
+        )
+        gr.Button("释放模型").click(
+            release,
+            outputs=status,
+            concurrency_limit=1,
+            concurrency_id="generation",
+            api_name="release_model",
+        )
     return ui.queue(default_concurrency_limit=1, max_size=4)
 
 
@@ -48,13 +70,19 @@ def main(argv=None):
     parser.add_argument("--image", type=Path)
     parser.add_argument("--audio", type=Path)
     parser.add_argument("--output", type=Path)
-    parser.add_argument("--app", type=Path, default=main_checkout(ROOT) / "third_party/MuseTalk")
+    parser.add_argument(
+        "--app", type=Path, default=main_checkout(ROOT) / "third_party/SoulX-FlashHead"
+    )
+    parser.add_argument(
+        "--models", type=Path, default=main_checkout(ROOT) / "models/SoulX-FlashHead-1_3B"
+    )
     parser.add_argument("--python", type=Path)
     parser.add_argument("--serve", action="store_true")
     parser.add_argument("--port", type=int, default=8190)
-    parser.add_argument("--batch-size", type=int, default=8)
     args = parser.parse_args(argv)
-    runner = LipSyncRunner(args.app, args.python or args.app / ".venv/bin/python")
+    runner = LipSyncRunner(
+        args.app, args.python or args.app / ".venv/bin/python", models=args.models
+    )
     if args.serve:
         output_root = (args.output or ROOT / ".lip-sync").resolve()
 
@@ -80,10 +108,11 @@ def main(argv=None):
             args.image,
             args.audio,
             args.output or ROOT / ".lip-sync" / uuid.uuid4().hex,
-            batch_size=args.batch_size,
         )
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(1, f"对口型失败：{error}\n")
+    finally:
+        runner.close()
     print(result)
     return 0
 

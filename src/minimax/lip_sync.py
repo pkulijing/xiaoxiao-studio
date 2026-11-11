@@ -1,8 +1,9 @@
-"""独立编排 MuseTalk 官方图片推理，校验产物并配回源语音。"""
+"""独立编排 SoulX Pro，复用推理进程并配回源语音。"""
 
 import json
 import math
 import os
+import selectors
 import shutil
 import signal
 import subprocess
@@ -17,14 +18,23 @@ from PIL import Image, ImageOps
 
 
 class LipSyncRunner:
-    def __init__(self, app: Path, python: Path, timeout: float = 600):
+    def __init__(self, app: Path, python: Path, timeout: float = 600, *, models=None, worker=None):
         self.app = app.resolve()
         # venv 的 python 通常是软链，解析到基础解释器会丢失整个隔离环境。
         self.python = python.absolute()
         self.timeout = timeout
+        self.models = Path(
+            models or self.app.parent.parent / "models/SoulX-FlashHead-1_3B"
+        ).resolve()
+        self.worker = Path(
+            worker or Path(__file__).resolve().parents[2] / "scripts/lip_sync_worker.py"
+        )
         self._lock = threading.Lock()
+        self._job_lock = threading.Lock()
         self._closed = False
         self._processes = set()
+        self._worker = None
+        self._worker_log = None
 
     @staticmethod
     def _stop(process):
@@ -42,6 +52,29 @@ class LipSyncRunner:
             processes = list(self._processes)
         for process in processes:
             self._stop(process)
+        self._drop_worker()
+
+    def _drop_worker(self):
+        with self._lock:
+            process = self._worker
+        if process is not None:
+            self._stop(process)
+            with self._lock:
+                for stream in (process.stdin, process.stdout):
+                    if stream:
+                        # 关闭有缓冲的 stdin 会再次 flush，不能让 EPIPE 阻断清理。
+                        with suppress(OSError):
+                            stream.close()
+                self._processes.discard(process)
+                self._worker = None
+                if self._worker_log:
+                    self._worker_log.close()
+                    self._worker_log = None
+
+    def release(self):
+        """释放常驻进程和 CUDA 上下文；入口仍可继续接受新任务。"""
+        with self._job_lock:
+            self._drop_worker()
 
     def _execute(self, argv, timeout, *, cwd=None, env=None, log=None):
         # 注册与关闭互斥：关闭一旦开始，不能再遗漏新建的子进程。
@@ -87,60 +120,129 @@ class LipSyncRunner:
             )
         )
 
-    def _infer(self, config: Path, result: Path, log: Path, batch_size: int):
+    def _get_worker(self):
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("对口型入口已停止")
+            if self._worker is not None and self._worker.poll() is None:
+                return self._worker
+        self._drop_worker()
         env = os.environ.copy()
-        env["PYTHONPATH"] = os.pathsep.join([str(self.app), str(self.app / "musetalk/utils")])
+        env["PYTHONPATH"] = str(self.app)
         env["HF_HUB_OFFLINE"] = "1"
         env["TRANSFORMERS_OFFLINE"] = "1"
         env["OMP_NUM_THREADS"] = "4"
-        env["TORCH_HOME"] = str(self.app / "models/torch")
+        env["TORCHINDUCTOR_COMPILE_THREADS"] = "2"
+        env["TORCHINDUCTOR_CACHE_DIR"] = str(self.app / ".compile-cache")
+        env["XDIT_LOGGING_LEVEL"] = "ERROR"
+        runtime = self.app / ".runtime"
+        runtime.mkdir(exist_ok=True)
         argv = [
             str(self.python),
-            "-m",
-            "scripts.inference",
-            "--inference_config",
-            str(config),
-            "--result_dir",
-            str(result),
-            "--unet_model_path",
-            "models/musetalkV15/unet.pth",
-            "--unet_config",
-            "models/musetalkV15/musetalk.json",
-            "--version",
-            "v15",
-            "--use_float16",
-            "--batch_size",
-            str(batch_size),
-            "--fps",
-            "25",
+            "-u",
+            str(self.worker),
+            "--app",
+            str(self.app),
+            "--models",
+            str(self.models),
         ]
-        with log.open("w") as file:
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("对口型入口已停止")
+            self._worker_log = (runtime / "worker.log").open("a")
             try:
-                self._execute(argv, self.timeout, cwd=self.app, env=env, log=file)
-            except subprocess.CalledProcessError as error:
-                raise RuntimeError(
-                    f"MuseTalk 推理失败（{error.returncode}），请查看 {log}"
-                ) from error
+                self._worker = subprocess.Popen(
+                    argv,
+                    cwd=self.app,
+                    env=env,
+                    stdin=subprocess.PIPE,
+                    stdout=subprocess.PIPE,
+                    stderr=self._worker_log,
+                    start_new_session=True,
+                )
+            except BaseException:
+                self._worker_log.close()
+                self._worker_log = None
+                raise
+            self._processes.add(self._worker)
+            return self._worker
 
-    def run(self, image: Path, audio: Path, output: Path, batch_size: int = 8) -> Path:
+    def _infer(self, config: Path, log: Path):
+        with self._job_lock:
+            deadline = time.monotonic() + self.timeout
+            for attempt in range(2):
+                process = self._get_worker()
+                accepted = False
+                try:
+                    process.stdin.write((json.dumps({"config": str(config)}) + "\n").encode())
+                    process.stdin.flush()
+                    data = b""
+                    with selectors.DefaultSelector() as selector:
+                        selector.register(process.stdout, selectors.EVENT_READ)
+                        while True:
+                            while b"\n" in data:
+                                line, data = data.split(b"\n", 1)
+                                response = json.loads(line)
+                                if (
+                                    isinstance(response, dict)
+                                    and response.get("event") == "accepted"
+                                ):
+                                    accepted = True
+                                    continue
+                                if not isinstance(response, dict) or not response.get("ok"):
+                                    message = (
+                                        response.get("error", "无效响应")
+                                        if isinstance(response, dict)
+                                        else "无效响应"
+                                    )
+                                    raise RuntimeError(f"对口型失败：{message}；日志：{log}")
+                                return response
+                            remaining = deadline - time.monotonic()
+                            if self._closed:
+                                raise RuntimeError("对口型入口已停止")
+                            if remaining <= 0:
+                                raise subprocess.TimeoutExpired("SoulX worker", self.timeout)
+                            # 另一线程关闭 fd 后，epoll 可能直接移除它而不唤醒等待者。
+                            if not selector.select(min(remaining, 0.1)):
+                                continue
+                            part = os.read(process.stdout.fileno(), 4096)
+                            if not part:
+                                raise EOFError("推理进程退出")
+                            data += part
+                            if len(data) > 65536:
+                                raise RuntimeError("对口型进程响应过大")
+                except BaseException as error:
+                    self._drop_worker()
+                    # 空闲超时恰好与新请求交错：只有尚未接收任务时才允许重建一次。
+                    if (
+                        not accepted
+                        and attempt == 0
+                        and not self._closed
+                        and isinstance(error, (EOFError, BrokenPipeError))
+                    ):
+                        continue
+                    if isinstance(error, (OSError, ValueError, EOFError)):
+                        raise RuntimeError(f"对口型进程已停止或响应无效，请查看 {log}") from error
+                    raise
+
+    def run(self, image: Path, audio: Path, output: Path) -> Path:
         image, audio, output = Path(image), Path(audio), Path(output)
         if output.exists():
             raise FileExistsError(f"输出目录已存在，拒绝覆盖：{output}")
-        if not (self.app / "scripts/inference.py").is_file() or not self.python.is_file():
-            raise FileNotFoundError(f"MuseTalk 运行环境缺失：{self.app} / {self.python}")
-        if not 1 <= batch_size <= 16:
-            raise ValueError("batch_size 须在 1–16 之间")
+        if (
+            not (self.app / "generate_video.py").is_file()
+            or not self.python.is_file()
+            or not self.models.is_dir()
+        ):
+            raise FileNotFoundError(f"SoulX 运行环境或模型缺失：{self.app} / {self.models}")
         started = time.monotonic()
-        # 上游会把路径拼进 shell 命令，所有传给它的媒体与输出都使用内部 ASCII 路径。
-        with tempfile.TemporaryDirectory(prefix="musetalk-", dir="/tmp") as temp:
+        with tempfile.TemporaryDirectory(prefix="lip-sync-", dir="/tmp") as temp:
             stage = Path(temp)
             with Image.open(image) as source:
                 picture = ImageOps.exif_transpose(source).convert("RGB")
                 if min(picture.size) < 64 or max(picture.size) > 4096:
                     raise ValueError("图片边长须为 64–4096 像素")
-                picture.thumbnail((1024, 1024))
-                width, height = picture.size
-                picture = ImageOps.expand(picture, border=(0, 0, width % 2, height % 2))
+                picture = ImageOps.fit(picture, (512, 512), method=Image.Resampling.LANCZOS)
                 width, height = picture.size
                 picture.save(stage / "portrait.png")
             try:
@@ -176,26 +278,25 @@ class LipSyncRunner:
             config.write_text(
                 json.dumps(
                     {
-                        "portrait": {
-                            "video_path": str(stage / "portrait.png"),
-                            "audio_path": str(stage / "speech.wav"),
-                            "result_name": "result.mp4",
-                        }
+                        "image": str(stage / "portrait.png"),
+                        "audio": str(stage / "speech.wav"),
+                        "output": str(stage / "result.mp4"),
+                        "log": str(output.resolve() / "worker.log"),
                     }
                 )
             )
             output.mkdir(parents=True, exist_ok=False)
-            self._infer(config, stage / "results", output / "worker.log", batch_size)
-            result = stage / "results/v15/result.mp4"
+            metrics = self._infer(config, output / "worker.log")
+            result = stage / "result.mp4"
             if not result.is_file():
-                raise RuntimeError(f"MuseTalk 未生成视频，请查看 {output / 'worker.log'}")
+                raise RuntimeError(f"SoulX 未生成视频，请查看 {output / 'worker.log'}")
             try:
                 upstream = self._probe(result)
                 video = next(s for s in upstream["streams"] if s["codec_type"] == "video")
                 video_seconds = float(video.get("duration") or upstream["format"]["duration"])
                 if not math.isfinite(video_seconds) or abs(video_seconds - seconds) > 0.1:
-                    raise ValueError("MuseTalk 输出画面时长与语音不符")
-                # 最多补齐不足一帧的尾部；音轨明确从源 WAV 取，不使用模型结果中的音轨。
+                    raise ValueError("SoulX 输出画面时长与语音不符")
+                # 视频直接复用，避免再次有损编码；音轨明确从源 WAV 取。
                 target = stage / "video.mp4"
                 self._execute(
                     [
@@ -211,16 +312,10 @@ class LipSyncRunner:
                         "0:v:0",
                         "-map",
                         "1:a:0",
-                        "-vf",
-                        "tpad=stop_mode=clone:stop_duration=0.1",
                         "-t",
                         str(seconds),
                         "-c:v",
-                        "libx264",
-                        "-crf",
-                        "18",
-                        "-pix_fmt",
-                        "yuv420p",
+                        "copy",
                         "-c:a",
                         "aac",
                         "-b:a",
@@ -246,12 +341,12 @@ class LipSyncRunner:
             (output / "metadata.json").write_text(
                 json.dumps(
                     {
-                        "model": "MuseTalk 1.5",
+                        **metrics,
+                        "model": "SoulX-FlashHead Pro",
                         "width": width,
                         "height": height,
                         "audio_seconds": seconds,
                         "elapsed_seconds": time.monotonic() - started,
-                        "batch_size": batch_size,
                         "audio_source": "input audio, decoded to PCM16 then AAC",
                     },
                     ensure_ascii=False,

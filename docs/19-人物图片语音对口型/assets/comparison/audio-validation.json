@@ -1,0 +1,15 @@
+[
+  {
+    "case": "repeat",
+    "source_samples": 62400,
+    "decoded_samples": 62415,
+    "correlation": 0.999971629348785
+  },
+  {
+    "case": "pause",
+    "source_samples": 94400,
+    "decoded_samples": 94738,
+    "correlation": 0.9999717113101048,
+    "silence_2_to_3_seconds_rms": 0.0
+  }
+]

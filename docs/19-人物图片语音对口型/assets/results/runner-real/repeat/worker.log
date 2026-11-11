@@ -1,0 +1,35 @@
+2026-11-11 21:00:34.306 | INFO     | generate_video:generate:126 - Data preparation done. Start to generate video...
+[generate] model denoise per step: 0.29566287994384766s
+[generate] model denoise per step: 0.2950279712677002s
+[generate] model denoise per step: 0.2951936721801758s
+[generate] model denoise per step: 0.29491710662841797s
+[generate] decode video frames: 0.9416310787200928s
+[generate] color correction: 0.006264925003051758s
+[generate] encode motion frames: 0.07577943801879883s
+2026-11-11 21:00:36.771 | INFO     | generate_video:generate:193 - Generate video chunk-0 done, cost time: 2.214s
+[generate] model denoise per step: 0.294968843460083s
+[generate] model denoise per step: 0.29509568214416504s
+[generate] model denoise per step: 0.29503536224365234s
+[generate] model denoise per step: 0.2949388027191162s
+[generate] decode video frames: 0.9398126602172852s
+[generate] color correction: 0.006287574768066406s
+[generate] encode motion frames: 0.07573413848876953s
+2026-11-11 21:00:38.993 | INFO     | generate_video:generate:193 - Generate video chunk-1 done, cost time: 2.212s
+[generate] model denoise per step: 0.2948119640350342s
+[generate] model denoise per step: 0.29511427879333496s
+[generate] model denoise per step: 0.2950747013092041s
+[generate] model denoise per step: 0.29500484466552734s
+[generate] decode video frames: 0.9403095245361328s
+[generate] color correction: 0.006315946578979492s
+[generate] encode motion frames: 0.07569622993469238s
+2026-11-11 21:00:41.214 | INFO     | generate_video:generate:193 - Generate video chunk-2 done, cost time: 2.212s
+[generate] model denoise per step: 0.2948482036590576s
+[generate] model denoise per step: 0.2950739860534668s
+[generate] model denoise per step: 0.29489731788635254s
+[generate] model denoise per step: 0.2949674129486084s
+[generate] decode video frames: 0.940396785736084s
+[generate] color correction: 0.006251096725463867s
+[generate] encode motion frames: 0.07572412490844727s
+2026-11-11 21:00:43.435 | INFO     | generate_video:generate:193 - Generate video chunk-3 done, cost time: 2.212s
+2026-11-11 21:00:43.774 | INFO     | generate_video:generate:209 - Saving generated video to /tmp/lip-sync-zcat3f3a/result.mp4
+2026-11-11 21:00:43.774 | INFO     | generate_video:generate:210 - Finished.

@@ -1,0 +1,15 @@
+{
+  "ok": true,
+  "worker_pid": 2334926,
+  "inference_seconds": 15.409830652875826,
+  "model_load_seconds": 0,
+  "peak_allocated_bytes": 9761897984,
+  "idle_allocated_bytes": 12946944,
+  "idle_reserved_bytes": 90177536,
+  "model": "SoulX-FlashHead Pro",
+  "width": 512,
+  "height": 512,
+  "audio_seconds": 5.9,
+  "elapsed_seconds": 15.69804741605185,
+  "audio_source": "input audio, decoded to PCM16 then AAC"
+}

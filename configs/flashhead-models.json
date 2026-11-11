@@ -1,0 +1,38 @@
+[
+  {
+    "path": "models/SoulX-FlashHead-1_3B/Model_Pro/config.json",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/master/Model_Pro/config.json",
+    "size": 353,
+    "sha256": "94b480d3af70e73989371ed0c106656c2c887201286b1210e835cd09e71e32b1"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/Model_Pro/diffusion_pytorch_model.safetensors",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/master/Model_Pro/diffusion_pytorch_model.safetensors",
+    "size": 6030864656,
+    "sha256": "e47e61b9023ea1aac60c0c0fff077289bc6cca443c71907e5a76a411480af250"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/VAE_Wan/Wan2.1_VAE.pth",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/master/VAE_Wan/Wan2.1_VAE.pth",
+    "size": 507609880,
+    "sha256": "38071ab59bd94681c686fa51d75a1968f64e470262043be31f7a094e442fd981"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/wav2vec2-base-960h/config.json",
+    "url": "https://modelscope.cn/models/AI-ModelScope/wav2vec2-base-960h/resolve/master/config.json",
+    "size": 1596,
+    "sha256": "d3ec255c063d9f95057b553b19c20135b259875834a4fe9deb218a6be25b4cf3"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/wav2vec2-base-960h/preprocessor_config.json",
+    "url": "https://modelscope.cn/models/AI-ModelScope/wav2vec2-base-960h/resolve/master/preprocessor_config.json",
+    "size": 159,
+    "sha256": "b225d617c025463b9e157e06afea8b90dc7078fc70b013c533328423e0486b4a"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/wav2vec2-base-960h/model.safetensors",
+    "url": "https://modelscope.cn/models/AI-ModelScope/wav2vec2-base-960h/resolve/master/model.safetensors",
+    "size": 377607901,
+    "sha256": "8aa76ab2243c81747a1f832954586bc566090c83a0ac167df6f31f0fa917d74a"
+  }
+]
