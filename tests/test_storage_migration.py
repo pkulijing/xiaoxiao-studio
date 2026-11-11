@@ -1,0 +1,736 @@
+import json
+import os
+import subprocess
+from contextlib import contextmanager
+from io import StringIO
+
+import pytest
+
+from minimax.storage_migration import Migration, Mount, replace_block
+
+
+def layout(tmp_path):
+    source = tmp_path / "project/models"
+    source.mkdir(parents=True)
+    (source / "model").write_bytes(b"weights")
+    disk = tmp_path / "data disk"
+    disk.mkdir()
+    return source, disk, Mount(disk, "expected", "fuseblk")
+
+
+class Commands:
+    def __init__(self, mount):
+        self.mount = mount
+        self.calls = []
+        self.different = False
+        self.fail_copy = False
+
+    def __call__(self, args, **kwargs):
+        self.calls.append(args)
+        output = ""
+        if args[0] == "findmnt":
+            output = json.dumps({"filesystems": [self.mount]})
+        elif args[0] == "rsync":
+            if self.fail_copy:
+                raise subprocess.CalledProcessError(23, args)
+            if "--dry-run" in args and self.different:
+                output = ">fcs....... model\n"
+        return subprocess.CompletedProcess(args, 0, output, "")
+
+
+def commands(disk, **overrides):
+    return Commands({"target": str(disk), "uuid": "expected", "fstype": "fuseblk", **overrides})
+
+
+@pytest.mark.parametrize("bad", [{"uuid": "wrong"}, {"target": "/"}, {"fstype": "ext4"}])
+def test_wrong_disk_never_creates_destination_or_copies(tmp_path, bad):
+    source, disk, mount = layout(tmp_path)
+    run = commands(disk, **bad)
+    with pytest.raises(RuntimeError):
+        Migration(tmp_path / "state", run=run).stage([(source, disk / "models")], mount)
+    assert not (disk / "models").exists()
+    assert not any(c[0] == "rsync" for c in run.calls)
+
+
+def test_symlink_destination_is_rejected(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    (disk / "models").symlink_to(source, target_is_directory=True)
+    with pytest.raises(RuntimeError, match="链接"):
+        Migration(tmp_path / "state", run=commands(disk)).stage([(source, disk / "models")], mount)
+
+
+def test_disk_root_itself_cannot_be_destination(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    with pytest.raises(RuntimeError):
+        Migration(tmp_path / "state", run=commands(disk)).stage([(source, disk)], mount)
+
+
+def test_copy_failure_preserves_source_and_does_not_mark_verified(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    run = commands(disk)
+    run.fail_copy = True
+    migration = Migration(tmp_path / "state", run=run)
+    with pytest.raises(subprocess.CalledProcessError):
+        migration.stage([(source, disk / "models")], mount)
+    assert (source / "model").read_bytes() == b"weights"
+    assert not migration.state_file.exists()
+
+
+def test_ntfs_copy_ignores_unrepresentable_permissions_but_checks_content(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    run = commands(disk)
+    migration = Migration(tmp_path / "state", run=run)
+    migration.stage([(source, disk / "models")], mount)
+    copy = next(c for c in run.calls if c[0] == "rsync")
+    assert "--no-perms" in copy and "--no-owner" in copy and "--no-group" in copy
+    assert "--delete" not in copy
+    assert not migration.state_file.exists()  # 在线预复制不等于已停写验收。
+
+
+def test_checksum_difference_cannot_switch_or_delete_source(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    run = commands(disk)
+    run.different = True
+    migration = Migration(tmp_path / "state", run=run)
+    with pytest.raises(RuntimeError, match="校验"):
+        migration.verify_pair(source, disk / "models", mount)
+    assert source.exists()
+
+
+def test_fstab_update_replaces_only_own_block_and_is_idempotent():
+    original = "UUID=system / ext4 defaults 0 1\n# user\n"
+    first = replace_block(original, "bind", "a b none bind 0 0\n")
+    assert replace_block(first, "bind", "a b none bind 0 0\n") == first
+    assert original in first
+    assert replace_block(first, "bind", "c d none bind 0 0\n").count("a b none") == 0
+
+
+def test_malformed_managed_block_is_rejected():
+    with pytest.raises(RuntimeError):
+        replace_block("# BEGIN minimax-storage bind\n", "bind", "x\n")
+
+
+def test_bind_entry_escapes_paths_and_requires_real_disk(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    line = Migration.bind_entry(source, disk / "model weights", mount)
+    assert "data\\040disk/model\\040weights" in line
+    assert "x-systemd.requires-mounts-for=" in line
+    assert "nofail" in line
+
+
+def test_root_is_required_before_mutating_switch(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    monkeypatch.setattr(os, "geteuid", lambda: 1000)
+    run = commands(disk)
+    with pytest.raises(RuntimeError, match="sudo"):
+        Migration(tmp_path / "state", run=run).switch(source, disk / "models", mount)
+    assert source.exists()
+    assert not run.calls
+
+
+def test_real_rsync_stage_and_checksum_sandbox(tmp_path):
+    source, disk, mount = layout(tmp_path)
+    (source / "link").symlink_to("model")
+
+    def run(args, **kwargs):
+        if args[0] == "findmnt":
+            return commands(disk)(args, **kwargs)
+        return subprocess.run(args, **kwargs)
+
+    migration = Migration(tmp_path / "state", run=run)
+    migration.stage([(source, disk / "models")], mount)
+    migration.verify_pair(source, disk / "models", mount)
+    assert (disk / "models/model").read_bytes() == b"weights"
+    assert (disk / "models/link").is_symlink()
+    (disk / "models/model").write_bytes(b"changed")
+    with pytest.raises(RuntimeError, match="校验"):
+        migration.verify_pair(source, disk / "models", mount)
+
+
+def test_format_wrong_identity_never_calls_mkfs(tmp_path):
+    run = commands(tmp_path)
+    run.mount = {"target": "/", "uuid": "system", "fstype": "ext4"}
+    migration = Migration(tmp_path / "state", run=run)
+    with pytest.raises(RuntimeError):
+        migration.validate_device({"serial": "wrong", "size": 1024209543168})
+    assert not any(c[0].startswith("mkfs") for c in run.calls)
+
+
+def test_format_correct_size_and_serial_are_both_required(tmp_path):
+    migration = Migration(tmp_path / "state")
+    with pytest.raises(RuntimeError):
+        migration.validate_device({"serial": "MJH305T000789", "size": 512000000000})
+    migration.validate_device({"serial": "MJH305T000789", "size": 1024209543168})
+
+
+def test_cli_requires_idle_before_stopping_services(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    migration = Migration(tmp_path / "state", run=commands(tmp_path))
+    monkeypatch.setattr(module, "Migration", lambda *args, **kwargs: migration)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    with pytest.raises(RuntimeError, match="--idle"):
+        module.main(["apply"])
+    assert not migration.run.calls
+
+
+def test_switch_mount_failure_restores_source_and_fstab(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    fstab = tmp_path / "fstab"
+    original = "UUID=system / ext4 defaults 0 1\n"
+    fstab.write_text(original)
+    stub = commands(disk)
+
+    def run(args, **kwargs):
+        if args[0] == "mount":
+            raise subprocess.CalledProcessError(32, args)
+        return stub(args, **kwargs)
+
+    (disk / "models").mkdir()
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state", run=run, fstab=fstab)
+    with pytest.raises(subprocess.CalledProcessError):
+        migration.switch(source, disk / "models", mount)
+    assert (source / "model").read_bytes() == b"weights"
+    assert fstab.read_text() == original
+    assert not source.with_name("models.storage-backup").exists()
+    assert migration.load()["binds"] == {}
+
+
+def test_backup_collision_does_not_modify_source_or_config(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    source.with_name("models.storage-backup").mkdir()
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    run = commands(disk)
+    with pytest.raises(RuntimeError, match="备份已存在"):
+        Migration(tmp_path / "state", run=run).switch(source, disk / "models", mount)
+    assert (source / "model").exists()
+    assert all(c[0] == "findmnt" for c in run.calls)
+
+
+def test_cleanup_checks_mount_uuid_before_removing_any_backup(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    backup = source.with_name("models.storage-backup")
+    backup.mkdir()
+    (backup / "keep").write_text("keep")
+    run = commands(disk, uuid="wrong")
+    migration = Migration(tmp_path / "state", run=run)
+    migration.save(
+        {
+            "binds": {
+                str(source): {
+                    "destination": str(disk / "models"),
+                    "backup": str(backup),
+                    "uuid": mount.uuid,
+                    "disk": str(disk),
+                    "fstype": mount.fstype,
+                    "phase": "mounted",
+                }
+            }
+        }
+    )
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    with pytest.raises(RuntimeError, match="未正确挂载"):
+        migration.cleanup()
+    assert (backup / "keep").read_text() == "keep"
+
+
+def test_final_sync_removes_stale_precopy_files(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    partial = source / "download.part"
+    partial.write_bytes(b"complete")
+
+    def run(args, **kwargs):
+        if args[0] == "findmnt":
+            return commands(disk)(args, **kwargs)
+        return subprocess.run(args, **kwargs)
+
+    migration = Migration(tmp_path / "state", run=run)
+    migration.stage([(source, disk / "models")], mount)
+    partial.rename(source / "download")
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration.stage([(source, disk / "models")], mount, final=True)
+    migration.verify_pair(source, disk / "models", mount)
+    assert not (disk / "models/download.part").exists()
+    assert (disk / "models/download").read_bytes() == b"complete"
+
+
+def test_switch_mkdir_failure_restores_renamed_source(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    fstab = tmp_path / "fstab"
+    fstab.write_text("UUID=system / ext4 defaults 0 1\n")
+    (disk / "models").mkdir()
+    original_mkdir = type(source).mkdir
+
+    def mkdir(path, *args, **kwargs):
+        if path == source:
+            raise OSError("No space left on device")
+        return original_mkdir(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(type(source), "mkdir", mkdir)
+    migration = Migration(tmp_path / "state", run=commands(disk), fstab=fstab)
+    with pytest.raises(OSError, match="No space"):
+        migration.switch(source, disk / "models", mount)
+    assert (source / "model").read_bytes() == b"weights"
+    assert not source.with_name("models.storage-backup").exists()
+    assert migration.load()["binds"] == {}
+
+
+def test_atomic_config_write_rejects_parent_symlink(tmp_path):
+    from minimax.storage_migration import atomic_write
+
+    outside = tmp_path / "other-system-directory"
+    outside.mkdir()
+    parent = tmp_path / "dropin"
+    parent.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(RuntimeError, match="链接"):
+        atomic_write(parent / "storage.conf", "[Service]\n")
+    assert not (outside / "storage.conf").exists()
+
+
+def test_successful_mount_with_interrupted_journal_can_finish(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    destination = disk / "models"
+    destination.mkdir()
+    migration = Migration(tmp_path / "state", run=commands(disk))
+    migration.save(
+        {
+            "binds": {
+                str(source): {
+                    "destination": str(destination),
+                    "backup": str(source.with_name("models.storage-backup")),
+                    "uuid": mount.uuid,
+                    "disk": str(disk),
+                    "fstype": mount.fstype,
+                    "phase": "switching",
+                }
+            }
+        }
+    )
+    original_samefile = type(source).samefile
+
+    def samefile(path, other):
+        if path == source and other == destination:
+            return True
+        return original_samefile(path, other)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(type(source), "samefile", samefile)
+    migration.switch(source, destination, mount)
+    assert migration.load()["binds"][str(source)]["phase"] == "mounted"
+
+
+def test_docker_partial_stop_does_not_overwrite_initial_running_set(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    disk = tmp_path / "ssd"
+    disk.mkdir()
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state")
+    migration.save({"docker": {"running": ["A", "B"], "phase": "stopping"}})
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[:2] == ["docker", "info"]:
+            return json.dumps({"Driver": "overlay2", "DockerRootDir": "/var/lib/docker"})
+        if args[:3] == ["docker", "ps", "-q"]:
+            return "B\n"
+        if args[:2] == ["docker", "stop"]:
+            raise RuntimeError("stop failed")
+        return ""
+
+    monkeypatch.setattr(migration, "mounted", lambda mount: None)
+    monkeypatch.setattr(migration, "command", command)
+    original_read = type(disk).read_text
+
+    def read_text(path, *args, **kwargs):
+        if str(path) == "/etc/docker/daemon.json":
+            return "{}"
+        return original_read(path, *args, **kwargs)
+
+    monkeypatch.setattr(type(disk), "read_text", read_text)
+    # 未完成的 Docker 阶段必须先恢复，不能用残余运行集覆盖最初快照。
+    with pytest.raises(RuntimeError):
+        migration.docker(Mount(disk, "ssd", "ext4"))
+    assert migration.load()["docker"]["running"] == ["A", "B"]
+
+
+@pytest.mark.parametrize("backup_exists", [True, False])
+def test_interrupted_cleanup_resumes_without_comparing_partial_backup(
+    tmp_path, monkeypatch, backup_exists
+):
+    source, disk, mount = layout(tmp_path)
+    destination = disk / "models"
+    destination.mkdir()
+    backup = source.with_name("models.storage-backup")
+    if backup_exists:
+        backup.mkdir()
+        (backup / "partial").write_text("already verified before cleanup")
+    migration = Migration(tmp_path / "state", run=commands(disk))
+    migration.save(
+        {
+            "binds": {
+                str(source): {
+                    "destination": str(destination),
+                    "backup": str(backup),
+                    "uuid": mount.uuid,
+                    "disk": str(disk),
+                    "fstype": mount.fstype,
+                    "phase": "cleaning",
+                    "cleanup_verified": True,
+                }
+            }
+        }
+    )
+    original_samefile = type(source).samefile
+    monkeypatch.setattr(
+        type(source),
+        "samefile",
+        lambda path, other: (
+            True if path == source and other == destination else original_samefile(path, other)
+        ),
+    )
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration.cleanup()
+    assert not backup.exists()
+    assert migration.load()["binds"][str(source)]["phase"] == "cleaned"
+    assert not any(c[0] == "rsync" for c in migration.run.calls)
+
+
+def test_database_startup_is_retried_and_keeps_initial_container_set(tmp_path, monkeypatch):
+    migration = Migration(tmp_path / "state")
+    migration.save(
+        {
+            "docker": {
+                "phase": "switched",
+                "running": ["A", "B"],
+                "images": ["image"],
+                "volumes": ["volume"],
+                "databases": ["db"],
+            }
+        }
+    )
+    calls = []
+    readiness = 0
+
+    def command(args, **kwargs):
+        nonlocal readiness
+        calls.append(args)
+        if args[:3] == ["docker", "image", "ls"]:
+            return "image\n"
+        if args[:3] == ["docker", "volume", "ls"]:
+            return "volume\n"
+        if "pg_isready" in args:
+            readiness += 1
+            if readiness < 3:
+                raise subprocess.CalledProcessError(1, args)
+        if args[:2] == ["docker", "inspect"]:
+            return json.dumps({"Running": True, "Health": {"Status": "healthy"}})
+        return ""
+
+    monkeypatch.setattr(migration, "command", command)
+    waits = []
+    migration.finish_docker(attempts=3, pause=waits.append)
+    assert waits == [2, 2]
+    assert ["docker", "start", "A", "B"] in calls
+    assert migration.load()["docker"]["phase"] == "verified"
+    assert migration.load()["docker"]["running"] == ["A", "B"]
+
+
+def test_recursive_inventory_detects_changes_inside_allowed_directory(tmp_path):
+    from minimax.storage_migration import inventory
+
+    root = tmp_path / "disk"
+    folder = root / "$RECYCLE.BIN"
+    folder.mkdir(parents=True)
+    file = folder / "known"
+    file.write_bytes(b"original")
+    before = inventory(root)
+    file.write_bytes(b"modified")  # 相同长度仍必须识别内容变化。
+    assert inventory(root) != before
+    (folder / "unknown").write_text("unknown")
+    assert len(inventory(root)) > len(before)
+
+
+def test_wrong_inventory_or_bad_smart_never_formats(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    device = tmp_path / "nvme"
+    partition = tmp_path / "nvme-part1"
+    monkeypatch.setattr(module, "DEVICE", device)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    manifest = tmp_path / "inventory.json"
+    manifest.write_text('[{"path":"known"}]')
+    monkeypatch.setattr(module, "TARGET_INVENTORY", manifest)
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[0] == "lsblk":
+            return json.dumps(
+                {
+                    "blockdevices": [
+                        {
+                            "serial": "MJH305T000789",
+                            "size": 1024209543168,
+                            "children": [
+                                {
+                                    "type": "part",
+                                    "path": str(partition),
+                                    "fstype": "ntfs",
+                                    "uuid": "E6205E35205E0D45",
+                                    "mountpoints": ["/media/jing/E6205E35205E0D45"],
+                                }
+                            ],
+                        }
+                    ]
+                }
+            )
+        if args[0] == "smartctl":
+            return json.dumps({"smart_status": {"passed": False}})
+        raise AssertionError(f"unexpected mutation: {args}")
+
+    migration = Migration(tmp_path / "state")
+    monkeypatch.setattr(migration, "command", command)
+    monkeypatch.setattr(module, "inventory", lambda root: [{"path": "unknown"}])
+    with pytest.raises(RuntimeError, match="内容"):
+        migration.prepare_ssd()
+    assert not any(c[0] == "smartctl" for c in calls)
+    monkeypatch.setattr(module, "inventory", lambda root: [{"path": "known"}])
+    with pytest.raises(RuntimeError, match="SMART"):
+        migration.prepare_ssd()
+    assert not any(c[0] in ("umount", "mkfs.ext4") for c in calls)
+
+
+def test_runtime_precopy_preserves_hardlinks_across_environment_and_cache(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    source, disk, _ = layout(tmp_path)
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    os.link(source / "model", cache / "same")
+    mount = Mount(disk, "expected", "ext4")
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+
+    def run(args, **kwargs):
+        if args[0] == "findmnt":
+            return commands(disk, fstype="ext4")(args, **kwargs)
+        return subprocess.run(args, **kwargs)
+
+    migration = Migration(tmp_path / "state", run=run)
+    monkeypatch.setattr(migration, "runtime_roots", lambda: [source, cache])
+    migration.runtime(mount, stage_only=True)
+    copied_env = disk / "runtime" / source.relative_to("/") / "model"
+    copied_cache = disk / "runtime" / cache.relative_to("/") / "same"
+    assert copied_env.read_bytes() == b"weights"
+    assert copied_env.stat().st_ino == copied_cache.stat().st_ino
+    assert not migration.state_file.exists()
+
+
+def test_transient_app_definition_is_restored_on_exception(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    monkeypatch.setattr(module, "SERVICES", ("test.service",))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    fragment = tmp_path / "transient.service"
+    fragment.write_text("[Service]\nExecStart=/usr/bin/true\n")
+    migration = Migration(tmp_path / "state")
+    monkeypatch.setattr(migration, "user_runtime", lambda: tmp_path / "run")
+    stopped = False
+    calls = []
+
+    def systemctl(*args):
+        nonlocal stopped
+        calls.append(args)
+        if "--property=ActiveState" in args:
+            return "active\n"
+        if "--property=FragmentPath" in args:
+            return "\n" if stopped else str(fragment)
+        if args[0] == "stop":
+            stopped = True
+        return ""
+
+    monkeypatch.setattr(migration, "user_systemctl", systemctl)
+    with pytest.raises(RuntimeError, match="copy failed"), migration.stopped_apps():
+        raise RuntimeError("copy failed")
+    assert (tmp_path / "run/systemd/user/test.service").read_text() == fragment.read_text()
+    assert ("start", "test.service") in calls
+    assert migration.load()["apps_phase"] == "restored"
+
+
+def test_apply_facade_orders_online_copy_stop_switch_and_docker(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    migration = Migration(tmp_path / "state")
+    monkeypatch.setattr(module, "Migration", lambda *args, **kwargs: migration)
+    monkeypatch.setattr(
+        module, "model_pairs", lambda: [(tmp_path / "models", tmp_path / "model-copy")]
+    )
+    monkeypatch.setattr(
+        module, "cache_pairs", lambda: [(tmp_path / "cache", tmp_path / "cache-copy")]
+    )
+    monkeypatch.setattr(
+        module,
+        "urlopen",
+        lambda *args, **kwargs: StringIO('{"queue_running":[],"queue_pending":[]}'),
+    )
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    events = []
+    monkeypatch.setattr(migration, "mounted", lambda mount: events.append("mounted"))
+    mount = Mount(tmp_path, "ssd", "ext4")
+    monkeypatch.setattr(migration, "prepare_ssd", lambda: mount)
+    monkeypatch.setattr(
+        migration,
+        "stage",
+        lambda pairs, mount, **kw: events.append(("copy", kw.get("final", False))),
+    )
+    monkeypatch.setattr(
+        migration,
+        "runtime",
+        lambda mount, **kw: events.append(("runtime", kw.get("stage_only", False))),
+    )
+    monkeypatch.setattr(migration, "switch", lambda *args: events.append("switch"))
+    monkeypatch.setattr(migration, "install_user_guards", lambda: events.append("guards"))
+    monkeypatch.setattr(migration, "docker", lambda mount: events.append("docker"))
+
+    @contextmanager
+    def stopped():
+        events.append("stop")
+        yield
+        events.append("restart")
+
+    monkeypatch.setattr(migration, "stopped_apps", stopped)
+    module.main(["apply", "--idle"])
+    assert events == [
+        "mounted",
+        ("copy", False),
+        ("runtime", True),
+        "stop",
+        ("copy", True),
+        "switch",
+        "switch",
+        "guards",
+        ("runtime", False),
+        "restart",
+        "docker",
+    ]
+
+
+@pytest.mark.parametrize("kind", ["stage", "runtime"])
+def test_unmounted_old_bind_cannot_delete_only_destination_copy(tmp_path, monkeypatch, kind):
+    from minimax import storage_migration as module
+
+    source, disk, _ = layout(tmp_path)
+    (source / "model").unlink()  # 已清理备份且 bind 被卸载，只显露空占位目录。
+    mount = Mount(disk, "expected", "ext4")
+    destination = disk / "models" if kind == "stage" else disk / "runtime" / source.relative_to("/")
+    destination.mkdir(parents=True)
+    (destination / "model").write_bytes(b"only surviving copy")
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+
+    def run(args, **kwargs):
+        if args[0] == "findmnt":
+            return commands(disk, fstype="ext4")(args, **kwargs)
+        return subprocess.run(args, **kwargs)
+
+    migration = Migration(tmp_path / "state", run=run)
+    migration.save(
+        {
+            "binds": {
+                str(source): {
+                    "destination": str(destination),
+                    "backup": str(source.with_name("models.storage-backup")),
+                    "disk": str(disk),
+                    "uuid": mount.uuid,
+                    "fstype": mount.fstype,
+                    "phase": "cleaned",
+                }
+            }
+        }
+    )
+    monkeypatch.setattr(migration, "runtime_roots", lambda: [source])
+    with pytest.raises(RuntimeError):
+        if kind == "stage":
+            migration.stage([(source, destination)], mount, final=True)
+        else:
+            migration.runtime(mount)
+    assert (destination / "model").read_bytes() == b"only surviving copy"
+
+
+def test_persistent_inode_exhaustion_still_restores_source_first(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    source, disk, mount = layout(tmp_path)
+    (disk / "models").mkdir()
+    fstab = tmp_path / "fstab"
+    fstab.write_text("UUID=system / ext4 defaults 0 1\n")
+    original_mkdir = type(source).mkdir
+    original_atomic = module.atomic_write
+    exhausted = False
+
+    def mkdir(path, *args, **kwargs):
+        nonlocal exhausted
+        if path == source:
+            exhausted = True
+            raise OSError("No space left on device")
+        return original_mkdir(path, *args, **kwargs)
+
+    def atomic(path, *args, **kwargs):
+        if exhausted:
+            raise OSError("No space left on device")
+        return original_atomic(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(type(source), "mkdir", mkdir)
+    monkeypatch.setattr(module, "atomic_write", atomic)
+    migration = Migration(tmp_path / "state", run=commands(disk), fstab=fstab)
+    with pytest.raises(OSError, match="No space"):
+        migration.switch(source, disk / "models", mount)
+    assert (source / "model").read_bytes() == b"weights"
+
+
+@pytest.mark.parametrize(
+    "response", [{}, {"queue_running": []}, {"queue_running": 0, "queue_pending": []}]
+)
+def test_unknown_queue_response_is_not_treated_as_idle(monkeypatch, response):
+    from minimax import storage_migration as module
+
+    monkeypatch.setattr(module, "urlopen", lambda *args, **kwargs: StringIO(json.dumps(response)))
+    with pytest.raises(RuntimeError, match="队列"):
+        Migration.assert_queue_empty()
+
+
+def test_queue_is_rechecked_after_ingress_stops_before_comfy_stop(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    monkeypatch.setattr(module, "SERVICES", ("minimax-mobile.service", "minimax-comfyui.service"))
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    fragment = tmp_path / "service"
+    fragment.write_text("[Service]\nExecStart=/usr/bin/true\n")
+    migration = Migration(tmp_path / "state")
+    events = []
+
+    def systemctl(*args):
+        if "--property=ActiveState" in args:
+            return "active"
+        if "--property=FragmentPath" in args:
+            return str(fragment)
+        events.append(args)
+        return ""
+
+    def queue():
+        events.append(("queue-check",))
+        raise RuntimeError("queue became busy")
+
+    monkeypatch.setattr(migration, "user_systemctl", systemctl)
+    monkeypatch.setattr(migration, "assert_queue_empty", queue)
+    with pytest.raises(RuntimeError, match="became busy"), migration.stopped_apps():
+        raise AssertionError("must not enter migration while queue is busy")
+    assert events.index(("stop", "minimax-mobile.service")) < events.index(("queue-check",))
+    assert ("stop", "minimax-comfyui.service") not in events
+    assert ("start", "minimax-mobile.service") in events

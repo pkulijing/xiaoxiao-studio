@@ -1,0 +1,91 @@
+[
+  {
+    "path": "$RECYCLE.BIN",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-2030815057-1811160828-1804613371-1001",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-2030815057-1811160828-1804613371-1001/$I6QVXH9.h2w",
+    "type": "file",
+    "size": 46,
+    "sha256": "b8c1b4231da4067e32390a98dbdb992e735057c0c715209c508d69c71b446605"
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-2030815057-1811160828-1804613371-1001/$IEHGAR4.h2w",
+    "type": "file",
+    "size": 46,
+    "sha256": "41ac8b28069b6baa4dd40fd22544a367062e478bb0ac8e6bc7471365cba2d3a1"
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-2030815057-1811160828-1804613371-1001/$R6QVXH9.h2w",
+    "type": "file",
+    "size": 1073741824,
+    "sha256": "4f9019ca46f05555346575bf9fb5b01907d57ede4fc5b154dada190f7b4a091e"
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-2030815057-1811160828-1804613371-1001/$REHGAR4.h2w",
+    "type": "file",
+    "size": 1073741824,
+    "sha256": "f791cd658fd67c470f718b28758c440f74e7c19627d48449765478665e45fb7e"
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-2030815057-1811160828-1804613371-1001/desktop.ini",
+    "type": "file",
+    "size": 129,
+    "sha256": "e1b9ce9b57957b1a0607a72a057d6b7a9b34ea60f3f8aa8f38a3af979bd23066"
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-3745873728-376265707-1443987744-1001",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "$RECYCLE.BIN/S-1-5-21-3745873728-376265707-1443987744-1001/desktop.ini",
+    "type": "file",
+    "size": 129,
+    "sha256": "e1b9ce9b57957b1a0607a72a057d6b7a9b34ea60f3f8aa8f38a3af979bd23066"
+  },
+  {
+    "path": "System Volume Information",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "System Volume Information/AadRecoveryPasswordDelete",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "System Volume Information/ClientRecoveryPasswordRotation",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "System Volume Information/FveDecryptedVolumeFolder",
+    "type": "directory",
+    "size": 0
+  },
+  {
+    "path": "System Volume Information/IndexerVolumeGuid",
+    "type": "file",
+    "size": 76,
+    "sha256": "733ec4d866af09ee965bb75e8501d32759e246c925ceffe49c54e5750afece0f"
+  },
+  {
+    "path": "System Volume Information/WPSettings.dat",
+    "type": "file",
+    "size": 12,
+    "sha256": "3e3993ea78a0a4718670ba9f8c9ff44fac8a63d3f399a754769cc7f23258fba3"
+  },
+  {
+    "path": "System Volume Information/tracking.log",
+    "type": "file",
+    "size": 20480,
+    "sha256": "e9bcb1eb3ffa182d84b1782cc181731ac5bf7625ed4a71ca269b2f7fd2052fdc"
+  }
+]
