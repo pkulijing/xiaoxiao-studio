@@ -51,11 +51,6 @@
     "delete_outputs_pending": false
   },
   "mobile_browser": {
-    "viewport": [
-      390,
-      844
-    ],
-    "horizontal_overflow": false,
     "playback_ready_state": 4,
     "playback_current_time": 0.352492,
     "duration": 3.9,

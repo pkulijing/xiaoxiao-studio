@@ -1,0 +1,71 @@
+{
+  "main_job": {
+    "id": "6d140df9-08f7-4c9f-b125-9fe1e2b38c0d",
+    "workflow": "lip_sync",
+    "prompt": "",
+    "seed": 0,
+    "seconds": 3.9,
+    "target_id": "a9026179-f558-4a1b-9dde-10fc1d8c4175",
+    "reference_id": "e5ee88ae-dad2-416c-9096-dd6dd04bb645",
+    "created_at": "2026-11-11T17:33:07.019077+00:00",
+    "status": "completed",
+    "error": null,
+    "inputs": [
+      {
+        "id": "a9026179-f558-4a1b-9dde-10fc1d8c4175",
+        "name": "6d5c0be1-5c36-44ca-bace-91b2739f8415.png",
+        "width": 512,
+        "height": 512,
+        "deleted": false,
+        "media_type": "image/png",
+        "duration": null,
+        "sample_rate": null,
+        "channels": null
+      },
+      {
+        "id": "e5ee88ae-dad2-416c-9096-dd6dd04bb645",
+        "name": "speech-ming.wav",
+        "width": 0,
+        "height": 0,
+        "deleted": false,
+        "media_type": "audio/wav",
+        "duration": 3.9,
+        "sample_rate": 24000,
+        "channels": 1
+      }
+    ],
+    "outputs": [
+      {
+        "id": "b66dd9e2-ffda-4ec2-b24c-c14120254a6e",
+        "name": "result_00001.mp4",
+        "width": 512,
+        "height": 512,
+        "deleted": false,
+        "media_type": "video/mp4",
+        "duration": 3.88,
+        "sample_rate": null,
+        "channels": null
+      }
+    ],
+    "hidden": false,
+    "delete_outputs_pending": false
+  },
+  "elapsed_seconds": 45.3225471728947,
+  "download_bytes": 390522,
+  "release_status": 200,
+  "browser": {
+    "css_viewport_width": 390,
+    "scroll_width": 390,
+    "playback_ready_state": 4,
+    "playback_current_time": 0.454788,
+    "width": 512,
+    "height": 512,
+    "duration": 3.9
+  },
+  "services": {
+    "mobile": "active",
+    "lip_sync": "masked and inactive",
+    "port_8190_listening": false,
+    "tailscale_http": 200
+  }
+}
