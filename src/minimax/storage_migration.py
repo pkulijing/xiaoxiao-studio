@@ -380,6 +380,7 @@ class Migration:
                 [
                     "lsblk",
                     "-J",
+                    "--tree",
                     "-b",
                     "-o",
                     "PATH,SERIAL,SIZE,TYPE,FSTYPE,UUID,LABEL,MOUNTPOINTS",

@@ -734,3 +734,49 @@ def test_queue_is_rechecked_after_ingress_stops_before_comfy_stop(tmp_path, monk
     assert events.index(("stop", "minimax-mobile.service")) < events.index(("queue-check",))
     assert ("stop", "minimax-comfyui.service") not in events
     assert ("start", "minimax-mobile.service") in events
+
+
+@pytest.mark.parametrize("partition_count", [0, 1, 2])
+def test_device_probe_explicitly_requests_json_tree(tmp_path, monkeypatch, partition_count):
+    from minimax import storage_migration as module
+
+    device = tmp_path / "disk"
+    partition = tmp_path / "disk-part1"
+    monkeypatch.setattr(module, "DEVICE", device)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    manifest = tmp_path / "inventory.json"
+    manifest.write_text('[{"path":"known"}]')
+    monkeypatch.setattr(module, "TARGET_INVENTORY", manifest)
+    monkeypatch.setattr(module, "inventory", lambda root: [{"path": "known"}])
+    calls = []
+
+    def command(args, **kwargs):
+        calls.append(args)
+        if args[0] == "lsblk":
+            parts = [
+                {
+                    "type": "part",
+                    "path": str(partition),
+                    "fstype": "ntfs",
+                    "uuid": "E6205E35205E0D45",
+                    "mountpoints": ["/media/jing/E6205E35205E0D45"],
+                }
+                for _ in range(partition_count)
+            ]
+            disk = {"serial": "MJH305T000789", "size": 1024209543168, "type": "disk"}
+            # 本机 lsblk 未输出 NAME 列时，必须显式 --tree 才提供 children。
+            if "--tree" in args:
+                disk["children"] = parts
+                rows = [disk]
+            else:
+                rows = [disk, *parts]
+            return json.dumps({"blockdevices": rows})
+        if args[0] == "smartctl":
+            return json.dumps({"smart_status": {"passed": False}})
+        raise AssertionError(f"unexpected side effect: {args}")
+
+    migration = Migration(tmp_path / "state")
+    monkeypatch.setattr(migration, "command", command)
+    with pytest.raises(RuntimeError, match="SMART" if partition_count == 1 else "单分区"):
+        migration.prepare_ssd()
+    assert not any(c[0] in ("umount", "mkfs.ext4", "mount") for c in calls)
