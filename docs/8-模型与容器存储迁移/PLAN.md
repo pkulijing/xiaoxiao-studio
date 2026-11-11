@@ -139,3 +139,9 @@ Docker 已执行 `docker version`、`docker info`、`docker system df`、`docker
 - [Docker daemon 配置](https://docs.docker.com/engine/daemon/)：data-root 可指定 daemon 存储目录；containerd image store 的数据目录需单独配置。
 - [Hugging Face 环境变量](https://huggingface.co/docs/huggingface_hub/main/package_reference/environment_variables)：HF_HOME 包含缓存及 token；HF_HUB_CACHE 等可单独覆盖，变量需在导入前设置。
 - [ModelScope 上游源码](https://github.com/modelscope/modelscope/blob/master/modelscope/hub/utils/utils.py)：get_cache_dir 使用 MODELSCOPE_CACHE，缺省落 ~/.cache/modelscope/hub；本机 `.venv/lib/python3.12/site-packages/modelscope/hub/utils/utils.py:182` 已核对相同逻辑。
+
+## 七、清理执行范围（2026-11-12）
+
+用户继续授权清理旧副本。迁移后的 npm 索引发生真实内容变化；保留 `/home/jing/.npm/_cacache.storage-backup`，不反向覆盖新缓存。其余 13 项由正式清理入口在删除前验证 UUID、bind 同一性和 checksum；不额外重复执行一轮全量预检。新增明确排除源路径参数，未登记排除项在任何删除前拒绝，排除项不改变迁移状态。Docker 旧目录仍保留到重启验收。
+
+关键用例：主 cleanup 入口实际清理临时匹配副本，保留不匹配但明确排除的副本与原记录；重跑幂等；拼错排除项无任何删除；未排除差异项继续拒绝；其他 action 禁用清理参数。

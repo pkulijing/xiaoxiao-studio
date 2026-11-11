@@ -1033,3 +1033,86 @@ def test_finalize_refuses_socket_activation_when_daemon_is_inactive(tmp_path, mo
     with pytest.raises(RuntimeError, match="未运行"):
         migration.finalize_docker()
     assert not any(args[0] == "docker" for args in calls)
+
+
+def cleanup_layout(tmp_path, monkeypatch):
+    """用同文件系统别名模拟 bind，实际 rsync 校验只接触临时数据。"""
+    disk = tmp_path / "disk"
+    disk.mkdir()
+    records = {}
+    paths = {}
+    for name in ("models", "npm"):
+        source = tmp_path / name
+        destination = disk / name
+        destination.mkdir()
+        (destination / "data").write_bytes(b"original")
+        backup = source.with_name(name + ".storage-backup")
+        backup.mkdir()
+        (backup / "data").write_bytes(b"original")
+        # 真实 bind 需要 root；同一性判断用临时软链别名覆盖。
+        source.symlink_to(destination, target_is_directory=True)
+        records[str(source)] = {
+            "destination": str(destination),
+            "backup": str(backup),
+            "uuid": "expected",
+            "disk": str(disk),
+            "fstype": "ext4",
+            "phase": "mounted",
+        }
+        paths[name] = (source, destination, backup)
+    (paths["npm"][1] / "data").write_bytes(b"updated!")
+
+    def run(args, **kwargs):
+        if args[0] == "findmnt":
+            return commands(disk, fstype="ext4")(args, **kwargs)
+        return subprocess.run(args, **kwargs)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state", run=run)
+    migration.save({"binds": records})
+    return migration, paths
+
+
+def test_cleanup_cli_preserves_excluded_changed_backup_and_its_state(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    original = migration.load()["binds"][str(paths["npm"][0])].copy()
+    monkeypatch.setattr(module, "Migration", lambda *args, **kwargs: migration)
+    module.main(["cleanup", "--exclude-source", str(paths["npm"][0])])
+    assert not paths["models"][2].exists()
+    assert paths["models"][1].joinpath("data").read_bytes() == b"original"
+    assert paths["npm"][2].joinpath("data").read_bytes() == b"original"
+    assert paths["npm"][1].joinpath("data").read_bytes() == b"updated!"
+    state = migration.load()["binds"]
+    assert state[str(paths["models"][0])]["phase"] == "cleaned"
+    assert state[str(paths["npm"][0])] == original
+    # 同一个受限入口可以幂等重跑，仍保留被排除的目录。
+    module.main(["cleanup", "--exclude-source", str(paths["npm"][0])])
+    assert paths["npm"][2].is_dir()
+
+
+def test_cleanup_unknown_exclusion_fails_before_any_deletion(tmp_path, monkeypatch):
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    original = migration.load()
+    with pytest.raises(RuntimeError, match="未登记"):
+        migration.cleanup(exclude_sources=[str(tmp_path / "typo")])
+    assert all(backup.is_dir() for _, _, backup in paths.values())
+    assert migration.load() == original
+
+
+def test_cleanup_without_exclusion_still_rejects_changed_backup(tmp_path, monkeypatch):
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    with pytest.raises(RuntimeError, match="内容校验不一致"):
+        migration.cleanup()
+    assert paths["npm"][2].joinpath("data").read_bytes() == b"original"
+    assert migration.load()["binds"][str(paths["npm"][0])]["phase"] == "mounted"
+
+
+def test_cleanup_exclusion_flag_rejected_for_other_actions(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    monkeypatch.setattr(module, "Migration", lambda *a, **k: pytest.fail("不应执行操作"))
+    with pytest.raises(SystemExit) as exc:
+        module.main(["apply", "--idle", "--exclude-source", str(tmp_path)])
+    assert exc.value.code == 2

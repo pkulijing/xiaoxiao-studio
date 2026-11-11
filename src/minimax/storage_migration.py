@@ -351,10 +351,18 @@ class Migration:
         records[str(source)]["phase"] = "mounted"
         self.save(state)
 
-    def cleanup(self):
+    def cleanup(self, *, exclude_sources=()):
         self.root()
         state = self.load()
-        for name, record in state.get("binds", {}).items():
+        records = state.get("binds", {})
+        excluded = set(map(str, exclude_sources))
+        unknown = excluded.difference(records)
+        if unknown:
+            raise RuntimeError("排除项未登记，拒绝清理：" + ", ".join(sorted(unknown)))
+        for name, record in records.items():
+            if name in excluded:
+                print(f"按指定范围保留旧副本：{record['backup']}", flush=True)
+                continue
             source, destination, backup = (
                 Path(name),
                 Path(record["destination"]),
@@ -371,6 +379,7 @@ class Migration:
             if backup.is_symlink() or backup != source.with_name(source.name + ".storage-backup"):
                 raise RuntimeError("备份路径异常")
             if record["phase"] == "mounted":
+                print(f"完整校验旧副本：{backup}", flush=True)
                 self.verify_pair(backup, destination, mount)
                 record["phase"] = "cleaning"
                 record["cleanup_verified"] = True
@@ -381,6 +390,7 @@ class Migration:
                 shutil.rmtree(backup)
             record["phase"] = "cleaned"
             self.save(state)
+            print(f"已清理旧副本：{backup}", flush=True)
 
     @staticmethod
     def validate_device(row):
@@ -856,7 +866,15 @@ def main(argv=None):
     parser.add_argument(
         "--idle", action="store_true", help="确认应用没有正在执行的任务，允许短暂停服"
     )
+    parser.add_argument(
+        "--exclude-source",
+        action="append",
+        default=[],
+        help="仅用于 cleanup：保留该已登记源路径的旧副本，可重复指定",
+    )
     args = parser.parse_args(argv)
+    if args.exclude_source and args.action != "cleanup":
+        parser.error("--exclude-source 仅用于 cleanup")
     migration = Migration(Path("/var/lib/minimax-storage"))
     if args.action == "check":
         migration.mounted(DATA_MOUNT)
@@ -897,7 +915,7 @@ def main(argv=None):
         elif args.action == "restore-apps":
             migration.restore_apps()
         elif args.action == "cleanup":
-            migration.cleanup()
+            migration.cleanup(exclude_sources=args.exclude_source)
             print("已清理校验通过的 bind 源备份；Docker 旧目录仍保留到重启验收。")
         else:
             for source, record in migration.load().get("binds", {}).items():
