@@ -1,0 +1,149 @@
+{
+  "observed_at": "2026-11-12T01:10:14.896699+08:00",
+  "system_disk_df_display": {
+    "before": {
+      "size": "469G",
+      "used": "392G",
+      "available": "54G",
+      "use_percent": "89%"
+    },
+    "after": {
+      "size": "469G",
+      "used": "147G",
+      "available": "298G",
+      "use_percent": "34%"
+    }
+  },
+  "target_disks_df_display": {
+    "/srv/ai-storage": {
+      "size": "938G",
+      "used": "77G",
+      "available": "852G",
+      "use_percent": "9%"
+    },
+    "/mnt/1C46F5D146F5ABA0": {
+      "size": "1.9T",
+      "used": "1.2T",
+      "available": "738G",
+      "use_percent": "62%"
+    }
+  },
+  "bindings": [
+    {
+      "source": "/home/jing/Developer/minimax/models",
+      "destination": "/mnt/1C46F5D146F5ABA0/minimax-storage/models",
+      "backup": "/home/jing/Developer/minimax/models.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/third_party/ComfyUI/models",
+      "destination": "/mnt/1C46F5D146F5ABA0/minimax-storage/comfyui-models",
+      "backup": "/home/jing/Developer/minimax/third_party/ComfyUI/models.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/.cache/pip",
+      "destination": "/mnt/1C46F5D146F5ABA0/minimax-storage/cache/pip",
+      "backup": "/home/jing/.cache/pip.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/.npm/_cacache",
+      "destination": "/mnt/1C46F5D146F5ABA0/minimax-storage/cache/npm",
+      "backup": "/home/jing/.npm/_cacache.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/.cache/modelscope",
+      "destination": "/mnt/1C46F5D146F5ABA0/minimax-storage/cache/legacy-modelscope",
+      "backup": "/home/jing/.cache/modelscope.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/third_party/ComfyUI/.venv",
+      "destination": "/srv/ai-storage/runtime/home/jing/Developer/minimax/third_party/ComfyUI/.venv",
+      "backup": "/home/jing/Developer/minimax/third_party/ComfyUI/.venv.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/third_party/audio-breeze/.venv",
+      "destination": "/srv/ai-storage/runtime/home/jing/Developer/minimax/third_party/audio-breeze/.venv",
+      "backup": "/home/jing/Developer/minimax/third_party/audio-breeze/.venv.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/third_party/MeanVC2/.venv",
+      "destination": "/srv/ai-storage/runtime/home/jing/Developer/minimax/third_party/MeanVC2/.venv",
+      "backup": "/home/jing/Developer/minimax/third_party/MeanVC2/.venv.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/third_party/SoulX-FlashHead/.venv",
+      "destination": "/srv/ai-storage/runtime/home/jing/Developer/minimax/third_party/SoulX-FlashHead/.venv",
+      "backup": "/home/jing/Developer/minimax/third_party/SoulX-FlashHead/.venv.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/.cache/uv",
+      "destination": "/srv/ai-storage/runtime/home/jing/.cache/uv",
+      "backup": "/home/jing/.cache/uv.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/.cache/uv",
+      "destination": "/srv/ai-storage/runtime/home/jing/Developer/minimax/.cache/uv",
+      "backup": "/home/jing/Developer/minimax/.cache/uv.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/tmp/uv-meanvc-cache",
+      "destination": "/srv/ai-storage/runtime/tmp/uv-meanvc-cache",
+      "backup": "/tmp/uv-meanvc-cache.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/tmp/flow-uv-cache",
+      "destination": "/srv/ai-storage/runtime/tmp/flow-uv-cache",
+      "backup": "/tmp/flow-uv-cache.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    },
+    {
+      "source": "/home/jing/Developer/minimax/third_party/SoulX-FlashHead/.compile-cache",
+      "destination": "/srv/ai-storage/runtime/home/jing/Developer/minimax/third_party/SoulX-FlashHead/.compile-cache",
+      "backup": "/home/jing/Developer/minimax/third_party/SoulX-FlashHead/.compile-cache.storage-backup",
+      "backup_absent": true,
+      "samefile": true
+    }
+  ],
+  "old_docker_root_absent": true,
+  "docker_root": "/srv/ai-storage/docker",
+  "running_container_count": 11,
+  "healthy_container_count": 10,
+  "containers_without_healthcheck": 1,
+  "user_services": {
+    "minimax-comfyui.service": "active",
+    "minimax-lip-sync.service": "active",
+    "minimax-mobile.service": "active"
+  },
+  "http_status": {
+    "8188": 200,
+    "8189": 200,
+    "8190": 200
+  },
+  "full_content_rescan": false,
+  "host_reboot_performed": false,
+  "root_state_file_read": false
+}
