@@ -19,6 +19,9 @@ from urllib.request import urlopen
 PROJECT = Path("/home/jing/Developer/minimax")
 DATA = Path("/mnt/1C46F5D146F5ABA0")
 SSD = Path("/srv/ai-storage")
+NPM_CACHE = Path("/home/jing/.npm/_cacache")
+DOCKER_OLD_ROOT = Path("/var/lib/docker")
+DOCKER_CONFIG = Path("/etc/docker/daemon.json")
 DEVICE = Path("/dev/disk/by-id/nvme-J.ZAO_QL_SERIES_1TB_SSD_MJH305T000789")
 SERVICES = ("minimax-mobile.service", "minimax-lip-sync.service", "minimax-comfyui.service")
 TARGET_INVENTORY = Path(__file__).resolve().parents[2] / "configs/storage-target-inventory.json"
@@ -351,7 +354,7 @@ class Migration:
         records[str(source)]["phase"] = "mounted"
         self.save(state)
 
-    def cleanup(self, *, exclude_sources=()):
+    def cleanup(self, *, exclude_sources=(), use_existing_verification=False):
         self.root()
         state = self.load()
         records = state.get("binds", {})
@@ -370,6 +373,7 @@ class Migration:
             )
             mount = Mount(Path(record["disk"]), record["uuid"], record["fstype"])
             self.mounted(mount)
+            self.safe_destination(destination, mount)
             if record["phase"] not in ("mounted", "cleaning", "cleaned") or not source.samefile(
                 destination
             ):
@@ -379,18 +383,84 @@ class Migration:
             if backup.is_symlink() or backup != source.with_name(source.name + ".storage-backup"):
                 raise RuntimeError("备份路径异常")
             if record["phase"] == "mounted":
-                print(f"完整校验旧副本：{backup}", flush=True)
-                self.verify_pair(backup, destination, mount)
+                if source == NPM_CACHE:
+                    print(f"按用户授权丢弃可重建的 npm 旧缓存：{backup}", flush=True)
+                    record["cleanup_disposable_cache"] = True
+                elif use_existing_verification:
+                    # mounted 只在 switch 已完成 checksum 并验证 bind 生效后登记。
+                    print(f"复用切换时已完成的内容校验：{backup}", flush=True)
+                    record["cleanup_verification"] = "at-switch"
+                else:
+                    print(f"完整校验旧副本：{backup}", flush=True)
+                    self.verify_pair(backup, destination, mount)
+                    record["cleanup_verified"] = True
                 record["phase"] = "cleaning"
-                record["cleanup_verified"] = True
                 self.save(state)
-            if not record.get("cleanup_verified"):
+            if not (
+                record.get("cleanup_verified")
+                or (source == NPM_CACHE and record.get("cleanup_disposable_cache"))
+                or record.get("cleanup_verification") == "at-switch"
+            ):
                 raise RuntimeError("缺少清理前校验记录")
             if backup.exists():
                 shutil.rmtree(backup)
             record["phase"] = "cleaned"
             self.save(state)
             print(f"已清理旧副本：{backup}", flush=True)
+
+    def cleanup_docker(self):
+        self.root()
+        state = self.load()
+        snapshot = state.get("docker", {})
+        if snapshot.get("phase") != "verified" or not state.get("ssd_uuid"):
+            raise RuntimeError("Docker 迁移尚未验收，不能删除旧目录")
+        mount = Mount(SSD, state["ssd_uuid"], "ext4")
+        self.mounted(mount)
+        destination = SSD / "docker"
+        self.safe_destination(destination, mount)
+        active = self.command(
+            ["systemctl", "show", "docker.service", "--property=ActiveState", "--value"],
+            timeout=10,
+        ).strip()
+        if active != "active":
+            raise RuntimeError("Docker daemon 未运行，不能删除旧目录")
+        info = json.loads(
+            self.command(
+                ["docker", "--host=unix:///var/run/docker.sock", "info", "--format", "{{json .}}"],
+                timeout=10,
+            )
+        )
+        config = json.loads(DOCKER_CONFIG.read_text())
+        if (
+            info.get("ServerErrors")
+            or info.get("DockerRootDir") != str(destination)
+            or info.get("Driver") != "overlay2"
+            or config.get("data-root") != str(destination)
+        ):
+            raise RuntimeError("Docker 当前存储或持久配置未指向新盘，拒绝清理")
+        old = DOCKER_OLD_ROOT
+        if old.is_symlink() or (old.exists() and not old.is_dir()):
+            raise RuntimeError("Docker 旧目录类型异常")
+        mounts = json.loads(
+            self.command(["findmnt", "--json", "--list", "--output", "TARGET"], timeout=10)
+        )["filesystems"]
+        if any(Path(row["target"]).is_relative_to(old) for row in mounts):
+            raise RuntimeError("Docker 旧目录内仍有挂载，拒绝删除")
+        if old.exists() and old.samefile(destination):
+            raise RuntimeError("Docker 旧目录与新目录是同一对象，拒绝删除")
+        if snapshot.get("old_root_cleanup") == "cleaned":
+            if old.exists():
+                raise RuntimeError("Docker 已清理的旧目录重新出现，请先核查")
+            print("Docker 旧目录此前已清理。", flush=True)
+            return
+        snapshot["old_root_cleanup"] = "cleaning"
+        self.save(state)
+        if old.exists():
+            print(f"清理已停用的 Docker 旧目录：{old}", flush=True)
+            shutil.rmtree(old)
+        snapshot["old_root_cleanup"] = "cleaned"
+        self.save(state)
+        print("Docker 旧目录已清理；新盘上的镜像、容器和数据卷保持不变。", flush=True)
 
     @staticmethod
     def validate_device(row):
@@ -650,7 +720,7 @@ class Migration:
             raise RuntimeError("Docker 存储方案与计划不符，停止")
         if state.get("docker"):
             raise RuntimeError("Docker 存在未完成迁移，先按原始快照恢复服务；拒绝覆盖快照")
-        config_path = Path("/etc/docker/daemon.json")
+        config_path = DOCKER_CONFIG
         original = config_path.read_text() if config_path.exists() else "{}\n"
         config = json.loads(original)
         if config.get("data-root", "/var/lib/docker") != "/var/lib/docker":
@@ -838,7 +908,7 @@ def model_pairs():
 def cache_pairs():
     sources = [
         (Path("/home/jing/.cache/pip"), "pip"),
-        (Path("/home/jing/.npm/_cacache"), "npm"),
+        (NPM_CACHE, "npm"),
         (Path("/home/jing/.cache/modelscope"), "legacy-modelscope"),
     ]
     return [
@@ -872,9 +942,21 @@ def main(argv=None):
         default=[],
         help="仅用于 cleanup：保留该已登记源路径的旧副本，可重复指定",
     )
+    parser.add_argument(
+        "--include-docker",
+        action="store_true",
+        help="仅用于 cleanup：同时删除已验收的 Docker 旧目录",
+    )
+    parser.add_argument(
+        "--use-existing-verification",
+        action="store_true",
+        help="仅用于 cleanup：复用已完成的切换校验，不再全量读取内容；仍核对挂载与路径",
+    )
     args = parser.parse_args(argv)
-    if args.exclude_source and args.action != "cleanup":
-        parser.error("--exclude-source 仅用于 cleanup")
+    if (
+        args.exclude_source or args.include_docker or args.use_existing_verification
+    ) and args.action != "cleanup":
+        parser.error("清理选项仅用于 cleanup")
     migration = Migration(Path("/var/lib/minimax-storage"))
     if args.action == "check":
         migration.mounted(DATA_MOUNT)
@@ -915,8 +997,13 @@ def main(argv=None):
         elif args.action == "restore-apps":
             migration.restore_apps()
         elif args.action == "cleanup":
-            migration.cleanup(exclude_sources=args.exclude_source)
-            print("已清理校验通过的 bind 源备份；Docker 旧目录仍保留到重启验收。")
+            migration.cleanup(
+                exclude_sources=args.exclude_source,
+                use_existing_verification=args.use_existing_verification,
+            )
+            if args.include_docker:
+                migration.cleanup_docker()
+            print("指定范围内的旧副本清理结束。")
         else:
             for source, record in migration.load().get("binds", {}).items():
                 destination = Path(record["destination"])

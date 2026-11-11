@@ -1116,3 +1116,163 @@ def test_cleanup_exclusion_flag_rejected_for_other_actions(tmp_path, monkeypatch
     with pytest.raises(SystemExit) as exc:
         module.main(["apply", "--idle", "--exclude-source", str(tmp_path)])
     assert exc.value.code == 2
+
+
+def test_cleanup_discards_only_known_rebuildable_npm_backup(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "NPM_CACHE", paths["npm"][0], raising=False)
+    monkeypatch.setattr(module, "Migration", lambda *a, **k: migration)
+    module.main(["cleanup"])
+    assert all(not backup.exists() for _, _, backup in paths.values())
+    assert paths["npm"][1].joinpath("data").read_bytes() == b"updated!"
+    record = migration.load()["binds"][str(paths["npm"][0])]
+    assert record["phase"] == "cleaned"
+    assert record["cleanup_disposable_cache"] is True
+    assert not record.get("cleanup_verified")
+    module.main(["cleanup"])
+
+
+def test_disposable_cache_record_cannot_bypass_other_backup_verification(tmp_path, monkeypatch):
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    state = migration.load()
+    record = state["binds"][str(paths["models"][0])]
+    record.update(phase="cleaning", cleanup_disposable_cache=True)
+    migration.save(state)
+    with pytest.raises(RuntimeError, match="缺少清理前校验记录"):
+        migration.cleanup()
+    assert paths["models"][2].is_dir()
+
+
+def old_docker_cleanup_layout(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    disk = tmp_path / "ssd"
+    destination = disk / "docker"
+    destination.mkdir(parents=True)
+    (destination / "volume").write_bytes(b"current database")
+    old = tmp_path / "old-docker"
+    old.mkdir()
+    (old / "volume").write_bytes(b"old database")
+    config = tmp_path / "daemon.json"
+    config.write_text(json.dumps({"data-root": str(destination)}))
+    monkeypatch.setattr(module, "SSD", disk)
+    monkeypatch.setattr(module, "DOCKER_OLD_ROOT", old, raising=False)
+    monkeypatch.setattr(module, "DOCKER_CONFIG", config, raising=False)
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    migration = Migration(tmp_path / "state")
+    migration.save({"ssd_uuid": "new-uuid", "docker": {"phase": "verified"}})
+    monkeypatch.setattr(migration, "mounted", lambda mount: None)
+    info = {"DockerRootDir": str(destination), "Driver": "overlay2"}
+    mounts = [{"target": "/"}]
+
+    def command(args, **kwargs):
+        if args[0] == "systemctl":
+            return "active\n"
+        if args[:3] == ["docker", "--host=unix:///var/run/docker.sock", "info"]:
+            return json.dumps(info)
+        if args[0] == "findmnt":
+            return json.dumps({"filesystems": mounts})
+        pytest.fail(f"不应停服或复制：{args}")
+
+    monkeypatch.setattr(migration, "command", command)
+    return migration, old, destination, info, mounts
+
+
+def test_cleanup_old_docker_cli_deletes_only_unused_old_tree(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    migration, old, destination, _, _ = old_docker_cleanup_layout(tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "Migration", lambda *a, **k: migration)
+    module.main(["cleanup", "--include-docker"])
+    assert not old.exists()
+    assert (destination / "volume").read_bytes() == b"current database"
+    assert migration.load()["docker"]["old_root_cleanup"] == "cleaned"
+    module.main(["cleanup", "--include-docker"])
+
+
+@pytest.mark.parametrize(
+    "condition",
+    ["unverified", "active-old-root", "old-submount", "symlink", "config-old-root", "wrong-uuid"],
+)
+def test_cleanup_old_docker_rejects_unsafe_state(tmp_path, monkeypatch, condition):
+    from minimax import storage_migration as module
+
+    migration, old, destination, info, mounts = old_docker_cleanup_layout(tmp_path, monkeypatch)
+    if condition == "unverified":
+        state = migration.load()
+        state["docker"]["phase"] = "switched"
+        migration.save(state)
+    elif condition == "active-old-root":
+        info["DockerRootDir"] = str(old)
+    elif condition == "old-submount":
+        mounts.append({"target": str(old / "overlay2/merged")})
+    elif condition == "symlink":
+        (old / "volume").unlink()
+        old.rmdir()
+        old.symlink_to(destination, target_is_directory=True)
+    elif condition == "config-old-root":
+        module.DOCKER_CONFIG.write_text(json.dumps({"data-root": str(old)}))
+    else:
+
+        def reject_mount(mount):
+            raise RuntimeError("磁盘未正确挂载")
+
+        monkeypatch.setattr(migration, "mounted", reject_mount)
+    with pytest.raises(RuntimeError):
+        migration.cleanup_docker()
+    assert old.exists()
+    assert (destination / "volume").read_bytes() == b"current database"
+
+
+def test_cleanup_old_docker_resumes_partial_deletion(tmp_path, monkeypatch):
+    migration, old, destination, _, _ = old_docker_cleanup_layout(tmp_path, monkeypatch)
+    state = migration.load()
+    state["docker"]["old_root_cleanup"] = "cleaning"
+    migration.save(state)
+    migration.cleanup_docker()
+    assert not old.exists()
+    assert (destination / "volume").read_bytes() == b"current database"
+
+
+def test_cleanup_cli_reuses_completed_switch_verification_without_rescanning(tmp_path, monkeypatch):
+    from minimax import storage_migration as module
+
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    monkeypatch.setattr(module, "NPM_CACHE", paths["npm"][0])
+    monkeypatch.setattr(module, "Migration", lambda *a, **k: migration)
+    original_command = migration.command
+
+    def command(args, **kwargs):
+        if args[0] == "rsync":
+            pytest.fail("用户选择复用已完成的切换校验，不应再扫描内容")
+        return original_command(args, **kwargs)
+
+    monkeypatch.setattr(migration, "command", command)
+    module.main(["cleanup", "--use-existing-verification"])
+    assert all(not backup.exists() for _, _, backup in paths.values())
+    record = migration.load()["binds"][str(paths["models"][0])]
+    assert record["phase"] == "cleaned"
+    assert record["cleanup_verification"] == "at-switch"
+    assert not record.get("cleanup_verified")
+    assert paths["npm"][1].joinpath("data").read_bytes() == b"updated!"
+
+
+def test_cleanup_existing_verification_still_rejects_replaced_destination(tmp_path, monkeypatch):
+    migration, paths = cleanup_layout(tmp_path, monkeypatch)
+    destination = paths["models"][1]
+    outside = tmp_path / "outside"
+    destination.rename(outside)
+    destination.symlink_to(outside, target_is_directory=True)
+    with pytest.raises(RuntimeError, match="链接"):
+        migration.cleanup(use_existing_verification=True)
+    assert all(backup.is_dir() for _, _, backup in paths.values())
+
+
+def test_cleanup_old_docker_keeps_cleaned_terminal_state_on_rerun(tmp_path, monkeypatch):
+    migration, old, _, _, _ = old_docker_cleanup_layout(tmp_path, monkeypatch)
+    migration.cleanup_docker()
+    assert not old.exists()
+    monkeypatch.setattr(migration, "save", lambda state: pytest.fail("cleaned 终态不应回退或重写"))
+    migration.cleanup_docker()

@@ -142,6 +142,6 @@ Docker 已执行 `docker version`、`docker info`、`docker system df`、`docker
 
 ## 七、清理执行范围（2026-11-12）
 
-用户继续授权清理旧副本。迁移后的 npm 索引发生真实内容变化；保留 `/home/jing/.npm/_cacache.storage-backup`，不反向覆盖新缓存。其余 13 项由正式清理入口在删除前验证 UUID、bind 同一性和 checksum；不额外重复执行一轮全量预检。新增明确排除源路径参数，未登记排除项在任何删除前拒绝，排除项不改变迁移状态。Docker 旧目录仍保留到重启验收。
+用户继续授权清理旧副本，并明确要求丢弃可重建的 npm 旧缓存。迁移后的 npm 索引虽有更新，仍可直接删除旧 `_cacache.storage-backup`，不反向覆盖新缓存。用户指出复制切换已完成 checksum，拒绝重复全量读取。其余 13 项通过 `--use-existing-verification` 复用已完成的切换校验；正式清理仍核对 UUID、bind 同一性、旧副本路径及已完成切换状态，单独登记 at-switch，不冒充当前重新扫描。默认未指定选项时仍严格比较内容。新增明确排除源路径参数，未登记排除项在任何删除前拒绝，排除项不改变迁移状态。npm 单独登记为可重建缓存丢弃，不冒充 checksum 已通过，其他路径不能借此跳过内容校验。用户已明确要求完成空间释放，不保留旧 Docker 大目录；这覆盖原方案的等待重启策略。使用 `cleanup --include-docker`：只在迁移记录 verified、新盘 UUID 匹配、本机 socket 的 DockerRootDir 和持久配置都指向新盘、旧目录类型正常且树内无挂载时，删除旧 `/var/lib/docker`。不停止当前容器，不重新复制或比较整个 Docker 内容；记录 cleaning/cleaned 以支持中断续清。重启验收另行安排，不作为旧副本清理的前置。
 
 关键用例：主 cleanup 入口实际清理临时匹配副本，保留不匹配但明确排除的副本与原记录；重跑幂等；拼错排除项无任何删除；未排除差异项继续拒绝；其他 action 禁用清理参数。

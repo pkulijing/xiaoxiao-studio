@@ -76,3 +76,13 @@ Review: 2 轮未收敛，遗留 1 条 finding，见 docs/8-模型与容器存储
 新增功能先红后绿；实际 rsync 临时目录通过 cleanup 主入口校验并删除匹配副本，保留不同的明确排除项，重跑幂等；未知排除项无删除，无排除时仍拒绝内容差异，其他 action 拒绝清理参数。60 项测试、ruff、系统 Python 参数入口、bash 语法和 diff 检查通过。
 
 重档独立审查 clean：①②③④为 gpt-6.1-sol medium，⑤为 gpt-6-astra medium，完整五角度，无降级。只读由任务书约束，未宣称工具强制。此结论针对本次清理增量，不覆盖前文 Docker 已保留的并发边界。
+
+## 按用户要求完成空间释放
+
+用户明确要求丢弃可重建的 npm 旧缓存，并清理旧 Docker 大目录，不等待重启；同时反对复制切换后再次全量读取校验。新增本机固定 npm 缓存的丢弃策略，单独记录 cleanup_disposable_cache，不冒充新旧内容一致。`cleanup --include-docker --use-existing-verification` 复用 switch 完成 mounted 前必经的 checksum，单独记录 at-switch；仍核对 UUID、目标无链接、bind 同一性、备份路径和阶段。未指定复用选项时默认严格内容校验保留。
+
+Docker 删除仅限已验收、当前本机 Unix socket 的 DockerRootDir 与持久配置均指新盘、UUID 匹配且旧树内无挂载的固定旧目录；不会停容器或扫描所有文件内容。清理记录独立保存 cleaning/cleaned，支持中断后续清。
+
+重档第一轮唯一高置信 finding：cleaned 终态重跑时回退到 cleaning，中断后可能误把后来重建的目录当作旧副本续删。新增隔离回归先红后绿，cleaned 且旧路径不存在时直接返回、不再保存中间状态；路径重现仍拒绝。第二轮完整五角度 clean，①②③④为 gpt-6.1-sol medium、⑤为 gpt-6-astra medium，无降级，只读由任务书约束。
+
+73 项迁移测试通过，包含真实 rsync 临时目录、默认严格校验、明确排除、npm 内容变化后丢弃、复用校验不调用 rsync、目标替换软链拒绝、旧 Docker 清理主入口、危险状态拒绝、中断恢复与终态幂等。ruff、bash 语法、系统 Python 入口和 diff 检查通过；真实主机只核对本机 Docker Root Dir、原生 findmnt JSON 与旧树无挂载，未执行删除。
