@@ -18,7 +18,7 @@
 
 主站 `http://127.0.0.1:8189/` 与原手机 Tailscale 地址均返回 200。`minimax-lip-sync.service` 已停止并通过用户级 systemd 持久 mask，8190 不再监听；ComfyUI 8188 继续作为后台推理服务运行。原 `.lip-sync/` 素材、模型和独立 CLI 均保留。
 
-开发树经用户确认归入「本地推理链路」。开发期间第 8 轮存储迁移合入主分支，与本轮业务代码无重叠；DEVTREE 文档冲突已按用户确认保留双方、更新轮次列表与总数。主 checkout 已有模型目录修改与其他未跟踪内容不属于本轮，均保留。本轮工作树、分支与 `backup/round20-main-lip-sync-before-main` 备份标签保留，未执行销毁清理。
+开发树经用户确认归入「本地推理链路」。开发期间第 8 轮存储迁移合入主分支，与本轮业务代码无重叠；DEVTREE 文档冲突已按用户确认保留双方、更新轮次列表与总数。主 checkout 已有模型目录修改与其他未跟踪内容不属于本轮，均保留。用户确认收尾清单后，本轮工作树、`round20-main-lip-sync` 分支与 `backup/round20-main-lip-sync-before-main` 备份标签均已清理；主站继续由主 checkout 运行。
 
 ## 局限与后续
 
