@@ -8,7 +8,9 @@ from pathlib import Path
 
 class MediaProbe:
     @staticmethod
-    def video(path: Path) -> tuple[int, int, float]:
+    def video(
+        path: Path, *, min_duration: float = 2, max_duration: float = 8.001
+    ) -> tuple[int, int, float]:
         try:
             result = subprocess.run(
                 [
@@ -37,7 +39,7 @@ class MediaProbe:
                 or width <= 0
                 or height <= 0
                 or not math.isfinite(duration)
-                or not 2 <= duration <= 8.001
+                or not min_duration <= duration <= max_duration
                 or not math.isfinite(audio_duration)
                 or abs(audio_duration - duration) > 0.05
             ):
@@ -52,7 +54,7 @@ class MediaProbe:
             StopIteration,
         ) as exc:
             raise ValueError(
-                "视频无法读取或不符合要求，请确认 ffprobe 可用、MP4 有音轨且长度为 2～8 秒"
+                f"视频无法读取或不符合要求，请确认 ffprobe 可用、MP4 有音轨且长度为 {min_duration:g}～{max_duration:g} 秒"
             ) from exc
 
     @staticmethod

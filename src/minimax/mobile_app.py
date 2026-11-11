@@ -76,6 +76,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
     attempts = {}
 
+    @app.post("/api/lip-sync/release")
+    def release_lip_sync():
+        service.lip_sync.release()
+        return {"message": "模型已释放，下次生成会重新加载。"}
+
     @app.middleware("http")
     async def protect(request: Request, call_next):
         upload_too_large = False

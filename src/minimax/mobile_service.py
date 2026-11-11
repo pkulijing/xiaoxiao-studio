@@ -26,6 +26,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from minimax.audio_transcriber import AudioTranscriber
 from minimax.head_swap_media import HeadSwapMedia
 from minimax.media_probe import MediaProbe
+from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
 
 
@@ -132,8 +133,10 @@ class MobileService:
         self.transcriber = AudioTranscriber(config.repo_root)
         self.workflows = MobileWorkflows(config.repo_root)
         self.prune_empty_job_directories()
+        self.lip_sync = MobileLipSync(self)
 
     def close(self):
+        self.lip_sync.close()
         self.db.close()
 
     def _file(self, file_id):
@@ -535,6 +538,8 @@ class MobileService:
             return {"text": text}
 
     def submit(self, payload):
+        if payload.get("workflow") == "lip_sync":
+            return self.lip_sync.submit(payload)
         if (
             payload.get("workflow") == "tts"
             and payload.get("reference_id")
@@ -560,6 +565,9 @@ class MobileService:
                 return self.get_job(job_id)
             except KeyError:
                 pass
+            if self.lip_sync.busy:
+                raise ValueError("对口型正在生成，请完成后再提交其他任务")
+            self.lip_sync.release()
             if (
                 self.db.execute(
                     "SELECT COUNT(*) FROM jobs WHERE status IN (?,?,?,?)",
@@ -764,6 +772,8 @@ class MobileService:
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
+            if job["workflow"] == "lip_sync":
+                continue
             if stopped is not None and stopped.is_set():
                 return
             if job["status"] not in self.ACTIVE:
@@ -907,7 +917,9 @@ class MobileService:
         suffixes = (
             ("wav", "flac", "mp3")
             if job["workflow"] in {"tts", "voice_convert"}
-            else (("mp4",) if job["workflow"] in {"i2v", "video_head_swap"} else ("png",))
+            else (
+                ("mp4",) if job["workflow"] in {"i2v", "video_head_swap", "lip_sync"} else ("png",)
+            )
         )
         for suffix in suffixes:
             for path in directory.glob(f"result_*.{suffix}"):
@@ -915,7 +927,7 @@ class MobileService:
 
     def _output_file(self, job, relative):
         path = self._path({"kind": "output", "path": relative})
-        video = job["workflow"] in {"i2v", "video_head_swap"}
+        video = job["workflow"] in {"i2v", "video_head_swap", "lip_sync"}
         audio = job["workflow"] in {"tts", "voice_convert"}
         if path.suffix not in (
             {".wav", ".flac", ".mp3"} if audio else ({".mp4"} if video else {".png"})
@@ -957,8 +969,16 @@ class MobileService:
                 path, expected_frames=job["video_frames"], expected_audio=job["video_has_audio"]
             )
         elif video:
-            width, height, duration = MediaProbe.video(path)
-            if abs(duration - job.get("seconds", 5)) > 1 / 24:
+            if job["workflow"] == "lip_sync":
+                width, height, duration = MediaProbe.video(
+                    path, min_duration=0.001, max_duration=60.05
+                )
+                if (width, height) != (512, 512):
+                    raise ValueError("对口型视频尺寸须为 512×512")
+            else:
+                width, height, duration = MediaProbe.video(path)
+            tolerance = 0.05 if job["workflow"] == "lip_sync" else 1 / 24
+            if abs(duration - job.get("seconds", 5)) > tolerance:
                 raise ValueError("视频时长与所选时长不一致")
         else:
             with Image.open(path) as image:

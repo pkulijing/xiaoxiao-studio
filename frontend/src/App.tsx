@@ -13,6 +13,7 @@ import {
   type Workflow,
 } from "./api";
 import { createJobId } from "./id";
+import { LipSyncComposer } from "./LipSyncComposer";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
 
@@ -32,6 +33,7 @@ const workflowNames: Record<Workflow, string> = {
   i2i: "图片编辑",
   i2v: "图生视频",
   video_head_swap: "视频换头",
+  lip_sync: "语音驱动人像",
   tts: "文字生成语音",
   voice_convert: "声音转换",
 };
@@ -41,6 +43,7 @@ const submitNames: Record<Workflow, string> = {
   i2i: "开始编辑",
   i2v: "生成视频",
   video_head_swap: "开始视频换头",
+  lip_sync: "生成对口型视频",
   tts: "生成语音",
   voice_convert: "开始声音转换",
 };
@@ -69,10 +72,15 @@ export default function App() {
     () => readSelection().videoTarget ?? null,
   );
   const [reference, setReference] = useState<ImageFile | null>(() => readSelection().reference);
+  const [lipAudio, setLipAudio] = useState<ImageFile | null>(
+    () => readSelection().lipAudio ?? null,
+  );
   const [domain, setDomain] = useState<"image" | "video" | "audio">(() => {
     const saved = localStorage.getItem("studio-domain");
     if (saved === "image" || saved === "video" || saved === "audio") return saved;
-    return draft?.workflow === "i2v" || draft?.workflow === "video_head_swap" ? "video" : "image";
+    return ["i2v", "video_head_swap", "lip_sync"].includes(draft?.workflow ?? "")
+      ? "video"
+      : "image";
   });
   useEffect(() => {
     localStorage.setItem("studio-domain", domain);
@@ -147,6 +155,7 @@ export default function App() {
     setTarget((current) => (current && deletedIds.has(current.id) ? null : current));
     setReference((current) => (current && deletedIds.has(current.id) ? null : current));
     setVideoTarget((current) => (current && deletedIds.has(current.id) ? null : current));
+    setLipAudio((current) => (current && deletedIds.has(current.id) ? null : current));
   }
   async function removeJobs(ids: string[], batch = false) {
     if (
@@ -208,8 +217,11 @@ export default function App() {
     return () => window.removeEventListener("studio-auth-required", requireLogin);
   }, []);
   useEffect(() => {
-    localStorage.setItem("studio-selection", JSON.stringify({ target, reference, videoTarget }));
-  }, [target, reference, videoTarget]);
+    localStorage.setItem(
+      "studio-selection",
+      JSON.stringify({ target, reference, videoTarget, lipAudio }),
+    );
+  }, [target, reference, videoTarget, lipAudio]);
   useEffect(() => {
     localStorage.setItem("studio-theme", theme);
     const media = theme === "system" ? window.matchMedia("(prefers-color-scheme: dark)") : null;
@@ -613,7 +625,7 @@ export default function App() {
                   setDomain(
                     job.workflow === "tts" || job.workflow === "voice_convert"
                       ? "audio"
-                      : job.workflow === "i2v" || job.workflow === "video_head_swap"
+                      : ["i2v", "video_head_swap", "lip_sync"].includes(job.workflow)
                         ? "video"
                         : "image",
                   );
@@ -671,8 +683,10 @@ export default function App() {
                 {(Object.keys(workflowNames) as Workflow[])
                   .filter((kind) =>
                     domain === "video"
-                      ? kind === "i2v" || kind === "video_head_swap"
-                      : !["i2v", "video_head_swap", "tts", "voice_convert"].includes(kind),
+                      ? ["i2v", "video_head_swap", "lip_sync"].includes(kind)
+                      : !["i2v", "video_head_swap", "lip_sync", "tts", "voice_convert"].includes(
+                          kind,
+                        ),
                   )
                   .map((kind) => (
                     <button
@@ -686,204 +700,232 @@ export default function App() {
                     </button>
                   ))}
               </div>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!ready || !validSeed || uploading || pendingRef.current) return;
-                  void action(async () => {
-                    if (pendingRef.current) return;
-                    const id = createJobId();
-                    const pending: PendingSubmission = {
-                      id,
-                      payload: {
+              {workflow === "lip_sync" ? (
+                <LipSyncComposer
+                  csrf={csrf}
+                  disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                  image={target}
+                  audio={lipAudio}
+                  onImageChange={setTarget}
+                  onAudioChange={setLipAudio}
+                  revision={assetRevision}
+                  onChanged={filesChanged}
+                  onSubmit={(payload) =>
+                    action(async () => {
+                      if (pendingRef.current) return;
+                      const id = createJobId();
+                      const pending = { id, payload: { ...payload, id } };
+                      savePending(pending);
+                      await sendPending(pending, true);
+                    })
+                  }
+                />
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!ready || !validSeed || uploading || pendingRef.current) return;
+                    void action(async () => {
+                      if (pendingRef.current) return;
+                      const id = createJobId();
+                      const pending: PendingSubmission = {
                         id,
-                        workflow,
-                        prompt:
-                          workflow === "video_head_swap"
-                            ? headSwapDescription.trim()
-                            : workflow === "qwen"
-                              ? ""
-                              : prompt.trim(),
-                        aspect,
-                        seed: seed ? Number(seed) : null,
-                        target_id:
-                          workflow === "video_head_swap"
-                            ? (videoTarget?.id ?? null)
-                            : workflow !== "moss"
-                              ? (target?.id ?? null)
+                        payload: {
+                          id,
+                          workflow,
+                          prompt:
+                            workflow === "video_head_swap"
+                              ? headSwapDescription.trim()
+                              : workflow === "qwen"
+                                ? ""
+                                : prompt.trim(),
+                          aspect,
+                          seed: seed ? Number(seed) : null,
+                          target_id:
+                            workflow === "video_head_swap"
+                              ? (videoTarget?.id ?? null)
+                              : workflow !== "moss"
+                                ? (target?.id ?? null)
+                                : null,
+                          reference_id:
+                            workflow === "qwen" || workflow === "video_head_swap"
+                              ? (reference?.id ?? null)
                               : null,
-                        reference_id:
-                          workflow === "qwen" || workflow === "video_head_swap"
-                            ? (reference?.id ?? null)
-                            : null,
-                        fast: workflow === "video_head_swap" ? false : fast,
-                        ...(workflow === "i2v" ? { seconds } : {}),
-                      },
-                    };
-                    savePending(pending);
-                    await sendPending(pending, true);
-                  });
-                }}
-              >
-                {workflow === "moss" ? (
-                  <>
-                    <label htmlFor="prompt">画面描述</label>
-                    <textarea
-                      id="prompt"
-                      rows={4}
-                      value={prompt}
-                      placeholder="例如：雨后山间的小木屋，暖色灯光，胶片质感…"
-                      onChange={(e) => {
-                        setPrompt(e.target.value);
-                      }}
-                      required
-                    />
-                    <label htmlFor="aspect">画面比例</label>
-                    <select
-                      id="aspect"
-                      value={aspect}
-                      onChange={(e) => {
-                        setAspect(e.target.value);
-                      }}
-                    >
-                      <option value="portrait">竖图 · 适合手机</option>
-                      <option value="square">方图 · 适合分享</option>
-                      <option value="landscape">横图 · 更宽的风景</option>
-                    </select>
-                  </>
-                ) : workflow === "video_head_swap" ? (
-                  <>
-                    <p className="workflow-note">
-                      替换整颗头部，保留身体动作、场景和原音轨。生成通常需要数分钟。
-                    </p>
-                    <div className="uploads">
-                      {imageInput("target", "原视频", "MP4 · 2～8 秒 · 最大 20 MiB", videoTarget)}
-                      {imageInput("reference", "参考人像", "脸部、头发与人物外貌", reference)}
-                    </div>
-                    <p className="hint">
-                      原视频可有声或无声。参考图支持 JPEG、PNG、WebP，最大 20
-                      MB。生成式换头可能改变画面细节。
-                    </p>
-                  </>
-                ) : workflow === "qwen" ? (
-                  <>
-                    <p className="workflow-note">保留底图的动作和场景，使用参考图中的人物身份。</p>
-                    <div className="uploads">
-                      {imageInput("target", "底图", "身体、动作与场景", target)}
-                      {imageInput("reference", "身份参考", "脸部与头发", reference)}
-                    </div>
-                    <p className="hint">
-                      支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。上传后最长边缩至
-                      1024，保留原始比例，并移除照片元信息。生成式换头可能改变底图细节。
-                    </p>
-                  </>
-                ) : (
-                  <>
-                    <p className="workflow-note">
-                      {workflow === "i2i"
-                        ? "用文字编辑图片，生成式编辑可能改变原图细节。"
-                        : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
-                    </p>
-                    {imageInput(
-                      "target",
-                      "输入图片",
-                      workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
-                      target,
-                    )}
-                    <p className="hint">
-                      支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。输入图片最长边限制为
-                      1024。
-                      {workflow === "i2v"
-                        ? "视频尺寸对齐可能轻微改变比例。"
-                        : "生成画幅遵循输入图片比例。"}
-                    </p>
-                    <label htmlFor="prompt">
-                      {workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"}
-                    </label>
-                    <textarea
-                      id="prompt"
-                      rows={4}
-                      required
-                      value={prompt}
-                      onChange={(e) => setPrompt(e.target.value)}
-                      placeholder={
-                        workflow === "i2i"
-                          ? "例如：把背景改成雨后的山林，保留人物动作…"
-                          : "例如：镜头缓慢推进，树叶随风摆动，传来鸟鸣…"
-                      }
-                    />
-                    {workflow === "i2v" && (
-                      <>
-                        <label htmlFor="seconds">视频长度</label>
-                        <select
-                          id="seconds"
-                          value={seconds}
-                          onChange={(e) => setSeconds(Number(e.target.value))}
-                        >
-                          {[2, 3, 4, 5, 6, 7, 8].map((value) => (
-                            <option key={value} value={value}>
-                              {value} 秒
-                            </option>
-                          ))}
-                        </select>
-                        {!validSeconds && <p className="error-text">请选择 2 到 8 秒的整数。</p>}
-                      </>
-                    )}
-                  </>
-                )}
-                <details>
-                  <summary>高级设置</summary>
-                  {workflow === "video_head_swap" && (
+                          fast: workflow === "video_head_swap" ? false : fast,
+                          ...(workflow === "i2v" ? { seconds } : {}),
+                        },
+                      };
+                      savePending(pending);
+                      await sendPending(pending, true);
+                    });
+                  }}
+                >
+                  {workflow === "moss" ? (
                     <>
-                      <label htmlFor="head-swap-description">外貌补充（可选）</label>
-                      <p className="hint">
-                        默认直接使用参考图，无需填写外貌文字。更换参考图会清空此项。
-                      </p>
+                      <label htmlFor="prompt">画面描述</label>
                       <textarea
-                        id="head-swap-description"
+                        id="prompt"
                         rows={4}
-                        value={headSwapDescription}
-                        onChange={(e) => setHeadSwapDescription(e.target.value)}
-                        placeholder="仅在需要额外外貌约束时填写"
+                        value={prompt}
+                        placeholder="例如：雨后山间的小木屋，暖色灯光，胶片质感…"
+                        onChange={(e) => {
+                          setPrompt(e.target.value);
+                        }}
+                        required
                       />
+                      <label htmlFor="aspect">画面比例</label>
+                      <select
+                        id="aspect"
+                        value={aspect}
+                        onChange={(e) => {
+                          setAspect(e.target.value);
+                        }}
+                      >
+                        <option value="portrait">竖图 · 适合手机</option>
+                        <option value="square">方图 · 适合分享</option>
+                        <option value="landscape">横图 · 更宽的风景</option>
+                      </select>
+                    </>
+                  ) : workflow === "video_head_swap" ? (
+                    <>
+                      <p className="workflow-note">
+                        替换整颗头部，保留身体动作、场景和原音轨。生成通常需要数分钟。
+                      </p>
+                      <div className="uploads">
+                        {imageInput("target", "原视频", "MP4 · 2～8 秒 · 最大 20 MiB", videoTarget)}
+                        {imageInput("reference", "参考人像", "脸部、头发与人物外貌", reference)}
+                      </div>
+                      <p className="hint">
+                        原视频可有声或无声。参考图支持 JPEG、PNG、WebP，最大 20
+                        MB。生成式换头可能改变画面细节。
+                      </p>
+                    </>
+                  ) : workflow === "qwen" ? (
+                    <>
+                      <p className="workflow-note">
+                        保留底图的动作和场景，使用参考图中的人物身份。
+                      </p>
+                      <div className="uploads">
+                        {imageInput("target", "底图", "身体、动作与场景", target)}
+                        {imageInput("reference", "身份参考", "脸部与头发", reference)}
+                      </div>
+                      <p className="hint">
+                        支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。上传后最长边缩至
+                        1024，保留原始比例，并移除照片元信息。生成式换头可能改变底图细节。
+                      </p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="workflow-note">
+                        {workflow === "i2i"
+                          ? "用文字编辑图片，生成式编辑可能改变原图细节。"
+                          : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
+                      </p>
+                      {imageInput(
+                        "target",
+                        "输入图片",
+                        workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
+                        target,
+                      )}
+                      <p className="hint">
+                        支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。输入图片最长边限制为
+                        1024。
+                        {workflow === "i2v"
+                          ? "视频尺寸对齐可能轻微改变比例。"
+                          : "生成画幅遵循输入图片比例。"}
+                      </p>
+                      <label htmlFor="prompt">
+                        {workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"}
+                      </label>
+                      <textarea
+                        id="prompt"
+                        rows={4}
+                        required
+                        value={prompt}
+                        onChange={(e) => setPrompt(e.target.value)}
+                        placeholder={
+                          workflow === "i2i"
+                            ? "例如：把背景改成雨后的山林，保留人物动作…"
+                            : "例如：镜头缓慢推进，树叶随风摆动，传来鸟鸣…"
+                        }
+                      />
+                      {workflow === "i2v" && (
+                        <>
+                          <label htmlFor="seconds">视频长度</label>
+                          <select
+                            id="seconds"
+                            value={seconds}
+                            onChange={(e) => setSeconds(Number(e.target.value))}
+                          >
+                            {[2, 3, 4, 5, 6, 7, 8].map((value) => (
+                              <option key={value} value={value}>
+                                {value} 秒
+                              </option>
+                            ))}
+                          </select>
+                          {!validSeconds && <p className="error-text">请选择 2 到 8 秒的整数。</p>}
+                        </>
+                      )}
                     </>
                   )}
-                  <label htmlFor="seed">Seed（留空则随机）</label>
-                  <input
-                    id="seed"
-                    inputMode="numeric"
-                    value={seed}
-                    onChange={(e) => {
-                      setSeed(e.target.value);
-                    }}
-                    placeholder="每次一点新惊喜"
-                  />
-                  {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
-                  {(workflow === "qwen" || workflow === "i2i") && (
-                    <label className="check" htmlFor="fast">
-                      <input
-                        id="fast"
-                        type="checkbox"
-                        checked={fast}
-                        onChange={(e) => {
-                          setFast(e.target.checked);
-                        }}
-                      />
-                      快速模式 · Lightning 4 步（关闭后为 {workflow === "qwen" ? 20 : 40} 步慢档）
-                    </label>
-                  )}
-                </details>
-                <button
-                  type="submit"
-                  className="primary generate"
-                  disabled={
-                    busy || Boolean(uploading) || !ready || !validSeed || Boolean(pendingSubmission)
-                  }
-                >
-                  {busy ? "正在处理…" : submitNames[workflow]}
-                  <span aria-hidden="true">↗</span>
-                </button>
-              </form>
+                  <details>
+                    <summary>高级设置</summary>
+                    {workflow === "video_head_swap" && (
+                      <>
+                        <label htmlFor="head-swap-description">外貌补充（可选）</label>
+                        <p className="hint">
+                          默认直接使用参考图，无需填写外貌文字。更换参考图会清空此项。
+                        </p>
+                        <textarea
+                          id="head-swap-description"
+                          rows={4}
+                          value={headSwapDescription}
+                          onChange={(e) => setHeadSwapDescription(e.target.value)}
+                          placeholder="仅在需要额外外貌约束时填写"
+                        />
+                      </>
+                    )}
+                    <label htmlFor="seed">Seed（留空则随机）</label>
+                    <input
+                      id="seed"
+                      inputMode="numeric"
+                      value={seed}
+                      onChange={(e) => {
+                        setSeed(e.target.value);
+                      }}
+                      placeholder="每次一点新惊喜"
+                    />
+                    {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
+                    {(workflow === "qwen" || workflow === "i2i") && (
+                      <label className="check" htmlFor="fast">
+                        <input
+                          id="fast"
+                          type="checkbox"
+                          checked={fast}
+                          onChange={(e) => {
+                            setFast(e.target.checked);
+                          }}
+                        />
+                        快速模式 · Lightning 4 步（关闭后为 {workflow === "qwen" ? 20 : 40} 步慢档）
+                      </label>
+                    )}
+                  </details>
+                  <button
+                    type="submit"
+                    className="primary generate"
+                    disabled={
+                      busy ||
+                      Boolean(uploading) ||
+                      !ready ||
+                      !validSeed ||
+                      Boolean(pendingSubmission)
+                    }
+                  >
+                    {busy ? "正在处理…" : submitNames[workflow]}
+                    <span aria-hidden="true">↗</span>
+                  </button>
+                </form>
+              )}
             </section>
             <section className="history" id="history">
               <div className="section-heading">
@@ -1109,12 +1151,29 @@ export default function App() {
                               用于视频换头 →
                             </button>
                           )}
+                          {isAudio(file) && (
+                            <button
+                              type="button"
+                              className="reuse"
+                              disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                              onClick={() => {
+                                setLipAudio(file);
+                                setWorkflow("lip_sync");
+                                setDomain("video");
+                                setNotice("已选为源语音，请选择人物图片。");
+                                window.scrollTo({ top: 0, behavior: "smooth" });
+                              }}
+                            >
+                              用于语音驱动人像 →
+                            </button>
+                          )}
                           {!isAudio(file) &&
                             file.media_type !== "video/mp4" &&
                             (
                               [
                                 "i2i",
                                 "i2v",
+                                "lip_sync",
                                 ...(job.workflow === "moss" ? ["qwen"] : []),
                               ] as Workflow[]
                             ).map((kind) => (
@@ -1132,14 +1191,18 @@ export default function App() {
                                     );
                                     setTarget(image);
                                     setWorkflow(kind);
-                                    setDomain(kind === "i2v" ? "video" : "image");
+                                    setDomain(
+                                      kind === "i2v" || kind === "lip_sync" ? "video" : "image",
+                                    );
                                     setPrompt("");
                                     setNotice(
                                       kind === "qwen"
                                         ? "已设为换头底图，请上传身份参考。"
                                         : kind === "i2i"
                                           ? "已设为编辑图片，请填写编辑指令。"
-                                          : "已设为视频首图，请描述动作、镜头与声音。",
+                                          : kind === "lip_sync"
+                                            ? "已选为人物图片，请选择源语音。"
+                                            : "已设为视频首图，请描述动作、镜头与声音。",
                                     );
                                     window.scrollTo({ top: 0, behavior: "smooth" });
                                   })
@@ -1149,7 +1212,9 @@ export default function App() {
                                   ? "用这张图换头 →"
                                   : kind === "i2i"
                                     ? "用于图片编辑 →"
-                                    : "用于生成视频 →"}
+                                    : kind === "lip_sync"
+                                      ? "用于语音驱动人像 →"
+                                      : "用于生成视频 →"}
                               </button>
                             ))}
                         </div>

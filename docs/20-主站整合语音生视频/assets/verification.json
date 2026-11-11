@@ -1,0 +1,78 @@
+{
+  "completed_job": {
+    "id": "350bc431-b93a-4e4a-896a-96e97875dee9",
+    "workflow": "lip_sync",
+    "prompt": "",
+    "seed": 0,
+    "seconds": 3.9,
+    "target_id": "5cb87aa6-e231-4b44-b556-73fdb68a7001",
+    "reference_id": "754ea6e1-97e9-4b8d-a28c-4afa5c8d49d7",
+    "created_at": "2026-11-11T17:21:55.324660+00:00",
+    "status": "completed",
+    "error": null,
+    "inputs": [
+      {
+        "id": "5cb87aa6-e231-4b44-b556-73fdb68a7001",
+        "name": "ddbb6cc6-ed33-4dd1-b13e-d60c79f89850.png",
+        "width": 512,
+        "height": 512,
+        "deleted": false,
+        "media_type": "image/png",
+        "duration": null,
+        "sample_rate": null,
+        "channels": null
+      },
+      {
+        "id": "754ea6e1-97e9-4b8d-a28c-4afa5c8d49d7",
+        "name": "speech-ming.wav",
+        "width": 0,
+        "height": 0,
+        "deleted": false,
+        "media_type": "audio/wav",
+        "duration": 3.9,
+        "sample_rate": 24000,
+        "channels": 1
+      }
+    ],
+    "outputs": [
+      {
+        "id": "33837431-3017-4f8f-9721-544b9d1cb601",
+        "name": "result_00001.mp4",
+        "width": 512,
+        "height": 512,
+        "deleted": false,
+        "media_type": "video/mp4",
+        "duration": 3.88,
+        "sample_rate": null,
+        "channels": null
+      }
+    ],
+    "hidden": false,
+    "delete_outputs_pending": false
+  },
+  "mobile_browser": {
+    "viewport": [
+      390,
+      844
+    ],
+    "horizontal_overflow": false,
+    "playback_ready_state": 4,
+    "playback_current_time": 0.352492,
+    "duration": 3.9,
+    "dimensions": [
+      512,
+      512
+    ],
+    "download_http": 200,
+    "download_bytes": 390522
+  },
+  "shutdown": {
+    "signal": "SIGTERM",
+    "seconds": 0.30051955697126687,
+    "worker_pids": [
+      "2834263"
+    ],
+    "worker_remaining": false,
+    "interrupted_status": "failed"
+  }
+}

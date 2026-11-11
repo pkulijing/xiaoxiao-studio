@@ -29,6 +29,7 @@ export function readSelection(): {
   target: ImageFile | null;
   reference: ImageFile | null;
   videoTarget?: ImageFile | null;
+  lipAudio?: ImageFile | null;
 } {
   return readStored("studio-selection") ?? { target: null, reference: null };
 }

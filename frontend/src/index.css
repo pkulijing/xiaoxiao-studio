@@ -663,6 +663,7 @@ footer button {
 }
 
 .audio-composer audio,
+.lip-sync-composer audio,
 .audio-comparison audio,
 .result audio,
 .asset-card audio {
@@ -673,6 +674,14 @@ footer button {
 }
 .audio-composer input[type="file"] {
   width: 100%;
+}
+.lip-sync-composer .upload-card {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 600px) {
+  .lip-sync-composer .uploads {
+    grid-template-columns: 1fr;
+  }
 }
 .audio-comparison {
   display: grid;

@@ -4,6 +4,7 @@ export type Workflow =
   | "i2i"
   | "i2v"
   | "video_head_swap"
+  | "lip_sync"
   | "tts"
   | "voice_convert";
 export type ImageFile = {
