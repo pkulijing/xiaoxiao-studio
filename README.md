@@ -33,6 +33,12 @@ minimax/
 └── third_party/      # ComfyUI 等外部应用，不入 git
 ```
 
+## 本机存储布局
+
+本机模型权重及 pip/npm 等下载缓存位于 2 TB 数据盘，已有 Hugging Face、ModelScope 缓存也在该盘。GPU Python 环境、uv 展开缓存和 Docker 数据位于挂载到 `/srv/ai-storage` 的 1 TB ext4 盘。项目 `models/`、ComfyUI 和各运行环境通过 bind mount 保留原路径。
+
+迁移与旧副本清理已完成；实际目录、挂载与维护入口见[分盘迁移操作说明](docs/8-模型与容器存储迁移/操作说明.md)，空间回收及验收结果见[迁移总结](docs/8-模型与容器存储迁移/SUMMARY.md)。
+
 ## 快速开始
 
 先起 ComfyUI（它是生成的后端，两种用法都依赖它）：
