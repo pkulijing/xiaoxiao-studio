@@ -22,8 +22,16 @@ def comfy_request(route, payload=None):
     return json.loads(body) if body else None
 
 
-def ensure_gpu_ready(free_bytes, queue_snapshot, unload, *, clock=time.monotonic, wait=time.sleep):
-    if free_bytes() >= MIN_FREE_BYTES:
+def ensure_gpu_ready(
+    free_bytes,
+    queue_snapshot,
+    unload,
+    *,
+    required_bytes=MIN_FREE_BYTES,
+    clock=time.monotonic,
+    wait=time.sleep,
+):
+    if free_bytes() >= required_bytes:
         return
 
     def check_idle():
@@ -46,8 +54,10 @@ def ensure_gpu_ready(free_bytes, queue_snapshot, unload, *, clock=time.monotonic
     deadline = clock() + 15
     while True:
         check_idle()
-        if free_bytes() >= MIN_FREE_BYTES:
+        if free_bytes() >= required_bytes:
             return
         if clock() >= deadline:
-            raise RuntimeError("释放 ComfyUI 缓存后显存仍不足，需要至少 12 GiB 空闲显存")
+            raise RuntimeError(
+                f"释放 ComfyUI 缓存后显存仍不足，需要至少 {required_bytes / 1024**3:g} GiB 空闲显存"
+            )
         wait(0.2)

@@ -57,6 +57,7 @@ it("图片和语音即可提交，不要求提示词或固定时长", async () =
       reference_id: "speech",
       prompt: "",
       fast: false,
+      aspect: "source",
     }),
   );
   expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("seconds");

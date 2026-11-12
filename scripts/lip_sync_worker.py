@@ -17,11 +17,13 @@ class FlashHeadEngine:
     def __init__(self, app, models):
         os.chdir(app)
         sys.path.insert(0, str(app))
+        import flash_head.inference as inference
         import generate_video
         import torch
         from flash_head.utils.cpu_face_handler import CPUFaceHandler
 
         self.native = generate_video
+        self.infer_params = inference.infer_params
         self.torch = torch
         self.models = models
         self.pipeline = None
@@ -45,42 +47,58 @@ class FlashHeadEngine:
     def modules(self):
         return self.pipeline.model, self.pipeline.vae.model, self.pipeline.audio_encoder
 
+    def generate(self, request, width, height):
+        from minimax.lip_sync_geometry import LipSyncGeometry
+
+        LipSyncGeometry.required_memory(width, height)
+        previous = self.infer_params["width"], self.infer_params["height"]
+        self.infer_params.update(width=width, height=height)
+        try:
+            self.native.generate(
+                SimpleNamespace(
+                    ckpt_dir=str(self.models),
+                    wav2vec_dir=str(self.models / "wav2vec2-base-960h"),
+                    model_type="pro",
+                    cond_image=request["image"],
+                    cond_image_dir=None,
+                    audio_path=request["audio"],
+                    save_file=request["output"],
+                    base_seed=42,
+                    use_face_crop=False,
+                    audio_encode_mode="stream",
+                )
+            )
+        finally:
+            self.infer_params.update(width=previous[0], height=previous[1])
+
     def run(self, request):
         import numpy as np
         from loguru import logger
         from PIL import Image
 
         with Image.open(request["image"]) as picture:
+            width, height = picture.size
+            if (request.get("width"), request.get("height")) != (width, height):
+                raise ValueError("输入图片与请求推理画布尺寸不符")
             boxes, _scores = self.face(np.array(picture.convert("RGB")))
         if len(boxes) != 1:
             raise ValueError("请使用能检测到一张人脸的清晰单人人像；当前图片检测不到人脸或包含多人")
         # 与主站共享显卡：只释放已确认空闲的 ComfyUI 模型缓存。
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
         from minimax.gpu_readiness import comfy_request, ensure_gpu_ready
+        from minimax.lip_sync_geometry import LipSyncGeometry
 
         ensure_gpu_ready(
             lambda: self.torch.cuda.mem_get_info()[0],
             lambda: comfy_request("/queue"),
             lambda: comfy_request("/free", {"unload_models": True, "free_memory": False}),
+            required_bytes=LipSyncGeometry.required_memory(width, height),
         )
         self.torch.cuda.reset_peak_memory_stats()
         logger.remove()
         logger.add(sys.stderr, level="INFO")
         started = time.perf_counter()
-        self.native.generate(
-            SimpleNamespace(
-                ckpt_dir=str(self.models),
-                wav2vec_dir=str(self.models / "wav2vec2-base-960h"),
-                model_type="pro",
-                cond_image=request["image"],
-                cond_image_dir=None,
-                audio_path=request["audio"],
-                save_file=request["output"],
-                base_seed=42,
-                use_face_crop=False,
-                audio_encode_mode="stream",
-            )
-        )
+        self.generate(request, width, height)
         self.torch.cuda.synchronize()
         peak = self.torch.cuda.max_memory_allocated()
         for module in self.modules():

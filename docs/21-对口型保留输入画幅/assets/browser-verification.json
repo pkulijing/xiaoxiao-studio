@@ -1,0 +1,12 @@
+{
+  "scope": "isolated main-site QA; only newly generated fictional persons",
+  "playback": [
+    {"width": 512, "height": 512, "readyState": 4, "currentTime": 0.28451, "duration": 3.9},
+    {"width": 576, "height": 1024, "readyState": 4, "currentTime": 0.217318, "duration": 3.9},
+    {"width": 1024, "height": 576, "readyState": 4, "currentTime": 0.23277, "duration": 3.9}
+  ],
+  "css_viewports": [
+    {"width": 360, "scrollWidth": 360},
+    {"width": 390, "scrollWidth": 390}
+  ]
+}

@@ -167,3 +167,23 @@ def test_lip_sync_waits_for_existing_comfy_jobs(lip):
     with pytest.raises(ValueError, match="已有生成任务"):
         service.submit(payload)
     assert calls == []
+
+
+@pytest.mark.parametrize(
+    "source,expected", [((1600, 900), (1024, 576)), ((900, 1600), (576, 1024))]
+)
+def test_main_job_stores_and_validates_current_input_dimensions(lip, monkeypatch, source, expected):
+    service, payload, entered, proceed, _ = lip
+    picture = service.upload(image_bytes(source), "wide.png")
+    payload["target_id"] = picture["id"]
+    monkeypatch.setattr(
+        "minimax.mobile_service.MediaProbe.video", lambda path, **kwargs: (*expected, 2.0)
+    )
+    job = service.submit(payload)
+    assert entered.wait(2)
+    assert (job["output_width"], job["output_height"]) == expected
+    proceed.set()
+    service.lip_sync.wait()
+    result = service.get_job(job["id"])
+    assert result["status"] == "completed"
+    assert (result["outputs"][0]["width"], result["outputs"][0]["height"]) == expected

@@ -71,9 +71,55 @@ def test_main_flow_preserves_source_and_handles_untrusted_names(tmp_path, media)
     assert result.is_file()
     metadata = json.loads((out / "metadata.json").read_text())
     assert metadata["audio_seconds"] == pytest.approx(1)
-    assert metadata["width"] == 512 and metadata["height"] == 512
+    assert (metadata["width"], metadata["height"]) == (576, 580)
     assert (image.read_bytes(), audio.read_bytes()) == original
     assert not (app / "SHOULD_NOT_EXIST").exists()
+
+
+@pytest.mark.parametrize(
+    ("source", "expected", "canvas"),
+    [
+        ((1600, 900), (1024, 576), (1024, 576)),
+        ((900, 1600), (576, 1024), (576, 1024)),
+        ((1001, 703), (820, 576), (832, 576)),
+    ],
+)
+def test_real_runner_retains_input_aspect_and_only_removes_alignment_padding(
+    tmp_path, media, source, expected, canvas
+):
+    image, audio = media
+    Image.new("RGB", source, "orange").save(image)
+    app = fake_app(tmp_path)
+    runner = LipSyncRunner(app, Path(sys.executable))
+    infer = runner._infer
+    seen = []
+
+    def inspect(config, log):
+        request = json.loads(config.read_text())
+        with Image.open(request["image"]) as prepared:
+            seen.append(prepared.size)
+        assert (request["width"], request["height"]) == canvas
+        return infer(config, log)
+
+    runner._infer = inspect
+    out = tmp_path / "retained-aspect"
+    try:
+        result = runner.run(image, audio, out)
+    finally:
+        runner.close()
+    metadata = json.loads((out / "metadata.json").read_text())
+    assert (metadata["width"], metadata["height"]) == expected
+    probe = json.loads(
+        subprocess.run(
+            ["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(result)],
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout
+    )
+    video = next(s for s in probe["streams"] if s["codec_type"] == "video")
+    assert (video["width"], video["height"]) == expected
+    assert seen == [canvas]
 
 
 def test_upstream_zero_exit_without_result_is_failure(tmp_path, media):
@@ -87,6 +133,26 @@ def test_upstream_zero_exit_without_result_is_failure(tmp_path, media):
         runner.close()
     assert not (out / "video.mp4").exists()
     assert "no face" in (out / "worker.log").read_text()
+
+
+def test_exif_rotation_is_applied_before_aspect_selection(tmp_path, media):
+    image, audio = media
+    picture = Image.new("RGB", (96, 160), "orange")
+    exif = Image.Exif()
+    exif[274] = 6
+    picture.save(image, format="JPEG", exif=exif)
+    original = image.read_bytes()
+    app = fake_app(tmp_path)
+    runner = LipSyncRunner(app, Path(sys.executable))
+    out = tmp_path / "oriented"
+    try:
+        runner.run(image, audio, out)
+    finally:
+        runner.close()
+    metadata = json.loads((out / "metadata.json").read_text())
+    assert metadata["source_size"] == [160, 96]
+    assert (metadata["width"], metadata["height"]) == (960, 576)
+    assert image.read_bytes() == original
 
 
 def test_existing_output_directory_is_never_overwritten(tmp_path, media):

@@ -16,6 +16,8 @@ from pathlib import Path
 
 from PIL import Image, ImageOps
 
+from minimax.lip_sync_geometry import LipSyncGeometry
+
 
 class LipSyncRunner:
     def __init__(self, app: Path, python: Path, timeout: float = 600, *, models=None, worker=None):
@@ -240,10 +242,9 @@ class LipSyncRunner:
             stage = Path(temp)
             with Image.open(image) as source:
                 picture = ImageOps.exif_transpose(source).convert("RGB")
-                if min(picture.size) < 64 or max(picture.size) > 4096:
-                    raise ValueError("图片边长须为 64–4096 像素")
-                picture = ImageOps.fit(picture, (512, 512), method=Image.Resampling.LANCZOS)
-                width, height = picture.size
+                geometry = LipSyncGeometry.from_size(*picture.size)
+                width, height = geometry.output_size
+                picture = geometry.prepare(picture)
                 picture.save(stage / "portrait.png")
             try:
                 data = self._probe(audio)
@@ -282,6 +283,8 @@ class LipSyncRunner:
                         "audio": str(stage / "speech.wav"),
                         "output": str(stage / "result.mp4"),
                         "log": str(output.resolve() / "worker.log"),
+                        "width": geometry.canvas_size[0],
+                        "height": geometry.canvas_size[1],
                     }
                 )
             )
@@ -294,10 +297,29 @@ class LipSyncRunner:
                 upstream = self._probe(result)
                 video = next(s for s in upstream["streams"] if s["codec_type"] == "video")
                 video_seconds = float(video.get("duration") or upstream["format"]["duration"])
-                if not math.isfinite(video_seconds) or abs(video_seconds - seconds) > 0.1:
-                    raise ValueError("SoulX 输出画面时长与语音不符")
-                # 视频直接复用，避免再次有损编码；音轨明确从源 WAV 取。
+                if (
+                    not math.isfinite(video_seconds)
+                    or abs(video_seconds - seconds) > 0.1
+                    or (int(video["width"]), int(video["height"])) != geometry.canvas_size
+                ):
+                    raise ValueError("SoulX 输出尺寸或画面时长与请求不符")
+                # 对齐画幅直接复用视频；非对齐画幅仅裁回推理补边，音轨均从源 WAV 取。
                 target = stage / "video.mp4"
+                video_options = ["-c:v", "copy"]
+                if geometry.needs_crop:
+                    left, top, _right, _bottom = geometry.crop_box
+                    video_options = [
+                        "-vf",
+                        f"crop={width}:{height}:{left}:{top},setsar=1",
+                        "-c:v",
+                        "libx264",
+                        "-crf",
+                        "18",
+                        "-preset",
+                        "fast",
+                        "-pix_fmt",
+                        "yuv420p",
+                    ]
                 self._execute(
                     [
                         "ffmpeg",
@@ -314,8 +336,7 @@ class LipSyncRunner:
                         "1:a:0",
                         "-t",
                         str(seconds),
-                        "-c:v",
-                        "copy",
+                        *video_options,
                         "-c:a",
                         "aac",
                         "-b:a",
@@ -345,6 +366,9 @@ class LipSyncRunner:
                         "model": "SoulX-FlashHead Pro",
                         "width": width,
                         "height": height,
+                        "source_size": list(geometry.source_size),
+                        "canvas_size": list(geometry.canvas_size),
+                        "alignment_crop": geometry.needs_crop,
                         "audio_seconds": seconds,
                         "elapsed_seconds": time.monotonic() - started,
                         "audio_source": "input audio, decoded to PCM16 then AAC",

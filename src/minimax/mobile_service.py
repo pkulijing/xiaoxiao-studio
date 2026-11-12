@@ -973,8 +973,9 @@ class MobileService:
                 width, height, duration = MediaProbe.video(
                     path, min_duration=0.001, max_duration=60.05
                 )
-                if (width, height) != (512, 512):
-                    raise ValueError("对口型视频尺寸须为 512×512")
+                expected_size = (job.get("output_width", 512), job.get("output_height", 512))
+                if (width, height) != expected_size:
+                    raise ValueError("对口型视频尺寸与输入画幅对应的请求尺寸不符")
             else:
                 width, height, duration = MediaProbe.video(path)
             tolerance = 0.05 if job["workflow"] == "lip_sync" else 1 / 24

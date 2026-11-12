@@ -144,8 +144,9 @@ export function LipSyncComposer({
         一张单人人像和一段现成语音，生成保留原声的说话视频，无需提示词。
       </p>
       <p className="hint">
-        正脸居中、嘴部无遮挡；图片居中裁剪为 512×512，生成自然表情与轻微头动。语音最长 60
-        秒，首次生成较慢，空闲约一分钟自动释放。
+        正脸清晰、嘴部无遮挡；跟随图片比例生成，支持 16:9 横屏、9:16 竖屏和方形，保留完整画面。
+        横竖屏最高 1024 像素长边，方形 512×512。语音最长 60
+        秒；新画幅首次生成需编译，可能等待数分钟， 空闲约一分钟自动释放。
       </p>
       <div className="uploads">
         <div className="upload-card">
@@ -244,7 +245,7 @@ export function LipSyncComposer({
           void onSubmit({
             workflow: "lip_sync",
             prompt: "",
-            aspect: "square",
+            aspect: "source",
             seed: null,
             fast: false,
             target_id: image?.id ?? null,

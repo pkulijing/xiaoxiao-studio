@@ -64,3 +64,15 @@ def test_unavailable_comfy_is_reported_without_unload():
 
     with pytest.raises(RuntimeError, match="ComfyUI"):
         ensure_gpu_ready(lambda: 0, unavailable, lambda: pytest.fail("unloaded"))
+
+
+def test_rectangular_generation_uses_its_larger_memory_budget():
+    readings = iter([18 * 1024**3, 22 * 1024**3])
+    unloaded = []
+    ensure_gpu_ready(
+        lambda: next(readings),
+        lambda: {"queue_running": [], "queue_pending": []},
+        lambda: unloaded.append(True),
+        required_bytes=21 * 1024**3,
+    )
+    assert unloaded == [True]

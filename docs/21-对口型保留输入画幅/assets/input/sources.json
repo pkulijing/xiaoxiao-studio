@@ -1,0 +1,20 @@
+[
+  {
+    "name": "generated-portrait.png",
+    "size": [
+      941,
+      1672
+    ],
+    "sha256": "95dc3a665ef3ae2f0e1f0c3bc53f4ff44c89056d9eea42ce60f7087d2b7584ee",
+    "origin": "new imagegen fictional person; no user image"
+  },
+  {
+    "name": "generated-landscape.png",
+    "size": [
+      1672,
+      941
+    ],
+    "sha256": "5c06afa25981da129e33e149c12241e011e20f31c3ab9ab5ac20e435c02e5ecf",
+    "origin": "new imagegen fictional person; no user image"
+  }
+]

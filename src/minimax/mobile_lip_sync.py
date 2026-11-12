@@ -11,6 +11,7 @@ from uuid import UUID
 
 from minimax.audio_media import AudioMedia
 from minimax.lip_sync import LipSyncRunner
+from minimax.lip_sync_geometry import LipSyncGeometry
 from minimax.repo_paths import main_checkout
 
 
@@ -79,8 +80,7 @@ class MobileLipSync:
             if picture["media_type"] != "image/png" or not audio["media_type"].startswith("audio/"):
                 raise ValueError("请选择人物图片与语音输入")
             image_path, audio_path = service.file_path(picture_id), service.file_path(audio_id)
-            if min(picture["width"], picture["height"]) < 64:
-                raise ValueError("人物图片边长须至少 64 像素")
+            geometry = LipSyncGeometry.from_size(picture["width"], picture["height"])
             info = AudioMedia.inspect(audio_path, max_duration=60)
             if not math.isfinite(info.duration) or not 0 < info.duration <= 60:
                 raise ValueError("语音须为 0–60 秒，不会自动截断")
@@ -92,6 +92,8 @@ class MobileLipSync:
                 "prompt": "",
                 "seed": 0,
                 "seconds": info.duration,
+                "output_width": geometry.output_size[0],
+                "output_height": geometry.output_size[1],
                 "target_id": picture_id,
                 "reference_id": audio_id,
                 "created_at": datetime.fromtimestamp(service.config.clock(), UTC).isoformat(),
