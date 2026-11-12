@@ -1,0 +1,508 @@
+{
+  "destination_root": "/home/jing/Developer/minimax",
+  "files": [
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-0.5.png",
+      "bytes": 990302,
+      "sha256": "e41ce5427d6c6afdb9562abd9b7bb476c969ce3a349fbc8cf3b5e8f65f9346fa"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-0.png",
+      "bytes": 925982,
+      "sha256": "3cbf7ed7b7fb93be6351d1382b5789f808bbfcbb1121b208a44eeeaed69f179d"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-1.5.png",
+      "bytes": 989289,
+      "sha256": "29050a1c5224dca23534b7a50e1bd9f32fe8d756466fcde78ad7025aa8f33838"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-1.png",
+      "bytes": 1014373,
+      "sha256": "24a2a083481bec2596ed67cfe0e4aab413a4b789353dcbbad3a2cb46d74d8ba6"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-2.5.png",
+      "bytes": 978128,
+      "sha256": "52e615ed12c760cf91ef7e0fef1b8a67019da5f1c8c7044089101ffe6cf81f4e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-2.png",
+      "bytes": 996152,
+      "sha256": "b4120e483a698e7cc5a868905284e05e1b7ed4134a4502fdb8ca16289bb91934"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-3.5.png",
+      "bytes": 1006145,
+      "sha256": "0c0c14ceb97e83ed4d8e3760253e38d6d1bad0547dda7eab7bf602a18b085db1"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed42/frame-3.png",
+      "bytes": 984499,
+      "sha256": "85c0e57294e0ff7b1fbce19ac91b9d19fb5d15f9930b3b2db08b30839d914d45"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-0.5.png",
+      "bytes": 982916,
+      "sha256": "8301226bd06f8cb0cbc046f9b6e051829fe2042de7605935ed5bded226d7b585"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-0.png",
+      "bytes": 939574,
+      "sha256": "2c4c0a5d001ff16ce0088a2321b540909a75b3187c103cc8bd37b73eb46f8d9e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-1.5.png",
+      "bytes": 974107,
+      "sha256": "0177ee0d680202ffe783fb90e4123334d36f7dac70b00e1d8d89963c608414d0"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-1.png",
+      "bytes": 994740,
+      "sha256": "95a728268b1801fb34bad6dff8ac15195b9c79b777e28431d0b3eccef8a0e5db"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-2.5.png",
+      "bytes": 956840,
+      "sha256": "af032784faf40548ce14ce6471c93f7b1c427324b518adf7bb403677f9104059"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-2.png",
+      "bytes": 978208,
+      "sha256": "f78604b32b9759f318849c77d54d2f6c2eb1ff081f45ab254890abc42b5d995a"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-3.5.png",
+      "bytes": 995673,
+      "sha256": "34bdd91adaa3c941ec2a4cea1d3a8e4827b139c8e1fe09f06ad018b790418a3b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/close-seed43/frame-3.png",
+      "bytes": 976793,
+      "sha256": "4b6469535362fcaf67e4a941a5eb412c9178ef668d6e49244d66a3931507132b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-0.5.png",
+      "bytes": 992451,
+      "sha256": "c4a63b3708f0ad405c8fe289e44606ea6a07a22a0be7b5768af174812e18e6c5"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-2.png",
+      "bytes": 996255,
+      "sha256": "4a5edd85ea4c926d3633f8ea52b0602524cfcb92cf22700e33b6b208817e6639"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-3.5.png",
+      "bytes": 1019299,
+      "sha256": "b1f2ea505e95e3cd127a2774c72b04f91437e6be9a7f310fc8b08d220ae0525e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-4.4.png",
+      "bytes": 1048063,
+      "sha256": "aecd22ccd7815c4ad3490634e66e37f559991d0752fa3e438d2bc2c3a5de5038"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-5.1.png",
+      "bytes": 1050415,
+      "sha256": "fa1e1c40347f24743bffdf26013585731acc15a463a1acd5173d84d6a3d4300c"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-6.2.png",
+      "bytes": 960594,
+      "sha256": "d89c6321ec51d8a669ab458c947796b9cd085deba4395499cc8f9abd1606abf8"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-7.7.png",
+      "bytes": 985549,
+      "sha256": "03406e8668d96660d4c8a0a184a5f26a855e31dd174d989015ebc0cdc74ed4ca"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/long-seed42/frame-9.1.png",
+      "bytes": 978273,
+      "sha256": "2d38b6079b75ccbcf47a1bbea5f0886245b51cdb3c4bb7b71915e09f066f2f09"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-0.5.png",
+      "bytes": 543714,
+      "sha256": "6ba1dce6402e673c9f6f183daf42e49f0476429435c43b0e24cc64922c1ec100"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-0.png",
+      "bytes": 520832,
+      "sha256": "017ee51262c4dc4c626899ed7c579975d082100a7902544ed87fafb04af96d4d"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-1.5.png",
+      "bytes": 555157,
+      "sha256": "60fbcdc6967b632a28bb43e09204927d2d45c20f8a59354186faf3220529908e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-1.png",
+      "bytes": 549716,
+      "sha256": "0a8b03a3ac40bc07b088b157f1f43fa484f10296dcc650b99caf7a8ea0402f56"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-2.5.png",
+      "bytes": 568649,
+      "sha256": "8fa64ff259c5e64dca5c8a1e7605791fc16dbe8eb75743f643b46af0d0f3e853"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-2.png",
+      "bytes": 562723,
+      "sha256": "bc98c37d1f3adedf9667f9ecbae486b14af2c6b4339e7baca3ffa4044a7d52e2"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-3.5.png",
+      "bytes": 565261,
+      "sha256": "36e540d9b86a5a1838b764aaa6f365a259084e02dab7571c0f94da1a8dabadb8"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed42/frame-3.png",
+      "bytes": 570196,
+      "sha256": "67adad4daa2e4ed48b9b2048e93e0b4810a985e3d3512ab356d2721a5bc869bc"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-0.5.png",
+      "bytes": 541495,
+      "sha256": "1a66f4d6e6404a727704f65071166a784951043625c358923c33a1fe03df609b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-0.png",
+      "bytes": 521701,
+      "sha256": "011822e29dea9685d35c1a4e727a6616a51f8d45eadaeb0533beaf63f2839d39"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-1.5.png",
+      "bytes": 553645,
+      "sha256": "beb60234a43b14c2c868fcdd994f34d8af03abe507defb3a1044711ce3f20933"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-1.png",
+      "bytes": 549632,
+      "sha256": "27bc6ed929f715a005ed6371c76b4f500d914d542a52cf5e4ca5f32782ad2a9e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-2.5.png",
+      "bytes": 565310,
+      "sha256": "099f7d8f007453ae5a17b2d255cbd59a3b27a2f538903e2573e5da2a2f537fee"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-2.png",
+      "bytes": 560944,
+      "sha256": "a1abdd21c051c746dde463fc703016cf883790883c2cadac5b297d7f72db23ba"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-3.5.png",
+      "bytes": 564745,
+      "sha256": "b71b7e6494e048f9f989d81d2dde35def07f056cd47ace6d9ef62b75fa9277d0"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/comparisons/upper-seed43/frame-3.png",
+      "bytes": 565718,
+      "sha256": "09ee0bd572a23fcee8de24f5a75afe19be2b764eb11a6175fb165996e8479f80"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/input/close.png",
+      "bytes": 397474,
+      "sha256": "484779cd70e266ec74ecf8b77d60edbf830578d1fc4a7e210bafdde8290c22dc"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/input/long-pause.wav",
+      "bytes": 864404,
+      "sha256": "fd3924d2d258619a63727a71943ae66282d59258dd1ec589f293403d8ce05cca"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/input/upper.png",
+      "bytes": 856085,
+      "sha256": "a71016e15db50de30232f4659637b6789bca2990eeb2cd3be3228a3a5c1fff22"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/comparisons-full/close-seed42.mp4",
+      "bytes": 1178441,
+      "sha256": "3fdb4e669d183f31b081887ab8b53a3469e868d08306f2cd1c9b38e5daca9219"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/comparisons-full/close-seed43.mp4",
+      "bytes": 1083737,
+      "sha256": "6fb57ded22e6c2dccff135a37b964c8f8f03caaf66efba121e417672570efe9b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/comparisons-full/long-seed42.mp4",
+      "bytes": 2800211,
+      "sha256": "c41beb5e815f9f136f18e7022a9a7ff7548c8904718e1232cfcf1e9caef7a041"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/comparisons-full/upper-seed42.mp4",
+      "bytes": 497524,
+      "sha256": "5435ded4d2cd9cc733a6e2fed652ee2588e54cc58c7ad28ad40ade2c5914c264"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/comparisons-full/upper-seed43.mp4",
+      "bytes": 463484,
+      "sha256": "f7a7e9864b874130e0b094e1a2c9b4d1c89c79a60c0c92a99da649fa97271d7b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/gpu-memory.json",
+      "bytes": 2910,
+      "sha256": "e37981d16363d819f1b8cd27b58cd4710aebfb94eaafac9ea029c865d3fd233b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/history.json",
+      "bytes": 6268,
+      "sha256": "12bfff7791034fedf9c8393a069140c9667bde0ab88d374146f4bde113727ce8"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/metadata-initial.json",
+      "bytes": 2220,
+      "sha256": "90228bcd03cd9a659839aadfddde5778df0782af1dd79892956953106807461c"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/metadata.json",
+      "bytes": 6086,
+      "sha256": "aceecd918d2badedb3e327826c29b16e4791e9bc86dc8eb9f0d1a54ec3e68234"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/raw.mp4",
+      "bytes": 789841,
+      "sha256": "e86a91472e78a863459221810edf60f45590238b5ccfc78b0d882526dc3b2dd8"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/video-trimmed.mp4",
+      "bytes": 699961,
+      "sha256": "161ea0c1084f1c76f02bdde2998a070978ffb0bdc99f9d4e339aeb1c1b02c931"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/video.mp4",
+      "bytes": 699961,
+      "sha256": "161ea0c1084f1c76f02bdde2998a070978ffb0bdc99f9d4e339aeb1c1b02c931"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed42/workflow.json",
+      "bytes": 3955,
+      "sha256": "ac7f37334c518f7c35ee5fde2f61aa5d4b637c0c92dffef0c1e6a89a432834b9"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed43/gpu-memory.json",
+      "bytes": 2662,
+      "sha256": "3a0fad7c9c6bc0ce84de289b895cccad53be332e954c1e86462de6d1e34c4b6f"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed43/history.json",
+      "bytes": 6402,
+      "sha256": "091f61d59ee62514b3d1182ee12a7b5a96b8de2b45b99b4b9b71008624a38e2e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed43/metadata.json",
+      "bytes": 6117,
+      "sha256": "ac35b99b17ea6e7fca47014273427ccf7998c9d1334fd6b4e706d035c3fe194f"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed43/raw.mp4",
+      "bytes": 729467,
+      "sha256": "5a33aeaff56cea46e446a013a50f0861483398f7bd1dcd60f858bf98082a9959"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed43/video.mp4",
+      "bytes": 604080,
+      "sha256": "e3757b13b8f88a845bd1b96e926034cec10a38a86ea553af0b91160d4eca43e9"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-close-seed43/workflow.json",
+      "bytes": 3955,
+      "sha256": "8eae308c3782dbbd4f4e85cbd8028c7ea41d2a64e9a5733a965c229fc5bd652a"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-long-seed42/gpu-memory.json",
+      "bytes": 5474,
+      "sha256": "f9efb3332b19727aafa800926d70d60476537d33e141f8289593cef242bc93f6"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-long-seed42/history.json",
+      "bytes": 6353,
+      "sha256": "a571b520ee89b90150609de5ca33e39d3ee4328c4bd3d3d4cc685b2021fd202d"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-long-seed42/metadata.json",
+      "bytes": 6120,
+      "sha256": "2cbdecb72256119d8a66e1ebbfa677eb98a3e8b1eaa8cfd1a3f315f384283725"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-long-seed42/raw.mp4",
+      "bytes": 1769716,
+      "sha256": "ac3be411d826705ecdaa397640784d2cf583c201d84a817aba4dce0ee53e5203"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-long-seed42/video.mp4",
+      "bytes": 1649390,
+      "sha256": "77a2b55e9a952e81bca935f03af6044b400bb07d678ec298e078302405473a9e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-long-seed42/workflow.json",
+      "bytes": 3917,
+      "sha256": "af4274de92de987af919933a51cd6cbbaa8599dbb012b1f5d91f561c50232769"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed42/gpu-memory.json",
+      "bytes": 5284,
+      "sha256": "5959d0c27a6baa7532a6bf5a88197a9d25f01cb3b6ac8e0d52b529b39810407b"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed42/history.json",
+      "bytes": 6515,
+      "sha256": "0db420fa12df2ac986bba128c0878767bea7b5ff87dece90221c6e2716022e99"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed42/metadata.json",
+      "bytes": 6121,
+      "sha256": "98e8beb51766b1ba32b369b32f8975a12287facfc80e0374fbaa1b5933c410bd"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed42/raw.mp4",
+      "bytes": 1089186,
+      "sha256": "40afa6066c89f9497b731dbaa6288d6136cecd17c70bc71d7a7c0df509506b76"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed42/video.mp4",
+      "bytes": 939397,
+      "sha256": "15f7b6cf12802eb709f0277aac5cd555842149d737b8245223f52f80b4c31f8d"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed42/workflow.json",
+      "bytes": 4067,
+      "sha256": "db8540430181ddfbf84f60806d9d57dd587864ca2232eb8a5f79e4b09bf98c70"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed43/gpu-memory.json",
+      "bytes": 5349,
+      "sha256": "bcfc6b3b3abab7607f931de3ab69a868be5e6456a8d3abfc3fbe8cd626315c15"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed43/history.json",
+      "bytes": 6515,
+      "sha256": "7e31dbbcdf86b5c3ba25068444554fb46aebf129de4bc4c0cd468c3a62d7500a"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed43/metadata.json",
+      "bytes": 6121,
+      "sha256": "64545be01e112f07443194a8fe95ae467a2931f4a42c91790deb91ca7ffbd510"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed43/raw.mp4",
+      "bytes": 1013407,
+      "sha256": "3519ec4c103567f5005a21e73009814146de2845f078673b58a350db0a3a86aa"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed43/video.mp4",
+      "bytes": 840067,
+      "sha256": "aa934ac4f37f0660386e28295f485de8d9e7931ededf10e0b57c085f6cca0bbd"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/h3-upper-seed43/workflow.json",
+      "bytes": 4067,
+      "sha256": "5b77a0ff4760ff858508b50d88212b8d88e6ca25088272ff0e571ce1b5723ee3"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-first/benchmark.json",
+      "bytes": 5293,
+      "sha256": "097ed3e78da5ccefc5dabd2105c5ace687be8770159ff62d729573534ad1a239"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-first/metadata.json",
+      "bytes": 534,
+      "sha256": "f61fa2fbdf8dcbbf75c83efab123352aa84b9dbe04b43f639f6454daa21132a1"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-first/video.mp4",
+      "bytes": 421155,
+      "sha256": "caad7cf45761ec1cd6da4708ec1b11baab3b258763abb6a1899496a1eb8f9fc6"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-first/worker.log",
+      "bytes": 2678,
+      "sha256": "c2dae91edd9e274c96f0d65509802a4da84415c311d14c1273805a0ffc48610a"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-warm/benchmark.json",
+      "bytes": 1418,
+      "sha256": "449ca1f64c4205d7bc2a8b6f7bcb1cff9359d5aade855d34520dee448bfdcf40"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-warm/metadata.json",
+      "bytes": 520,
+      "sha256": "e8aa2f1cfae698558d269992cc49f5346d8e844b9e92de791dc831306f22bad5"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-warm/video.mp4",
+      "bytes": 421155,
+      "sha256": "caad7cf45761ec1cd6da4708ec1b11baab3b258763abb6a1899496a1eb8f9fc6"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-warm/worker.log",
+      "bytes": 2290,
+      "sha256": "38eef7785e56b0f253d48483006f13206eb0d9ddc304f9ae31165c11a1189e38"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-long-warm/benchmark.json",
+      "bytes": 2462,
+      "sha256": "e48a5ed0f395a16d8fd9a2f9ef316e4a6ed25daeb07c443ef361846ba2b91801"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-long-warm/metadata.json",
+      "bytes": 520,
+      "sha256": "642ff4236cf315af0d615f99630b0047edd9d58d12c88a657dbfa6a1366191b9"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-long-warm/video.mp4",
+      "bytes": 960087,
+      "sha256": "592c9e309207cfa051085eaca9d8d92e793aee0ae4554a80a973d7bdf0d675b5"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-long-warm/worker.log",
+      "bytes": 4751,
+      "sha256": "4cc076289fc65dacac54e17a0a9be67676a85bc464ed6fe472713f71c64b9710"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-first/benchmark.json",
+      "bytes": 9982,
+      "sha256": "79170a68bf022f47de79bd7e89caa1f53dcbb8b79cc3482ef12eca01611edf7e"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-first/metadata.json",
+      "bytes": 523,
+      "sha256": "70f1c38d66b80157367922f56f33b150fedd8be62d2df0e636f373310e00f03c"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-first/video.mp4",
+      "bytes": 605462,
+      "sha256": "ebc9310aca8ac3b826c4a6dd8af60d86cf148c95d81fc1aeccf21590d268dda0"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-first/worker.log",
+      "bytes": 2277,
+      "sha256": "b0cf452ead9af602c717eb9cf401540a4fac378232b728bfa3631f95fb73b64c"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-warm/benchmark.json",
+      "bytes": 2963,
+      "sha256": "f10510eb2e6e874693b975c40dd5f67c6187b3a551e7dd99f6646436003fbc4a"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-warm/metadata.json",
+      "bytes": 524,
+      "sha256": "b3aed56a8da347c967ea4c51da182559f8f21eabed0a30544952dedb0fb1b898"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-warm/video.mp4",
+      "bytes": 605462,
+      "sha256": "ebc9310aca8ac3b826c4a6dd8af60d86cf148c95d81fc1aeccf21590d268dda0"
+    },
+    {
+      "path": "docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-warm/worker.log",
+      "bytes": 2280,
+      "sha256": "d6cedcd9d9facedcfc7ba33a5ca0889745196d4b504eeaf289121a10c655a7b2"
+    }
+  ],
+  "count": 100,
+  "total_bytes": 54698705,
+  "verification": "all destination files independently SHA256 matched to source"
+}

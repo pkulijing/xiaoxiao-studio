@@ -23,4 +23,6 @@ H3 在上半身 seed 42 中生成了清晰的抬手解释动作，另一种子�
 
 ## 交付状态
 
-代码、报告和样片在 `round22-h3-soulx-compare` 工作树。生产主站与主 checkout 既有变动均未修改；本轮开发树归属及合入主分支尚待用户确认，因此保留工作树及全部忽略的原始样片，不提前清理。
+本轮归入「本地推理链路」。代码、报告、压缩预览和高清联系表已提交归档；另将全部 100 份本轮忽略资产（54698705 字节，包括输入、原始单模型输出、高清并排片、日志及逐帧 PNG）保存到主 checkout 的 `docs/22-H3音频驱动与SoulX对照/assets/` 对应路径。所有副本均逐文件 SHA256 校验一致，清单见 [preservation.json](assets/preservation.json)。后续查阅使用主目录路径，不依赖临时开发工作树。
+
+生产主站未重新部署，仍使用 SoulX；主 checkout 原有 `models/.gitignore` 及 `.codex-attachments/` 变动保留，不属于本轮。
