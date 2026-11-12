@@ -22,7 +22,7 @@ worker 为每个任务设置原生宽高，成功或失败后恢复配置，保�
 
 生产主站再次用本轮新生成的虚构人物真实上传并依次生成横屏 1024×576、竖屏 576×1024、方形 512×512；分别用时 62.15、77.16、11.06 秒，完成下载和模型释放。ffprobe 独立核实实际下载文件的编码尺寸均正确，视频轨道 3.88 秒、源音轨 3.9 秒。三条测试作品保留在主站历史中，既有方形视频不自动改写，需要使用原输入重新生成。数据见 `assets/deployment.json` 与 `assets/download-verification.json`。
 
-8190 独立页面继续停用，8191 隔离 QA 页面已关闭。原始生成 PNG 与原生模型试验样片已复制到主 checkout 对应忽略目录，便于后续复核；可提交的 JPEG、JSON 与文档已随代码归档。开发树经用户确认继续归入「本地推理链路」。本轮工作树、分支和 `backup/round21-lip-sync-aspect-before-main` 标签保留，未执行销毁清理。主目录既有 `models/.gitignore` 修改及 `.codex-attachments/` 均保留，不属于本轮。
+8190 独立页面继续停用，8191 隔离 QA 页面已关闭。原始生成 PNG 与原生模型试验样片已复制到主 checkout 对应忽略目录，便于后续复核；可提交的 JPEG、JSON 与文档已随代码归档。开发树经用户确认继续归入「本地推理链路」。清理前已逐字节核对主目录中的 44 份原图及试验文件副本；用户确认清单后，本轮工作树、`round21-lip-sync-aspect` 分支和 `backup/round21-lip-sync-aspect-before-main` 标签均已清理。主目录既有 `models/.gitignore` 修改及 `.codex-attachments/` 均保留，不属于本轮。
 
 ## 局限与后续
 
