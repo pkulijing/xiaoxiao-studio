@@ -1,0 +1,263 @@
+[
+  {
+    "name": "h3-close-seed42",
+    "metadata": {
+      "state": "completed",
+      "seconds": 3.9,
+      "seed": 42,
+      "width": 512,
+      "height": 512,
+      "steps": 20,
+      "image_sha256": "484779cd70e266ec74ecf8b77d60edbf830578d1fc4a7e210bafdde8290c22dc",
+      "audio_sha256": "4ebb98395bd3cbe6fff88fde2368f7a7a120bbca93525c4a9bb48d7cfdbb2562",
+      "prompt_id": "25f84384-8c53-44aa-80b7-69d600c95f05",
+      "generation_seconds": 90.08588272402994,
+      "elapsed_seconds": 90.21208447520621,
+      "gpu_total_used_peak_mib": 23854,
+      "gpu_sampling_interval_seconds": 0.5,
+      "postprocess_recovered": true
+    },
+    "benchmark": {}
+  },
+  {
+    "name": "h3-close-seed43",
+    "metadata": {
+      "state": "completed",
+      "seconds": 3.9,
+      "seed": 43,
+      "width": 512,
+      "height": 512,
+      "steps": 20,
+      "image_sha256": "484779cd70e266ec74ecf8b77d60edbf830578d1fc4a7e210bafdde8290c22dc",
+      "audio_sha256": "4ebb98395bd3cbe6fff88fde2368f7a7a120bbca93525c4a9bb48d7cfdbb2562",
+      "prompt_id": "0e68ad15-2267-4752-95b2-f20af931483a",
+      "generation_seconds": 82.07616112101823,
+      "elapsed_seconds": 82.35333610093221,
+      "gpu_total_used_peak_mib": 23774,
+      "gpu_sampling_interval_seconds": 0.5
+    },
+    "benchmark": {}
+  },
+  {
+    "name": "h3-long-seed42",
+    "metadata": {
+      "state": "completed",
+      "seconds": 9.8,
+      "seed": 42,
+      "width": 512,
+      "height": 512,
+      "steps": 20,
+      "image_sha256": "484779cd70e266ec74ecf8b77d60edbf830578d1fc4a7e210bafdde8290c22dc",
+      "audio_sha256": "fd3924d2d258619a63727a71943ae66282d59258dd1ec589f293403d8ce05cca",
+      "prompt_id": "1ba99e7e-f1d1-4d81-a355-5937bba0328b",
+      "generation_seconds": 164.14182161493227,
+      "elapsed_seconds": 164.5954765288625,
+      "gpu_total_used_peak_mib": 23886,
+      "gpu_sampling_interval_seconds": 0.5
+    },
+    "benchmark": {}
+  },
+  {
+    "name": "h3-upper-seed42",
+    "metadata": {
+      "state": "completed",
+      "seconds": 3.9,
+      "seed": 42,
+      "width": 576,
+      "height": 1024,
+      "steps": 20,
+      "image_sha256": "a71016e15db50de30232f4659637b6789bca2990eeb2cd3be3228a3a5c1fff22",
+      "audio_sha256": "4ebb98395bd3cbe6fff88fde2368f7a7a120bbca93525c4a9bb48d7cfdbb2562",
+      "prompt_id": "c0aa2133-cbdd-4090-aee4-1f7791f389cc",
+      "generation_seconds": 158.14091234002262,
+      "elapsed_seconds": 158.6334958630614,
+      "gpu_total_used_peak_mib": 23854,
+      "gpu_sampling_interval_seconds": 0.5
+    },
+    "benchmark": {}
+  },
+  {
+    "name": "h3-upper-seed43",
+    "metadata": {
+      "state": "completed",
+      "seconds": 3.9,
+      "seed": 43,
+      "width": 576,
+      "height": 1024,
+      "steps": 20,
+      "image_sha256": "a71016e15db50de30232f4659637b6789bca2990eeb2cd3be3228a3a5c1fff22",
+      "audio_sha256": "4ebb98395bd3cbe6fff88fde2368f7a7a120bbca93525c4a9bb48d7cfdbb2562",
+      "prompt_id": "b40321f9-7eca-4d2e-a41a-4c81b8477478",
+      "generation_seconds": 160.1376417579595,
+      "elapsed_seconds": 160.59651144011877,
+      "gpu_total_used_peak_mib": 23854,
+      "gpu_sampling_interval_seconds": 0.5
+    },
+    "benchmark": {}
+  },
+  {
+    "name": "soulx-close-first",
+    "metadata": {
+      "ok": true,
+      "worker_pid": 958142,
+      "inference_seconds": 46.62915593199432,
+      "model_load_seconds": 5.758080414030701,
+      "peak_allocated_bytes": 9764642304,
+      "idle_allocated_bytes": 12979712,
+      "idle_reserved_bytes": 77594624,
+      "model": "SoulX-FlashHead Pro",
+      "width": 512,
+      "height": 512,
+      "source_size": [
+        512,
+        512
+      ],
+      "canvas_size": [
+        512,
+        512
+      ],
+      "alignment_crop": false,
+      "audio_seconds": 3.9,
+      "elapsed_seconds": 51.35771281016059,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    },
+    "benchmark": {
+      "elapsed_seconds": 51.3583403241355,
+      "gpu_total_used_peak_mib": 23167,
+      "gpu_sampling_interval_seconds": 0.5,
+      "output": "/home/jing/Developer/minimax/.worktrees/round22-h3-soulx-compare/docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-first/video.mp4"
+    }
+  },
+  {
+    "name": "soulx-close-warm",
+    "metadata": {
+      "ok": true,
+      "worker_pid": 958142,
+      "inference_seconds": 11.000020375940949,
+      "model_load_seconds": 0,
+      "peak_allocated_bytes": 9763398656,
+      "idle_allocated_bytes": 13504000,
+      "idle_reserved_bytes": 90177536,
+      "model": "SoulX-FlashHead Pro",
+      "width": 512,
+      "height": 512,
+      "source_size": [
+        512,
+        512
+      ],
+      "canvas_size": [
+        512,
+        512
+      ],
+      "alignment_crop": false,
+      "audio_seconds": 3.9,
+      "elapsed_seconds": 11.297205348033458,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    },
+    "benchmark": {
+      "elapsed_seconds": 11.297840737970546,
+      "gpu_total_used_peak_mib": 12407,
+      "gpu_sampling_interval_seconds": 0.5,
+      "output": "/home/jing/Developer/minimax/.worktrees/round22-h3-soulx-compare/docs/22-H3音频驱动与SoulX对照/assets/results/soulx-close-warm/video.mp4"
+    }
+  },
+  {
+    "name": "soulx-long-warm",
+    "metadata": {
+      "ok": true,
+      "worker_pid": 958142,
+      "inference_seconds": 21.39896660996601,
+      "model_load_seconds": 0,
+      "peak_allocated_bytes": 10563541504,
+      "idle_allocated_bytes": 13504000,
+      "idle_reserved_bytes": 90177536,
+      "model": "SoulX-FlashHead Pro",
+      "width": 512,
+      "height": 512,
+      "source_size": [
+        512,
+        512
+      ],
+      "canvas_size": [
+        512,
+        512
+      ],
+      "alignment_crop": false,
+      "audio_seconds": 9.8,
+      "elapsed_seconds": 21.750286150025204,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    },
+    "benchmark": {
+      "elapsed_seconds": 21.750940097030252,
+      "gpu_total_used_peak_mib": 13117,
+      "gpu_sampling_interval_seconds": 0.5,
+      "output": "/home/jing/Developer/minimax/.worktrees/round22-h3-soulx-compare/docs/22-H3音频驱动与SoulX对照/assets/results/soulx-long-warm/video.mp4"
+    }
+  },
+  {
+    "name": "soulx-upper-first",
+    "metadata": {
+      "ok": true,
+      "worker_pid": 958142,
+      "inference_seconds": 99.68139483686537,
+      "model_load_seconds": 0,
+      "peak_allocated_bytes": 19161391104,
+      "idle_allocated_bytes": 16387584,
+      "idle_reserved_bytes": 52428800,
+      "model": "SoulX-FlashHead Pro",
+      "width": 576,
+      "height": 1024,
+      "source_size": [
+        576,
+        1024
+      ],
+      "canvas_size": [
+        576,
+        1024
+      ],
+      "alignment_crop": false,
+      "audio_seconds": 3.9,
+      "elapsed_seconds": 100.06565241096541,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    },
+    "benchmark": {
+      "elapsed_seconds": 100.06652065482922,
+      "gpu_total_used_peak_mib": 23221,
+      "gpu_sampling_interval_seconds": 0.5,
+      "output": "/home/jing/Developer/minimax/.worktrees/round22-h3-soulx-compare/docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-first/video.mp4"
+    }
+  },
+  {
+    "name": "soulx-upper-warm",
+    "metadata": {
+      "ok": true,
+      "worker_pid": 958142,
+      "inference_seconds": 26.794072174001485,
+      "model_load_seconds": 0,
+      "peak_allocated_bytes": 19160496128,
+      "idle_allocated_bytes": 17239552,
+      "idle_reserved_bytes": 52428800,
+      "model": "SoulX-FlashHead Pro",
+      "width": 576,
+      "height": 1024,
+      "source_size": [
+        576,
+        1024
+      ],
+      "canvas_size": [
+        576,
+        1024
+      ],
+      "alignment_crop": false,
+      "audio_seconds": 3.9,
+      "elapsed_seconds": 27.173634188016877,
+      "audio_source": "input audio, decoded to PCM16 then AAC"
+    },
+    "benchmark": {
+      "elapsed_seconds": 27.174581682076678,
+      "gpu_total_used_peak_mib": 23225,
+      "gpu_sampling_interval_seconds": 0.5,
+      "output": "/home/jing/Developer/minimax/.worktrees/round22-h3-soulx-compare/docs/22-H3音频驱动与SoulX对照/assets/results/soulx-upper-warm/video.mp4"
+    }
+  }
+]
