@@ -1,0 +1,59 @@
+[
+  {
+    "name": "landscape",
+    "streams": [
+      {
+        "codec_type": "video",
+        "codec_name": "h264",
+        "width": 1024,
+        "height": 576,
+        "duration": "3.880000"
+      },
+      {
+        "codec_type": "audio",
+        "codec_name": "aac",
+        "width": null,
+        "height": null,
+        "duration": "3.900000"
+      }
+    ]
+  },
+  {
+    "name": "portrait",
+    "streams": [
+      {
+        "codec_type": "video",
+        "codec_name": "h264",
+        "width": 576,
+        "height": 1024,
+        "duration": "3.880000"
+      },
+      {
+        "codec_type": "audio",
+        "codec_name": "aac",
+        "width": null,
+        "height": null,
+        "duration": "3.900000"
+      }
+    ]
+  },
+  {
+    "name": "square",
+    "streams": [
+      {
+        "codec_type": "video",
+        "codec_name": "h264",
+        "width": 512,
+        "height": 512,
+        "duration": "3.880000"
+      },
+      {
+        "codec_type": "audio",
+        "codec_name": "aac",
+        "width": null,
+        "height": null,
+        "duration": "3.900000"
+      }
+    ]
+  }
+]
