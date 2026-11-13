@@ -21,7 +21,7 @@ def lip(setup, audio, monkeypatch):
         "minimax.mobile_lip_sync.lip_sync_models",
         lambda *args: [
             {"id": "soulx", "available": True, "capabilities": {"max_seconds": 60}},
-            {"id": "h3", "available": True, "capabilities": {"max_seconds": 15}},
+            {"id": "h3", "available": True, "capabilities": {"max_seconds": 20}},
         ],
     )
 

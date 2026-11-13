@@ -3,6 +3,7 @@
 import json
 import os
 
+from minimax.h3_talking_workflow import H3_TALKING_MAX_SECONDS
 from minimax.h3_workflow import H3TextToVideo
 
 H3_NODES = {
@@ -41,8 +42,8 @@ def lip_sync_models(root, gateway):
             "id": "h3",
             "label": "MiniMax H3",
             "available": True,
-            "capabilities": {"max_seconds": 15, "prompt": True, "seed": True},
-            "description": "可描述表演和手势，生成时间较长。",
+            "capabilities": {"max_seconds": H3_TALKING_MAX_SECONDS, "prompt": True, "seed": True},
+            "description": "可描述表演和手势，生成时间较长。15 秒以上为实验范围。",
         },
     ]
     app = root / "third_party/SoulX-FlashHead"

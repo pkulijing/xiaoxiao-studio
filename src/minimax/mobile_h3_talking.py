@@ -13,7 +13,7 @@ from PIL import Image, ImageOps
 
 from minimax.audio_media import AudioMedia
 from minimax.h3_talking_media import H3TalkingMedia
-from minimax.h3_talking_workflow import H3TalkingWorkflow
+from minimax.h3_talking_workflow import H3_TALKING_MAX_SECONDS, H3TalkingWorkflow
 
 
 class MobileH3Talking:
@@ -66,9 +66,12 @@ class MobileH3Talking:
                 raise ValueError("请选择人物图片与语音输入")
             image_path, audio_path = service.file_path(picture_id), service.file_path(audio_id)
             geometry = H3TalkingMedia.geometry(picture["width"], picture["height"])
-            info = AudioMedia.inspect(audio_path, max_duration=15)
-            if not math.isfinite(info.duration) or not 0.3 <= info.duration <= 15:
-                raise ValueError("H3 语音须为 0.3–15 秒，不会自动截断")
+            info = AudioMedia.inspect(audio_path, max_duration=H3_TALKING_MAX_SECONDS)
+            if (
+                not math.isfinite(info.duration)
+                or not 0.3 <= info.duration <= H3_TALKING_MAX_SECONDS
+            ):
+                raise ValueError(f"H3 语音须为 0.3–{H3_TALKING_MAX_SECONDS} 秒，不会自动截断")
             prompt = payload.get("prompt", "").strip()
             if len(prompt) > 8000:
                 raise ValueError("表演描述过长")
@@ -113,7 +116,7 @@ class MobileH3Talking:
             prepared_image.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             with Image.open(image_path) as image:
                 geometry.prepare(ImageOps.exif_transpose(image)).save(prepared_image)
-            AudioMedia.prepare(audio_path, prepared_audio, max_duration=15)
+            AudioMedia.prepare(audio_path, prepared_audio, max_duration=H3_TALKING_MAX_SECONDS)
             graph = H3TalkingWorkflow(
                 image=f"minimax-mobile/{job_id}/h3-image.png",
                 audio=f"minimax-mobile/{job_id}/h3-audio.wav",

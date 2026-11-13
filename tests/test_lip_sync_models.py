@@ -42,7 +42,7 @@ def test_models_report_real_registration_and_different_limits(tmp_path):
     resources(tmp_path)
     models = lip_sync_models(tmp_path, Gateway(H3_NODES))
     assert [m["id"] for m in models] == ["soulx", "h3"]
-    assert [m["capabilities"]["max_seconds"] for m in models] == [60, 15]
+    assert [m["capabilities"]["max_seconds"] for m in models] == [60, 20]
     assert all(m["available"] for m in models)
     missing = lip_sync_models(tmp_path, Gateway(set(H3_NODES) - {"MiniMaxH3AddGuide"}))
     assert missing[1]["available"] is False

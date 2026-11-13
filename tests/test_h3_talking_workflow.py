@@ -28,7 +28,7 @@ def test_audio_drives_sampling_and_source_audio_is_saved():
     [
         {"seconds": 0},
         {"seconds": float("nan")},
-        {"seconds": 16},
+        {"seconds": 20.01},
         {"width": 511},
         {"height": 0},
         {"steps": 0},
@@ -43,3 +43,9 @@ def test_reject_invalid_experiment_parameters(kwargs):
     params.update(kwargs)
     with pytest.raises(ValueError):
         H3TalkingWorkflow(**params).build()
+
+
+@pytest.mark.parametrize("seconds,frames", [(15.6, 379), (20, 481)])
+def test_extended_audio_uses_full_aligned_video_length(seconds, frames):
+    graph = H3TalkingWorkflow(image="face.png", audio="voice.wav", seconds=seconds).build()
+    assert graph["104"]["inputs"]["length"] == frames

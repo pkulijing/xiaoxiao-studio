@@ -31,7 +31,7 @@ const models = [
     id: "h3",
     label: "MiniMax H3",
     available: true,
-    capabilities: { max_seconds: 15, prompt: true, seed: true },
+    capabilities: { max_seconds: 20, prompt: true, seed: true },
   },
 ];
 beforeEach(() => {
@@ -245,14 +245,25 @@ it("切换 H3 保留素材，提交模型、动作描述及种子，并保存草
   expect(JSON.parse(localStorage.getItem("lip-sync-draft") ?? "{}").model).toBe("h3");
 });
 
-it("从 SoulX 切换 H3 后按 15 秒限制拦截，切回不丢失素材", async () => {
-  setup({ ...audio, duration: 20 });
+it("从 SoulX 切换 H3 后按 20 秒限制拦截，切回不丢失素材", async () => {
+  setup({ ...audio, duration: 20.01 });
   await waitFor(() => expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeEnabled());
   await userEvent.selectOptions(screen.getByLabelText("视频模型"), "h3");
-  expect(screen.getByRole("alert")).toHaveTextContent("15 秒");
+  expect(screen.getByRole("alert")).toHaveTextContent("20 秒");
   expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeDisabled();
   await userEvent.selectOptions(screen.getByLabelText("视频模型"), "soulx");
   expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeEnabled();
+});
+
+it.each([15.6, 20])("H3 可提交 %s 秒语音并保留原素材", async (duration) => {
+  localStorage.setItem("lip-sync-draft", JSON.stringify({ model: "h3" }));
+  const { onSubmit } = setup({ ...audio, duration });
+  const button = screen.getByRole("button", { name: "生成对口型视频" });
+  await waitFor(() => expect(button).toBeEnabled());
+  await userEvent.click(button);
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({ lip_sync_model: "h3", reference_id: audio.id }),
+  );
 });
 
 it("保存的 H3 不可用时不静默切换到 SoulX", async () => {

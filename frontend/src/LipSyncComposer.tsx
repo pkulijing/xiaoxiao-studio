@@ -56,7 +56,7 @@ export function LipSyncComposer({
     }
   }, [modelId, prompt, seed]);
   const model = models.find((item) => item.id === modelId);
-  const maxSeconds = model?.capabilities.max_seconds ?? (modelId === "h3" ? 15 : 60);
+  const maxSeconds = model?.capabilities.max_seconds ?? (modelId === "h3" ? 20 : 60);
   const seedNumber = seed.trim() ? Number(seed) : null;
   const seedError =
     modelId === "h3" &&

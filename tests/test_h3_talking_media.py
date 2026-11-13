@@ -80,3 +80,42 @@ def test_finalize_rejects_wrong_raw_canvas(tmp_path):
     with pytest.raises(ValueError, match="尺寸|画布"):
         H3TalkingMedia.finish(raw, audio, output, H3TalkingMedia.geometry(512, 512), 0.5)
     assert not output.exists()
+
+
+def test_finalize_twenty_seconds_preserves_full_duration(tmp_path):
+    raw, audio, output = [tmp_path / p for p in ("raw.mp4", "voice.wav", "out.mp4")]
+    with wave.open(str(audio), "wb") as wav:
+        wav.setparams((1, 2, 16000, 0, "NONE", "not compressed"))
+        wav.writeframes(b"\0\0" * 320000)
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=s=512x512:r=24",
+            "-frames:v",
+            "481",
+            "-c:v",
+            "libx264",
+            str(raw),
+        ],
+        check=True,
+    )
+    H3TalkingMedia.finish(raw, audio, output, H3TalkingMedia.geometry(512, 512), 20)
+    info = H3TalkingMedia.probe(output)
+    for stream in info["streams"]:
+        assert abs(float(stream["duration"]) - 20) <= 1 / 24
+
+
+def test_finalize_rejects_over_twenty_seconds_before_reading_media(tmp_path):
+    with pytest.raises(ValueError, match="20"):
+        H3TalkingMedia.finish(
+            tmp_path / "raw.mp4",
+            tmp_path / "voice.wav",
+            tmp_path / "out.mp4",
+            H3TalkingMedia.geometry(512, 512),
+            20.01,
+        )

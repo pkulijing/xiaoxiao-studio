@@ -17,16 +17,19 @@ def h3(setup, audio, monkeypatch):
     config, fake, service = setup
     caps = [
         {"id": name, "available": True, "capabilities": {"max_seconds": limit}}
-        for name, limit in [("soulx", 60), ("h3", 15)]
+        for name, limit in [("soulx", 60), ("h3", 20)]
     ]
     monkeypatch.setattr("minimax.mobile_lip_sync.lip_sync_models", lambda *a: copy.deepcopy(caps))
 
     def prepare(source, destination, **kwargs):
+        assert kwargs["max_duration"] == 20
         destination.write_bytes(source.read_bytes())
         return audio
 
     monkeypatch.setattr("minimax.mobile_h3_talking.AudioMedia.prepare", prepare)
-    monkeypatch.setattr("minimax.mobile_service.MediaProbe.video", lambda *a, **kw: (512, 512, 2.0))
+    monkeypatch.setattr(
+        "minimax.mobile_service.MediaProbe.video", lambda *a, **kw: (512, 512, audio.duration)
+    )
 
     def finish(raw, sound, destination, geometry, seconds):
         assert raw.read_bytes() == b"raw-video"
@@ -94,11 +97,23 @@ def test_h3_main_lifecycle_idempotency_persistence_and_recovery(h3):
     restored.close()
 
 
+@pytest.mark.parametrize("seconds,frames", [(15.6, 379), (20, 481)])
+def test_h3_extended_audio_submits_and_collects_without_truncation(h3, audio, seconds, frames):
+    config, fake, service, payload, _ = h3
+    audio.duration = seconds
+    job = service.submit(payload)
+    assert job["seconds"] == seconds
+    assert fake.sent[0]["prompt"]["104"]["inputs"]["length"] == frames
+    result = complete(config, fake, service, job)
+    assert result["status"] == "completed"
+    assert service.file_path(result["outputs"][0]["id"]).read_bytes() == b"final-video"
+
+
 @pytest.mark.parametrize("case", ["too_long", "model", "unavailable", "seed", "busy", "external"])
 def test_h3_rejects_before_registering_or_submitting(h3, audio, case):
     _, fake, service, payload, caps = h3
     if case == "too_long":
-        audio.duration = 15.01
+        audio.duration = 20.01
     elif case == "model":
         payload["lip_sync_model"] = "unknown"
     elif case == "unavailable":

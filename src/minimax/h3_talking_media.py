@@ -6,6 +6,7 @@ import subprocess
 from fractions import Fraction
 from pathlib import Path
 
+from minimax.h3_talking_workflow import H3_TALKING_MAX_SECONDS
 from minimax.h3_workflow import align_length
 from minimax.lip_sync_geometry import LipSyncGeometry
 from minimax.media_probe import MediaProbe
@@ -57,8 +58,8 @@ class H3TalkingMedia:
         raw, audio, destination = map(Path, (raw, audio, destination))
         if destination.exists():
             raise FileExistsError(destination)
-        if not math.isfinite(seconds) or not 0 < seconds <= 15:
-            raise ValueError("H3 语音最长 15 秒")
+        if not math.isfinite(seconds) or not 0 < seconds <= H3_TALKING_MAX_SECONDS:
+            raise ValueError(f"H3 语音最长 {H3_TALKING_MAX_SECONDS} 秒")
         info = cls.probe(raw)
         video = next(
             (s for s in info["streams"] if isinstance(s, dict) and s.get("codec_type") == "video"),
@@ -126,7 +127,7 @@ class H3TalkingMedia:
                 timeout=120,
             )
             w, h, result_seconds = MediaProbe.video(
-                destination, min_duration=0.001, max_duration=15.05
+                destination, min_duration=0.001, max_duration=H3_TALKING_MAX_SECONDS + 0.05
             )
             if (w, h) != geometry.output_size or abs(result_seconds - seconds) > 1 / 24 + 0.001:
                 raise ValueError("H3 成片尺寸或时长不符")

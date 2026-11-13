@@ -5,6 +5,9 @@ from dataclasses import dataclass
 
 from minimax.h3_workflow import H3TextToVideo
 
+# 官方训练范围约为 15 秒；20 秒作为本地口播的实验上限。
+H3_TALKING_MAX_SECONDS = 20
+
 
 @dataclass
 class H3TalkingWorkflow(H3TextToVideo):
@@ -25,8 +28,8 @@ class H3TalkingWorkflow(H3TextToVideo):
     def build(self) -> dict:
         if not self.image or not self.audio:
             raise ValueError("必须提供人物图片和音频")
-        if not math.isfinite(self.seconds) or not 0 < self.seconds <= 15:
-            raise ValueError("语音长度须在 (0, 15] 秒")
+        if not math.isfinite(self.seconds) or not 0 < self.seconds <= H3_TALKING_MAX_SECONDS:
+            raise ValueError(f"语音长度须在 (0, {H3_TALKING_MAX_SECONDS}] 秒")
         if self.fps != 24:
             raise ValueError("H3 使用 24fps")
         if any(type(v) is not int or v < 32 or v % 32 for v in (self.width, self.height)):
