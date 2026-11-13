@@ -13,6 +13,7 @@ import {
   type Workflow,
 } from "./api";
 import { createJobId } from "./id";
+import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
@@ -1225,14 +1226,7 @@ export default function App() {
                     {job.outputs.some((file) => file.deleted) && (
                       <p className="hint">部分作品图片或视频已删除，其余结果仍可查看。</p>
                     )}
-                    {activeStatuses.has(job.status) && (
-                      <div className="working">
-                        <span className="pulse" />
-                        {job.status === "unknown"
-                          ? "等待电脑确认任务状态，请勿重复创建。"
-                          : "作品正在生成，可以放心离开页面。"}
-                      </div>
-                    )}
+                    <JobProgress job={job} />
                     {job.prompt && <p className="job-prompt">{job.prompt}</p>}
                     {job.error && <p className="error-text">{job.error}</p>}
                     <div className="job-meta">

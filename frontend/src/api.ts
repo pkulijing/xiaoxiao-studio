@@ -19,6 +19,13 @@ export type ImageFile = {
   channels?: number | null;
 };
 export type Job = {
+  progress?: {
+    phase: string;
+    value: number | null;
+    max: number | null;
+    updated_at: string | null;
+    connection: "connected" | "reconnecting" | "syncing";
+  };
   id: string;
   hidden?: boolean;
   delete_outputs_pending?: boolean;

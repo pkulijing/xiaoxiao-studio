@@ -16,6 +16,7 @@ dependencies = [
     "python-multipart>=0.0.33",
     "scikit-image>=0.26.0",
     "uvicorn>=0.54.0",
+    "websockets>=15",
 ]
 
 [project.scripts]

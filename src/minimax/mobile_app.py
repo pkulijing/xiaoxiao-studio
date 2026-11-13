@@ -3,7 +3,7 @@
 import asyncio
 import hmac
 import threading
-from contextlib import asynccontextmanager
+from contextlib import asynccontextmanager, suppress
 from typing import Literal
 from urllib.parse import urlsplit
 
@@ -62,10 +62,15 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                     await asyncio.sleep(0.1)
 
         task = asyncio.create_task(watch()) if poll else None
+        progress_task = asyncio.create_task(service.progress.run()) if poll else None
         try:
             yield
         finally:
             stopped.set()
+            if progress_task:
+                progress_task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await progress_task
             if task:
                 await task
             service.close()
@@ -219,7 +224,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
             return {"comfy_available": False, "message": "暂时连不上 ComfyUI，请稍后重试"}
 
     def public_job(job):
-        return {key: value for key, value in job.items() if key != "graph"}
+        result = {key: value for key, value in job.items() if key != "graph"}
+        progress = service.progress.snapshot(job)
+        if progress is not None:
+            result["progress"] = progress
+        return result
 
     @app.get("/api/jobs")
     def jobs(

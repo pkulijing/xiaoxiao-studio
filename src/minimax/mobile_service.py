@@ -24,6 +24,7 @@ from dotenv import set_key
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from minimax.audio_transcriber import AudioTranscriber
+from minimax.comfy_progress import ComfyProgress
 from minimax.head_swap_media import HeadSwapMedia
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
@@ -83,6 +84,7 @@ class MobileService:
         self.config = config
         self.gateway = gateway or MobileGateway(config.comfy_url)
         self.lock = threading.RLock()
+        self.progress = ComfyProgress(config.comfy_url, clock=config.clock)
         self.sending = set()
         self.config.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.roots = {
@@ -375,6 +377,8 @@ class MobileService:
             return [self._public_file(dict(row)) for row in rows if not self._other_refs(row["id"])]
 
     def _save(self, job, *, hidden=None):
+        if job["status"] not in self.ACTIVE or hidden:
+            self.progress.discard(job["id"])
         self.db.execute(
             "UPDATE jobs SET body=?,status=?,delete_outputs_pending=?,hidden=COALESCE(?,hidden) "
             "WHERE id=?",
