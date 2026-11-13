@@ -29,6 +29,7 @@ class JobRequest(BaseModel):
     target_id: str | None = None
     reference_id: str | None = None
     audio_model: str | None = None
+    lip_sync_model: str | None = None
     language: str = Field(default="Chinese", max_length=64)
     voice: str = Field(default="", max_length=2000)
     instruct: str = Field(default="", max_length=2000)
@@ -78,8 +79,12 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     @app.post("/api/lip-sync/release")
     def release_lip_sync():
-        service.lip_sync.release()
+        service.lip_sync.release(comfy=True)
         return {"message": "模型已释放，下次生成会重新加载。"}
+
+    @app.get("/api/lip-sync/models")
+    def lip_sync_models():
+        return {"models": service.lip_sync.models()}
 
     @app.middleware("http")
     async def protect(request: Request, call_next):

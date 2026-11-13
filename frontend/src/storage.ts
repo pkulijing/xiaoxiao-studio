@@ -10,6 +10,7 @@ export type JobPayload = {
   reference_id: string | null;
   fast: boolean;
   audio_model?: string;
+  lip_sync_model?: "soulx" | "h3";
   language?: string;
   voice?: string;
   instruct?: string;

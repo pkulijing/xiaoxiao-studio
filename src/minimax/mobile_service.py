@@ -60,6 +60,14 @@ class MobileGateway:
             if 400 <= response.status_code < 500:
                 raise MobileRejected(f"ComfyUI 拒绝请求：{response.text[:1200]}")
             response.raise_for_status()
+            # ComfyUI 原生 /free 仅返回 HTTP 200 空正文，其余端点仍须提供有效 JSON。
+            if (
+                method == "POST"
+                and path == "/free"
+                and response.status_code == 200
+                and not response.content
+            ):
+                return {}
             value = response.json()
             if not isinstance(value, dict) or value.get("error"):
                 raise ValueError("ComfyUI 返回错误或无效响应")
@@ -772,7 +780,7 @@ class MobileService:
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
-            if job["workflow"] == "lip_sync":
+            if job["workflow"] == "lip_sync" and not self.lip_sync.h3.is_job(job):
                 continue
             if stopped is not None and stopped.is_set():
                 return
@@ -781,7 +789,11 @@ class MobileService:
             # 提交期间读取的空快照，不能在提交结束后用作失联证据。
             with self.lock:
                 sending_at_read = job["id"] in self.sending
-                if sending_at_read and job["workflow"] == "video_head_swap" and not job["graph"]:
+                if (
+                    sending_at_read
+                    and (job["workflow"] == "video_head_swap" or self.lip_sync.h3.is_job(job))
+                    and not job["graph"]
+                ):
                     # 本地预处理还没发送，ComfyUI 空历史不是失联证据。
                     continue
             try:
@@ -820,11 +832,13 @@ class MobileService:
         with self.lock:
             # 回收失败保留路径和错误，下次轮询或重启后重试。
             for row in self.db.execute(
-                "SELECT id FROM jobs WHERE status NOT IN (?,?,?,?) AND body LIKE '%\"prepared_video\"%'",
+                "SELECT id FROM jobs WHERE status NOT IN (?,?,?,?) AND (body LIKE '%\"prepared_video\"%' OR body LIKE '%\"prepared_h3\"%')",
                 tuple(sorted(self.ACTIVE)),
             ).fetchall():
                 terminal = self.get_job(row["id"])
-                if terminal.get("prepared_video") and not terminal.get("prepared_reclaimed"):
+                if (
+                    terminal.get("prepared_video") or terminal.get("prepared_h3")
+                ) and not terminal.get("prepared_reclaimed"):
                     self._cleanup_prepared(terminal)
                     self._save(terminal)
             pending = self.db.execute(
@@ -898,6 +912,9 @@ class MobileService:
             )
 
     def _collect_outputs(self, job, record):
+        if self.lip_sync.h3.is_job(job):
+            self.lip_sync.h3.collect(job, record)
+            return
         expected = f"minimax-mobile/{job['id']}"
         outputs = record.get("outputs", {})
         if job["workflow"] == "video_head_swap":
@@ -999,6 +1016,9 @@ class MobileService:
         return self._path({"kind": "input", "path": f"{job['id']}/source.mp4"})
 
     def _cleanup_prepared(self, job):
+        if self.lip_sync.h3.is_job(job):
+            self.lip_sync.h3.cleanup(job)
+            return
         if not job.get("prepared_video") or job.get("prepared_reclaimed"):
             return
         try:

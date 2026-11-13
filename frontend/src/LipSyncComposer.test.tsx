@@ -20,9 +20,27 @@ const audio: ImageFile = {
   media_type: "audio/wav",
   duration: 4,
 };
+const models = [
+  {
+    id: "soulx",
+    label: "SoulX-FlashHead Pro",
+    available: true,
+    capabilities: { max_seconds: 60, prompt: false, seed: false },
+  },
+  {
+    id: "h3",
+    label: "MiniMax H3",
+    available: true,
+    capabilities: { max_seconds: 15, prompt: true, seed: true },
+  },
+];
 beforeEach(() => {
   localStorage.clear();
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/lip-sync/models") return Response.json({ models });
+    throw new Error(String(url));
+  });
 });
 afterEach(() => {
   cleanup();
@@ -58,6 +76,7 @@ it("图片和语音即可提交，不要求提示词或固定时长", async () =
       prompt: "",
       fast: false,
       aspect: "source",
+      lip_sync_model: "soulx",
     }),
   );
   expect(onSubmit.mock.calls[0][0]).not.toHaveProperty("seconds");
@@ -84,11 +103,15 @@ it("缺失、已删除和超过 60 秒的语音禁止生成", () => {
 it("释放模型沿用 CSRF，并显示服务器错误", async () => {
   const fetch = vi
     .spyOn(globalThis, "fetch")
-    .mockResolvedValue(Response.json({ detail: "正在生成，请稍后释放" }, { status: 409 }));
+    .mockImplementation(async (url) =>
+      url === "/api/lip-sync/models"
+        ? Response.json({ models })
+        : Response.json({ detail: "正在生成，请稍后释放" }, { status: 409 }),
+    );
   setup();
   await userEvent.click(screen.getByRole("button", { name: "释放模型" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("正在生成，请稍后释放");
-  const options = fetch.mock.calls[0][1];
+  const options = fetch.mock.calls.find(([url]) => url === "/api/lip-sync/release")?.[1];
   expect(options?.method).toBe("POST");
   expect(new Headers(options?.headers).get("X-CSRF-Token")).toBe("csrf");
 });
@@ -99,13 +122,14 @@ it("非法格式和过大上传不发送请求", async () => {
   Object.defineProperty(file, "size", { value: 200 * 1024 * 1024 + 1 });
   fireEvent.change(screen.getByLabelText("源语音"), { target: { files: [file] } });
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("200 MiB"));
-  expect(fetch).not.toHaveBeenCalled();
+  expect(fetch.mock.calls.every(([url]) => url === "/api/lip-sync/models")).toBe(true);
 });
 
 it("上传图片期间卸载会取消请求且不回填旧结果", async () => {
   let signal: AbortSignal | null | undefined;
   let complete: ((response: Response) => void) | undefined;
   vi.spyOn(globalThis, "fetch").mockImplementation((_url, opts) => {
+    if (_url === "/api/lip-sync/models") return Promise.resolve(Response.json({ models }));
     signal = opts?.signal;
     return new Promise((resolve) => {
       complete = resolve;
@@ -125,7 +149,11 @@ it("上传图片期间卸载会取消请求且不回填旧结果", async () => {
 it.each(["image/jpeg", "image/png", "image/webp"])(
   "安卓相册无后缀 %s 图片沿用主站兼容上传",
   async (type) => {
-    const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(image));
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockImplementation(async (url) =>
+        Response.json(url === "/api/lip-sync/models" ? { models } : image),
+      );
     const { onImageChange } = setup(null);
     const file = new File(["photo"], "1000070541", { type });
     Object.defineProperty(file, "size", {
@@ -135,7 +163,7 @@ it.each(["image/jpeg", "image/png", "image/webp"])(
     });
     fireEvent.change(screen.getByLabelText("人物图片"), { target: { files: [file] } });
     await waitFor(() => expect(onImageChange).toHaveBeenCalledWith(image));
-    const form = fetch.mock.calls[0][1]?.body as FormData;
+    const form = fetch.mock.calls.find(([url]) => url === "/api/files")?.[1]?.body as FormData;
     expect(form.get("file")).toBeInstanceOf(File);
     expect((form.get("file") as File).name).toMatch(/^upload\.(jpg|png|webp)$/);
   },
@@ -143,12 +171,14 @@ it.each(["image/jpeg", "image/png", "image/webp"])(
 
 it("主站恢复对口型草稿、提交并显示可播放下载的视频", async () => {
   localStorage.setItem("studio-draft", JSON.stringify({ workflow: "lip_sync" }));
+  localStorage.setItem("lip-sync-draft", JSON.stringify({ model: "h3" }));
   localStorage.setItem(
     "studio-selection",
     JSON.stringify({ target: image, lipAudio: audio, reference: null }),
   );
   const jobs: unknown[] = [];
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    if (url === "/api/lip-sync/models") return Response.json({ models });
     if (url === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
     if (url === "/api/health") return Response.json({ comfy_available: true });
     if (url === "/api/jobs" && options?.method === "POST") {
@@ -181,14 +211,59 @@ it("主站恢复对口型草稿、提交并显示可播放下载的视频", asyn
     "/api/files/video?download=true",
   );
   expect(screen.getByLabelText("生成视频")).toHaveAttribute("src", "/api/files/video");
+  expect(screen.getByText("语音驱动人像 · MiniMax H3")).toBeInTheDocument();
   const submission = fetch.mock.calls.find(
     ([url, opts]) => url === "/api/jobs" && opts?.method === "POST",
   );
   expect(JSON.parse(String(submission?.[1]?.body))).toMatchObject({
     workflow: "lip_sync",
+    lip_sync_model: "h3",
     target_id: "portrait",
     reference_id: "speech",
     prompt: "",
   });
   expect(new Headers(submission?.[1]?.headers).get("X-CSRF-Token")).toBe("csrf");
+});
+
+it("切换 H3 保留素材，提交模型、动作描述及种子，并保存草稿", async () => {
+  const { onSubmit, onImageChange, onAudioChange } = setup();
+  await userEvent.selectOptions(await screen.findByLabelText("视频模型"), "h3");
+  await userEvent.type(screen.getByLabelText("表演描述（可选）"), "自然抬手解释");
+  await userEvent.type(screen.getByLabelText("种子（留空随机）"), "43");
+  await userEvent.click(screen.getByRole("button", { name: "生成对口型视频" }));
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      lip_sync_model: "h3",
+      prompt: "自然抬手解释",
+      seed: 43,
+      target_id: image.id,
+      reference_id: audio.id,
+    }),
+  );
+  expect(onImageChange).not.toHaveBeenCalled();
+  expect(onAudioChange).not.toHaveBeenCalled();
+  expect(JSON.parse(localStorage.getItem("lip-sync-draft") ?? "{}").model).toBe("h3");
+});
+
+it("从 SoulX 切换 H3 后按 15 秒限制拦截，切回不丢失素材", async () => {
+  setup({ ...audio, duration: 20 });
+  await waitFor(() => expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeEnabled());
+  await userEvent.selectOptions(screen.getByLabelText("视频模型"), "h3");
+  expect(screen.getByRole("alert")).toHaveTextContent("15 秒");
+  expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeDisabled();
+  await userEvent.selectOptions(screen.getByLabelText("视频模型"), "soulx");
+  expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeEnabled();
+});
+
+it("保存的 H3 不可用时不静默切换到 SoulX", async () => {
+  localStorage.setItem("lip-sync-draft", JSON.stringify({ model: "h3" }));
+  vi.mocked(fetch).mockResolvedValue(
+    Response.json({
+      models: [models[0], { ...models[1], available: false, reason: "H3 节点未注册" }],
+    }),
+  );
+  setup();
+  expect(await screen.findByText("H3 节点未注册")).toBeInTheDocument();
+  expect(screen.getByLabelText("视频模型")).toHaveValue("h3");
+  expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeDisabled();
 });

@@ -1040,6 +1040,9 @@ export default function App() {
                     <div className="job-heading">
                       <span>
                         {workflowNames[job.workflow]}
+                        {job.workflow === "lip_sync"
+                          ? ` · ${job.lip_sync_model === "h3" ? "MiniMax H3" : "SoulX Pro"}`
+                          : ""}
                         {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
                       </span>
                       <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>

@@ -23,6 +23,7 @@ export type Job = {
   hidden?: boolean;
   delete_outputs_pending?: boolean;
   workflow: Workflow;
+  lip_sync_model?: "soulx" | "h3";
   target_id?: string | null;
   reference_id?: string | null;
   seconds?: number;
@@ -96,6 +97,14 @@ export type AudioModel = {
     instruct?: boolean;
     conversion_modes?: string[];
   };
+};
+export type LipSyncModel = {
+  id: "soulx" | "h3";
+  label: string;
+  available: boolean;
+  reason?: string;
+  description?: string;
+  capabilities: { max_seconds: number; prompt: boolean; seed: boolean };
 };
 export function isAudio(file: ImageFile) {
   return file.media_type?.startsWith("audio/") ?? false;

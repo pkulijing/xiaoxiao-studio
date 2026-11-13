@@ -16,25 +16,14 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from minimax.comfy_client import ComfyClient  # noqa: E402
+from minimax.h3_talking_media import H3TalkingMedia  # noqa: E402
 from minimax.h3_talking_workflow import H3TalkingWorkflow  # noqa: E402
+from minimax.lip_sync_geometry import LipSyncGeometry  # noqa: E402
 from minimax.repo_paths import main_checkout  # noqa: E402
 
 
 def probe(path):
-    return json.loads(
-        subprocess.check_output(
-            [
-                "ffprobe",
-                "-v",
-                "error",
-                "-show_streams",
-                "-show_format",
-                "-of",
-                "json",
-                str(path),
-            ]
-        )
-    )
+    return H3TalkingMedia.probe(path)
 
 
 def main(argv=None):
@@ -131,45 +120,11 @@ def main(argv=None):
             raise RuntimeError(f"预期一份成片，实际：{videos}")
         raw = output / "raw.mp4"
         shutil.copy2(comfy / "output" / videos[0], raw)
-        # H3 帧网格会向上补齐时长；B 帧流复制不能精确裁尾，使用一次高质量编码。
-        subprocess.run(
-            [
-                "ffmpeg",
-                "-v",
-                "error",
-                "-n",
-                "-i",
-                str(raw),
-                "-i",
-                str(args.audio),
-                "-map",
-                "0:v:0",
-                "-map",
-                "1:a:0",
-                "-t",
-                str(seconds),
-                "-c:v",
-                "libx264",
-                "-crf",
-                "18",
-                "-pix_fmt",
-                "yuv420p",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k",
-                str(output / "video.mp4"),
-            ],
-            check=True,
-        )
+        # CLI 显式选择画布尺寸；主站使用同一收尾模块并仅裁回模型对齐补边。
+        size = args.width, args.height
+        geometry = LipSyncGeometry(size, size, size, (0, 0, *size))
+        H3TalkingMedia.finish(raw, args.audio, output / "video.mp4", geometry, seconds)
         info = probe(output / "video.mp4")
-        video = next(s for s in info["streams"] if s["codec_type"] == "video")
-        if (video["width"], video["height"]) != (args.width, args.height):
-            raise RuntimeError("输出画幅与请求不符")
-        if not any(s["codec_type"] == "audio" for s in info["streams"]):
-            raise RuntimeError("输出缺少音频")
-        if abs(float(video["duration"]) - seconds) > 1 / 24 + 0.001:
-            raise RuntimeError("输出时长与语音不符")
         metadata.update(state="completed", media=info)
         print(output / "video.mp4", flush=True)
     except BaseException as error:

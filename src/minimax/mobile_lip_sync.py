@@ -12,6 +12,8 @@ from uuid import UUID
 from minimax.audio_media import AudioMedia
 from minimax.lip_sync import LipSyncRunner
 from minimax.lip_sync_geometry import LipSyncGeometry
+from minimax.lip_sync_models import lip_sync_models
+from minimax.mobile_h3_talking import MobileH3Talking
 from minimax.repo_paths import main_checkout
 
 
@@ -21,9 +23,10 @@ class MobileLipSync:
         self._runner = None
         self.thread = None
         self.closed = False
+        self.h3 = MobileH3Talking(self)
         # 主站进程重启后没有可接管的本地任务，不能交给 ComfyUI 核对。
         for job in service.active_jobs():
-            if job.get("workflow") == "lip_sync":
+            if job.get("workflow") == "lip_sync" and not self.h3.is_job(job):
                 job.update(status="failed", error="主站已重启，对口型任务中断，请重新生成")
                 service._save(job)
 
@@ -37,14 +40,28 @@ class MobileLipSync:
 
     @property
     def busy(self):
-        return self.thread is not None and self.thread.is_alive()
+        return (self.thread is not None and self.thread.is_alive()) or self.h3.busy
 
-    def release(self):
+    def models(self):
+        return lip_sync_models(main_checkout(self.service.config.repo_root), self.service.gateway)
+
+    def require_model(self, model):
+        selected = next(item for item in self.models() if item["id"] == model)
+        if not selected["available"]:
+            raise ValueError(selected.get("reason") or "所选口播模型尚未就绪")
+
+    def release(self, *, comfy=False):
         with self.service.lock:
             if self.busy:
                 raise ValueError("对口型正在生成，请完成后再释放模型")
             if self._runner is not None:
                 self._runner.release()
+            if comfy:
+                if self.service._queue_job_ids(self.service.gateway.request("GET", "/queue")):
+                    raise ValueError("ComfyUI 正在生成，请完成后再释放模型")
+                self.service.gateway.request(
+                    "POST", "/free", {"unload_models": True, "free_memory": True}
+                )
 
     def close(self):
         with self.service.lock:
@@ -58,6 +75,11 @@ class MobileLipSync:
             self.thread.join()
 
     def submit(self, payload):
+        model = payload.get("lip_sync_model") or "soulx"
+        if model not in {"soulx", "h3"}:
+            raise ValueError("不支持的口播模型")
+        if model == "h3":
+            return self.h3.submit(payload)
         service = self.service
         with service.lock:
             if self.closed:
@@ -69,6 +91,7 @@ class MobileLipSync:
                 return service.get_job(job_id)
             except KeyError:
                 pass
+            self.require_model("soulx")
             if self.busy:
                 raise ValueError("对口型正在生成，请完成后再提交")
             if service.active_jobs():
@@ -89,6 +112,7 @@ class MobileLipSync:
             job = {
                 "id": job_id,
                 "workflow": "lip_sync",
+                "lip_sync_model": "soulx",
                 "prompt": "",
                 "seed": 0,
                 "seconds": info.duration,

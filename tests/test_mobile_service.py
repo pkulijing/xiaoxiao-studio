@@ -45,6 +45,8 @@ class FakeComfy:
             return {key: self.records[key]} if key in self.records else {}
         if path == "/queue":
             return self.queue
+        if path == "/free":
+            return {}
         raise AssertionError(path)
 
 
