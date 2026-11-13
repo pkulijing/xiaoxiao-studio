@@ -1,0 +1,26 @@
+{
+  "job_id": "bb7593fe-e39c-49eb-8d54-110bf4c6818c",
+  "visible_sampling_values": [
+    2,
+    5,
+    7,
+    10,
+    12,
+    15,
+    17
+  ],
+  "reloaded_during_generation": true,
+  "playback": {
+    "currentTime": 0.931626,
+    "duration": 3.916667,
+    "width": 512,
+    "height": 512
+  },
+  "layout": {
+    "viewport": 390,
+    "scrollWidth": 390
+  },
+  "download_bytes": 688234,
+  "sha256": "d4bf570a18e03efd74f443d23eab60b0fc987361ade055e977728d71569d5cfb",
+  "errors": []
+}

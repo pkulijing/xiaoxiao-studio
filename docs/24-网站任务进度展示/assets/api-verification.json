@@ -1,0 +1,50 @@
+{
+  "job_id": "0f914dde-ec78-4c78-a9a6-9bfe2c1f42a6",
+  "elapsed_seconds": 89.36,
+  "download_bytes": 665978,
+  "sha256": "3af4cceb84787f0df607fbf7a029b21c0eadb5256040da025404bddceef15dc4",
+  "sampling_values": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19
+  ],
+  "phases": [
+    "decoding",
+    "processing",
+    "sampling",
+    "saving",
+    "waiting"
+  ],
+  "media": {
+    "programs": [],
+    "streams": [
+      {
+        "codec_type": "video",
+        "width": 512,
+        "height": 512
+      },
+      {
+        "codec_type": "audio"
+      }
+    ],
+    "format": {
+      "duration": "3.916667"
+    }
+  }
+}
