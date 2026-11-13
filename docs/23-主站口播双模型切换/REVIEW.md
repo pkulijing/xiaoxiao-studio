@@ -23,6 +23,10 @@
 - ruff 全仓通过；媒体 fixture 使用真实 ffmpeg / ffprobe，覆盖 B 帧裁尾、对齐补边、错误及超时；CPU 测试不冒充真实模型生成。
 - 隔离站 8191 已实际上传虚构人物及合成语音，完成两模型生成、下载和 ffprobe / 原音相关性核对。另在 H3 真正 running 时停止并重启隔离主站，同一作业 ID 继续完成并下载，没有重复提交。
 
-## 浏览器验收限制
+## 浏览器与上线验收
 
-cua.getBrowser 返回 No browser is available，创建 iab 返回 Browser is not available: iab，cua.listBrowsers 返回空列表。已向用户请求改用本机既有浏览器自动化；尚未获得该替代方式的选择，因此不宣称真实浏览器切换、播放和手机布局已验收。当前页面证据为真实站点托管、完整 React 组件交互测试及实际 API 生成/下载，不能把它们写成浏览器视觉验收。
+内置 cua.getBrowser / createBrowserTab / listBrowsers 实测均无可用浏览器。采用本机已缓存的 Playwright 与 Chromium，无安装新软件。生产主站从真实登录入口进入视频页，完成模型选择、图音上传、切换保留输入、SoulX / H3 分别提交、播放时间推进及下载。SoulX 浏览器任务 `39de86bb-5474-4bbd-994a-121a88ac8a76`，H3 浏览器任务 `649e6571-ba4c-4fcd-bbcc-d3f6afb427c0`。390px 视口 document scrollWidth 为 390，无横向溢出，H3 验收会话无 pageerror。
+
+首个顺序验收脚本未在第二次生成前重新选择人物图片；既有主站成功提交会清空该输入，因此第二次按钮没有发请求，等待超时。随后新会话重新上传并用精确作业 ID 定位 H3 结果，完成剩余流程。没有为测试失败重复提交未知任务，也未将脚本超时当作生成失败。SoulX 下载通过 SHA256 与其准确作业输出核对。
+
+生产 API 竖屏验收、浏览器方形验收与运行资源状态见 [部署验收](部署验收.md)。本轮最终仅补交付文档与证据，按 /review-loop Step 2 纯用户文档跳过编队；原实现已完成五角度复审。

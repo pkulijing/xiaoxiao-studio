@@ -1,0 +1,44 @@
+{
+  "production": [
+    {
+      "model": "soulx",
+      "job_id": "b6542cc6-1ea8-4f4c-979e-9550d1d91c72",
+      "file_id": "782b1f8d-5f66-4a16-ba23-d24a2298de0d",
+      "elapsed_seconds": 64.30761054111645,
+      "source_audio_correlation": 0.9997739161840338,
+      "width": 576,
+      "height": 1024,
+      "duration": "3.900000"
+    },
+    {
+      "model": "h3",
+      "job_id": "6658cb1b-79a4-4c78-8f6f-3e259711ff22",
+      "file_id": "020fd9b3-b2a8-4f24-9536-66e466d68db1",
+      "elapsed_seconds": 166.8455777070485,
+      "source_audio_correlation": 0.9997739161840338,
+      "width": 576,
+      "height": 1024,
+      "duration": "3.916667"
+    }
+  ],
+  "browser": [
+    {
+      "model": "soulx",
+      "job_id": "39de86bb-5474-4bbd-994a-121a88ac8a76",
+      "file_id": "6e32fe96-780e-450f-a14b-be8b7c03ec99",
+      "download_bytes": 390522,
+      "sha256": "a0840a6cd3911b5c4d976456a34bac4f940b1b876d043127a52bc34a62f0efbb"
+    },
+    {
+      "model": "h3",
+      "job_id": "649e6571-ba4c-4fcd-bbcc-d3f6afb427c0",
+      "file_id": "6e99ee58-7dc0-4707-8d5e-3f127c324adb",
+      "download_bytes": 672105,
+      "sha256": "5a9469c65fe2fc38d354494eccb04eb97224111d15ba3fff7c9aa1de632f7b7a"
+    }
+  ],
+  "mobile": {
+    "viewport": 390,
+    "scrollWidth": 390
+  }
+}
