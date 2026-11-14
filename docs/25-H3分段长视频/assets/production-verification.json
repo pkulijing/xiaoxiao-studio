@@ -1,0 +1,28 @@
+{
+  "url": "http://127.0.0.1:8189",
+  "job_id": "e099aa99-c0ce-47c6-bc6e-46c2b03bf702",
+  "download_bytes": 17085485,
+  "download_sha256": "06646f9f78fa8c560f0935c965da349e6cff7d4126bc688936f2353a9234b8ec",
+  "attachment": true,
+  "browser_duration": 120.031006,
+  "browser_current_time": 0.306194,
+  "browser_ready_state": 4,
+  "merged_output_first": true,
+  "qa_retired": true,
+  "viewport_requested": {
+    "width": 390,
+    "height": 844
+  },
+  "effective_css_viewport": {
+    "width": 312,
+    "height": 675
+  },
+  "horizontal_overflow": false,
+  "decoded_frame_at_seconds": 2,
+  "decoded_frame_mean_rgb": 92.05859375,
+  "browser_download_click": "下载事件收到后，工具浏览器关闭导致saveAs失败；另以已登录HTTP请求验证同一页面下载链接的完整文件",
+  "console_errors": [
+    "favicon.ico 404"
+  ],
+  "screenshot_limitation": "自动化截图未可靠捕获视频画面，不据截图声明画面验收通过"
+}

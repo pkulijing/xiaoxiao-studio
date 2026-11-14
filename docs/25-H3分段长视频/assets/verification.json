@@ -50,10 +50,18 @@
   "tests": {
     "backend_passed": 880,
     "backend_existing_skipped": 1,
-    "frontend_passed": 143
+    "frontend_passed": 144,
+    "migration_passed": 8
   },
   "publication": {
-    "merged": false,
-    "production_deployed": false
+    "merged": true,
+    "production_deployed": true,
+    "deployed_date": "2026-11-15",
+    "code_commit": "3fb97b4",
+    "production_port": 8189,
+    "qa_jobs_imported": 2,
+    "media_records_imported": 22,
+    "refs_imported": 22,
+    "source_databases_retired": true
   }
 }

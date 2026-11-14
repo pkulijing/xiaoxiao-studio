@@ -176,6 +176,26 @@
       "sha256": "d1019c286af98616f61b1023cb878545609770389c6e3257c62be9923b7eb392"
     },
     {
+      "path": "deployment-sandbox/before.sqlite3",
+      "bytes": 1888256,
+      "sha256": "71b5329ef29fbdb3760072f1c5e8aa2a55a2b77d2bd31f42c2409dbc68027278"
+    },
+    {
+      "path": "deployment-sandbox/mobile.sqlite3",
+      "bytes": 1929216,
+      "sha256": "5af2be8ce8fed2b5253d2dde1bb9f16a4d2365ae1a404183c447029d43be503e"
+    },
+    {
+      "path": "deployment-sandbox/report.json",
+      "bytes": 179,
+      "sha256": "3bc486edef9392c86c5887fecd38ea44f43cb8cb10f98dfca71ab9a023611068"
+    },
+    {
+      "path": "deployment-sandbox/server.lock",
+      "bytes": 0,
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
       "path": "downloads/anchor-10-after.mp4",
       "bytes": 1615331,
       "sha256": "a6cbe483d4bc055601972008b3ef2c1da77d4dd8ced6af69742f943b46a8f48d"
@@ -221,17 +241,17 @@
       "sha256": "16064cb72e4c97b5c17dc09c79c7cf77fab94ea43df4a6781a223f37aabb2ad0"
     },
     {
-      "path": "qa-runtime/browser-session.json",
+      "path": "qa-runtime-archive/browser-session.json",
       "bytes": 177,
       "sha256": "aa209f1867ad7ba65ee20e081b6f5b2d2139a4cdb46839c92b435c3a5b86bdf3"
     },
     {
-      "path": "qa-runtime/browser-state.json",
+      "path": "qa-runtime-archive/browser-state.json",
       "bytes": 205,
       "sha256": "d8c405c8c8c73b1c5fb43f3c5da180bc60b7b91209c8d00bb238dfae3c76b3d6"
     },
     {
-      "path": "qa-runtime/mobile.sqlite3",
+      "path": "qa-runtime-archive/mobile.sqlite3",
       "bytes": 98304,
       "sha256": "9c9f0797a7826006721fe69da2501377b895fd1f034d58dff3699315b42d2e49"
     },
@@ -491,5 +511,7 @@
       "sha256": "1fbf7ebf26f266d02d608390f65f97147a0f557db33cd636a0b75b47064d6693"
     }
   ],
-  "total_bytes": 106161534
+  "total_bytes": 109979185,
+  "destination": "主checkout/docs/25-H3分段长视频/assets/results/",
+  "qa_database_readonly_archived": true
 }
