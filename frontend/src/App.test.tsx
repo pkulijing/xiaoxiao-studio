@@ -57,6 +57,45 @@ function mockApi(authenticated = true) {
     return Response.json({ detail: "unexpected" }, { status: 400 });
   });
 }
+
+it("长视频优先展示完整合并成片并标注总时长", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  const file = {
+    id: "segment",
+    name: "segment.mp4",
+    width: 512,
+    height: 512,
+    deleted: false,
+    media_type: "video/mp4" as const,
+    duration: 10,
+  };
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/jobs" && !options?.method)
+      return historyResponse({
+        jobs: [
+          {
+            id: "long",
+            workflow: "long_video",
+            status: "completed",
+            prompt: "长视频测试",
+            seed: 42,
+            created_at: "2026-11-15T00:00:00Z",
+            error: null,
+            inputs: [],
+            outputs: [file, { ...file, id: "final", duration: 120 }],
+            final_id: "final",
+            seconds: 120,
+            segments: [],
+          },
+        ],
+      });
+    return fallback?.(url, options) ?? Response.json({});
+  });
+  const { container } = render(<App />);
+  await screen.findByText("合并成片 · 120 秒");
+  expect(container.querySelectorAll("video")[0]).toHaveAttribute("src", "/api/files/final");
+});
 it("恢复会话并提交 MOSS，使用 CSRF 且只提交一次", async () => {
   const fetch = mockApi();
   render(<App />);

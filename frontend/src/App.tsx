@@ -1127,8 +1127,15 @@ export default function App() {
                     )}
                     {job.outputs
                       .filter((file) => !file.deleted)
+                      .sort(
+                        (left, right) =>
+                          Number(right.id === job.final_id) - Number(left.id === job.final_id),
+                      )
                       .map((file) => (
                         <div className="result" key={file.id}>
+                          {job.workflow === "long_video" && file.id === job.final_id && (
+                            <p className="hint">合并成片 · {job.seconds} 秒</p>
+                          )}
                           {isAudio(file) ? (
                             <AudioPlayer id={file.id} label="生成音频" />
                           ) : file.media_type === "video/mp4" ? (
