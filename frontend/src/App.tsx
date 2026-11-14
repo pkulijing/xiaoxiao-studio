@@ -15,6 +15,7 @@ import {
 import { createJobId } from "./id";
 import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
+import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
 
@@ -35,6 +36,7 @@ const workflowNames: Record<Workflow, string> = {
   i2v: "图生视频",
   video_head_swap: "视频换头",
   lip_sync: "语音驱动人像",
+  long_video: "分段长视频",
   tts: "文字生成语音",
   voice_convert: "声音转换",
 };
@@ -45,6 +47,7 @@ const submitNames: Record<Workflow, string> = {
   i2v: "生成视频",
   video_head_swap: "开始视频换头",
   lip_sync: "生成对口型视频",
+  long_video: "生成分段长视频",
   tts: "生成语音",
   voice_convert: "开始声音转换",
 };
@@ -79,7 +82,7 @@ export default function App() {
   const [domain, setDomain] = useState<"image" | "video" | "audio">(() => {
     const saved = localStorage.getItem("studio-domain");
     if (saved === "image" || saved === "video" || saved === "audio") return saved;
-    return ["i2v", "video_head_swap", "lip_sync"].includes(draft?.workflow ?? "")
+    return ["i2v", "video_head_swap", "lip_sync", "long_video"].includes(draft?.workflow ?? "")
       ? "video"
       : "image";
   });
@@ -287,10 +290,14 @@ export default function App() {
   async function sendPending(pending: PendingSubmission, firstAttempt = false) {
     let job: Job;
     try {
-      job = await request<Job>("/jobs", csrf, {
-        method: "POST",
-        body: JSON.stringify(pending.payload),
-      });
+      job = await request<Job>(
+        pending.payload.workflow === "long_video" ? "/long-videos" : "/jobs",
+        csrf,
+        {
+          method: "POST",
+          body: JSON.stringify(pending.payload),
+        },
+      );
     } catch (error) {
       if (!(error instanceof ApiError) || ![400, 404, 409, 422].includes(error.status)) throw error;
       if (firstAttempt) {
@@ -684,10 +691,15 @@ export default function App() {
                 {(Object.keys(workflowNames) as Workflow[])
                   .filter((kind) =>
                     domain === "video"
-                      ? ["i2v", "video_head_swap", "lip_sync"].includes(kind)
-                      : !["i2v", "video_head_swap", "lip_sync", "tts", "voice_convert"].includes(
-                          kind,
-                        ),
+                      ? ["i2v", "video_head_swap", "lip_sync", "long_video"].includes(kind)
+                      : ![
+                          "i2v",
+                          "video_head_swap",
+                          "lip_sync",
+                          "long_video",
+                          "tts",
+                          "voice_convert",
+                        ].includes(kind),
                   )
                   .map((kind) => (
                     <button
@@ -701,7 +713,27 @@ export default function App() {
                     </button>
                   ))}
               </div>
-              {workflow === "lip_sync" ? (
+              {workflow === "long_video" ? (
+                <LongVideoComposer
+                  disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                  image={target}
+                  imageInput={imageInput(
+                    "target",
+                    "长视频首帧",
+                    "所有分段的初始人物与场景",
+                    target,
+                  )}
+                  onSubmit={(payload) =>
+                    action(async () => {
+                      if (pendingRef.current) return;
+                      const id = createJobId();
+                      const pending = { id, payload: { ...payload, id } };
+                      savePending(pending);
+                      await sendPending(pending, true);
+                    })
+                  }
+                />
+              ) : workflow === "lip_sync" ? (
                 <LipSyncComposer
                   csrf={csrf}
                   disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
@@ -1050,6 +1082,22 @@ export default function App() {
                         {statusNames[job.status]}
                       </span>
                     </div>
+                    {job.workflow === "long_video" && (
+                      <LongVideoControls
+                        job={job}
+                        disabled={busy}
+                        onAction={(kind, index) =>
+                          action(async () => {
+                            const updated = await request<Job>(
+                              `/long-videos/${job.id}/action`,
+                              csrf,
+                              { method: "POST", body: JSON.stringify({ action: kind, index }) },
+                            );
+                            history.updateJob(updated);
+                          })
+                        }
+                      />
+                    )}
                     {(job.workflow === "tts" || job.workflow === "voice_convert") && (
                       <div className="audio-comparison">
                         {job.inputs

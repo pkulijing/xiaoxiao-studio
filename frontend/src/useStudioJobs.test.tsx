@@ -18,6 +18,23 @@ const job = (status: Job["status"]): Job => ({
   inputs: [],
   outputs: [],
 });
+
+it("长视频新版本允许停止后继续，旧版本迟到终态不能覆盖新运行", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    Response.json(
+      url === "/api/jobs/active" ? { jobs: [] } : { jobs: [], total: 0, page: 1, snapshot: 0 },
+    ),
+  );
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const stopped = { ...job("failed"), workflow: "long_video" as const, revision: 0 };
+  act(() => result.current.updateJob(stopped));
+  act(() => result.current.updateJob({ ...stopped, status: "queued", revision: 1 }));
+  expect(result.current.latestJob("tracked")?.status).toBe("queued");
+  act(() => result.current.updateJob(stopped));
+  expect(result.current.latestJob("tracked")?.status).toBe("queued");
+  expect(result.current.latestJob("tracked")?.revision).toBe(1);
+});
 it("历史响应先吸收活动任务终态也会使资产失效", async () => {
   let resolveHistory: (response: Response) => void = () => {};
   const changed = vi.fn();

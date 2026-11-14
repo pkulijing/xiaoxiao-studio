@@ -6,6 +6,26 @@ import pytest
 from minimax.comfy_progress import ComfyProgress
 
 
+def test_long_video_progress_uses_current_segment_identity():
+    progress = ComfyProgress("http://127.0.0.1:8188", clock=lambda: 0)
+    progress.set_connected(True)
+    progress.consume(
+        {
+            "type": "progress",
+            "data": {"prompt_id": "segment-two", "node": "14", "value": 7, "max": 20},
+        }
+    )
+    parent = job(
+        workflow="long_video",
+        current_index=1,
+        segments=[{"backend_id": "segment-one"}, {"backend_id": "segment-two"}],
+    )
+    snapshot = progress.snapshot(parent)
+    assert snapshot["value"] == 7 and snapshot["max"] == 20
+    assert snapshot["phase"] == "sampling"
+    assert snapshot["connection"] == "connected"
+
+
 def job(**kwargs):
     return {
         "id": "test-job",

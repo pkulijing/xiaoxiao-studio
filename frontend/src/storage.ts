@@ -11,6 +11,8 @@ export type JobPayload = {
   fast: boolean;
   audio_model?: string;
   lip_sync_model?: "soulx" | "h3";
+  segments?: { prompt: string; seconds: number }[];
+  continuity?: "tail" | "reference";
   language?: string;
   voice?: string;
   instruct?: string;

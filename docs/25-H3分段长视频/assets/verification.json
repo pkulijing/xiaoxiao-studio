@@ -1,0 +1,59 @@
+{
+  "long_video": {
+    "id": "e099aa99-c0ce-47c6-bc6e-46c2b03bf702",
+    "segments": 12,
+    "nominal_seconds": 120,
+    "width": 512,
+    "height": 512,
+    "fps": 24,
+    "video_frames": 2880,
+    "video_seconds": 120,
+    "audio_seconds": 120,
+    "generation_seconds_sum": 1870.4479999999999,
+    "sha256": "06646f9f78fa8c560f0935c965da349e6cff7d4126bc688936f2353a9234b8ec",
+    "download_matches": true,
+    "gpu_observation_window": {
+      "first": "2026/11/14 23:43:00.850",
+      "last": "2026/11/14 23:45:00.378",
+      "samples": 240,
+      "nominal_interval_seconds": 0.5,
+      "peak_total_used_mib": 23804,
+      "scope": "末段120秒观测窗口，不是完整任务峰值"
+    },
+    "adjacent_seam_ssim_min": 0.9040760825710812,
+    "adjacent_seam_ssim_max": 0.9563043335775995,
+    "quality": "纯尾帧续接有明显纹理累积，未通过无漂移连续镜头质量验收"
+  },
+  "anchor_short_test": {
+    "parent_id": "c73e9475-e866-45f9-bcc5-96637d663664",
+    "revision": 2,
+    "second_segment_reused": true,
+    "old_final_preserved": true,
+    "distinct_seeds": true,
+    "download_matches": true,
+    "sha256": "4e2e240b7deea76bff9c68ffdf0faf3706ade6e30158cf9410de10751f789587",
+    "segments": [
+      {
+        "index": 0,
+        "backend_id": "2e8565a8-0631-49a3-a0f7-05eb676a95c4",
+        "seed": 2791796558,
+        "seconds_server_events": 44.917
+      },
+      {
+        "index": 1,
+        "backend_id": "54964217-c088-432c-8f84-414290ef04df",
+        "seed": 2488675797,
+        "seconds_server_events": 46.491
+      }
+    ]
+  },
+  "tests": {
+    "backend_passed": 880,
+    "backend_existing_skipped": 1,
+    "frontend_passed": 143
+  },
+  "publication": {
+    "merged": false,
+    "production_deployed": false
+  }
+}

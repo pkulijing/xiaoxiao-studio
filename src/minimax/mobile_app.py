@@ -20,6 +20,11 @@ from minimax.audio_source_routes import register_audio_source_routes
 from minimax.mobile_service import MobileConfig, MobileService
 
 
+class SegmentRequest(BaseModel):
+    prompt: str = Field(min_length=1, max_length=2000)
+    seconds: Literal[5, 10]
+
+
 class JobRequest(BaseModel):
     id: str
     workflow: str
@@ -37,6 +42,13 @@ class JobRequest(BaseModel):
     conversion_mode: str = "preserve"
     fast: bool = True
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
+    segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
+    continuity: Literal["tail", "reference"] = "tail"
+
+
+class LongVideoAction(BaseModel):
+    action: Literal["stop", "resume", "redo"]
+    index: int | None = Field(default=None, ge=0, le=29, strict=True)
 
 
 class DeleteRequest(BaseModel):
@@ -134,7 +146,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         request._receive = limited_receive
                     else:
                         limit = (
-                            config.max_bytes + 65536 if request.url.path == "/api/files" else 65536
+                            config.max_bytes + 65536
+                            if request.url.path == "/api/files"
+                            else 300 * 1024
+                            if request.url.path == "/api/long-videos"
+                            else 65536
                         )
                         body = bytearray()
                         async for chunk in request.stream():
@@ -282,6 +298,16 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     @app.post("/api/jobs")
     def submit(body: JobRequest):
         return public_job(service.submit(body.model_dump()))
+
+    @app.post("/api/long-videos")
+    def submit_long_video(body: JobRequest):
+        if body.workflow != "long_video":
+            raise ValueError("此入口只接受分段长视频")
+        return public_job(service.submit(body.model_dump()))
+
+    @app.post("/api/long-videos/{job_id}/action")
+    def long_video_action(job_id: str, body: LongVideoAction):
+        return public_job(service.long_video.action(job_id, body.action, body.index))
 
     @app.post("/api/files")
     def upload(file: UploadFile):

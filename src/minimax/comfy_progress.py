@@ -147,6 +147,12 @@ class ComfyProgress:
             or (job["workflow"] == "lip_sync" and job.get("lip_sync_model") != "h3")
         ):
             return None
+        if job["workflow"] == "long_video":
+            try:
+                segment = job["segments"][job["current_index"]]
+                job = {**job, "id": segment["backend_id"]}
+            except (KeyError, IndexError, TypeError):
+                return None
         with self.lock:
             entry = self.entries.get(job["id"])
             connection = "reconnecting" if not self.connected else "syncing"

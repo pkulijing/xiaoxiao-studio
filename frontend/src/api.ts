@@ -5,6 +5,7 @@ export type Workflow =
   | "i2v"
   | "video_head_swap"
   | "lip_sync"
+  | "long_video"
   | "tts"
   | "voice_convert";
 export type ImageFile = {
@@ -31,6 +32,16 @@ export type Job = {
   delete_outputs_pending?: boolean;
   workflow: Workflow;
   lip_sync_model?: "soulx" | "h3";
+  segments?: {
+    index: number;
+    prompt: string;
+    seconds: number;
+    status: string;
+    file_id?: string;
+  }[];
+  continuity?: "tail" | "reference";
+  final_id?: string;
+  revision?: number;
   target_id?: string | null;
   reference_id?: string | null;
   seconds?: number;

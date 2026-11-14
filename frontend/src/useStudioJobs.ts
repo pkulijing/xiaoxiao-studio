@@ -44,7 +44,15 @@ export function useStudioJobs(
       return { ...job, hidden: true };
     }
     const previous = updates.current.get(job.id);
-    if (previous && !activeStatuses.has(previous.status) && activeStatuses.has(job.status))
+    const revision = job.revision ?? 0;
+    const previousRevision = previous?.revision ?? 0;
+    if (previous && revision < previousRevision) return previous;
+    if (
+      previous &&
+      revision === previousRevision &&
+      !activeStatuses.has(previous.status) &&
+      activeStatuses.has(job.status)
+    )
       return previous;
     if (previous?.status === "deleted" && job.status !== "deleted") return previous;
     updates.current.set(job.id, job);
