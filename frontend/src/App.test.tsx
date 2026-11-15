@@ -868,6 +868,145 @@ it.each(["i2i", "i2v"])("%s 单图入口需要图片和指令，视频默认5秒
   else expect(payload.fast).toBe(false);
 });
 
+it("图片编辑可选择 MOSS 质量档，隐藏千问加速并提交引擎及单张参考图", async () => {
+  const api = mockApi();
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "portrait", name: "portrait.png", width: 768, height: 1024, deleted: false },
+      reference: null,
+    }),
+  );
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  expect(screen.getByLabelText("编辑模型")).toHaveValue("qwen");
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText(/快速模式/)).toBeChecked();
+  await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "moss");
+  expect(screen.queryByLabelText(/快速模式/)).not.toBeInTheDocument();
+  expect(screen.getByText("MOSS 图片编辑 · 质量档")).toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("编辑指令"), "把上衣改成红色，保留人物肤质");
+  await userEvent.click(screen.getByRole("button", { name: "开始编辑" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    workflow: "i2i",
+    edit_model: "moss",
+    target_id: "portrait",
+    reference_id: null,
+    prompt: "把上衣改成红色，保留人物肤质",
+    fast: false,
+  });
+  expect(screen.getByText("图片编辑 · MOSS")).toBeInTheDocument();
+});
+
+it("MOSS 编辑模型随草稿恢复，切回千问保留原加速选项，其他工作流不携带编辑引擎", async () => {
+  const api = mockApi();
+  localStorage.setItem(
+    "studio-draft",
+    JSON.stringify({
+      workflow: "i2i",
+      edit_model: "moss",
+      prompt: "保留自然皮肤",
+      fast: true,
+    }),
+  );
+  const view = render(<App />);
+  await screen.findByRole("button", { name: "开始编辑" });
+  expect(screen.getByLabelText("编辑模型")).toHaveValue("moss");
+  await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "qwen");
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText(/快速模式/)).toBeChecked();
+  await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "moss");
+  expect(JSON.parse(localStorage.getItem("studio-draft") ?? "{}").edit_model).toBe("moss");
+  await userEvent.click(screen.getByRole("button", { name: "MOSS 生图" }));
+  await userEvent.click(screen.getByRole("button", { name: "开始生成" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).not.toHaveProperty("edit_model");
+  view.unmount();
+});
+
+it("图片编辑历史显示 MOSS 引擎，旧历史缺少引擎时显示千问", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/jobs" && !options?.method)
+      return historyResponse({
+        jobs: [
+          {
+            id: "moss-edit",
+            workflow: "i2i",
+            edit_model: "moss",
+            status: "completed",
+            prompt: "红色外套",
+            seed: 1,
+            created_at: "2026-11-15",
+            inputs: [],
+            outputs: [],
+            error: null,
+          },
+          {
+            id: "old-edit",
+            workflow: "i2i",
+            status: "completed",
+            prompt: "蓝色外套",
+            seed: 1,
+            created_at: "2026-11-15",
+            inputs: [],
+            outputs: [],
+            error: null,
+          },
+        ],
+      });
+    return fallback?.(url, options) ?? Response.json({});
+  });
+  render(<App />);
+  expect(await screen.findByText("图片编辑 · MOSS")).toBeInTheDocument();
+  expect(screen.getByText("图片编辑 · 千问")).toBeInTheDocument();
+});
+
+it("MOSS 未确认提交恢复后保留原引擎，修改表单不会修改重试参数", async () => {
+  const api = mockApi();
+  const id = "86f29e28-86fd-46e1-bb3a-18b76fe90f88";
+  localStorage.setItem(
+    "studio-pending",
+    JSON.stringify({
+      id,
+      payload: {
+        id,
+        workflow: "i2i",
+        edit_model: "moss",
+        prompt: "换成毛衣",
+        target_id: "portrait",
+        reference_id: null,
+        seed: 42,
+        aspect: "portrait",
+        fast: false,
+      },
+    }),
+  );
+  render(<App />);
+  expect(await screen.findByText(/原任务：图片编辑 · MOSS/)).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
+  await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "qwen");
+  await userEvent.type(screen.getByLabelText("编辑指令"), "另一条编辑指令");
+  await userEvent.click(screen.getByRole("button", { name: "重试原任务" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    id,
+    edit_model: "moss",
+    fast: false,
+  });
+});
+
 it.each([2, 3, 4, 5, 6, 7, 8])("视频可选择%d秒，非法值不能提交", async (seconds) => {
   localStorage.setItem(
     "studio-selection",

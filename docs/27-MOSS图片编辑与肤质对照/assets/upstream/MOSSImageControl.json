@@ -1,0 +1,110 @@
+{
+  "MOSSImageControl": {
+    "input": {
+      "required": {
+        "positive": [
+          "CONDITIONING",
+          {}
+        ],
+        "negative": [
+          "CONDITIONING",
+          {}
+        ],
+        "vae": [
+          "VAE",
+          {}
+        ],
+        "strength": [
+          "FLOAT",
+          {
+            "tooltip": "Scales the maps' contribution to the image tokens. 0.0 is the same as no maps, 1.0 is the trained strength.",
+            "default": 1.0,
+            "min": 0.0,
+            "max": 10.0,
+            "step": 0.01
+          }
+        ],
+        "start_percent": [
+          "FLOAT",
+          {
+            "tooltip": "Sampling percent at which the control starts.",
+            "default": 0.0,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.001
+          }
+        ],
+        "end_percent": [
+          "FLOAT",
+          {
+            "tooltip": "Sampling percent at which the control ends. Ending early keeps the layout and depth while the rest of the steps loosen the shapes.",
+            "default": 1.0,
+            "min": 0.0,
+            "max": 1.0,
+            "step": 0.001
+          }
+        ]
+      },
+      "optional": {
+        "color_map": [
+          "IMAGE",
+          {
+            "tooltip": "One flat color per region, at the output size. The colors are only region IDs."
+          }
+        ],
+        "depth_map": [
+          "IMAGE",
+          {
+            "tooltip": "Depth map at the output size, near is white."
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "positive",
+        "negative",
+        "vae",
+        "strength",
+        "start_percent",
+        "end_percent"
+      ],
+      "optional": [
+        "color_map",
+        "depth_map"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "CONDITIONING",
+      "CONDITIONING"
+    ],
+    "output_is_list": [
+      false,
+      false
+    ],
+    "output_name": [
+      "positive",
+      "negative"
+    ],
+    "output_tooltips": [
+      null,
+      null
+    ],
+    "output_matchtypes": null,
+    "name": "MOSSImageControl",
+    "display_name": "MOSS-Image Color/Depth Control",
+    "description": "Adds the color region and depth maps for a MOSS-Image color/depth control adapter loaded with a LoRA loader.",
+    "python_module": "comfy_extras.nodes_moss_image",
+    "category": "model/conditioning/moss_image",
+    "output_node": false,
+    "deprecated": false,
+    "experimental": true,
+    "dev_only": false,
+    "api_node": false,
+    "price_badge": null,
+    "search_aliases": null,
+    "essentials_category": null,
+    "has_intermediate_output": false
+  }
+}

@@ -4,6 +4,7 @@ import { AudioComposer } from "./AudioComposer";
 import { AudioPlayer, pauseAudioPlayers } from "./AudioPlayer";
 import {
   ApiError,
+  type EditModel,
   type ImageFile,
   isAudio,
   type Job,
@@ -73,6 +74,9 @@ export default function App() {
   const [aspect, setAspect] = useState(draft?.aspect ?? "portrait");
   const [seed, setSeed] = useState(draft?.seed ?? "");
   const [fast, setFast] = useState(draft?.fast ?? true);
+  const [editModel, setEditModel] = useState<EditModel>(
+    draft?.edit_model === "moss" ? "moss" : "qwen",
+  );
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
@@ -213,9 +217,18 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem(
       "studio-draft",
-      JSON.stringify({ workflow, prompt, headSwapDescription, aspect, seed, fast, seconds }),
+      JSON.stringify({
+        workflow,
+        prompt,
+        headSwapDescription,
+        aspect,
+        seed,
+        fast,
+        seconds,
+        edit_model: editModel,
+      }),
     );
-  }, [workflow, prompt, headSwapDescription, aspect, seed, fast, seconds]);
+  }, [workflow, prompt, headSwapDescription, aspect, seed, fast, seconds, editModel]);
   const csrf = session?.csrf_token ?? null;
   useEffect(() => {
     const requireLogin = () => {
@@ -638,6 +651,8 @@ export default function App() {
                   setLinkedJob(job);
                   if (job.workflow !== "tts" && job.workflow !== "voice_convert")
                     setWorkflow(job.workflow);
+                  if (job.workflow === "i2i")
+                    setEditModel(job.edit_model === "moss" ? "moss" : "qwen");
                   setView("studio");
                   setDomain(
                     job.workflow === "tts" || job.workflow === "voice_convert"
@@ -667,6 +682,9 @@ export default function App() {
                 <strong>上次任务提交尚未确认</strong>
                 <p>
                   原任务：{workflowNames[pendingSubmission.payload.workflow]}
+                  {pendingSubmission.payload.workflow === "i2i"
+                    ? ` · ${pendingSubmission.payload.edit_model === "moss" ? "MOSS" : "千问"}`
+                    : ""}
                   {pendingSubmission.payload.workflow === "i2v"
                     ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
                     : ""}{" "}
@@ -826,7 +844,14 @@ export default function App() {
                             workflow === "qwen" || workflow === "video_head_swap"
                               ? (reference?.id ?? null)
                               : null,
-                          fast: workflow === "video_head_swap" ? false : fast,
+                          fast:
+                            workflow === "video_head_swap" ||
+                            (workflow === "i2i" && editModel === "moss")
+                              ? false
+                              : fast,
+                          ...(workflow === "i2i" && editModel === "moss"
+                            ? { edit_model: editModel }
+                            : {}),
                           ...(workflow === "i2v" ? { seconds } : {}),
                         },
                       };
@@ -896,6 +921,20 @@ export default function App() {
                           ? "用文字编辑图片，生成式编辑可能改变原图细节。"
                           : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
                       </p>
+                      {workflow === "i2i" && (
+                        <>
+                          <label htmlFor="edit-model">编辑模型</label>
+                          <select
+                            id="edit-model"
+                            value={editModel}
+                            onChange={(event) => setEditModel(event.target.value as EditModel)}
+                          >
+                            <option value="qwen">千问</option>
+                            <option value="moss">MOSS</option>
+                          </select>
+                          {editModel === "moss" && <p className="hint">MOSS 图片编辑 · 质量档</p>}
+                        </>
+                      )}
                       {imageInput(
                         "target",
                         "输入图片",
@@ -971,7 +1010,7 @@ export default function App() {
                       placeholder="每次一点新惊喜"
                     />
                     {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
-                    {(workflow === "qwen" || workflow === "i2i") && (
+                    {(workflow === "qwen" || (workflow === "i2i" && editModel === "qwen")) && (
                       <label className="check" htmlFor="fast">
                         <input
                           id="fast"
@@ -1115,6 +1154,9 @@ export default function App() {
                     <div className="job-heading">
                       <span>
                         {workflowNames[job.workflow]}
+                        {job.workflow === "i2i"
+                          ? ` · ${job.edit_model === "moss" ? "MOSS" : "千问"}`
+                          : ""}
                         {job.workflow === "lip_sync"
                           ? ` · ${job.lip_sync_model === "h3" ? "MiniMax H3" : "SoulX Pro"}`
                           : ""}

@@ -9,6 +9,7 @@ export type Workflow =
   | "live_avatar"
   | "tts"
   | "voice_convert";
+export type EditModel = "qwen" | "moss";
 export type ImageFile = {
   id: string;
   name: string;
@@ -32,6 +33,7 @@ export type Job = {
   hidden?: boolean;
   delete_outputs_pending?: boolean;
   workflow: Workflow;
+  edit_model?: EditModel;
   lip_sync_model?: "soulx" | "h3";
   segments?: {
     index: number;

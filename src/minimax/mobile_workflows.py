@@ -30,6 +30,7 @@ class MobileWorkflows:
         target: str | None = None,
         reference: str | None = None,
         fast: bool = True,
+        edit_model: str = "qwen",
         seconds: int = 5,
         target_size: tuple[int, int] | None = None,
         video_info: VideoInfo | None = None,
@@ -41,6 +42,7 @@ class MobileWorkflows:
         conversion_mode: str = "preserve",
         prefix: str,
     ) -> dict:
+        self.validate_edit_model(workflow, edit_model)
         if workflow in {"tts", "voice_convert"}:
             from minimax.audio_workflow import AudioWorkflow
 
@@ -96,6 +98,17 @@ class MobileWorkflows:
                 raise ValueError("输入图片尺寸必须为正整数宽高")
             width, height = target_size
             if workflow == "i2i":
+                if edit_model == "moss":
+                    from minimax.moss_edit import MossEdit
+
+                    return MossEdit(
+                        image=target,
+                        prompt=prompt.strip(),
+                        width=width,
+                        height=height,
+                        seed=seed,
+                        filename_prefix=prefix,
+                    ).build()
                 return PortraitEdit(
                     image=target,
                     prompt=prompt.strip(),
@@ -110,6 +123,13 @@ class MobileWorkflows:
             return self._i2v(prompt.strip(), seed, target, target_size, seconds, prefix)
         self._validate_image_path(reference)
         return self._qwen(prompt.strip(), seed, target, reference, fast, prefix)
+
+    @staticmethod
+    def validate_edit_model(workflow: str, edit_model: str) -> None:
+        if not isinstance(edit_model, str) or edit_model not in {"qwen", "moss"}:
+            raise ValueError("编辑模型必须选择千问或 MOSS")
+        if workflow != "i2i" and edit_model != "qwen":
+            raise ValueError("仅图片编辑支持选择编辑模型")
 
     @classmethod
     def _validate_image_path(cls, value: str | None) -> None:

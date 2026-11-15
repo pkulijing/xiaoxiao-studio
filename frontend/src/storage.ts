@@ -1,7 +1,8 @@
-import type { ImageFile, Workflow } from "./api";
+import type { EditModel, ImageFile, Workflow } from "./api";
 export type JobPayload = {
   id: string;
   workflow: Workflow;
+  edit_model?: EditModel;
   seconds?: number;
   prompt: string;
   aspect: string;
@@ -41,6 +42,7 @@ export function readSelection(): {
 export type ComposerDraft = {
   headSwapDescription?: string;
   workflow: Workflow;
+  edit_model?: EditModel;
   prompt: string;
   aspect: string;
   seed: string;

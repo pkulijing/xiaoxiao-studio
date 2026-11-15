@@ -409,6 +409,8 @@ class MobileService:
             if row is None:
                 raise KeyError("找不到任务")
             job = json.loads(row["body"])
+            if job.get("workflow") == "i2i":
+                job.setdefault("edit_model", "qwen")
             job["hidden"] = bool(row["hidden"])
             job["delete_outputs_pending"] = bool(row["delete_outputs_pending"])
             for role in ("inputs", "outputs"):
@@ -559,6 +561,8 @@ class MobileService:
             return {"text": text}
 
     def submit(self, payload):
+        edit_model = payload.get("edit_model", "qwen")
+        self.workflows.validate_edit_model(payload.get("workflow"), edit_model)
         if payload.get("workflow") == "live_avatar":
             return self.live_avatar.submit(payload)
         if payload.get("workflow") == "long_video":
@@ -696,6 +700,7 @@ class MobileService:
                     target=paths.get("target_id"),
                     reference=paths.get("reference_id"),
                     fast=payload.get("fast", True),
+                    edit_model=edit_model,
                     seconds=payload.get("seconds", 5),
                     target_size=target_size,
                     **audio_options,
@@ -717,6 +722,10 @@ class MobileService:
                 "outputs": [],
                 "graph": graph,
             }
+            if workflow == "i2i":
+                job["edit_model"] = edit_model
+                if edit_model == "moss":
+                    job["fast"] = False
             if workflow in {"tts", "voice_convert"}:
                 job.update(
                     audio_options,

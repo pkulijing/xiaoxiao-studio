@@ -1,0 +1,34 @@
+[
+  {
+    "repository": "chinoll/Moss-Image-Edit",
+    "revision": "3be9c40037e1b89b17aa85ff6f8ee805872aa558",
+    "file": "adapter_model.safetensors",
+    "path": "/home/jing/Developer/minimax/models/Qwen-Image-Edit/loras/MOSS-Image-Edit/chinoll.safetensors",
+    "size": 297382216,
+    "sha256": "17a48b8c605dcffdedb92a2b887d18cf316505be90802717669fb6556098dcdf",
+    "tensor_count": 504,
+    "metadata_keys": [
+      "adapter_config"
+    ]
+  },
+  {
+    "repository": "akhaliq/MOSS-Image-Edit-HQ",
+    "revision": "ee1493ba577437e70b88bc4499b85cc7aa4594ca",
+    "file": "weights/armV5/armV5.safetensors",
+    "path": "/home/jing/Developer/minimax/models/Qwen-Image-Edit/loras/MOSS-Image-Edit/armV5.safetensors",
+    "size": 495514936,
+    "sha256": "1fbfae4eaaafc62c66a298e63e16fc5211566e1e3de1c58f83c35c6bc226c9f9",
+    "tensor_count": 504,
+    "metadata_keys": [
+      "name",
+      "format",
+      "ss_base_model_version",
+      "software",
+      "sshs_legacy_hash",
+      "training_info",
+      "ss_output_name",
+      "sshs_model_hash",
+      "version"
+    ]
+  }
+]

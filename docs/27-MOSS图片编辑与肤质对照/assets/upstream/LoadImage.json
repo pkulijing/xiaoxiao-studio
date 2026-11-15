@@ -1,0 +1,66 @@
+{
+  "LoadImage": {
+    "input": {
+      "required": {
+        "image": [
+          [
+            "area_0.90x_00001_.png",
+            "example.png",
+            "h3_first_frame_1024x576.png",
+            "liudehua.jpg",
+            "pose_ref_fox.png",
+            "qwen_edit_fox_autumn_native.png",
+            "round14_cache_probe.png",
+            "round14_elder_reference.png",
+            "round14_female_reference_copy.png",
+            "round14_source.png",
+            "round5_main_bfs_warm_00001_.png",
+            "swap_body_a.png",
+            "swap_body_b.png",
+            "swap_face_a.png",
+            "swap_face_b.png",
+            "z_image_t2i_fox.png"
+          ],
+          {
+            "image_upload": true
+          }
+        ]
+      }
+    },
+    "input_order": {
+      "required": [
+        "image"
+      ]
+    },
+    "is_input_list": false,
+    "output": [
+      "IMAGE",
+      "MASK"
+    ],
+    "output_is_list": [
+      false,
+      false
+    ],
+    "output_name": [
+      "IMAGE",
+      "MASK"
+    ],
+    "name": "LoadImage",
+    "display_name": "Load Image",
+    "description": "",
+    "python_module": "nodes",
+    "category": "image",
+    "output_node": false,
+    "has_intermediate_output": false,
+    "search_aliases": [
+      "load image",
+      "open image",
+      "import image",
+      "image input",
+      "upload image",
+      "read image",
+      "image loader"
+    ],
+    "essentials_category": "Basics"
+  }
+}

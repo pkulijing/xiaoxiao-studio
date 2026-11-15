@@ -41,6 +41,7 @@ class JobRequest(BaseModel):
     reference_text: str = Field(default="", max_length=8000)
     conversion_mode: str = "preserve"
     fast: bool = True
+    edit_model: Literal["qwen", "moss"] = "qwen"
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
     segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
     continuity: Literal["tail", "reference"] = "tail"
