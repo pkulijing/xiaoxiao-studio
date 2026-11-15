@@ -76,8 +76,8 @@ def call(setup):
     service.close()
 
 
-def speak(call):
-    data = pcm(0.4, 2000) + pcm(0.7)
+def speak(call, seconds=0.4):
+    data = pcm(seconds, 2000) + pcm(0.7)
     for start in range(0, len(data), 1280):
         call.feed(data[start : start + 1280])
 
@@ -104,7 +104,7 @@ def test_user_context_survives_barge_in_but_unheard_answers_do_not(call):
     connection, runner, _ = call
     speak(connection)
     first, _ = until(connection, "turn_end")
-    speak(connection)
+    speak(connection, 1.2)
     second, _ = until(connection, "turn_end")
     assert len(runner.histories[-1]) == 2
     assert all(message["role"] == "user" for message in runner.histories[-1])
@@ -122,7 +122,7 @@ def test_barge_in_discards_late_audio_and_next_turn_runs(call):
     speak(connection)
     assert runner.entered.wait(1)
     old = service.get_job(connection.job_id)["chat_turns"][-1]["id"]
-    speak(connection)
+    speak(connection, 1.2)
     runner.release.set()
     runner.block = False
     _, events = until(connection, "turn_end")
@@ -185,3 +185,34 @@ def test_invalid_voice_mode_has_no_side_effects(setup, mode):
         service.voice_calls.start({"id": str(uuid4()), "voice_mode": mode, "instruct": "voice"})
     assert not service.active_jobs()
     service.close()
+
+
+def test_playing_audio_is_not_interrupted_by_low_energy_or_brief_sound(call):
+    connection, _, service = call
+    speak(connection)
+    first, _ = until(connection, "turn_end")
+    data = pcm(2, 600) + pcm(0.2, 2500) + pcm(0.7)
+    for start in range(0, len(data), 1280):
+        connection.feed(data[start : start + 1280])
+    assert connection.latest == first["turn_id"]
+    job = service.get_job(connection.job_id)
+    assert len(job["chat_turns"]) == 1
+    assert job["chat_turns"][0]["status"] == "completed"
+    speak(connection, 1.2)
+    second, _ = until(connection, "turn_end")
+    assert second["turn_id"] != first["turn_id"]
+    assert service.get_job(connection.job_id)["chat_turns"][0]["status"] == "interrupted"
+
+
+def test_thinking_answer_has_the_same_one_second_interrupt_guard(call):
+    connection, runner, service = call
+    runner.block = True
+    speak(connection)
+    assert runner.entered.wait(1)
+    first = connection.latest
+    speak(connection, 0.4)
+    assert connection.latest == first
+    assert service.get_job(connection.job_id)["chat_turns"][0]["status"] == "running"
+    speak(connection, 1.2)
+    assert connection.latest != first
+    runner.release.set()

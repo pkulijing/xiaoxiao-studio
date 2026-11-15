@@ -9,11 +9,11 @@ def pcm(seconds, level=0):
     return array.array("h", [level] * int(16000 * seconds)).tobytes()
 
 
-def feed(vad, data, block=1280):
+def feed(vad, data, block=1280, *, interrupting=False):
     return [
         event
         for start in range(0, len(data), block)
-        for event in vad.feed(data[start : start + block])
+        for event in vad.feed(data[start : start + block], interrupting=interrupting)
     ]
 
 
@@ -69,3 +69,43 @@ def test_emitted_utterances_fit_asr_contract(prefix, speech):
     events = feed(VoiceActivity(), pcm(prefix) + pcm(speech, 2000) + pcm(0.7))
     utterance = next(event for event in events if event["type"] == "utterance")
     assert 9600 <= len(utterance["pcm"]) <= 640000
+
+
+def test_interrupt_requires_a_full_second_and_preserves_the_first_words():
+    vad = VoiceActivity()
+    assert not feed(vad, pcm(0.3) + pcm(0.98, 2000), interrupting=True)
+    assert [event["type"] for event in feed(vad, pcm(0.02, 2000), interrupting=True)] == [
+        "speech_start"
+    ]
+    events = feed(vad, pcm(0.2, 2200) + pcm(0.7), interrupting=True)
+    utterance = next(event for event in events if event["type"] == "utterance")
+    assert utterance["pcm"].count(b"\xd0\x07") == 16000
+    assert utterance["pcm"].count(b"\x98\x08") == 3200
+
+
+def test_playback_noise_under_higher_threshold_and_short_bursts_do_not_interrupt():
+    assert not feed(VoiceActivity(), pcm(3, 600), interrupting=True)
+    assert not feed(VoiceActivity(), pcm(0.4, 3000) + pcm(0.7), interrupting=True)
+    assert not feed(VoiceActivity(), (pcm(0.2, 3000) + pcm(0.16)) * 6, interrupting=True)
+
+
+def test_interrupt_allows_brief_syllable_gaps_and_has_no_frame_size_dependency():
+    data = pcm(0.3) + (pcm(0.18, 2000) + pcm(0.02)) * 5 + pcm(0.1, 2000) + pcm(0.7)
+    first = feed(VoiceActivity(), data, block=640, interrupting=True)
+    second = feed(VoiceActivity(), data, block=222, interrupting=True)
+    assert [e["type"] for e in first] == ["speech_start", "utterance"]
+    assert first == second
+
+
+def test_starting_playback_does_not_reuse_a_listening_candidate():
+    vad = VoiceActivity()
+    assert not feed(vad, pcm(0.04, 2000))
+    assert not feed(vad, pcm(0.98, 2000), interrupting=True)
+
+
+def test_finishing_playback_mid_candidate_keeps_the_first_second():
+    vad = VoiceActivity()
+    assert not feed(vad, pcm(0.98, 2000), interrupting=True)
+    events = feed(vad, pcm(0.2, 2000) + pcm(0.7), interrupting=False)
+    assert [event["type"] for event in events] == ["speech_start", "utterance"]
+    assert events[-1]["pcm"].count(b"\xd0\x07") == 18880

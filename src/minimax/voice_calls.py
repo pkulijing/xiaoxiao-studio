@@ -152,6 +152,7 @@ class VoiceCallConnection:
         self.muted = False
         self.latest = None
         self.pending = None
+        self.processing = False
         self.started = self.activity = service.config.monotonic()
         self.thread = threading.Thread(target=self._run, name="voice-call")
 
@@ -216,7 +217,25 @@ class VoiceCallConnection:
                 raise ValueError("音频须为有界PCM16块")
             if self.muted:
                 return
-            for event in self.vad.feed(pcm):
+            with self.service.lock:
+                turns = self._job()["chat_turns"]
+                last = turns[-1] if turns else None
+                # 生成完成不等于播放完成；保留保护直到浏览器确认已听完。
+                interrupting = (
+                    self.processing
+                    or self.pending is not None
+                    or bool(
+                        last
+                        and (
+                            last["status"] == "running"
+                            or (
+                                last["status"] == "completed"
+                                and last.get("generated_samples", 0) > last.get("played_samples", 0)
+                            )
+                        )
+                    )
+                )
+            for event in self.vad.feed(pcm, interrupting=interrupting):
                 if event["type"] == "speech_start":
                     self._begin()
                 elif event["type"] == "utterance":
@@ -316,11 +335,16 @@ class VoiceCallConnection:
                     self.alive()
                     with self.lock:
                         pending, self.pending = self.pending, None
+                        self.processing = pending is not None
                         self.wake.clear()
                     if pending is None:
                         self.wake.wait(0.1)
                         continue
-                    self._answer(*pending)
+                    try:
+                        self._answer(*pending)
+                    finally:
+                        with self.lock:
+                            self.processing = False
         except InterruptedError:
             pass
         except Exception as exc:
