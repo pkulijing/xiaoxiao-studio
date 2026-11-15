@@ -13,7 +13,7 @@ class MossEdit:
     height: int = 1024
     seed: int = 42
     filename_prefix: str = "image/MOSS_Edit"
-    variant: str = "chinoll"
+    variant: str = "hq"
 
     @staticmethod
     def _size(width: int, height: int, edge: int) -> tuple[int, int]:

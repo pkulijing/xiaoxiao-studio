@@ -1,0 +1,90 @@
+{
+  "hq": {
+    "model": "hq",
+    "elapsed": 28.590028836391866,
+    "whole_gpu_peak_MiB": 15630,
+    "status": "success",
+    "outputs": {
+      "13": {
+        "images": [
+          {
+            "filename": "hq_00001_.png",
+            "subfolder": "clarified",
+            "type": "output",
+            "metadata": {
+              "kind": "image",
+              "width": 768,
+              "height": 1024
+            }
+          }
+        ]
+      }
+    }
+  },
+  "qwen-fast": {
+    "model": "qwen-fast",
+    "elapsed": 14.525935021229088,
+    "whole_gpu_peak_MiB": 15906,
+    "status": "success",
+    "outputs": {
+      "save": {
+        "images": [
+          {
+            "filename": "qwen-fast_00001_.png",
+            "subfolder": "clarified",
+            "type": "output",
+            "metadata": {
+              "kind": "image",
+              "width": 768,
+              "height": 1024
+            }
+          }
+        ]
+      }
+    }
+  },
+  "qwen-quality": {
+    "model": "qwen-quality",
+    "elapsed": 81.34029437694699,
+    "whole_gpu_peak_MiB": 16354,
+    "status": "success",
+    "outputs": {
+      "save": {
+        "images": [
+          {
+            "filename": "qwen-quality_00001_.png",
+            "subfolder": "clarified",
+            "type": "output",
+            "metadata": {
+              "kind": "image",
+              "width": 768,
+              "height": 1024
+            }
+          }
+        ]
+      }
+    }
+  },
+  "chinoll": {
+    "model": "chinoll",
+    "elapsed": 9.33150611212477,
+    "whole_gpu_peak_MiB": 15438,
+    "status": "success",
+    "outputs": {
+      "13": {
+        "images": [
+          {
+            "filename": "chinoll_00001_.png",
+            "subfolder": "clarified",
+            "type": "output",
+            "metadata": {
+              "kind": "image",
+              "width": 768,
+              "height": 1024
+            }
+          }
+        ]
+      }
+    }
+  }
+}

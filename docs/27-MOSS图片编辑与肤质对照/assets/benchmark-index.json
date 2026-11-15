@@ -1,0 +1,974 @@
+{
+  "references": [
+    {
+      "file": "swap_face_a.png",
+      "origin": "本仓第5轮Z-Image-Turbo合成人像，seed 502/504（见当轮记录）",
+      "sha256": "3789f5aa0936144497d6d550991eb9360f2af50f4a9681df8eed1bd4996c0c01"
+    },
+    {
+      "file": "swap_face_b.png",
+      "origin": "本仓第5轮Z-Image-Turbo合成人像，seed 502/504（见当轮记录）",
+      "sha256": "35d9ed5212ba3e075b45ff26ad1020ef73b14564c73ff909a50f83524f9cf26d"
+    }
+  ],
+  "summary": {
+    "chinoll": {
+      "count": 8,
+      "server_seconds_min": 6.164,
+      "server_seconds_max": 16.086,
+      "median": 6.287,
+      "whole_gpu_peak_MiB": 15660
+    },
+    "hq": {
+      "count": 8,
+      "server_seconds_min": 12.331,
+      "server_seconds_max": 14.193,
+      "median": 12.495999999999999,
+      "whole_gpu_peak_MiB": 18604
+    },
+    "qwen-fast": {
+      "count": 8,
+      "server_seconds_min": 2.894,
+      "server_seconds_max": 32.599,
+      "median": 7.2015,
+      "whole_gpu_peak_MiB": 23742
+    },
+    "qwen-quality": {
+      "count": 8,
+      "server_seconds_min": 67.249,
+      "server_seconds_max": 87.652,
+      "median": 74.7065,
+      "whole_gpu_peak_MiB": 16482
+    }
+  },
+  "cases": [
+    {
+      "model": "chinoll",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "cf026baf-389d-472a-95a2-87976daf684a",
+      "elapsed": 6.223161721136421,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_a-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.164,
+      "output_sha256": "22879868ac21443a3b441245310332a09defb09a927b3e8b3e765ec26a5e7072",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "4ab897be-60db-499d-84cc-a7a45c8336b5",
+      "elapsed": 16.26872925972566,
+      "whole_gpu_peak_MiB": 15658,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_a-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 16.086,
+      "output_sha256": "b006923519e73fd7a08490054ae63a86189b72528976f9be20e9c658d797f68f",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "a23819af-379c-488c-ae0e-bff5cf04e373",
+      "elapsed": 6.213859002105892,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_a-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.189,
+      "output_sha256": "c1155ea06c8a0a7a7833f429736a012d1405eb2e6ddcab74d646968d87ae72b1",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "d7636f2e-b9be-4819-8d69-317a8c49541a",
+      "elapsed": 6.724824192933738,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_a-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.372,
+      "output_sha256": "c9781a0a0e0d67fa28281dcec0a4b1561647d56db6a0dc94f2380ecef616c1ff",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "a823f9ea-77d6-428d-b046-fdf778b51c97",
+      "elapsed": 6.216763443313539,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_b-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.193,
+      "output_sha256": "368c24078607e86acd2632cb5ed8e5e4c42eefa9118fd305d0b12d64062bb818",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "0b0c1f69-826d-4504-adb4-272067f54abc",
+      "elapsed": 6.814977722242475,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_b-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.63,
+      "output_sha256": "88aa02136a93da5e617715263fa287e43027ca53980c2da9620ba45488ba2778",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "6b362665-7381-4649-b5df-aa86906f685c",
+      "elapsed": 6.731095293071121,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_b-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.202,
+      "output_sha256": "738fc58562064385633537309bf99f92468a53de6c988cd14f253a0bfc8fe824",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "chinoll",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "c3a4f1af-9da0-4e95-a470-9014f959136d",
+      "elapsed": 6.727949668187648,
+      "whole_gpu_peak_MiB": 15660,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "chinoll-swap_face_b-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 6.383,
+      "output_sha256": "082bd2823ae039d8f60c3a7cdc19e922d8f379c64851680b09fad3c1d44e8219",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "3d93c067-161d-4de8-afcc-2419bce17bb7",
+      "elapsed": 12.514048556797206,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_a-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.331,
+      "output_sha256": "ecc62994d8a7db22a9bdba5e4b9a51d2d39fec75bd9df24d21755fc84b43ba0b",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "d726f430-cf02-465e-bba9-d5bc8d1ee6b7",
+      "elapsed": 14.497385368216783,
+      "whole_gpu_peak_MiB": 18604,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_a-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 14.193,
+      "output_sha256": "1c0ab036dedc66b89dc020c9c161a463e7237f8712ec4aab1fa3f627cdef0465",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "c55f3b14-d424-440b-a47c-2e62011fa5e8",
+      "elapsed": 12.523868637159467,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_a-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.339,
+      "output_sha256": "259eec419c2c93e9f7fabc3a58d865912902b4ea9780ee76d07f2044eacae584",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "4810236b-d63c-4185-b287-78562501c731",
+      "elapsed": 12.926501668989658,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_a-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.632,
+      "output_sha256": "6a53a67e5b908ead9c6716204e8c07c506541e8f817e4fad430ea9951745fc65",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "637d8529-950b-4066-b906-af09c78f1a19",
+      "elapsed": 12.527115032076836,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_b-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.343,
+      "output_sha256": "4f9925e7dbe93c90bdc4a483f42ac2196df29bee9772174945bc7715da1f2f8e",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "88f493ca-dbc9-4008-a537-9f5df41e232c",
+      "elapsed": 13.4468824272044,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_b-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.956,
+      "output_sha256": "0237e0dcc1f419d71ebe05ba33f5d761effb06ae87772e30f94bb74ff5f94f7e",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "c0bacc58-c3aa-4ff4-a947-1c3f03fcd4f4",
+      "elapsed": 12.549352345056832,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_b-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.36,
+      "output_sha256": "c924ba50f90235c2b9deaf8fc8b5dd67b31e8e574cc472840be0faa7fae8a60b",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "hq",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "ef1a7d31-cfbf-46de-97a7-962fe7e64913",
+      "elapsed": 12.940678840037435,
+      "whole_gpu_peak_MiB": 18572,
+      "status": "success",
+      "outputs": {
+        "13": {
+          "images": [
+            {
+              "filename": "hq-swap_face_b-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 12.661,
+      "output_sha256": "701f954b61a66e9cc35431c9ec5be301830c6cac27a2af0d3e2cf80c7437c107",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "3705dc73-4109-4d1a-ba9e-56b0830013db",
+      "elapsed": 3.1262797131203115,
+      "whole_gpu_peak_MiB": 22814,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_a-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 2.914,
+      "output_sha256": "afe39c5ec178874c33a795d0b5f4a8fa6a0457a9cc6078bf0c54f838012c9080",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "4e386b6d-fea6-4bbc-8f06-2f4d3eaf3d8c",
+      "elapsed": 32.802567962091416,
+      "whole_gpu_peak_MiB": 23742,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_a-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 32.599,
+      "output_sha256": "289467bedb6f95a9210bb46aa831421fbc5ccb3fce13199be5480a070a1bcf48",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "b52de713-e3c9-43b1-b902-78b9dbf3b647",
+      "elapsed": 3.11774929985404,
+      "whole_gpu_peak_MiB": 22590,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_a-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 2.904,
+      "output_sha256": "7107b56cb6e0fb677f0eb7e1c9c4abfd66a28438474a4e582fc713aab450040b",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "6dc01623-85c4-46c7-843b-77a9957a9e21",
+      "elapsed": 15.573151245713234,
+      "whole_gpu_peak_MiB": 23742,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_a-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 15.172,
+      "output_sha256": "1269d3d0d31071e660f9cd7d1f023ccd680bdbc407bcd88aab0fb8a24fefacd8",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "40b8f118-c9d5-4977-b123-fcc3c886fc53",
+      "elapsed": 3.1166447098366916,
+      "whole_gpu_peak_MiB": 23070,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_b-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 2.894,
+      "output_sha256": "efb1163eced8ae5f4a384f0703148929a742beb99ad24ca282753f3b46e60d28",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "d37f0aad-c58f-464c-8c27-6f8a8a592f99",
+      "elapsed": 10.491094867233187,
+      "whole_gpu_peak_MiB": 23710,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_b-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 10.278,
+      "output_sha256": "695de3da1e5d41ae8d5fd8f92b055fd22e2148b707502e80eec2ee269a37516b",
+      "reserve_vram_GB": null
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "b53c83a0-4fe4-45f8-9477-36748a049954",
+      "elapsed": 4.153173939324915,
+      "whole_gpu_peak_MiB": 15906,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_b-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 4.125,
+      "output_sha256": "5f54a2bbe371ba204e4904889b69387b053195b93819625909b4fe55228d35bc",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-fast",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "d10c5911-e25d-4799-a923-9cd0b9ad6837",
+      "elapsed": 32.17614190792665,
+      "whole_gpu_peak_MiB": 16000,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-fast-swap_face_b-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 31.951,
+      "output_sha256": "a6b54ebf5f96fc3f16e257059f3ffc8a9e11058e2ee36f65255550aeef02b4b3",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "ed4f78c4-5925-4584-a984-f53125229145",
+      "elapsed": 67.44951323326677,
+      "whole_gpu_peak_MiB": 15874,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_a-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 67.249,
+      "output_sha256": "768f3034700b5d4937966ee9327d1df67cd5168c50714597838e408fdc07773b",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_a.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "fbb00dca-8ea5-4516-99c3-e0ce2c5b3046",
+      "elapsed": 88.1200334308669,
+      "whole_gpu_peak_MiB": 16354,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_a-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 87.652,
+      "output_sha256": "ab8db5b2c499c8adfcf7661b78bd625d8cde786ba820a8624a147dd638c65ada",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "43583ab0-769a-43d2-9adf-cdd92d3ca878",
+      "elapsed": 67.46509246574715,
+      "whole_gpu_peak_MiB": 15874,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_a-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 67.262,
+      "output_sha256": "b30f645a1ad616b7dc47f3e59fde6c2d07fa446c68edd584add638a7a1563ba3",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_a.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "77ab4a79-3e24-4042-880b-85ec5d06c350",
+      "elapsed": 82.3933625803329,
+      "whole_gpu_peak_MiB": 16386,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_a-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 82.004,
+      "output_sha256": "8278f8e5fc81f92a20b6c5c8add1d2da9c6e3c8444797cc2338a5896fe4056b1",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 123,
+      "prompt_id": "4d23cd3a-1af7-489c-8d00-fd62aed99e9f",
+      "elapsed": 67.49138067197055,
+      "whole_gpu_peak_MiB": 15874,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_b-color-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 67.291,
+      "output_sha256": "9765a89b87182c610734dab3443c36f494a43c04c7f1d7507a94cb773dfba420",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_b.png",
+      "task": "color",
+      "seed": 42,
+      "prompt_id": "e64ae4ac-80f9-4977-8d14-d33d33f05a14",
+      "elapsed": 83.40823108889163,
+      "whole_gpu_peak_MiB": 16482,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_b-color-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 83.009,
+      "output_sha256": "b5d06d9afb9289cc0f4caacec2cda74c0d4eb1476a96cd859a6c175af3b4e9ad",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 123,
+      "prompt_id": "9efd64f2-761a-4a10-88d4-750d15c65af2",
+      "elapsed": 67.90303166396916,
+      "whole_gpu_peak_MiB": 15874,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_b-sweater-123_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 67.409,
+      "output_sha256": "e8ba9b988646def9cd2db10e479f9ebf83ca73b2beef46231e154b1c47401a25",
+      "reserve_vram_GB": 10
+    },
+    {
+      "model": "qwen-quality",
+      "image": "swap_face_b.png",
+      "task": "sweater",
+      "seed": 42,
+      "prompt_id": "6b1a1096-d1e3-4d18-86c3-ee5385a29ba2",
+      "elapsed": 82.97407551016659,
+      "whole_gpu_peak_MiB": 16386,
+      "status": "success",
+      "outputs": {
+        "save": {
+          "images": [
+            {
+              "filename": "qwen-quality-swap_face_b-sweater-42_00001_.png",
+              "subfolder": "benchmark",
+              "type": "output",
+              "metadata": {
+                "kind": "image",
+                "width": 768,
+                "height": 1024
+              }
+            }
+          ]
+        }
+      },
+      "server_elapsed": 82.686,
+      "output_sha256": "b8cd0a955bcc29fb431b5c4f1d3bf0608bda844f94e94e72f5e789c863fd3080",
+      "reserve_vram_GB": 10
+    }
+  ]
+}

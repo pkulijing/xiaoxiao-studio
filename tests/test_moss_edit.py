@@ -5,6 +5,13 @@ import pytest
 from minimax.moss_edit import MossEdit
 
 
+def test_default_uses_selected_hq_quality_profile():
+    graph = MossEdit(image="portrait.png", prompt="只修改人物的衣服").build()
+    assert graph["8"]["inputs"]["lora_name"] == "MOSS-Image-Edit/armV5.safetensors"
+    assert graph["6"]["inputs"]["edit_format"] == "ai-toolkit"
+    assert graph["11"]["inputs"]["steps"] == 50
+
+
 @pytest.mark.parametrize(
     ("width", "height", "expected"),
     [

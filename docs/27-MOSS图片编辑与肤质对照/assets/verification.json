@@ -1,0 +1,63 @@
+{
+  "checked_at": "2026-11-15T21:56:25.002047+08:00",
+  "branch": "round27-moss-image-edit",
+  "selected_moss": "HQ armV5, 50 steps, CFG 3, ai-toolkit",
+  "main_comparison": {
+    "success": 32,
+    "total": 32,
+    "output_size": [
+      768,
+      1024
+    ]
+  },
+  "clarified_comparison": {
+    "success": 4,
+    "total": 4
+  },
+  "website": {
+    "job_id": "b70d0506-5d04-4de0-b416-8364cc43b78d",
+    "edit_model": "moss",
+    "status": "completed",
+    "seed": 42,
+    "preview": {
+      "complete": true,
+      "width": 768,
+      "height": 1024
+    },
+    "download_sha256": "b18a5f4ba299452259a51769b746e7e9419ccbdb47cc7b402bdea55e4c8f6ddd",
+    "download_matches_server": true,
+    "refresh_restored": true,
+    "horizontal_overflow": false,
+    "console_errors": []
+  },
+  "qwen_website": {
+    "job_id": "587378f6-8325-41bd-8697-fc2bfe639e7a",
+    "status": "completed",
+    "edit_model": "qwen",
+    "fast": true,
+    "reused_moss_output": true,
+    "steps": 4
+  },
+  "tests": {
+    "backend_passed": 965,
+    "backend_skipped": 1,
+    "frontend_passed": 154,
+    "ruff": "passed",
+    "biome": "passed",
+    "typecheck": "passed",
+    "build": "passed",
+    "skip_reason": "tests/test_workflow_validator.py:441: 该工作流没有 CLIPLoader"
+  },
+  "review": "independent five-angle review clean; narrowed five-angle re-review clean",
+  "publication": {
+    "merged_to_master": false,
+    "production_restarted_by_round27": false,
+    "round26_services_changed_by_round27": false
+  },
+  "temporary_comfy_pid": 3802259,
+  "temporary_site_pid": 3831432,
+  "source_sha256": "054181b7f97058fd4be51d13f9e6ed42fcef077a0665239193be575b83331321",
+  "temporary_instances_stopped": true,
+  "whole_gpu_memory_after_MiB": 1126,
+  "shared_comfy_still_available": true
+}
