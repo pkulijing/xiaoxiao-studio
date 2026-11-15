@@ -24,3 +24,7 @@ ruff check .及git diff --check通过；全仓ruff format --check还命中3份�
 2026-11-15，按用户纠正的TTS偏好将Ming替换为Breeze，保留Lite视频路线。重档独立context完整覆盖①②③④⑤，结论clean，无≥80置信finding；模型/effort沿用codex-review.toml，⑤为gpt-6-astra medium，全部角度完成。只读由任务书约束。
 
 闸A：后端924项通过/1既有skip、前端150与lint/typecheck/build通过；Breeze原生eager、完整fast与解码/codec加速均实测，真实DeepSeek→Breeze→Lite网站生成并完整播放121.68秒，媒体与下载通过。新增TDD覆盖Breeze任务元数据、拒绝Ming、历史Ming标识、Breeze隔离环境/编译缓存及LLM密钥不下传本地worker。私有配置只更新根.env.local，未存储秘密副本；原始API key不进入公开任务JSON。
+
+## Breeze主站验收记录增量
+
+2026-11-15，本次仅README、用户说明、计划状态及验收JSON，无业务代码或运行配置变更。按review-loop Step 2跳过独立代码审查，闸A运行时代码N/A；沿用47fb17e前Breeze重档五角度clean及后端924/前端150验证。另已从主站真实入口完成145.44秒LLM口播、5.76秒启动缓冲、51片段完整播放、0补片等待、下载哈希/音视频时间戳与刷新后成片播放检查。

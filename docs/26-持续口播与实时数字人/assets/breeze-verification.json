@@ -26,5 +26,7 @@
   "existing_skipped": 1,
   "frontend_passed": 150,
   "review": "heavy_5_angles_clean",
-  "production_deployed": false
+  "production_deployed": true,
+  "environment": "QA",
+  "production_evidence": "breeze-production-verification.json"
 }
