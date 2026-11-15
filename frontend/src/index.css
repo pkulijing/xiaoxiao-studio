@@ -739,3 +739,15 @@ footer button {
   flex-wrap: wrap;
   gap: 0.35rem 1rem;
 }
+/* 聊天片段保留原生分辨率，播放器跟随手机容器。 */
+.chat-session video {
+  width: 100%;
+  max-width: 512px;
+  height: auto;
+}
+
+.chat-transcript {
+  max-height: 24rem;
+  overflow-y: auto;
+  overflow-wrap: anywhere;
+}

@@ -7,6 +7,7 @@ export type Workflow =
   | "lip_sync"
   | "long_video"
   | "live_avatar"
+  | "avatar_chat"
   | "tts"
   | "voice_convert";
 export type EditModel = "qwen" | "moss";
@@ -49,6 +50,10 @@ export type Job = {
   audio_model?: string;
   live_video_model?: string;
   live_phase?: string;
+  chat_phase?: string;
+  chat_revision?: number;
+  prepare_seconds?: number;
+  chat_turns?: ChatTurn[];
   live_chunks?: { index: number; file_id: string; seconds: number; ready_after_seconds?: number }[];
   spoken_text?: string;
   sentence_count?: number;
@@ -74,6 +79,17 @@ export type Job = {
   error: string | null;
   inputs: ImageFile[];
   outputs: ImageFile[];
+};
+export type ChatTurn = {
+  id: string;
+  user: string;
+  reply: string;
+  status: "running" | "completed" | "interrupted" | "failed";
+  error: string | null;
+  chunks: { index: number; file_id: string; seconds: number }[];
+  first_text_seconds?: number;
+  first_chunk_seconds?: number;
+  elapsed_seconds?: number;
 };
 export type DeleteResult = { id: string; deleted: boolean; error: string | null };
 export type JobDeleteResult = DeleteResult & { pending: boolean; file_results: DeleteResult[] };

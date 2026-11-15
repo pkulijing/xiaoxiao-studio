@@ -171,8 +171,25 @@ class VideoEngine:
         self.output = Path(request["output"])
         self.index, self.buffers, self.speech = 0, [], []
         self.compute = 0
+        self.blocks_per_chunk = request.get("blocks_per_chunk", 3)
+        if self.blocks_per_chunk not in (1, 3):
+            raise ValueError("画面块数须为1或3")
+
+    def reset(self):
+        from minimax.live_audio import PcmChunks
+
+        self.audio = PcmChunks(frames=self.frames, sample_rate=self.rate, fps=self.fps)
+        self.cache.clear()
+        self.cache.extend([0.0] * self.rate * self.params["cached_audio_duration"])
+        self.buffers.clear()
+        self.speech.clear()
+        self.compute = 0
+        self.pipeline.reset_person_name()
 
     def run(self, request, emit):
+        if request["action"] == "reset":
+            self.reset()
+            return
         final = request["action"] == "finish"
         if not final and request["action"] != "push":
             raise ValueError("不支持的视频操作")
@@ -202,7 +219,7 @@ class VideoEngine:
             self.speech.append(pcm[: valid * 2].ljust(frames * self.rate // self.fps * 2, b"\0"))
             self.torch.cuda.synchronize()
             self.compute += time.perf_counter() - started
-            if len(self.buffers) == 3:
+            if len(self.buffers) == self.blocks_per_chunk:
                 self.save(emit)
         if final and self.buffers:
             self.save(emit)

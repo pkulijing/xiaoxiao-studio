@@ -147,13 +147,19 @@ export function LiveAvatarPlayer({
   job,
   onStop,
   disabled,
+  initialBuffer = 5,
+  autoStart = false,
+  chat = false,
 }: {
   job: Job;
   onStop: () => void;
   disabled: boolean;
+  initialBuffer?: number;
+  autoStart?: boolean;
+  chat?: boolean;
 }) {
   const [index, setIndex] = useState(0);
-  const [armed, setArmed] = useState(false);
+  const [armed, setArmed] = useState(autoStart);
   const [buffering, setBuffering] = useState(true);
   const [hasPlayed, setHasPlayed] = useState(false);
   const [waits, setWaits] = useState(0);
@@ -166,7 +172,7 @@ export function LiveAvatarPlayer({
   const current = chunks[index];
   const slot = index % 2;
   const bufferSeconds = chunks.slice(index).reduce((sum, chunk) => sum + chunk.seconds, 0);
-  const ready = !buffering || !active || bufferSeconds >= 5;
+  const ready = !buffering || !active || bufferSeconds >= initialBuffer;
   const currentId = current?.file_id;
   useEffect(() => {
     if (!armed || !ready || !currentId) return;
@@ -214,7 +220,9 @@ export function LiveAvatarPlayer({
         ? "连续播放中"
         : hasPlayed
           ? "已暂停"
-          : "缓冲约6秒后可开始播放";
+          : chat
+            ? "回答片段就绪后可播放"
+            : "缓冲约6秒后可开始播放";
   const phase: Record<string, string> = {
     loading: "准备会话",
     loading_video: "加载人物模型",
@@ -230,7 +238,7 @@ export function LiveAvatarPlayer({
     interrupted: "会话已中断，已有片段保留",
   };
   return (
-    <section aria-label="持续口播播放">
+    <section aria-label={chat ? "数字人回答播放" : "持续口播播放"}>
       <p className="hint">
         声音：{job.audio_model === "breeze2" ? "Breeze TTS 2" : "Ming 3.0 · 早期验证"} ·
         画面：SoulX-FlashHead Lite
@@ -302,7 +310,7 @@ export function LiveAvatarPlayer({
       )}
       {active && (
         <button type="button" disabled={disabled || job.stop_requested} onClick={onStop}>
-          停止生成口播
+          {chat ? "打断回答" : "停止生成口播"}
         </button>
       )}
       {job.first_chunk_seconds != null && (

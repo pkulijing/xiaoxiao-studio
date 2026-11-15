@@ -57,6 +57,15 @@ class DeleteRequest(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=100)
 
 
+class ChatTurnRequest(BaseModel):
+    id: str
+    text: str = Field(min_length=1, max_length=500)
+
+
+class ChatInterruptRequest(BaseModel):
+    id: str
+
+
 class LoginRequest(BaseModel):
     password: str = Field(max_length=1024)
 
@@ -116,6 +125,18 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     @app.post("/api/live-avatars/{job_id}/stop")
     def live_stop(job_id: str):
         return public_job(service.live_avatar.stop(job_id))
+
+    @app.post("/api/avatar-chats/{job_id}/turns")
+    def chat_send(job_id: str, body: ChatTurnRequest):
+        return public_job(service.avatar_chat.send(job_id, body.model_dump()))
+
+    @app.post("/api/avatar-chats/{job_id}/interrupt")
+    def chat_interrupt(job_id: str, body: ChatInterruptRequest):
+        return public_job(service.avatar_chat.interrupt(job_id, body.id))
+
+    @app.post("/api/avatar-chats/{job_id}/end")
+    def chat_end(job_id: str):
+        return public_job(service.avatar_chat.end(job_id))
 
     @app.middleware("http")
     async def protect(request: Request, call_next):

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
 import { AudioComposer } from "./AudioComposer";
 import { AudioPlayer, pauseAudioPlayers } from "./AudioPlayer";
+import { ChatComposer, ChatPanel } from "./AvatarChat";
 import {
   ApiError,
   type EditModel,
@@ -40,6 +41,7 @@ const workflowNames: Record<Workflow, string> = {
   lip_sync: "语音驱动人像",
   long_video: "分段长视频",
   live_avatar: "持续口播",
+  avatar_chat: "数字人对话",
   tts: "文字生成语音",
   voice_convert: "声音转换",
 };
@@ -52,6 +54,7 @@ const submitNames: Record<Workflow, string> = {
   lip_sync: "生成对口型视频",
   long_video: "生成分段长视频",
   live_avatar: "开始持续口播",
+  avatar_chat: "准备数字人对话",
   tts: "生成语音",
   voice_convert: "开始声音转换",
 };
@@ -89,9 +92,14 @@ export default function App() {
   const [domain, setDomain] = useState<"image" | "video" | "audio">(() => {
     const saved = localStorage.getItem("studio-domain");
     if (saved === "image" || saved === "video" || saved === "audio") return saved;
-    return ["i2v", "video_head_swap", "lip_sync", "long_video", "live_avatar"].includes(
-      draft?.workflow ?? "",
-    )
+    return [
+      "i2v",
+      "video_head_swap",
+      "lip_sync",
+      "long_video",
+      "live_avatar",
+      "avatar_chat",
+    ].includes(draft?.workflow ?? "")
       ? "video"
       : "image";
   });
@@ -663,6 +671,7 @@ export default function App() {
                             "lip_sync",
                             "long_video",
                             "live_avatar",
+                            "avatar_chat",
                           ].includes(job.workflow)
                         ? "video"
                         : "image",
@@ -730,6 +739,7 @@ export default function App() {
                           "lip_sync",
                           "long_video",
                           "live_avatar",
+                          "avatar_chat",
                         ].includes(kind)
                       : ![
                           "i2v",
@@ -737,6 +747,7 @@ export default function App() {
                           "lip_sync",
                           "long_video",
                           "live_avatar",
+                          "avatar_chat",
                           "tts",
                           "voice_convert",
                         ].includes(kind),
@@ -753,7 +764,27 @@ export default function App() {
                     </button>
                   ))}
               </div>
-              {workflow === "live_avatar" ? (
+              {workflow === "avatar_chat" ? (
+                <ChatComposer
+                  image={target}
+                  imageInput={imageInput(
+                    "target",
+                    "对话人物图片",
+                    "清晰单人人像，等比留边为方形",
+                    target,
+                  )}
+                  disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                  onSubmit={(payload) =>
+                    action(async () => {
+                      if (pendingRef.current) return;
+                      const id = createJobId();
+                      const pending = { id, payload: { ...payload, id } };
+                      savePending(pending);
+                      await sendPending(pending, true);
+                    })
+                  }
+                />
+              ) : workflow === "live_avatar" ? (
                 <LiveAvatarComposer
                   disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                   image={target}
@@ -1184,6 +1215,7 @@ export default function App() {
                         }
                       />
                     )}
+                    {job.workflow === "avatar_chat" && <ChatPanel job={job} csrf={csrf} />}
                     {job.workflow === "long_video" && (
                       <LongVideoControls
                         job={job}
@@ -1231,6 +1263,7 @@ export default function App() {
                       .filter(
                         (file) =>
                           !file.deleted &&
+                          job.workflow !== "avatar_chat" &&
                           (job.workflow !== "live_avatar" || file.id === job.final_id),
                       )
                       .sort(

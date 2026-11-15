@@ -49,3 +49,12 @@ def test_stream_is_consumed_lazily():
     chunks = sentences(stream(), minimum=5)
     assert next(chunks) == "你好，今天很高兴见到你。"
     assert len(seen) == 1
+
+
+def test_chat_can_flush_short_clauses_without_changing_narration_defaults():
+    text = "太好了，心情好就去公园走走，让这份好心情跟着阳光一起放大。"
+    assert (
+        next(sentences([text], minimum=8, maximum=24, clauses=True))
+        == "太好了，心情好就去公园走走，"
+    )
+    assert list(sentences([text], minimum=8, maximum=40)) == [text]

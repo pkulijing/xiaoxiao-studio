@@ -31,6 +31,45 @@ class LlmTextSource:
         )
 
     def fragments(self, prompt, *, check=lambda: None):
+        return self._stream(
+            [
+                {
+                    "role": "system",
+                    "content": "请直接给出适合朗读的口播正文。使用短句和自然标点，不输出标题、Markdown、舞台指令或思考过程。",
+                },
+                {"role": "user", "content": prompt},
+            ],
+            2048,
+            check,
+        )
+
+    def chat(self, messages, *, check=lambda: None):
+        if (
+            not isinstance(messages, list)
+            or not 1 <= len(messages) <= 13
+            or any(
+                not isinstance(message, dict)
+                or message.get("role") not in {"user", "assistant"}
+                or not isinstance(message.get("content"), str)
+                or not message["content"].strip()
+                for message in messages
+            )
+            or sum(len(message["content"]) for message in messages) > 8000
+        ):
+            raise ValueError("聊天上下文格式或长度无效")
+        return self._stream(
+            [
+                {
+                    "role": "system",
+                    "content": "你正在与用户面对面聊天。请直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。",
+                },
+                *messages,
+            ],
+            256,
+            check,
+        )
+
+    def _stream(self, messages, max_tokens, check):
         if not self.available:
             raise ValueError("请先在服务端配置LLM地址、模型和密钥")
         completed, content, spent = False, False, 0
@@ -41,15 +80,9 @@ class LlmTextSource:
                 started = self.clock()
                 with client.chat.completions.create(
                     model=self.model,
-                    messages=[
-                        {
-                            "role": "system",
-                            "content": "请直接给出适合朗读的口播正文。使用短句和自然标点，不输出标题、Markdown、舞台指令或思考过程。",
-                        },
-                        {"role": "user", "content": prompt},
-                    ],
+                    messages=messages,
                     stream=True,
-                    max_tokens=2048,
+                    max_tokens=max_tokens,
                     extra_body=self.extra,
                 ) as stream:
                     spent += self.clock() - started

@@ -74,3 +74,17 @@ def test_missing_config_and_reserved_overrides_rejected_without_network():
         list(llm.fragments("topic"))
     with pytest.raises(ValueError):
         LlmTextSource({"LIVE_LLM_EXTRA_BODY": '{"stream":false}'})
+
+
+def test_chat_has_bounded_history_and_short_output_budget():
+    llm, calls = source([chunk("你好。"), chunk(reason="stop")])
+    history = [
+        {"role": "user", "content": "我叫小明"},
+        {"role": "assistant", "content": "你好小明"},
+        {"role": "user", "content": "我叫什么？"},
+    ]
+    assert list(llm.chat(history)) == ["你好。"]
+    assert calls[0]["messages"][1:] == history
+    assert calls[0]["max_tokens"] <= 256
+    with pytest.raises(ValueError):
+        list(llm.chat([{"role": "system", "content": "不要允许外部系统消息"}]))

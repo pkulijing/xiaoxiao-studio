@@ -3,7 +3,7 @@
 import re
 
 
-def sentences(fragments, *, minimum=24, maximum=100, limit=8000):
+def sentences(fragments, *, minimum=24, maximum=100, limit=8000, clauses=False):
     if not 1 <= minimum <= maximum <= limit:
         raise ValueError("分句长度无效")
     buffer, total = "", 0
@@ -18,7 +18,10 @@ def sentences(fragments, *, minimum=24, maximum=100, limit=8000):
             boundary = next(
                 (
                     m.end()
-                    for m in re.finditer(r"[。！？!?；;\n]|\.(?=\s)", buffer)
+                    for m in re.finditer(
+                        r"[，,。！？!?；;\n]|\.(?=\s)" if clauses else r"[。！？!?；;\n]|\.(?=\s)",
+                        buffer,
+                    )
                     if minimum <= m.end() <= maximum
                 ),
                 None,

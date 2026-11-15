@@ -24,6 +24,7 @@ from dotenv import set_key
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from minimax.audio_transcriber import AudioTranscriber
+from minimax.avatar_chat import AvatarChat
 from minimax.comfy_progress import ComfyProgress
 from minimax.head_swap_media import HeadSwapMedia
 from minimax.live_avatar import LiveAvatar
@@ -148,8 +149,10 @@ class MobileService:
         self.lip_sync = MobileLipSync(self)
         self.long_video = LongVideo(self)
         self.live_avatar = LiveAvatar(self)
+        self.avatar_chat = AvatarChat(self)
 
     def close(self):
+        self.avatar_chat.close()
         self.live_avatar.close()
         self.lip_sync.close()
         self.db.close()
@@ -382,6 +385,8 @@ class MobileService:
             return [self._public_file(dict(row)) for row in rows if not self._other_refs(row["id"])]
 
     def _save(self, job, *, hidden=None):
+        if job.get("workflow") == "avatar_chat":
+            job["chat_revision"] = job.get("chat_revision", 0) + 1
         if job["status"] not in self.ACTIVE or hidden:
             self.progress.discard(job["id"])
             if job["workflow"] == "long_video":
@@ -561,6 +566,8 @@ class MobileService:
             return {"text": text}
 
     def submit(self, payload):
+        if payload.get("workflow") == "avatar_chat":
+            return self.avatar_chat.start(payload)
         edit_model = payload.get("edit_model", "qwen")
         self.workflows.validate_edit_model(payload.get("workflow"), edit_model)
         if payload.get("workflow") == "live_avatar":
@@ -594,6 +601,8 @@ class MobileService:
                 return self.get_job(job_id)
             except KeyError:
                 pass
+            if self.avatar_chat.busy:
+                raise ValueError("数字人对话占用显卡，请先结束会话")
             if self.live_avatar.busy:
                 raise ValueError("持续口播正在生成，请先停止或等待完成")
             if self.long_video.busy:
@@ -810,7 +819,7 @@ class MobileService:
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
-            if job["workflow"] == "live_avatar":
+            if job["workflow"] in {"live_avatar", "avatar_chat"}:
                 continue
             if job["workflow"] == "long_video":
                 if stopped is not None and stopped.is_set():

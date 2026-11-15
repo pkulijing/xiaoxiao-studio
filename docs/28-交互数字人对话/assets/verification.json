@@ -1,0 +1,33 @@
+{
+  "date": "2026-11-15",
+  "hardware": "RTX 4090 24GB",
+  "models": {"llm": "existing configured DeepSeek, thinking disabled", "tts": "Breeze TTS 2", "avatar": "SoulX-FlashHead Lite", "asr": "local CPU Whisper-base"},
+  "fixed_text_probe": {"llm_used": false, "prepare_seconds": 62.26587409293279, "first_chunk_seconds": [1.48199573578313, 1.3686937023885548, 1.1127858920954168], "asr_seconds": 4.549810780212283},
+  "initial_website": {
+    "job_id": "b8feb172-b46e-4ad8-8438-ec3bcb67f382",
+    "sentence_maximum": 40,
+    "prepare_seconds": 50.13373631006107,
+    "first_chunk_seconds": [4.797323273029178, 2.3631990551948547, 6.991403431631625, 3.3742989827878773, 3.1257208990864456],
+    "first_browser_play_seconds": [5.0008000001907345, 2.5364000000953673, 7.191799999713898, 3.6155999999046324, 3.480299999713898],
+    "turn_statuses": ["completed", "completed", "completed", "interrupted", "completed"],
+    "uploaded_audio_to_editable_text_seconds": 4.777,
+    "interruption_player_removed": true,
+    "media_errors": 0
+  },
+  "final_website": {
+    "job_id": "6178ac7d-07be-437c-bddf-7e401573764a",
+    "sentence_maximum": 24,
+    "comma_boundaries": true,
+    "prepare_seconds": 65.46328462101519,
+    "first_chunk_seconds": [2.6034847693517804, 1.8404717980884016],
+    "first_browser_play_seconds": [2.8727000002861023, 1.9232000002861023],
+    "context_memory_verified": true,
+    "media_errors": 0,
+    "different_prompts_from_initial_website": true
+  },
+  "mobile": {"requested_viewport": [390, 844], "effective_css_width": 312, "scroll_width": 312, "history_replay_time_advanced": true},
+  "download": {"bytes": 103095, "sha256": "06cc59a42de412e71065a30ca101c093ce6e7197b1ce0fdf774098d5ea91d29e", "matches_server_file": true, "attachment_header_verified": true, "browser_save_limitation": "MCP browser context closed while download.saveAs; HTTP body/hash verified independently"},
+  "qa_assembled_first_answer": {"video_start": 0, "audio_start": 0, "video_seconds": 8.24, "audio_seconds": 8.24, "size": [512, 512]},
+  "tests": {"backend_passed": 977, "backend_existing_skipped": 1, "frontend_passed": 158, "review_rounds": 2, "review": "heavy five-angle clean"},
+  "limitations": ["few synthetic prompts, no latency guarantee", "no physical microphone test; upload ASR plus recording lifecycle fixtures verified", "chunked playback may pause at seams", "not automatic full duplex or WebRTC"]
+}
