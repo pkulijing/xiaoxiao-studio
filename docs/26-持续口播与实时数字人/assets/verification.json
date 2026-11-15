@@ -1,0 +1,44 @@
+{
+  "long": {
+    "job_id": "f6da107a-25f4-4098-98fd-bd02e024a136",
+    "seconds": 180.0,
+    "chunks": 63,
+    "first_chunk_seconds": 38.672484322916716,
+    "generation_and_merge_seconds": 204.35340627795085,
+    "tts_compute_seconds": 103.5755923744291,
+    "browser_first_play_after_seconds": 56.6895,
+    "browser_initial_available_seconds_approx": 23.04,
+    "browser_played_chunks": 63,
+    "browser_played_to_seconds": 180.0,
+    "browser_wait_events": 0,
+    "browser_interclip_gap_max_seconds": 0.002599999904632,
+    "browser_interclip_gap_mean_seconds": 0.0011322580460571426,
+    "virtual_5_76_buffer_has_late_chunks": [],
+    "download_bytes": 10556493,
+    "sha256": "3453ac2442a65c9771e6c53e4270d2e68bba4b4681d957ed0e596bb06989ffb9",
+    "llm_api_called": false
+  },
+  "six_second_buffer": {
+    "job_id": "1252c929-8471-402e-b14f-0a122ba32571",
+    "seconds": 180.0,
+    "chunks": 63,
+    "first_chunk_seconds": 37.9877835190855,
+    "generation_and_merge_seconds": 201.5516011971049,
+    "initial_play_buffer_seconds": 5.76,
+    "browser_first_play_after_seconds": 39.147200000286105,
+    "browser_played_to_seconds": 180.0,
+    "browser_wait_events": 0,
+    "text_preserved": true,
+    "cancel_job_id": "1d64f00d-473e-48e6-915c-03fed36df40f",
+    "cancel_visible_seconds": 0.781,
+    "llm_api_called": false
+  },
+  "validation": {
+    "backend_passed": 921,
+    "existing_skipped": 1,
+    "frontend_passed": 149,
+    "independent_review": "heavy_5_angles_clean",
+    "production_deployed": false,
+    "real_llm_verified": false
+  }
+}

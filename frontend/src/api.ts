@@ -6,6 +6,7 @@ export type Workflow =
   | "video_head_swap"
   | "lip_sync"
   | "long_video"
+  | "live_avatar"
   | "tts"
   | "voice_convert";
 export type ImageFile = {
@@ -42,6 +43,13 @@ export type Job = {
   continuity?: "tail" | "reference";
   final_id?: string;
   revision?: number;
+  live_source?: "text" | "llm";
+  live_phase?: string;
+  live_chunks?: { index: number; file_id: string; seconds: number; ready_after_seconds?: number }[];
+  spoken_text?: string;
+  sentence_count?: number;
+  first_chunk_seconds?: number;
+  stop_requested?: boolean;
   target_id?: string | null;
   reference_id?: string | null;
   seconds?: number;

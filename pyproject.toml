@@ -11,6 +11,7 @@ dependencies = [
     "fastapi>=0.162.0",
     "httpx>=0.28.1",
     "modelscope>=1.39.1",
+    "openai>=2,<3",
     "pillow>=12.3.0",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.33",

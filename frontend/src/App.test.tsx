@@ -58,6 +58,64 @@ function mockApi(authenticated = true) {
   });
 }
 
+it("opens continuous speech from the video page and submits its own endpoint", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  vi.spyOn(HTMLMediaElement.prototype, "load").mockImplementation(() => {});
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  let payload: Record<string, unknown> | null = null;
+  let created: Job | null = null;
+  localStorage.setItem("studio-domain", "video");
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "face", name: "portrait.png", width: 512, height: 512, deleted: false },
+      reference: null,
+    }),
+  );
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/live-avatars/capabilities")
+      return Response.json({ available: true, llm_available: false });
+    if (url === "/api/live-avatars" && options?.method === "POST") {
+      payload = JSON.parse(String(options.body));
+      created = {
+        ...payload,
+        id: String(payload?.id),
+        workflow: "live_avatar",
+        prompt: String(payload?.prompt),
+        seed: 42,
+        status: "running",
+        created_at: "2026-11-15",
+        error: null,
+        inputs: [],
+        outputs: [],
+        live_chunks: [],
+      };
+      return Response.json(created);
+    }
+    if (created && (url === "/api/jobs" || String(url).startsWith("/api/jobs?")))
+      return historyResponse({ jobs: [created] });
+    if (created && url === "/api/jobs/active") return Response.json({ jobs: [created] });
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  const view = render(<App />);
+  fireEvent.click(await screen.findByRole("button", { name: "持续口播" }));
+  fireEvent.change(screen.getByLabelText("口播正文"), {
+    target: { value: "这里是一段持续口播正文，声音和画面应该逐步生成。" },
+  });
+  await waitFor(() => expect(screen.getByRole("button", { name: "开始持续口播" })).toBeEnabled());
+  fireEvent.click(screen.getByRole("button", { name: "开始持续口播" }));
+  await waitFor(() =>
+    expect(payload).toMatchObject({
+      workflow: "live_avatar",
+      live_source: "text",
+      target_id: "face",
+    }),
+  );
+  expect(await screen.findByRole("region", { name: "持续口播播放" })).toBeInTheDocument();
+  view.unmount();
+});
+
 it("长视频优先展示完整合并成片并标注总时长", async () => {
   const api = mockApi();
   const fallback = api.getMockImplementation();

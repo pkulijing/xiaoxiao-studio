@@ -26,6 +26,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from minimax.audio_transcriber import AudioTranscriber
 from minimax.comfy_progress import ComfyProgress
 from minimax.head_swap_media import HeadSwapMedia
+from minimax.live_avatar import LiveAvatar
 from minimax.long_video import LongVideo
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
@@ -146,8 +147,10 @@ class MobileService:
         self.prune_empty_job_directories()
         self.lip_sync = MobileLipSync(self)
         self.long_video = LongVideo(self)
+        self.live_avatar = LiveAvatar(self)
 
     def close(self):
+        self.live_avatar.close()
         self.lip_sync.close()
         self.db.close()
 
@@ -556,6 +559,8 @@ class MobileService:
             return {"text": text}
 
     def submit(self, payload):
+        if payload.get("workflow") == "live_avatar":
+            return self.live_avatar.submit(payload)
         if payload.get("workflow") == "long_video":
             return self.long_video.submit(payload)
         if payload.get("workflow") == "lip_sync":
@@ -585,6 +590,8 @@ class MobileService:
                 return self.get_job(job_id)
             except KeyError:
                 pass
+            if self.live_avatar.busy:
+                raise ValueError("持续口播正在生成，请先停止或等待完成")
             if self.long_video.busy:
                 raise ValueError("长视频正在生成，请完成或停止后再提交其他任务")
             if self.lip_sync.busy:
@@ -794,6 +801,8 @@ class MobileService:
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
+            if job["workflow"] == "live_avatar":
+                continue
             if job["workflow"] == "long_video":
                 if stopped is not None and stopped.is_set():
                     return
@@ -955,7 +964,8 @@ class MobileService:
             if job["workflow"] in {"tts", "voice_convert"}
             else (
                 ("mp4",)
-                if job["workflow"] in {"i2v", "video_head_swap", "lip_sync", "long_video"}
+                if job["workflow"]
+                in {"i2v", "video_head_swap", "lip_sync", "long_video", "live_avatar"}
                 else ("png",)
             )
         )
@@ -964,6 +974,8 @@ class MobileService:
                 self._output_file(job, f"{job['id']}/{path.name}")
 
     def _output_file(self, job, relative):
+        if job["workflow"] == "live_avatar":
+            return self.live_avatar.register(job, relative)
         if job["workflow"] == "long_video":
             return self.long_video.register(job, relative)
         path = self._path({"kind": "output", "path": relative})

@@ -201,11 +201,20 @@ export function useStudioJobs(
     };
     void poll();
     const timer = window.setInterval(poll, 4000);
+    const liveTimer = window.setInterval(() => {
+      if (
+        [...updates.current.values()].some(
+          (job) => job.workflow === "live_avatar" && activeStatuses.has(job.status),
+        )
+      )
+        return poll();
+    }, 1000);
     document.addEventListener("visibilitychange", visibility);
     return () => {
       live = false;
       controller?.abort();
       window.clearInterval(timer);
+      window.clearInterval(liveTimer);
       document.removeEventListener("visibilitychange", visibility);
     };
   }, [authenticated, updateJob]);

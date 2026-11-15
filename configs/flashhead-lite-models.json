@@ -1,0 +1,26 @@
+[
+  {
+    "path": "models/SoulX-FlashHead-1_3B/Model_Lite/config.json",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/49f773fd58e6403b4168257d59ef1e48fe56c3a1/Model_Lite/config.json",
+    "size": 357,
+    "sha256": "2ac56ba975a80da49f8ef1b27bfe740be473a1b250fced52f8f1df9ac101bc2c"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/Model_Lite/diffusion_pytorch_model.safetensors",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/49f773fd58e6403b4168257d59ef1e48fe56c3a1/Model_Lite/diffusion_pytorch_model.safetensors",
+    "size": 6107542048,
+    "sha256": "aaf1cde6e80ca23f740aae236c47954249f65b151db133cc0f77d3a138ccdf6e"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/VAE_LTX/config.json",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/49f773fd58e6403b4168257d59ef1e48fe56c3a1/VAE_LTX/config.json",
+    "size": 501,
+    "sha256": "e8f12ad5305b1508f6e456797d48ab8e9fdd091c686ccf814a293ee96ce89dbb"
+  },
+  {
+    "path": "models/SoulX-FlashHead-1_3B/VAE_LTX/diffusion_pytorch_model.safetensors",
+    "url": "https://modelscope.cn/models/Soul-AILab/SoulX-FlashHead-1_3B/resolve/49f773fd58e6403b4168257d59ef1e48fe56c3a1/VAE_LTX/diffusion_pytorch_model.safetensors",
+    "size": 1676798532,
+    "sha256": "265ca87cb5dff5e37f924286e957324e282fe7710a952a7dafc0df43883e2010"
+  }
+]

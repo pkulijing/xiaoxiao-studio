@@ -13,6 +13,7 @@ export type JobPayload = {
   lip_sync_model?: "soulx" | "h3";
   segments?: { prompt: string; seconds: number }[];
   continuity?: "tail" | "reference";
+  live_source?: "text" | "llm";
   language?: string;
   voice?: string;
   instruct?: string;

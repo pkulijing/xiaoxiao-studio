@@ -1,0 +1,76 @@
+import json
+
+import httpx
+import pytest
+from openai import OpenAI
+
+from minimax.llm_text import LlmTextSource
+
+
+def source(events, status=200):
+    calls = []
+
+    def handle(request):
+        calls.append(json.loads(request.content))
+        payload = (
+            "".join("data: " + json.dumps(event) + "\n\n" for event in events) + "data: [DONE]\n\n"
+        )
+        return httpx.Response(
+            status, headers={"content-type": "text/event-stream"}, content=payload
+        )
+
+    def client(**kw):
+        return OpenAI(**kw, http_client=httpx.Client(transport=httpx.MockTransport(handle)))
+
+    return LlmTextSource(
+        {
+            "LIVE_LLM_BASE_URL": "https://provider.invalid/v1",
+            "LIVE_LLM_MODEL": "test-model",
+            "LIVE_LLM_API_KEY": "fixture-private-key",
+        },
+        client=client,
+    ), calls
+
+
+def chunk(text=None, reason=None):
+    return {
+        "id": "test",
+        "object": "chat.completion.chunk",
+        "created": 1,
+        "model": "test",
+        "choices": [{"index": 0, "delta": {"content": text}, "finish_reason": reason}],
+    }
+
+
+def test_sdk_stream_contract_and_configuration():
+    llm, calls = source([chunk("你好"), chunk("，世界。"), chunk(reason="stop")])
+    assert list(llm.fragments("主题")) == ["你好", "，世界。"]
+    assert calls[0]["model"] == "test-model" and calls[0]["stream"] is True
+    assert calls[0]["messages"][-1]["content"] == "主题"
+
+
+@pytest.mark.parametrize(
+    "events",
+    [[chunk("unfinished")], [chunk(reason="stop")], [chunk("truncated"), chunk(reason="length")]],
+)
+def test_incomplete_empty_or_truncated_stream_is_not_success(events):
+    llm, _ = source(events)
+    with pytest.raises(ValueError):
+        list(llm.fragments("topic"))
+
+
+def test_http_failure_not_retried_or_leaked():
+    llm, calls = source([], status=401)
+    with pytest.raises(ValueError) as exc:
+        list(llm.fragments("topic"))
+    assert "fixture-private-key" not in str(exc.value)
+    assert len(calls) == 1
+
+
+def test_missing_config_and_reserved_overrides_rejected_without_network():
+    llm = LlmTextSource({})
+    assert not llm.available
+    with pytest.raises(ValueError):
+        list(llm.fragments("topic"))
+    with pytest.raises(ValueError):
+        LlmTextSource({"LIVE_LLM_EXTRA_BODY": '{"stream":false}'})

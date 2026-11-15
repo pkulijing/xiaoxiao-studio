@@ -15,6 +15,7 @@ import {
 import { createJobId } from "./id";
 import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
+import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
@@ -37,6 +38,7 @@ const workflowNames: Record<Workflow, string> = {
   video_head_swap: "视频换头",
   lip_sync: "语音驱动人像",
   long_video: "分段长视频",
+  live_avatar: "持续口播",
   tts: "文字生成语音",
   voice_convert: "声音转换",
 };
@@ -48,6 +50,7 @@ const submitNames: Record<Workflow, string> = {
   video_head_swap: "开始视频换头",
   lip_sync: "生成对口型视频",
   long_video: "生成分段长视频",
+  live_avatar: "开始持续口播",
   tts: "生成语音",
   voice_convert: "开始声音转换",
 };
@@ -82,7 +85,9 @@ export default function App() {
   const [domain, setDomain] = useState<"image" | "video" | "audio">(() => {
     const saved = localStorage.getItem("studio-domain");
     if (saved === "image" || saved === "video" || saved === "audio") return saved;
-    return ["i2v", "video_head_swap", "lip_sync", "long_video"].includes(draft?.workflow ?? "")
+    return ["i2v", "video_head_swap", "lip_sync", "long_video", "live_avatar"].includes(
+      draft?.workflow ?? "",
+    )
       ? "video"
       : "image";
   });
@@ -291,7 +296,11 @@ export default function App() {
     let job: Job;
     try {
       job = await request<Job>(
-        pending.payload.workflow === "long_video" ? "/long-videos" : "/jobs",
+        pending.payload.workflow === "long_video"
+          ? "/long-videos"
+          : pending.payload.workflow === "live_avatar"
+            ? "/live-avatars"
+            : "/jobs",
         csrf,
         {
           method: "POST",
@@ -633,7 +642,13 @@ export default function App() {
                   setDomain(
                     job.workflow === "tts" || job.workflow === "voice_convert"
                       ? "audio"
-                      : ["i2v", "video_head_swap", "lip_sync"].includes(job.workflow)
+                      : [
+                            "i2v",
+                            "video_head_swap",
+                            "lip_sync",
+                            "long_video",
+                            "live_avatar",
+                          ].includes(job.workflow)
                         ? "video"
                         : "image",
                   );
@@ -691,12 +706,19 @@ export default function App() {
                 {(Object.keys(workflowNames) as Workflow[])
                   .filter((kind) =>
                     domain === "video"
-                      ? ["i2v", "video_head_swap", "lip_sync", "long_video"].includes(kind)
+                      ? [
+                          "i2v",
+                          "video_head_swap",
+                          "lip_sync",
+                          "long_video",
+                          "live_avatar",
+                        ].includes(kind)
                       : ![
                           "i2v",
                           "video_head_swap",
                           "lip_sync",
                           "long_video",
+                          "live_avatar",
                           "tts",
                           "voice_convert",
                         ].includes(kind),
@@ -713,7 +735,27 @@ export default function App() {
                     </button>
                   ))}
               </div>
-              {workflow === "long_video" ? (
+              {workflow === "live_avatar" ? (
+                <LiveAvatarComposer
+                  disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                  image={target}
+                  imageInput={imageInput(
+                    "target",
+                    "口播人物图片",
+                    "清晰单人人像，等比留边为方形",
+                    target,
+                  )}
+                  onSubmit={(payload) =>
+                    action(async () => {
+                      if (pendingRef.current) return;
+                      const id = createJobId();
+                      const pending = { id, payload: { ...payload, id } };
+                      savePending(pending);
+                      await sendPending(pending, true);
+                    })
+                  }
+                />
+              ) : workflow === "long_video" ? (
                 <LongVideoComposer
                   disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                   image={target}
@@ -1079,9 +1121,27 @@ export default function App() {
                         {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
                       </span>
                       <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
-                        {statusNames[job.status]}
+                        {job.workflow === "live_avatar" && job.live_phase === "stopped"
+                          ? "已停止"
+                          : statusNames[job.status]}
                       </span>
                     </div>
+                    {job.workflow === "live_avatar" && (
+                      <LiveAvatarPlayer
+                        job={job}
+                        disabled={busy}
+                        onStop={() =>
+                          void action(async () => {
+                            const updated = await request<Job>(
+                              `/live-avatars/${job.id}/stop`,
+                              csrf,
+                              { method: "POST", body: "{}" },
+                            );
+                            history.updateJob(updated);
+                          })
+                        }
+                      />
+                    )}
                     {job.workflow === "long_video" && (
                       <LongVideoControls
                         job={job}
@@ -1126,16 +1186,21 @@ export default function App() {
                       </div>
                     )}
                     {job.outputs
-                      .filter((file) => !file.deleted)
+                      .filter(
+                        (file) =>
+                          !file.deleted &&
+                          (job.workflow !== "live_avatar" || file.id === job.final_id),
+                      )
                       .sort(
                         (left, right) =>
                           Number(right.id === job.final_id) - Number(left.id === job.final_id),
                       )
                       .map((file) => (
                         <div className="result" key={file.id}>
-                          {job.workflow === "long_video" && file.id === job.final_id && (
-                            <p className="hint">合并成片 · {job.seconds} 秒</p>
-                          )}
+                          {(job.workflow === "long_video" || job.workflow === "live_avatar") &&
+                            file.id === job.final_id && (
+                              <p className="hint">合并成片 · {job.seconds} 秒</p>
+                            )}
                           {isAudio(file) ? (
                             <AudioPlayer id={file.id} label="生成音频" />
                           ) : file.media_type === "video/mp4" ? (

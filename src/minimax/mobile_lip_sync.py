@@ -52,6 +52,8 @@ class MobileLipSync:
 
     def release(self, *, comfy=False):
         with self.service.lock:
+            if hasattr(self.service, "live_avatar") and self.service.live_avatar.busy:
+                raise ValueError("持续口播正在生成，请先停止或等待完成")
             if self.busy:
                 raise ValueError("对口型正在生成，请完成后再释放模型")
             if self._runner is not None:

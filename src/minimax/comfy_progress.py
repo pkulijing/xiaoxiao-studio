@@ -141,6 +141,8 @@ class ComfyProgress:
         return "processing"
 
     def snapshot(self, job):
+        if job.get("workflow") == "live_avatar":
+            return None
         if (
             job["status"] not in self.ACTIVE
             or job.get("hidden")

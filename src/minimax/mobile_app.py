@@ -44,6 +44,7 @@ class JobRequest(BaseModel):
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
     segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
     continuity: Literal["tail", "reference"] = "tail"
+    live_source: Literal["text", "llm"] = "text"
 
 
 class LongVideoAction(BaseModel):
@@ -102,6 +103,18 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     @app.get("/api/lip-sync/models")
     def lip_sync_models():
         return {"models": service.lip_sync.models()}
+
+    @app.get("/api/live-avatars/capabilities")
+    def live_capabilities():
+        return service.live_avatar.capabilities()
+
+    @app.post("/api/live-avatars")
+    def live_submit(body: JobRequest):
+        return public_job(service.live_avatar.submit(body.model_dump()))
+
+    @app.post("/api/live-avatars/{job_id}/stop")
+    def live_stop(job_id: str):
+        return public_job(service.live_avatar.stop(job_id))
 
     @app.middleware("http")
     async def protect(request: Request, call_next):

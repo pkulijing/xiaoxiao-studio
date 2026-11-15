@@ -19,6 +19,38 @@ const job = (status: Job["status"]): Job => ({
   outputs: [],
 });
 
+it("polls live avatar chunks every second only while a session is active", async () => {
+  const timer = vi.spyOn(window, "setInterval");
+  const live = { ...job("running"), workflow: "live_avatar" as const };
+  const fetch = vi
+    .spyOn(globalThis, "fetch")
+    .mockImplementation(async (url) =>
+      Response.json(
+        url === "/api/jobs/active"
+          ? { jobs: [live] }
+          : { jobs: [live], total: 1, page: 1, snapshot: 1 },
+      ),
+    );
+  const { result, unmount } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.latestJob("tracked")?.status).toBe("running"));
+  const fast = timer.mock.calls.find((call) => call[1] === 1000)?.[0] as
+    | (() => Promise<void>)
+    | undefined;
+  expect(fast).toBeDefined();
+  const before = fetch.mock.calls.length;
+  await act(async () => {
+    await fast?.();
+  });
+  expect(fetch.mock.calls.length).toBeGreaterThan(before);
+  act(() => result.current.updateJob({ ...live, status: "completed" }));
+  const stopped = fetch.mock.calls.length;
+  await act(async () => {
+    await fast?.();
+  });
+  expect(fetch.mock.calls.length).toBe(stopped);
+  unmount();
+});
+
 it("长视频新版本允许停止后继续，旧版本迟到终态不能覆盖新运行", async () => {
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
     Response.json(

@@ -1,0 +1,327 @@
+import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ImageFile, type Job, request } from "./api";
+import { type JobPayload, readStored } from "./storage";
+
+type Capabilities = {
+  available: boolean;
+  reason?: string;
+  llm_available: boolean;
+  llm_reason?: string;
+};
+type Draft = { prompt: string; instruct: string; source: "text" | "llm"; language: string };
+
+export function LiveAvatarComposer({
+  disabled,
+  image,
+  imageInput,
+  onSubmit,
+}: {
+  disabled: boolean;
+  image: ImageFile | null;
+  imageInput: ReactNode;
+  onSubmit: (payload: Omit<JobPayload, "id">) => Promise<void>;
+}) {
+  const [draft, setDraft] = useState<Draft>(
+    () =>
+      readStored<Draft>("live-avatar-draft") ?? {
+        prompt: "",
+        instruct: "成年女性，温柔清晰，语速中等，自然聊天，句间短暂停顿。",
+        source: "text",
+        language: "Chinese",
+      },
+  );
+  const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    const abort = new AbortController();
+    request<Capabilities>("/live-avatars/capabilities", null, { signal: abort.signal })
+      .then((value) => {
+        if (!abort.signal.aborted) setCapabilities(value);
+      })
+      .catch((error) => {
+        if (!abort.signal.aborted)
+          setError(error instanceof Error ? error.message : "无法读取口播能力");
+      });
+    return () => abort.abort();
+  }, []);
+  useEffect(() => {
+    try {
+      localStorage.setItem("live-avatar-draft", JSON.stringify(draft));
+    } catch {
+      /* 保存失败不阻止本次口播。 */
+    }
+  }, [draft]);
+  const ready =
+    capabilities?.available &&
+    image &&
+    !image.deleted &&
+    draft.prompt.trim() &&
+    draft.instruct.trim() &&
+    (draft.source === "text" || capabilities.llm_available);
+  return (
+    <section aria-label="持续口播设置">
+      {imageInput}
+      <p className="hint">
+        输入正文，逐句生成同一声音与人物画面；每完成一批就能播放。图片等比留边到方形，保留完整人物。
+      </p>
+      <label htmlFor="live-source">文字来源</label>
+      <select
+        id="live-source"
+        value={draft.source}
+        disabled={disabled}
+        onChange={(event) =>
+          setDraft({ ...draft, source: event.target.value === "llm" ? "llm" : "text" })
+        }
+      >
+        <option value="text">直接朗读正文</option>
+        <option value="llm" disabled={!capabilities?.llm_available}>
+          LLM按主题生成{capabilities?.llm_available ? "" : "（尚未配置）"}
+        </option>
+      </select>
+      <label htmlFor="live-prompt">{draft.source === "text" ? "口播正文" : "口播主题与要求"}</label>
+      <textarea
+        id="live-prompt"
+        value={draft.prompt}
+        maxLength={8000}
+        disabled={disabled}
+        onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
+        placeholder="写下想说的话，可以超过单段15秒；使用自然标点分句。"
+      />
+      <label htmlFor="live-voice">口播音色描述</label>
+      <textarea
+        id="live-voice"
+        value={draft.instruct}
+        maxLength={1000}
+        disabled={disabled}
+        onChange={(event) => setDraft({ ...draft, instruct: event.target.value })}
+      />
+      <label htmlFor="live-language">口播语言</label>
+      <select
+        id="live-language"
+        value={draft.language}
+        disabled={disabled}
+        onChange={(event) => setDraft({ ...draft, language: event.target.value })}
+      >
+        <option value="Chinese">中文</option>
+        <option value="English">English</option>
+      </select>
+      <p className="hint">
+        首句的声音用于后续句子参考。首次加载和预热可能需要数十秒；开始后先缓冲约6秒。持续速度与接缝表现仍需结合素材检查。
+      </p>
+      {draft.source === "llm" && (
+        <p className="hint">主题会发送到服务端配置的LLM服务；人物图片和本地音频不随主题发送。</p>
+      )}
+      {!capabilities?.llm_available && (
+        <p className="hint">{capabilities?.llm_reason ?? "LLM未配置时仍可直接朗读正文。"}</p>
+      )}
+      {(error || capabilities?.reason) && <p role="alert">{error || capabilities?.reason}</p>}
+      <button
+        type="button"
+        className="primary generate"
+        disabled={disabled || !ready}
+        onClick={() => {
+          if (ready && !disabled)
+            void onSubmit({
+              workflow: "live_avatar",
+              prompt: draft.prompt,
+              instruct: draft.instruct,
+              language: draft.language,
+              live_source: draft.source,
+              aspect: "square",
+              seed: 42,
+              target_id: image.id,
+              reference_id: null,
+              fast: false,
+            });
+        }}
+      >
+        开始持续口播
+      </button>
+    </section>
+  );
+}
+
+export function LiveAvatarPlayer({
+  job,
+  onStop,
+  disabled,
+}: {
+  job: Job;
+  onStop: () => void;
+  disabled: boolean;
+}) {
+  const [index, setIndex] = useState(0);
+  const [armed, setArmed] = useState(false);
+  const [buffering, setBuffering] = useState(true);
+  const [hasPlayed, setHasPlayed] = useState(false);
+  const [waits, setWaits] = useState(0);
+  const [played, setPlayed] = useState(0);
+  const [blocked, setBlocked] = useState("");
+  const refs = useRef<(HTMLVideoElement | null)[]>([]);
+  const active = ["submitting", "queued", "running", "unknown"].includes(job.status);
+  const visible = new Set(job.outputs.filter((file) => !file.deleted).map((file) => file.id));
+  const chunks = (job.live_chunks ?? []).filter((chunk) => visible.has(chunk.file_id));
+  const current = chunks[index];
+  const slot = index % 2;
+  const bufferSeconds = chunks.slice(index).reduce((sum, chunk) => sum + chunk.seconds, 0);
+  const ready = !buffering || !active || bufferSeconds >= 5;
+  const currentId = current?.file_id;
+  useEffect(() => {
+    if (!armed || !ready || !currentId) return;
+    const video = refs.current[slot];
+    if (!video) return;
+    let cancelled = false;
+    video.muted = false;
+    void video
+      .play()
+      .then(() => {
+        if (!cancelled) {
+          setBuffering(false);
+          setHasPlayed(true);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setBlocked("浏览器暂停了自动播放，请点击继续播放。");
+          setArmed(false);
+        }
+      });
+    return () => {
+      cancelled = true;
+      video.pause();
+    };
+  }, [armed, ready, currentId, slot]);
+  useEffect(() => {
+    const videos = refs.current.slice();
+    return () => {
+      for (const video of videos) {
+        if (video) {
+          video.pause();
+          video.removeAttribute("src");
+          video.load();
+        }
+      }
+    };
+  }, []);
+  const finished = !current && !active && index > 0;
+  const status = finished
+    ? "播放结束"
+    : armed && (!current || !ready)
+      ? "等待新片段，正在缓冲…"
+      : armed
+        ? "连续播放中"
+        : hasPlayed
+          ? "已暂停"
+          : "缓冲约6秒后可开始播放";
+  const phase: Record<string, string> = {
+    loading: "准备会话",
+    loading_video: "加载人物模型",
+    loading_voice: "加载声音模型",
+    speech: "生成本句声音",
+    video: "生成本句画面",
+    generating: "生成中，片段陆续到达",
+    merging: "整理完整成片",
+    completed: "生成完成",
+    failed: "生成中断，已有片段保留",
+    stopping: "正在停止",
+    stopped: "已停止，已有片段保留",
+    interrupted: "会话已中断，已有片段保留",
+  };
+  return (
+    <section aria-label="持续口播播放">
+      <p>
+        {phase[job.live_phase ?? ""] ?? "持续口播"} · 已完成 {chunks.length} 段 /{" "}
+        {(job.seconds ?? 0).toFixed(1)} 秒
+      </p>
+      <output aria-live="polite">{blocked || status}</output>
+      {[0, 1].map((number) => {
+        const chunk = chunks[number === slot ? index : index + 1];
+        return (
+          <div key={number} hidden={number !== slot || !chunk}>
+            <video
+              ref={(element) => {
+                refs.current[number] = element;
+              }}
+              src={chunk ? `/api/files/${chunk.file_id}` : undefined}
+              aria-label={number === slot ? "连续口播画面" : "下个口播片段"}
+              playsInline
+              preload="auto"
+              muted={number !== slot}
+              onEnded={() => {
+                if (number !== slot || !armed) return;
+                const next = index + 1;
+                if (!chunks[next] && active) {
+                  setWaits((value) => value + 1);
+                  setBuffering(true);
+                }
+                setIndex(next);
+              }}
+              onTimeUpdate={(event) => {
+                if (number === slot)
+                  setPlayed(
+                    chunks.slice(0, index).reduce((sum, part) => sum + part.seconds, 0) +
+                      event.currentTarget.currentTime,
+                  );
+              }}
+            />
+          </div>
+        );
+      })}
+      <p className="hint">
+        已播放 {played.toFixed(1)} 秒 · 等待补片 {waits} 次。分块衔接可能有短暂停顿。
+      </p>
+      <button
+        type="button"
+        disabled={disabled || !current || (!armed && !ready)}
+        onClick={() => {
+          setBlocked("");
+          setArmed((value) => !value);
+        }}
+      >
+        {armed ? "暂停播放" : hasPlayed ? "继续播放" : "开始连续播放"}
+      </button>
+      {finished && (
+        <button
+          type="button"
+          onClick={() => {
+            setIndex(0);
+            setArmed(false);
+            setBuffering(true);
+            setPlayed(0);
+            setHasPlayed(false);
+          }}
+        >
+          从头播放
+        </button>
+      )}
+      {active && (
+        <button type="button" disabled={disabled || job.stop_requested} onClick={onStop}>
+          停止生成口播
+        </button>
+      )}
+      {job.first_chunk_seconds != null && (
+        <p className="hint">
+          本次首片等待 {job.first_chunk_seconds.toFixed(1)} 秒（含加载和预热）。
+        </p>
+      )}
+      {job.spoken_text && (
+        <details>
+          <summary>已生成口播正文</summary>
+          <p style={{ whiteSpace: "pre-wrap" }}>{job.spoken_text}</p>
+        </details>
+      )}
+      {chunks.length > 0 && (
+        <details>
+          <summary>逐段下载</summary>
+          {chunks.map((chunk) => (
+            <p key={chunk.file_id}>
+              <a href={`/api/files/${chunk.file_id}?download=true`}>
+                下载第 {chunk.index + 1} 段 · {chunk.seconds.toFixed(2)} 秒
+              </a>
+            </p>
+          ))}
+        </details>
+      )}
+    </section>
+  );
+}
