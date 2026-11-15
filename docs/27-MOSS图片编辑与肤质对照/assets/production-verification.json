@@ -1,0 +1,85 @@
+{
+  "url": "http://127.0.0.1:8189",
+  "job_id": "d8193211-1dfa-4e01-8751-fbe27b53c571",
+  "output_id": "daf56b93-123e-4bb8-bc80-03f0569d7db2",
+  "edit_model": "moss",
+  "fast": false,
+  "status": "completed",
+  "seed": 42,
+  "preview": {
+    "complete": true,
+    "width": 768,
+    "height": 1024
+  },
+  "download_bytes": 960746,
+  "download_sha256": "4173d2c547926724724554ffdecb83f74f9bf02e56daae6dc673f3fad6de5226",
+  "refresh_restored": true,
+  "horizontal_overflow": false,
+  "console_errors": [],
+  "phases": [
+    {
+      "status": "queued",
+      "elapsed_ms": 278
+    },
+    {
+      "status": "running",
+      "elapsed_ms": 1284
+    },
+    {
+      "status": "completed",
+      "elapsed_ms": 29383
+    }
+  ],
+  "elapsed_ms": 32439,
+  "download_matches_server": true,
+  "lora": "MOSS-Image-Edit/armV5.safetensors",
+  "steps": 50,
+  "cfg": 3,
+  "edit_format": "ai-toolkit",
+  "deployed_commit": "7e0d8b3",
+  "data_preservation": {
+    "files": {
+      "before": 791,
+      "after": 793,
+      "all_existing_rows_unchanged": true
+    },
+    "jobs": {
+      "before": 450,
+      "after": 451,
+      "all_existing_rows_unchanged": true
+    },
+    "refs": {
+      "before": 880,
+      "after": 882,
+      "all_existing_rows_unchanged": true
+    },
+    "sessions": {
+      "before": 47,
+      "after": 47,
+      "all_existing_rows_unchanged": true
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "all_existing_rows_unchanged": true
+    },
+    "transcripts": {
+      "before": 14,
+      "after": 14,
+      "all_existing_rows_unchanged": true
+    }
+  },
+  "server_execution_seconds": 27.753,
+  "memory_after_release_MiB": 1133,
+  "resource_released": true,
+  "horizontal_overflow_before_video_style_fix": true,
+  "final_mobile_layout": {
+    "viewport_width": 390,
+    "document_scroll_width": 390
+  },
+  "video_style_sha256": "2c834e6fd3fb509e5fb539cf96960f2b4d3af8799ec8a30dc6d8a5ece054154d",
+  "checked_at": "2026-11-15T22:32:39.908926+08:00",
+  "published": true,
+  "old_comfy_service_restarted": false,
+  "production_website_service_restarted": true
+}
