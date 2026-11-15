@@ -1,0 +1,79 @@
+{
+  "implementation_commit": "8e26939",
+  "job_id": "df8c3f45-7509-402e-a1cf-4fefa0297111",
+  "prepare_seconds": 21.814681567717344,
+  "turns": 4,
+  "completed": 3,
+  "interrupted": 1,
+  "asr_seconds": [
+    0.505044324323535,
+    0.5368784219026566,
+    0.6078827241435647,
+    0.5142779480665922
+  ],
+  "first_chunk_seconds": [
+    1.372804128099233,
+    1.4070144658908248,
+    1.457051049452275,
+    1.0266464538872242
+  ],
+  "end_to_audio_ms": [
+    2087.7999997138977,
+    2188.5,
+    1822.0999999046326,
+    1779.5999999046326
+  ],
+  "median_ms": 1954.9499998092651,
+  "range_ms": [
+    1779.5999999046326,
+    2188.5
+  ],
+  "layout": {
+    "scroll": 390,
+    "width": 390
+  },
+  "page_errors": [],
+  "preservation": {
+    "jobs": {
+      "before": 464,
+      "after": 465,
+      "existing_rows_preserved": true
+    },
+    "files": {
+      "before": 879,
+      "after": 883,
+      "existing_rows_preserved": true
+    },
+    "refs": {
+      "before": 967,
+      "after": 971,
+      "existing_rows_preserved": true
+    },
+    "sessions": {
+      "before": 53,
+      "after": 55,
+      "existing_rows_preserved": true
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "existing_rows_preserved": true
+    },
+    "transcripts": {
+      "before": 15,
+      "after": 15,
+      "existing_rows_preserved": true
+    }
+  },
+  "history_download": {
+    "history_after_reload": "本次准备 21.8 秒\n\n本次人设与声音\n\n我：你好 我叫小明\n\n对方：你好小明，很高兴认识你！我是林夏，今天想聊点什么？\n\n下载第1轮语音片段1\n\n我：你还记得我叫什么名字吗\n\n对方：当然记得，你叫小明呀！刚聊过我不会忘的。\n\n下载第2轮语音片段1\n\n我：我周末想去湖边散步你有什么建议\n\n对方：小明，湖边散步记得早点去，\n\n回答已打断。\n\n回答已打断\n\n下载第3轮语音片段1\n\n我：那我应该带些什么\n\n对方：记得带水和防晒，穿舒服的鞋。湖边风大，最好带件外套。\n\n下载第4轮语音片段1",
+    "href": "/api/files/3918e7f0-515b-438a-8d2a-b1c34be84740?download=true",
+    "download_bytes": 330284,
+    "sha256": "21f430a522f0b081d8e1fc8c87b25cbf460359ca1fcaf28c55b6c69fb0c9e01d",
+    "filename": "result_voice_31947416-f6a9-4546-a5ac-22618890a8e4.wav",
+    "mobile_width": {
+      "scroll": 390,
+      "width": 390
+    }
+  }
+}
