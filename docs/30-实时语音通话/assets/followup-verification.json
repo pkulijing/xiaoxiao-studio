@@ -1,0 +1,87 @@
+{
+  "date": "2026-11-16",
+  "commits": [
+    "aeb90ba",
+    "d42b5c5"
+  ],
+  "method": "正式站浏览器固定WAV注入MediaStream；真实Qwen3-ASR、DeepSeek、Breeze和WebAudio。未验证物理麦克风、扬声器或AEC。",
+  "model": "Qwen3-ASR 0.6B INT8 ONNX CPU",
+  "runtime": "daobidao 1.0.6",
+  "language": "Chinese",
+  "job_status": "completed",
+  "turns": [
+    {
+      "user": "你好，我叫小明。",
+      "reply": "你好小明，很高兴认识你！我是林夏。",
+      "status": "completed",
+      "asr_seconds": 0.95360555825755,
+      "first_chunk_seconds": 2.3846261482685804
+    },
+    {
+      "user": "你还记得我叫什么名字吗？",
+      "reply": "当然记得，你叫小明呀。",
+      "status": "completed",
+      "asr_seconds": 1.0233048303052783,
+      "first_chunk_seconds": 1.7386834472417831
+    }
+  ],
+  "layout": {
+    "scroll": 390,
+    "width": 390
+  },
+  "page_errors": [],
+  "short_sample_probe": [
+    {
+      "index": 0,
+      "text": "你好，我叫小明。",
+      "seconds": 0.8440265362150967
+    },
+    {
+      "index": 1,
+      "text": "你还记得我叫什么名字吗？",
+      "seconds": 1.2257643551565707
+    },
+    {
+      "index": 2,
+      "text": "我周末想去湖边散步，你有什么建议？",
+      "seconds": 1.216070001013577
+    },
+    {
+      "index": 3,
+      "text": "好的，那我应该带些什么？",
+      "seconds": 1.0820696889422834
+    },
+    {
+      "index": 4,
+      "text": "换个话题，给我讲一个轻松的小故事。",
+      "seconds": 1.200168238952756
+    }
+  ],
+  "additional_model_probe": [
+    {
+      "sample": "official-zh.wav",
+      "source": "https://qianwen-res.oss-cn-beijing.aliyuncs.com/Qwen3-ASR-Repo/asr_zh.wav",
+      "text": "甚至出现交易几乎停滞的情况。",
+      "seconds": 0.9741790490224957
+    },
+    {
+      "sample": "long-zh.wav",
+      "audio_seconds": 17.08,
+      "text": "你好，我叫小明，你还记得我叫什么名字吗？我周末想去湖边散步，你有什么建议？好的，那我应该带些什么？换个话题，给我讲一个轻松的小故事。",
+      "seconds": 2.951265095733106
+    }
+  ],
+  "barge_guard": {
+    "first": "99a1f495-a262-4aa8-a8c7-2fc1d55d3bf6",
+    "afterNoise": {
+      "turn": "99a1f495-a262-4aa8-a8c7-2fc1d55d3bf6",
+      "starts": 2
+    },
+    "interrupt_delay_ms": 1074.3999996185303,
+    "second": "9960e2f2-a35b-444a-92de-b8196e222a78"
+  },
+  "archive_files": 24,
+  "archive_bytes": 5586694,
+  "archive": "assets/results/followup-qwen/manifest.json",
+  "limits": "模型探针与网页两轮分开计量；first_chunk_seconds不是端到端声学延迟。"
+}
