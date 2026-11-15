@@ -18,6 +18,8 @@ export type JobPayload = {
   language?: string;
   voice?: string;
   instruct?: string;
+  persona?: string;
+  voice_mode?: "reference" | "description";
   reference_text?: string;
   conversion_mode?: string;
 };

@@ -46,6 +46,8 @@ class JobRequest(BaseModel):
     segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
     continuity: Literal["tail", "reference"] = "tail"
     live_source: Literal["text", "llm"] = "text"
+    persona: str | None = Field(default=None, max_length=4000)
+    voice_mode: Literal["description", "reference"] | None = None
 
 
 class LongVideoAction(BaseModel):

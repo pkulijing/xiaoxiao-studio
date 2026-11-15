@@ -88,3 +88,18 @@ def test_chat_has_bounded_history_and_short_output_budget():
     assert calls[0]["max_tokens"] <= 256
     with pytest.raises(ValueError):
         list(llm.chat([{"role": "system", "content": "不要允许外部系统消息"}]))
+
+
+def test_persona_is_system_context_in_every_chat_request():
+    llm, calls = source([chunk("我是林夏。"), chunk(reason="stop")])
+    persona = "你叫林夏，是喜欢旅行的朋友。\n说话随和，不编造我的经历。"
+    for question in ("你是谁？", "你喜欢什么？"):
+        assert list(llm.chat([{"role": "user", "content": question}], persona=persona))
+    assert all(
+        call["messages"][0]["role"] == "system" and persona in call["messages"][0]["content"]
+        for call in calls
+    )
+    with pytest.raises(ValueError):
+        list(llm.chat([{"role": "user", "content": "你好"}], persona=" "))
+    with pytest.raises(ValueError):
+        list(llm.chat([{"role": "user", "content": "你好"}], persona="字" * 4001))

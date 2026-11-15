@@ -1,0 +1,105 @@
+{
+  "qa": {
+    "job_id": "636301d9-540a-49e2-a6a8-0b92803a3198",
+    "prepare_seconds": 51.91540415305644,
+    "first_chunk_seconds": [
+      2.6280589578673244,
+      2.243596177082509
+    ],
+    "replies": [
+      "我叫林夏，很高兴认识你小明。湖边周末走走挺好的，带上防晒和零嘴，慢慢逛就很舒服。",
+      "记得，你叫小明，周末想去湖边。要不要我帮你留意湖边适合散步的位置？"
+    ],
+    "reference_seconds": 3.68,
+    "input_sha256": "6478a662c0b2551a38cc6e7b3bef99d1ae998146cad698a5ec6a914a7d06dcd6",
+    "prepared_sha256": "6478a662c0b2551a38cc6e7b3bef99d1ae998146cad698a5ec6a914a7d06dcd6",
+    "mobile": {
+      "inner": 390,
+      "scroll": 390
+    },
+    "download": {
+      "bytes": 121392,
+      "sha256": "347ddef3aff838c8de1e068a753366e04fb9623bdc9c6a4701de8084d931275f"
+    },
+    "download_matches_source": true,
+    "refresh_preserved": true
+  },
+  "native_short": [
+    {
+      "event": "initialized",
+      "seconds": 18.723267743363976
+    },
+    {
+      "event": "done"
+    },
+    {
+      "event": "speech",
+      "index": 0,
+      "path": "speech-0000.wav",
+      "seconds": 3.44,
+      "compute_seconds": 1.2515998668968678,
+      "first_audio_seconds": 0.14601947460323572,
+      "audio_model": "breeze2",
+      "voice_template": "ref_clone_tata",
+      "prefill_tokens": 74,
+      "execution": "fast"
+    },
+    {
+      "event": "done"
+    },
+    {
+      "event": "speech",
+      "index": 1,
+      "path": "speech-0001.wav",
+      "seconds": 3.52,
+      "compute_seconds": 1.1870693447999656,
+      "first_audio_seconds": 0.05889458581805229,
+      "audio_model": "breeze2",
+      "voice_template": "ref_clone_tata",
+      "prefill_tokens": 75,
+      "execution": "fast"
+    },
+    {
+      "event": "done"
+    }
+  ],
+  "native_30_seconds": [
+    {
+      "event": "initialized",
+      "seconds": 18.316022514831275
+    },
+    {
+      "event": "done"
+    },
+    {
+      "event": "speech",
+      "index": 0,
+      "path": "speech-0000.wav",
+      "seconds": 3.44,
+      "compute_seconds": 1.3789484067820013,
+      "first_audio_seconds": 0.27441864274442196,
+      "audio_model": "breeze2",
+      "voice_template": "ref_clone_tata",
+      "prefill_tokens": 480,
+      "execution": "fast"
+    },
+    {
+      "event": "done"
+    },
+    {
+      "event": "speech",
+      "index": 1,
+      "path": "speech-0001.wav",
+      "seconds": 3.68,
+      "compute_seconds": 1.2762230667285621,
+      "first_audio_seconds": 0.09557823790237308,
+      "audio_model": "breeze2",
+      "voice_template": "ref_clone_tata",
+      "prefill_tokens": 481,
+      "execution": "fast"
+    },
+    {
+      "event": "done"
+    }
+  ]
+}

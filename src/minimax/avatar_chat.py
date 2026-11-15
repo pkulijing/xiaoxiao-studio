@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import UUID
 
 from minimax.chat_avatar_runner import ChatAvatarRunner
+from minimax.llm_text import DEFAULT_CHAT_PERSONA
 
 
 class AvatarChat:
@@ -86,8 +87,34 @@ class AvatarChat:
             except KeyError:
                 pass
             instruct = payload.get("instruct")
-            if not isinstance(instruct, str) or not 1 <= len(instruct.strip()) <= 1000:
+            mode = payload.get("voice_mode") or (
+                "reference" if payload.get("reference_id") else "description"
+            )
+            persona = payload.get("persona")
+            if persona is None:
+                persona = DEFAULT_CHAT_PERSONA
+            if not isinstance(persona, str) or not 1 <= len(persona.strip()) <= 4000:
+                raise ValueError("人物设定须为1–4000字")
+            if mode not in {"description", "reference"}:
+                raise ValueError("请选择参考音频或文字设计音色")
+            if instruct is None and mode == "reference":
+                instruct = ""
+            if (
+                not isinstance(instruct, str)
+                or len(instruct.strip()) > 1000
+                or (mode == "description" and not instruct.strip())
+            ):
                 raise ValueError("请填写1–1000字音色描述")
+            reference, reference_text = None, payload.get("reference_text", "")
+            if mode == "reference":
+                reference = service._file(payload.get("reference_id"))
+                if not reference["media_type"].startswith("audio/"):
+                    raise ValueError("请选择音频作为声音参考")
+                service.file_path(reference["id"])
+                if reference.get("duration") is None or not 0.3 <= reference["duration"] <= 30:
+                    raise ValueError("聊天参考音须为0.3–30秒，推荐5–30秒；较长素材请先制作参考音")
+                if not isinstance(reference_text, str) or len(reference_text.strip()) > 1000:
+                    raise ValueError("参考音文字不能超过1000字")
             if (
                 self.closed
                 or self.busy
@@ -124,6 +151,10 @@ class AvatarChat:
                 "status": "running",
                 "prompt": "数字人对话",
                 "instruct": instruct.strip(),
+                "persona": persona.strip(),
+                "voice_mode": mode,
+                "reference_id": reference["id"] if reference else None,
+                "reference_text": reference_text.strip() if reference else "",
                 "target_id": picture["id"],
                 "audio_model": "breeze2",
                 "live_video_model": "soulx_lite",
@@ -139,6 +170,10 @@ class AvatarChat:
                 (job_id, json.dumps(job, ensure_ascii=False), "running"),
             )
             service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, picture["id"], "inputs"))
+            if reference:
+                service.db.execute(
+                    "INSERT INTO refs VALUES(?,?,?)", (job_id, reference["id"], "inputs")
+                )
             service.db.commit()
             self.thread = threading.Thread(
                 target=self._run, args=(job_id, image), name="avatar-chat"
@@ -238,10 +273,32 @@ class AvatarChat:
                     self._alive()
                     with service.lock:
                         job = self.job(job_id)
-                        job["chat_phase"] = event["phase"]
+                        if event["event"] == "voice_reference":
+                            job["reference_input_sha256"] = event["input_sha256"]
+                            job["prepared_reference_sha256"] = event["prepared_sha256"]
+                            job["reference_seconds"] = event["seconds"]
+                        else:
+                            job["chat_phase"] = event["phase"]
                         service._save(job)
 
-                self.runner.prepare(self.job(job_id), image, folder, phase, self._alive)
+                native_job = self.job(job_id)
+                if native_job.get("voice_mode") == "reference":
+                    if not native_job["reference_text"].strip():
+                        phase({"event": "phase", "phase": "transcribing_reference"})
+                        transcript = service.transcript(native_job["reference_id"])["text"]
+                        self._alive()
+                        if not transcript.strip() or len(transcript) > 1000:
+                            raise ValueError("参考音识别文字无效，请校正后重新创建会话")
+                        with service.lock:
+                            native_job = self.job(job_id)
+                            native_job["reference_text"] = transcript.strip()
+                            service._save(native_job)
+                    with service.lock:
+                        native_job = {
+                            **self.job(job_id),
+                            "_reference_path": str(service.file_path(native_job["reference_id"])),
+                        }
+                self.runner.prepare(native_job, image, folder, phase, self._alive)
                 self._alive()
                 with service.lock:
                     job = self.job(job_id)

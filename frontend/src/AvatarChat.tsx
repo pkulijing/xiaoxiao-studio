@@ -1,8 +1,9 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { type ImageFile, type Job, request } from "./api";
+import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LiveAvatarPlayer } from "./LiveAvatar";
-import type { JobPayload } from "./storage";
+import { type JobPayload, readStored } from "./storage";
 
 const phases: Record<string, string> = {
   preparing: "准备会话",
@@ -16,6 +17,8 @@ const phases: Record<string, string> = {
   ended: "对话已结束",
   interrupted: "对话已中断",
   failed: "对话失败",
+  transcribing_reference: "识别声音参考文字",
+  preparing_reference: "准备声音参考",
 };
 
 export function ChatComposer({
@@ -23,40 +26,134 @@ export function ChatComposer({
   imageInput,
   disabled,
   onSubmit,
+  csrf = null,
 }: {
   image: ImageFile | null;
   imageInput: ReactNode;
   disabled: boolean;
   onSubmit: (payload: Omit<JobPayload, "id">) => Promise<void>;
+  csrf?: string | null;
 }) {
-  const [instruct, setInstruct] = useState("温柔清晰的成年女性，普通话，自然聊天语气。");
+  type Draft = {
+    mode: "reference" | "description";
+    instruct: string;
+    referenceInstruct: string;
+    persona: string;
+    reference: ImageFile | null;
+    referenceText: string;
+  };
+  const [draft, setDraft] = useState<Draft>(() => ({
+    mode: "description",
+    instruct: "温柔清晰的成年女性，普通话，自然聊天语气。",
+    referenceInstruct: "",
+    persona:
+      "你是一位友善、自然的聊天伙伴。认真回应我的想法和感受，不知道时直接说明，不编造我的经历。",
+    reference: null,
+    referenceText: "",
+    ...readStored<Draft>("chat-persona-draft"),
+  }));
+  useEffect(() => {
+    try {
+      localStorage.setItem("chat-persona-draft", JSON.stringify(draft));
+    } catch {
+      /* 不影响本次配置 */
+    }
+  }, [draft]);
+  const patch = (value: Partial<Draft>) => setDraft((old) => ({ ...old, ...value }));
+  const referenceOK =
+    draft.reference &&
+    !draft.reference.deleted &&
+    draft.reference.media_type?.startsWith("audio/") &&
+    typeof draft.reference.duration === "number" &&
+    draft.reference.duration >= 0.3 &&
+    draft.reference.duration <= 30 &&
+    draft.referenceText.trim();
+  const instruct = draft.mode === "reference" ? draft.referenceInstruct : draft.instruct;
   return (
     <section aria-label="数字人对话设置">
       {imageInput}
-      <label htmlFor="chat-instruct">聊天音色描述</label>
+      <label htmlFor="chat-persona">人物设定 Prompt</label>
+      <textarea
+        id="chat-persona"
+        value={draft.persona}
+        maxLength={4000}
+        disabled={disabled}
+        onChange={(event) => patch({ persona: event.target.value })}
+        placeholder="例如：你叫林夏，是我的朋友，喜欢旅行，说话随和；先回应感受，不编造我的经历。"
+      />
+      <p className="hint">
+        设定身份、背景、性格、关系和说话方式。每轮回复都依据这份设定、当前问题及最近六轮已完成对话；没有自动联网搜索。会话创建后固定，修改设置在新会话生效。
+      </p>
+      <label htmlFor="chat-voice-mode">声音来源</label>
+      <select
+        id="chat-voice-mode"
+        value={draft.mode}
+        disabled={disabled}
+        onChange={(event) =>
+          patch({ mode: event.target.value === "reference" ? "reference" : "description" })
+        }
+      >
+        <option value="reference">参考音频克隆</option>
+        <option value="description">文字设计音色</option>
+      </select>
+      {draft.mode === "reference" && (
+        <ChatVoiceReference
+          csrf={csrf}
+          reference={draft.reference}
+          text={draft.referenceText}
+          disabled={disabled}
+          onSelect={(reference) =>
+            setDraft((old) => ({
+              ...old,
+              reference,
+              referenceText: old.reference?.id === reference?.id ? old.referenceText : "",
+            }))
+          }
+          onText={(referenceText) => patch({ referenceText })}
+        />
+      )}
+      <label htmlFor="chat-instruct">
+        {draft.mode === "reference" ? "声音表达补充（可选）" : "聊天音色描述"}
+      </label>
       <textarea
         id="chat-instruct"
         value={instruct}
         maxLength={1000}
         disabled={disabled}
-        onChange={(event) => setInstruct(event.target.value)}
+        onChange={(event) =>
+          patch(
+            draft.mode === "reference"
+              ? { referenceInstruct: event.target.value }
+              : { instruct: event.target.value },
+          )
+        }
       />
       <p className="hint">
         先准备一次人物和声音，再在下方会话中连续聊天。支持文字、短句录音和手动打断；空闲10分钟自动释放显卡。
       </p>
       <p className="hint">
-        识别后的文字和聊天上下文会发送至已配置的 DeepSeek；人物和原始录音留在本地。
+        人物设定、问题文字和聊天上下文会发送至已配置的
+        DeepSeek；人物图片、声音参考及其转写留在本地。回复采用短句以控制等待。
       </p>
       <button
         type="button"
-        disabled={disabled || !image || image.deleted || !instruct.trim()}
+        disabled={
+          disabled ||
+          !image ||
+          image.deleted ||
+          !draft.persona.trim() ||
+          (draft.mode === "reference" ? !referenceOK : !instruct.trim())
+        }
         onClick={() =>
           void onSubmit({
             workflow: "avatar_chat",
             prompt: "数字人对话",
             instruct,
+            persona: draft.persona,
+            voice_mode: draft.mode,
             target_id: image?.id ?? null,
-            reference_id: null,
+            reference_id: draft.mode === "reference" ? (draft.reference?.id ?? null) : null,
+            reference_text: draft.mode === "reference" ? draft.referenceText : "",
             aspect: "square",
             seed: null,
             fast: true,
@@ -273,6 +370,30 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
         <strong>{phases[job.chat_phase ?? ""] ?? "数字人对话"}</strong>
         {job.prepare_seconds != null && ` · 本次准备 ${job.prepare_seconds.toFixed(1)} 秒`}
       </p>
+      <details>
+        <summary>本次人物与声音设定</summary>
+        <p style={{ whiteSpace: "pre-wrap" }}>
+          {job.persona ?? "通用聊天（历史会话未配置人物设定）"}
+        </p>
+        <p>声音来源：{job.voice_mode === "reference" ? "参考音频克隆" : "文字设计音色"}</p>
+        {job.voice_mode === "reference" ? (
+          <>
+            <p>
+              参考素材：
+              {job.inputs.find((file) => file.id === job.reference_id)?.name ?? "原参考素材"}
+            </p>
+            {job.inputs.some((file) => file.id === job.reference_id && !file.deleted) && (
+              <a href={`/api/files/${job.reference_id}`} target="_blank" rel="noreferrer">
+                试听本次声音参考
+              </a>
+            )}
+            <p>参考文字：{job.reference_text}</p>
+            {job.instruct && <p>声音表达补充：{job.instruct}</p>}
+          </>
+        ) : (
+          <p>{job.instruct ?? "历史音色描述"}</p>
+        )}
+      </details>
       {active && (
         <button
           type="button"

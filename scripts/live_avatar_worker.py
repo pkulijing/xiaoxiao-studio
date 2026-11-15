@@ -16,6 +16,9 @@ from pathlib import Path
 
 class BreezeEngine:
     def __init__(self, root, request):
+        reference, text = request.get("reference"), request.get("reference_text", "").strip()
+        if bool(reference) != bool(text):
+            raise ValueError("参考音与准确文字须成对提供")
         app = root / "third_party/audio-breeze"
         sys.path.insert(0, str(app))
         import numpy as np
@@ -63,8 +66,9 @@ class BreezeEngine:
             )
         self.output = Path(request["output"])
         self.instruct = request["instruct"]
-        self.reference = None
-        self.reference_text = ""
+        self.external_reference = bool(reference)
+        self.reference = Path(reference) if reference else None
+        self.reference_text = text
         self.index = 0
 
     def run(self, request, emit):
@@ -79,8 +83,11 @@ class BreezeEngine:
             cfg = 4.0
         else:
             native.update(ref_audio_path=str(self.reference), ref_text=self.reference_text)
-            cfg = 1.0
-        template = self.get_template(self.select_template(native))
+            if self.external_reference and self.instruct.strip():
+                native["instruction"] = self.instruct
+            cfg = 4.0 if native.get("instruction") else 1.0
+        template_name = self.select_template(native)
+        template = self.get_template(template_name)
         inputs = self.prepare_inputs(
             self.tokenizer,
             self.audio_tokenizer,
@@ -91,10 +98,21 @@ class BreezeEngine:
             guidance_scale_ref=None,
             guidance_scale_ins=None,
         )
+        # 原生快速解码在上下文耗尽时直接停止；留足短句预算并拒绝不完整输出。
+        prefill = max(
+            value.shape[1]
+            for key, value in inputs.items()
+            if key in {"input_ids", "cfg_negative_prompt_ids"} and value is not None
+        )
+        capacity = min(
+            self.runtime.config.max_new_tokens, self.runtime.config.max_seq_len - prefill - 1
+        )
+        if capacity < 512:
+            raise ValueError("声音参考或文字超出实时上下文，请缩短参考音、准确文字或表达补充")
         output = self.output / f"speech-{self.index:04}.wav"
         if output.exists():
             raise FileExistsError(output)
-        frames, first = 0, None
+        frames, first, codec_frames = 0, None, 0
         with self.sf.SoundFile(
             output, mode="w", samplerate=self.runtime.sample_rate, channels=1, subtype="PCM_16"
         ) as stream:
@@ -105,6 +123,10 @@ class BreezeEngine:
                     first = time.perf_counter() - started
                 stream.write(chunk.audio)
                 frames += chunk.audio.size
+                codec_frames += chunk.codec_frames
+        if codec_frames >= capacity:
+            output.unlink(missing_ok=True)
+            raise ValueError("语音达到实时解码上限，请缩短参考音或问题后重试")
         if not frames:
             raise ValueError("Breeze没有生成可播放声音")
         if self.reference is None:
@@ -120,6 +142,8 @@ class BreezeEngine:
                 "compute_seconds": time.perf_counter() - started,
                 "first_audio_seconds": first,
                 "audio_model": "breeze2",
+                "voice_template": template_name,
+                "prefill_tokens": prefill,
                 "execution": "fast" if self.fast else "eager",
             }
         )

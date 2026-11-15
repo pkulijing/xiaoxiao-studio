@@ -51,6 +51,10 @@ export type Job = {
   live_video_model?: string;
   live_phase?: string;
   chat_phase?: string;
+  persona?: string;
+  voice_mode?: "reference" | "description";
+  instruct?: string;
+  reference_text?: string;
   chat_revision?: number;
   prepare_seconds?: number;
   chat_turns?: ChatTurn[];

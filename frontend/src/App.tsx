@@ -766,6 +766,7 @@ export default function App() {
               </div>
               {workflow === "avatar_chat" ? (
                 <ChatComposer
+                  csrf={csrf}
                   image={target}
                   imageInput={imageInput(
                     "target",

@@ -1,5 +1,7 @@
 """跨轮复用原生模型；打断等待当前原生调用返回后丢弃旧轮输出。"""
 
+import hashlib
+import shutil
 import wave
 from pathlib import Path
 
@@ -14,6 +16,28 @@ from minimax.live_text import sentences
 class ChatAvatarRunner(LiveAvatarRunner):
     def prepare(self, job, image, folder, emit, check):
         self.folder = folder
+        self.persona = job.get("persona")
+        reference = None
+        if job.get("voice_mode") == "reference":
+            emit({"event": "phase", "phase": "preparing_reference"})
+            original = Path(job["_reference_path"])
+            source = folder / f"reference-source{original.suffix}"
+            shutil.copyfile(original, source)
+            reference = folder / "voice-reference-input.wav"
+            with source.open("rb") as stream:
+                input_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            info = AudioMedia.prepare(source, reference, max_duration=30)
+            check()
+            with reference.open("rb") as stream:
+                prepared_digest = hashlib.file_digest(stream, "sha256").hexdigest()
+            emit(
+                {
+                    "event": "voice_reference",
+                    "input_sha256": input_digest,
+                    "prepared_sha256": prepared_digest,
+                    "seconds": info.duration,
+                }
+            )
         with self.lock:
             if self.closing:
                 raise InterruptedError("对话已结束")
@@ -43,6 +67,8 @@ class ChatAvatarRunner(LiveAvatarRunner):
                     "action": "init",
                     "output": str(folder),
                     "instruct": job["instruct"],
+                    "reference": str(reference) if reference else None,
+                    "reference_text": job.get("reference_text", "") if reference else "",
                     "fast_options": {
                         "fast_backbone_decode": True,
                         "fast_depth_decoder": True,
@@ -128,7 +154,7 @@ class ChatAvatarRunner(LiveAvatarRunner):
         check()
 
         def fragments():
-            for fragment in self.text_source().chat(messages, check=check):
+            for fragment in self.text_source().chat(messages, persona=self.persona, check=check):
                 check()
                 emit({"event": "text", "text": fragment})
                 yield fragment

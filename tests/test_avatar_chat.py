@@ -37,6 +37,7 @@ def chat(setup, monkeypatch):
 
         def prepare(self, job, image, folder, emit, check):
             self.prepared += 1
+            self.prepared_job = job
             self.folder = folder
             check()
 
@@ -175,3 +176,120 @@ def test_invalid_text_never_starts_llm(chat, text):
     with pytest.raises(ValueError):
         service.avatar_chat.send(job["id"], {"id": str(uuid4()), "text": text})
     assert not runner.histories
+
+
+def test_reference_voice_and_persona_are_persisted_and_protected(chat, monkeypatch):
+    import io
+    import wave
+
+    service, payload, runner, _, release = chat
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as output:
+        output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        output.writeframes(b"\x20\x01" * 24000)
+    reference = service.upload(audio.getvalue(), "voice.wav")
+    body = {
+        **payload,
+        "voice_mode": "reference",
+        "reference_id": reference["id"],
+        "reference_text": "这是准确的参考文字。",
+        "instruct": "",
+        "persona": "你叫林夏，是我的朋友。",
+    }
+    job = service.avatar_chat.start(body)
+    job = wait_for(service, job["id"], lambda j: j["chat_phase"] == "ready")
+    assert job["persona"] == body["persona"] and job["voice_mode"] == "reference"
+    assert {f["id"] for f in job["inputs"]} == {body["target_id"], reference["id"]}
+    assert runner.prepared_job["reference_text"] == body["reference_text"]
+    assert runner.prepared_job["_reference_path"] == str(service.file_path(reference["id"]))
+    assert not service.delete_assets([reference["id"]])["results"][0]["deleted"]
+    assert "_reference_path" not in service.get_job(job["id"])
+    assert (
+        service.avatar_chat.start({**body, "persona": "另一种身份"})["persona"] == body["persona"]
+    )
+    release.set()
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"persona": " "},
+        {"persona": "字" * 4001},
+        {"voice_mode": "unknown"},
+        {"voice_mode": "reference", "reference_id": None},
+    ],
+)
+def test_invalid_persona_or_voice_source_rejected_before_prepare(chat, change):
+    service, payload, runner, *_ = chat
+    with pytest.raises((ValueError, KeyError)):
+        service.avatar_chat.start({**payload, **change})
+    assert runner.prepared == 0
+
+
+@pytest.mark.parametrize("kind", ["image", "deleted", "long", "missing"])
+def test_unusable_reference_rejected_before_allocating_models(chat, kind):
+    import io
+    import wave
+
+    service, payload, runner, *_ = chat
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as output:
+        output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        output.writeframes(b"\x20\x01" * 24000)
+    reference = service.upload(audio.getvalue(), "voice.wav")
+    if kind == "image":
+        reference = service._file(payload["target_id"])
+    elif kind == "deleted":
+        service.delete_assets([reference["id"]])
+    elif kind == "long":
+        service.db.execute("UPDATE files SET duration=31 WHERE id=?", (reference["id"],))
+        service.db.commit()
+    else:
+        service.file_path(reference["id"]).unlink()
+    with pytest.raises((ValueError, KeyError)):
+        service.avatar_chat.start(
+            {
+                **payload,
+                "voice_mode": "reference",
+                "reference_id": reference["id"],
+                "reference_text": "你好",
+            }
+        )
+    assert runner.prepared == 0
+
+
+def test_reference_transcription_is_outside_database_lock_and_saved(chat, monkeypatch):
+    import io
+    import wave
+
+    service, payload, runner, *_ = chat
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as output:
+        output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        output.writeframes(b"\x20\x01" * 24000)
+    reference = service.upload(audio.getvalue(), "voice.wav")
+    lock_free = threading.Event()
+
+    def transcribe(file_id):
+        def read_other_request():
+            with service.lock:
+                lock_free.set()
+
+        other = threading.Thread(target=read_other_request)
+        other.start()
+        assert lock_free.wait(1)
+        other.join(1)
+        assert file_id == reference["id"]
+        return {"text": "准确文字。"}
+
+    monkeypatch.setattr(service, "transcript", transcribe)
+    job = service.avatar_chat.start(
+        {
+            **payload,
+            "voice_mode": "reference",
+            "reference_id": reference["id"],
+            "reference_text": "",
+        }
+    )
+    saved = wait_for(service, job["id"], lambda j: j["chat_phase"] == "ready")
+    assert saved["reference_text"] == runner.prepared_job["reference_text"] == "准确文字。"

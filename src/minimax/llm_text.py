@@ -7,6 +7,10 @@ from urllib.parse import urlsplit
 import httpx
 from openai import OpenAI
 
+DEFAULT_CHAT_PERSONA = (
+    "你是一位友善、自然的聊天伙伴。认真回应用户的想法和感受，不知道时直接说明，不编造用户经历。"
+)
+
 
 class LlmTextSource:
     def __init__(self, values, *, client=OpenAI, clock=time.monotonic):
@@ -43,7 +47,11 @@ class LlmTextSource:
             check,
         )
 
-    def chat(self, messages, *, check=lambda: None):
+    def chat(self, messages, *, persona=None, check=lambda: None):
+        if persona is not None and (
+            not isinstance(persona, str) or not 1 <= len(persona.strip()) <= 4000
+        ):
+            raise ValueError("人物设定须为1–4000字")
         if (
             not isinstance(messages, list)
             or not 1 <= len(messages) <= 13
@@ -61,7 +69,8 @@ class LlmTextSource:
             [
                 {
                     "role": "system",
-                    "content": "你正在与用户面对面聊天。请直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。",
+                    "content": ((persona.strip() + "\n\n") if persona is not None else "")
+                    + "你正在与用户面对面聊天。请按上述人物设定直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。",
                 },
                 *messages,
             ],
