@@ -101,5 +101,78 @@
     {
       "event": "done"
     }
-  ]
+  ],
+  "production": {
+    "job_id": "d5419ee5-7932-4393-9575-96ae15862868",
+    "prepare_seconds": 49.77170294523239,
+    "first_play_seconds": 2.389300000190735,
+    "first_chunk_seconds": [
+      2.2008431530557573,
+      1.891058457084,
+      null,
+      2.2020983658730984
+    ],
+    "statuses": [
+      "completed",
+      "completed",
+      "interrupted",
+      "completed"
+    ],
+    "replies": [
+      "我叫林夏！小明，湖边周末去挺好的，记得带上防晒，回来跟我说说风景怎么样。",
+      "记得呀，你叫小明，周末想去湖边。需要我帮你推荐带点什么吗？",
+      "",
+      "小明，湖边玩得开心，下次见面再聊！"
+    ],
+    "voice_mode": "reference",
+    "reference_same_id": true,
+    "reference_source_sha256_matches": true,
+    "reference_seconds": 3.68,
+    "auto_transcript": "你好我已经准备好了我们开始聊天吧",
+    "reference_played": true,
+    "interrupt_and_continue": true,
+    "mobile": {
+      "inner": 390,
+      "scroll": 390
+    },
+    "download": {
+      "bytes": 124871,
+      "sha256": "48273b3b5c8c537a43c5f74129af87a979bccbd87ff85d6e56194bf9d214db50"
+    },
+    "download_matches_source": true,
+    "refresh_preserved": true,
+    "page_errors": [],
+    "database_preservation": {
+      "files": {
+        "before": 823,
+        "after": 845,
+        "missing": 0
+      },
+      "jobs": {
+        "before": 462,
+        "after": 463,
+        "missing": 0
+      },
+      "refs": {
+        "before": 909,
+        "after": 931,
+        "missing": 0
+      },
+      "sessions": {
+        "before": 50,
+        "after": 51,
+        "missing": 0
+      },
+      "settings": {
+        "before": 1,
+        "after": 1,
+        "missing": 0
+      },
+      "transcripts": {
+        "before": 14,
+        "after": 15,
+        "missing": 0
+      }
+    }
+  }
 }
