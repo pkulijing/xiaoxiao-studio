@@ -12,6 +12,7 @@ import tempfile
 import threading
 import time
 import warnings
+import wave
 from collections.abc import Callable
 from contextlib import suppress
 from dataclasses import dataclass
@@ -32,6 +33,7 @@ from minimax.long_video import LongVideo
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
+from minimax.voice_calls import VoiceCalls
 
 
 @dataclass
@@ -150,8 +152,10 @@ class MobileService:
         self.long_video = LongVideo(self)
         self.live_avatar = LiveAvatar(self)
         self.avatar_chat = AvatarChat(self)
+        self.voice_calls = VoiceCalls(self)
 
     def close(self):
+        self.voice_calls.close()
         self.avatar_chat.close()
         self.live_avatar.close()
         self.lip_sync.close()
@@ -385,7 +389,7 @@ class MobileService:
             return [self._public_file(dict(row)) for row in rows if not self._other_refs(row["id"])]
 
     def _save(self, job, *, hidden=None):
-        if job.get("workflow") == "avatar_chat":
+        if job.get("workflow") in {"avatar_chat", "voice_chat"}:
             job["chat_revision"] = job.get("chat_revision", 0) + 1
         if job["status"] not in self.ACTIVE or hidden:
             self.progress.discard(job["id"])
@@ -603,6 +607,8 @@ class MobileService:
                 pass
             if self.avatar_chat.busy:
                 raise ValueError("数字人对话占用显卡，请先结束会话")
+            if self.voice_calls.busy:
+                raise ValueError("语音通话占用显卡，请先挂断")
             if self.live_avatar.busy:
                 raise ValueError("持续口播正在生成，请先停止或等待完成")
             if self.long_video.busy:
@@ -819,7 +825,7 @@ class MobileService:
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
-            if job["workflow"] in {"live_avatar", "avatar_chat"}:
+            if job["workflow"] in {"live_avatar", "avatar_chat", "voice_chat"}:
                 continue
             if job["workflow"] == "long_video":
                 if stopped is not None and stopped.is_set():
@@ -979,7 +985,7 @@ class MobileService:
         directory = self._path({"kind": "output", "path": job["id"]})
         suffixes = (
             ("wav", "flac", "mp3")
-            if job["workflow"] in {"tts", "voice_convert"}
+            if job["workflow"] in {"tts", "voice_convert", "voice_chat"}
             else (
                 ("mp4",)
                 if job["workflow"]
@@ -998,7 +1004,7 @@ class MobileService:
             return self.long_video.register(job, relative)
         path = self._path({"kind": "output", "path": relative})
         video = job["workflow"] in {"i2v", "video_head_swap", "lip_sync"}
-        audio = job["workflow"] in {"tts", "voice_convert"}
+        audio = job["workflow"] in {"tts", "voice_convert", "voice_chat"}
         if path.suffix not in (
             {".wav", ".flac", ".mp3"} if audio else ({".mp4"} if video else {".png"})
         ):
@@ -1014,6 +1020,22 @@ class MobileService:
         self.db.commit()
         if job.get("cleanup_requested") or job.get("delete_outputs_pending"):
             return
+        if job["workflow"] == "voice_chat":
+            # 流式回答被打断后可短于300ms，按已写入的PCM样本计时。
+            with wave.open(str(path), "rb") as stream:
+                if (stream.getnchannels(), stream.getsampwidth(), stream.getframerate()) != (
+                    1,
+                    2,
+                    24000,
+                ) or not 0 < stream.getnframes() <= 60 * 24000:
+                    raise ValueError("通话音频格式或时长无效")
+                duration = stream.getnframes() / 24000
+            self.db.execute(
+                "UPDATE files SET duration=?,sample_rate=24000,channels=1 WHERE id=?",
+                (duration, file["id"]),
+            )
+            self.db.commit()
+            return self._public_file(self._file(file["id"]))
         if audio:
             from minimax.audio_media import AudioMedia
 

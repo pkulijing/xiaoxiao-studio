@@ -6,6 +6,7 @@ import { type ImageFile, isAudio, request } from "./api";
 
 export function ChatVoiceReference({
   csrf,
+  idPrefix = "chat",
   reference,
   text,
   disabled,
@@ -13,6 +14,7 @@ export function ChatVoiceReference({
   onText,
 }: {
   csrf: string | null;
+  idPrefix?: string;
   reference: ImageFile | null;
   text: string;
   disabled: boolean;
@@ -92,9 +94,9 @@ export function ChatVoiceReference({
   }
   return (
     <section aria-label="聊天参考音">
-      <label htmlFor="chat-reference-upload">上传声音参考</label>
+      <label htmlFor={`${idPrefix}-reference-upload`}>上传声音参考</label>
       <input
-        id="chat-reference-upload"
+        id={`${idPrefix}-reference-upload`}
         type="file"
         accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac"
         disabled={disabled || uploading}
@@ -126,9 +128,9 @@ export function ChatVoiceReference({
       {reference && !durationOK && (
         <p role="alert">参考素材已删除、不是音频或超出0.3–30秒，请重新选择或截取。</p>
       )}
-      <label htmlFor="chat-reference-text">参考音实际文字</label>
+      <label htmlFor={`${idPrefix}-reference-text`}>参考音实际文字</label>
       <textarea
-        id="chat-reference-text"
+        id={`${idPrefix}-reference-text`}
         value={text}
         maxLength={1000}
         disabled={disabled || uploading}

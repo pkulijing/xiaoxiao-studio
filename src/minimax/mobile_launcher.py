@@ -106,7 +106,14 @@ class MobileLauncher:
             )
             print(f">> 任务数据：{config.data_dir}")
             uvicorn.run(
-                create_app(config), host=host, port=port, proxy_headers=False, access_log=False
+                create_app(config),
+                host=host,
+                port=port,
+                proxy_headers=False,
+                access_log=False,
+                timeout_graceful_shutdown=5,
+                ws_max_size=65536,
+                ws_max_queue=16,
             )
 
 

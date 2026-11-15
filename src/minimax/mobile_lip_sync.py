@@ -52,6 +52,8 @@ class MobileLipSync:
 
     def release(self, *, comfy=False):
         with self.service.lock:
+            if hasattr(self.service, "voice_calls") and self.service.voice_calls.busy:
+                raise ValueError("语音通话占用显卡，请先挂断")
             if hasattr(self.service, "avatar_chat") and self.service.avatar_chat.busy:
                 raise ValueError("数字人对话占用显卡，请先结束会话")
             if hasattr(self.service, "live_avatar") and self.service.live_avatar.busy:

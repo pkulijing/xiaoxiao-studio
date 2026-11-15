@@ -25,6 +25,23 @@ export function JobProgress({ job, now }: { job: Job; now?: number }) {
     return () => window.clearInterval(timer);
   }, [active, now]);
   if (!active) return null;
+  if (job.workflow === "voice_chat")
+    return (
+      <div className="job-progress">
+        <div className="working">
+          <span className="pulse" />
+          <span>
+            {job.chat_phase === "ready"
+              ? "通话进行中"
+              : job.chat_phase === "thinking"
+                ? "正在思考回答"
+                : job.chat_phase === "transcribing"
+                  ? "正在识别话语"
+                  : "正在准备通话"}
+          </span>
+        </div>
+      </div>
+    );
   const progress = job.progress;
   const timestamp = now ?? clock;
   const value = progress?.value;

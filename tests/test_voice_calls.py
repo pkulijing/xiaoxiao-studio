@@ -1,0 +1,187 @@
+import base64
+import threading
+import time
+from uuid import uuid4
+
+import pytest
+
+from minimax.voice_calls import VoiceCalls
+from tests.test_mobile_service import setup as setup
+from tests.test_voice_activity import pcm
+
+
+class Runner:
+    def __init__(self):
+        self.histories = []
+        self.closed = False
+        self.release = threading.Event()
+        self.entered = threading.Event()
+        self.block = False
+
+    def require_ready(self):
+        pass
+
+    def text_source(self):
+        return type("Source", (), {"available": True})()
+
+    def prepare(self, job, folder, emit, check):
+        check()
+
+    def transcribe(self, data, check):
+        check()
+        return "你好"
+
+    def answer(self, messages, emit, check, alive):
+        self.histories.append(messages)
+        self.entered.set()
+        if self.block:
+            assert self.release.wait(2)
+        check()
+        emit({"event": "text", "text": "你好呀。"})
+        emit(
+            {
+                "event": "audio",
+                "pcm": base64.b64encode(pcm(0.3, 100)).decode(),
+                "sample_rate": 24000,
+                "sequence": 0,
+            }
+        )
+
+    def close(self):
+        self.closed = True
+        self.release.set()
+
+
+def until(call, kind):
+    deadline = time.monotonic() + 3
+    values = []
+    while time.monotonic() < deadline:
+        event = call.events.get(timeout=3)
+        values.append(event)
+        if event["type"] == kind:
+            return event, values
+    raise AssertionError(values)
+
+
+@pytest.fixture
+def call(setup):
+    _, _, service = setup
+    runner = Runner()
+    manager = VoiceCalls(service, runner_factory=lambda _: runner)
+    service.voice_calls = manager
+    call = manager.start({"id": str(uuid4()), "persona": "朋友", "instruct": "自然女声"})
+    until(call, "phase")
+    yield call, runner, service
+    manager.close()
+    service.close()
+
+
+def speak(call):
+    data = pcm(0.4, 2000) + pcm(0.7)
+    for start in range(0, len(data), 1280):
+        call.feed(data[start : start + 1280])
+
+
+def test_real_controller_entry_streams_registers_audio_and_gates_gpu(call):
+    connection, runner, service = call
+    speak(connection)
+    event, events = until(connection, "turn_end")
+    assert event["status"] == "completed"
+    assert [
+        e["type"] for e in events if e["type"] in {"speech_start", "transcript", "text", "audio"}
+    ] == ["speech_start", "transcript", "text", "audio"]
+    job = service.get_job(connection.job_id)
+    assert job["workflow"] == "voice_chat" and len(job["outputs"]) == 1
+    assert job["outputs"][0]["media_type"] == "audio/wav"
+    assert runner.histories == [[{"role": "user", "content": "你好"}]]
+    with pytest.raises(ValueError):
+        service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    service.refresh()
+    assert service.get_job(connection.job_id)["status"] == "running"
+
+
+def test_user_context_survives_barge_in_but_unheard_answers_do_not(call):
+    connection, runner, _ = call
+    speak(connection)
+    first, _ = until(connection, "turn_end")
+    speak(connection)
+    second, _ = until(connection, "turn_end")
+    assert len(runner.histories[-1]) == 2
+    assert all(message["role"] == "user" for message in runner.histories[-1])
+    connection.control({"type": "played", "turn_id": second["turn_id"], "samples": 4800})
+    speak(connection)
+    until(connection, "turn_end")
+    assert len(runner.histories[-1]) == 4
+    assert runner.histories[-1][2] == {"role": "assistant", "content": "你好呀。"}
+    assert first["turn_id"] != second["turn_id"]
+
+
+def test_barge_in_discards_late_audio_and_next_turn_runs(call):
+    connection, runner, service = call
+    runner.block = True
+    speak(connection)
+    assert runner.entered.wait(1)
+    old = service.get_job(connection.job_id)["chat_turns"][-1]["id"]
+    speak(connection)
+    runner.release.set()
+    runner.block = False
+    _, events = until(connection, "turn_end")
+    if events[-1]["turn_id"] == old:
+        _, more = until(connection, "turn_end")
+        events += more
+    assert not [e for e in events if e["type"] == "audio" and e["turn_id"] == old]
+    assert service.get_job(connection.job_id)["chat_turns"][0]["status"] == "interrupted"
+    assert not runner.closed
+
+
+def test_mute_and_end_release_and_ignore_pending_input(call):
+    connection, runner, service = call
+    connection.control({"type": "mute", "muted": True})
+    speak(connection)
+    assert not runner.entered.wait(0.05)
+    connection.end()
+    connection.wait()
+    assert runner.closed
+    assert service.get_job(connection.job_id)["status"] == "completed"
+    with pytest.raises(InterruptedError):
+        connection.feed(pcm(0.1))
+
+
+def test_duplicate_id_rejected_without_starting_second_call(call):
+    connection, _, service = call
+    with pytest.raises(ValueError):
+        service.voice_calls.start({"id": connection.job_id, "persona": "x", "instruct": "x"})
+
+
+def test_native_worker_failure_ends_session_instead_of_showing_ready(call):
+    connection, runner, service = call
+    runner.workers = [type("Worker", (), {"closed": True})()]
+    speak(connection)
+    connection.thread.join(2)
+    assert not connection.thread.is_alive()
+    assert service.get_job(connection.job_id)["status"] == "failed"
+
+
+def test_hangup_during_answer_is_normal_completion_even_after_workers_close(call):
+    connection, runner, service = call
+    worker = type("Worker", (), {"closed": False})()
+    runner.workers = [worker]
+    runner.block = True
+    speak(connection)
+    assert runner.entered.wait(1)
+    connection.end()
+    worker.closed = True
+    runner.close()
+    connection.wait()
+    assert service.get_job(connection.job_id)["status"] == "completed"
+    assert service.get_job(connection.job_id)["chat_turns"][0]["status"] == "interrupted"
+
+
+@pytest.mark.parametrize("mode", [[], {}, 1])
+def test_invalid_voice_mode_has_no_side_effects(setup, mode):
+    _, _, service = setup
+    service.voice_calls.factory = lambda _: Runner()
+    with pytest.raises(ValueError):
+        service.voice_calls.start({"id": str(uuid4()), "voice_mode": mode, "instruct": "voice"})
+    assert not service.active_jobs()
+    service.close()

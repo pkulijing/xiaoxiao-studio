@@ -751,3 +751,15 @@ footer button {
   overflow-y: auto;
   overflow-wrap: anywhere;
 }
+
+.voice-call-state {
+  display: block;
+  margin-block: 1.25rem;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.voice-call audio {
+  width: 100%;
+}

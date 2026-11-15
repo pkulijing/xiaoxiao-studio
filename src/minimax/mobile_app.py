@@ -18,6 +18,7 @@ from minimax.audio_reference import AudioReference
 from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.audio_source_routes import register_audio_source_routes
 from minimax.mobile_service import MobileConfig, MobileService
+from minimax.voice_call_routes import register_voice_call_routes
 
 
 class SegmentRequest(BaseModel):
@@ -104,6 +105,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     app.state.service = service
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)
+    register_voice_call_routes(app, service)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
     attempts = {}
 

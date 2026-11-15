@@ -23,6 +23,13 @@ const job: Job = {
   progress,
 };
 
+it("语音通话显示会话状态，不显示ComfyUI进度", () => {
+  render(<JobProgress job={{ ...job, workflow: "voice_chat", chat_phase: "ready" }} />);
+  expect(screen.getByText("通话进行中")).toBeInTheDocument();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  expect(screen.queryByText(/正在生成/)).not.toBeInTheDocument();
+});
+
 it("显示采样阶段百分比，解码后不再显示采样进度", () => {
   const { rerender } = render(<JobProgress job={job} now={Date.parse("2026-01-01T00:02:00Z")} />);
   expect(screen.getByText(/采样 13\/20 · 65%/)).toBeInTheDocument();

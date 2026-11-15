@@ -21,6 +21,7 @@ import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
+import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
 const statusNames: Record<Job["status"], string> = {
   submitting: "正在提交",
@@ -42,6 +43,7 @@ const workflowNames: Record<Workflow, string> = {
   long_video: "分段长视频",
   live_avatar: "持续口播",
   avatar_chat: "数字人对话",
+  voice_chat: "语音通话",
   tts: "文字生成语音",
   voice_convert: "声音转换",
 };
@@ -55,6 +57,7 @@ const submitNames: Record<Workflow, string> = {
   long_video: "生成分段长视频",
   live_avatar: "开始持续口播",
   avatar_chat: "准备数字人对话",
+  voice_chat: "开始语音通话",
   tts: "生成语音",
   voice_convert: "开始声音转换",
 };
@@ -106,6 +109,7 @@ export default function App() {
   useEffect(() => {
     localStorage.setItem("studio-domain", domain);
   }, [domain]);
+  const [audioView, setAudioView] = useState<"compose" | "call">("compose");
   const [view, setView] = useState<"studio" | "assets">("studio");
   useEffect(() => {
     void view;
@@ -115,6 +119,7 @@ export default function App() {
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
+  const voiceJobId = useRef<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -657,13 +662,20 @@ export default function App() {
                   const job = await request<Job>(`/jobs/${id}`);
                   history.updateJob(job);
                   setLinkedJob(job);
-                  if (job.workflow !== "tts" && job.workflow !== "voice_convert")
+                  if (
+                    job.workflow !== "tts" &&
+                    job.workflow !== "voice_convert" &&
+                    job.workflow !== "voice_chat"
+                  )
                     setWorkflow(job.workflow);
                   if (job.workflow === "i2i")
                     setEditModel(job.edit_model === "moss" ? "moss" : "qwen");
+                  if (job.workflow === "voice_chat") setAudioView("call");
                   setView("studio");
                   setDomain(
-                    job.workflow === "tts" || job.workflow === "voice_convert"
+                    job.workflow === "tts" ||
+                      job.workflow === "voice_convert" ||
+                      job.workflow === "voice_chat"
                       ? "audio"
                       : [
                             "i2v",
@@ -712,6 +724,38 @@ export default function App() {
               </section>
             )}
             {domain === "audio" && view === "studio" && (
+              <nav className="tabs" aria-label="语音功能">
+                <button
+                  type="button"
+                  aria-pressed={audioView === "compose"}
+                  onClick={() => setAudioView("compose")}
+                >
+                  语音制作
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={audioView === "call"}
+                  onClick={() => setAudioView("call")}
+                >
+                  语音通话
+                </button>
+              </nav>
+            )}
+            {domain === "audio" && view === "studio" && audioView === "call" && (
+              <VoiceCall
+                csrf={csrf}
+                disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                onJob={(job) => {
+                  history.updateJob(job);
+                  if (voiceJobId.current !== job.id) {
+                    voiceJobId.current = job.id;
+                    setLinkedJob(null);
+                    history.showLatest();
+                  }
+                }}
+              />
+            )}
+            {domain === "audio" && view === "studio" && audioView === "compose" && (
               <AudioComposer
                 csrf={csrf}
                 disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
@@ -750,6 +794,7 @@ export default function App() {
                           "avatar_chat",
                           "tts",
                           "voice_convert",
+                          "voice_chat",
                         ].includes(kind),
                   )
                   .map((kind) => (
@@ -1195,9 +1240,11 @@ export default function App() {
                         {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
                       </span>
                       <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
-                        {job.workflow === "live_avatar" && job.live_phase === "stopped"
-                          ? "已停止"
-                          : statusNames[job.status]}
+                        {job.workflow === "voice_chat" && activeStatuses.has(job.status)
+                          ? "通话中"
+                          : job.workflow === "live_avatar" && job.live_phase === "stopped"
+                            ? "已停止"
+                            : statusNames[job.status]}
                       </span>
                     </div>
                     {job.workflow === "live_avatar" && (
@@ -1217,6 +1264,7 @@ export default function App() {
                       />
                     )}
                     {job.workflow === "avatar_chat" && <ChatPanel job={job} csrf={csrf} />}
+                    {job.workflow === "voice_chat" && <VoiceCallHistory job={job} />}
                     {job.workflow === "long_video" && (
                       <LongVideoControls
                         job={job}
@@ -1265,6 +1313,7 @@ export default function App() {
                         (file) =>
                           !file.deleted &&
                           job.workflow !== "avatar_chat" &&
+                          job.workflow !== "voice_chat" &&
                           (job.workflow !== "live_avatar" || file.id === job.final_id),
                       )
                       .sort(

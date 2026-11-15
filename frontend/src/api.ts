@@ -8,6 +8,7 @@ export type Workflow =
   | "long_video"
   | "live_avatar"
   | "avatar_chat"
+  | "voice_chat"
   | "tts"
   | "voice_convert";
 export type EditModel = "qwen" | "moss";

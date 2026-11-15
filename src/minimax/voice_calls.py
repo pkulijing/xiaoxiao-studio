@@ -1,0 +1,487 @@
+"""单连接语音通话：持续收音、自动轮次、可取消回答与可听上下文。"""
+
+import base64
+import json
+import queue
+import tempfile
+import threading
+import wave
+from datetime import UTC, datetime
+from pathlib import Path
+from uuid import uuid4
+
+from minimax.avatar_chat import AvatarChat
+from minimax.llm_text import DEFAULT_CHAT_PERSONA
+from minimax.voice_activity import VoiceActivity
+
+
+class VoiceCalls:
+    def __init__(self, service, *, runner_factory=None):
+        self.service = service
+        if runner_factory is None:
+            from minimax.voice_call_runner import VoiceCallRunner
+
+            runner_factory = VoiceCallRunner
+        self.factory = runner_factory
+        self.current = None
+        self.closed = False
+        for job in service.active_jobs():
+            if job.get("workflow") == "voice_chat":
+                for turn in job["chat_turns"]:
+                    if turn["status"] == "running":
+                        turn.update(status="interrupted", error="服务重启，未重发问题")
+                job.update(
+                    status="failed", chat_phase="interrupted", error="服务重启，请重新开始通话"
+                )
+                service._save(job)
+
+    @property
+    def busy(self):
+        return bool(self.current and self.current.thread.is_alive())
+
+    def start(self, payload):
+        service = self.service
+        with service.lock:
+            if (
+                self.closed
+                or self.busy
+                or service.active_jobs()
+                or any(
+                    controller.busy
+                    for controller in (
+                        service.avatar_chat,
+                        service.live_avatar,
+                        service.long_video,
+                        service.lip_sync,
+                    )
+                )
+            ):
+                raise ValueError("已有生成任务或通话，请先完成或结束")
+            identifier = AvatarChat.identifier(payload.get("id"))
+            if service.db.execute("SELECT 1 FROM jobs WHERE id=?", (identifier,)).fetchone():
+                raise ValueError("通话编号已使用，请重新开始")
+            persona = payload.get("persona", DEFAULT_CHAT_PERSONA)
+            instruct = payload.get("instruct", "")
+            mode = payload.get("voice_mode", "description")
+            if not isinstance(persona, str) or not 1 <= len(persona.strip()) <= 4000:
+                raise ValueError("人物设定须为1–4000字")
+            if (
+                not isinstance(mode, str)
+                or mode not in {"reference", "description"}
+                or not isinstance(instruct, str)
+                or len(instruct) > 1000
+            ):
+                raise ValueError("声音配置无效")
+            if mode == "description" and not instruct.strip():
+                raise ValueError("请填写音色描述")
+            reference, text = None, payload.get("reference_text", "")
+            if mode == "reference":
+                reference = service._file(AvatarChat.identifier(payload.get("reference_id")))
+                service.file_path(reference["id"])
+                if (
+                    not reference["media_type"].startswith("audio/")
+                    or not reference.get("duration")
+                    or not 0.3 <= reference["duration"] <= 30
+                ):
+                    raise ValueError("请选择0.3–30秒参考音")
+                if not isinstance(text, str) or not 1 <= len(text.strip()) <= 1000:
+                    raise ValueError("请先识别或填写准确参考文字")
+            if service._queue_job_ids(service.gateway.request("GET", "/queue")):
+                raise ValueError("ComfyUI已有任务，请等待完成")
+            runner = self.factory(service.config.repo_root)
+            runner.require_ready()
+            if not runner.text_source().available:
+                raise ValueError("请先配置服务端DeepSeek")
+            service.lip_sync.release()
+            job = {
+                "id": identifier,
+                "workflow": "voice_chat",
+                "prompt": "语音通话",
+                "status": "running",
+                "chat_phase": "preparing",
+                "chat_turns": [],
+                "persona": persona.strip(),
+                "instruct": instruct.strip(),
+                "voice_mode": mode,
+                "reference_id": reference["id"] if reference else None,
+                "reference_text": text.strip() if reference else "",
+                "audio_model": "breeze2",
+                "created_at": datetime.fromtimestamp(service.config.clock(), UTC).isoformat(),
+                "error": None,
+                "graph": {},
+            }
+            service.db.execute(
+                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
+                (identifier, json.dumps(job, ensure_ascii=False), "running"),
+            )
+            if reference:
+                service.db.execute(
+                    "INSERT INTO refs VALUES(?,?,?)", (identifier, reference["id"], "inputs")
+                )
+            service.db.commit()
+            call = VoiceCallConnection(service, identifier, runner)
+            self.current = call
+            try:
+                call.thread.start()
+            except RuntimeError:
+                job.update(status="failed", chat_phase="failed", error="无法启动通话")
+                service._save(job)
+                runner.close()
+                raise
+            return call
+
+    def close(self):
+        self.closed = True
+        if self.current:
+            self.current.end()
+            self.current.runner.close()
+            self.current.wait()
+
+
+class VoiceCallConnection:
+    MAX_TURNS = 60
+
+    def __init__(self, service, job_id, runner):
+        self.service, self.job_id, self.runner = service, job_id, runner
+        self.lock = threading.RLock()
+        self.events = queue.Queue(maxsize=256)
+        self.wake = threading.Event()
+        self.stop = threading.Event()
+        self.vad = VoiceActivity()
+        self.ready = False
+        self.muted = False
+        self.latest = None
+        self.pending = None
+        self.started = self.activity = service.config.monotonic()
+        self.thread = threading.Thread(target=self._run, name="voice-call")
+
+    def push(self, event):
+        try:
+            self.events.put_nowait(event)
+        except queue.Full as exc:
+            self.stop.set()
+            self.wake.set()
+            raise ValueError("播放连接过慢，通话已停止，请重新开始") from exc
+
+    def _job(self):
+        return self.service.get_job(self.job_id)
+
+    def _snapshot(self):
+        job = self._job()
+        self.push(
+            {"type": "job", "job": {key: value for key, value in job.items() if key != "graph"}}
+        )
+
+    def phase(self, phase, turn_id=None):
+        with self.lock, self.service.lock:
+            job = self._job()
+            job["chat_phase"] = phase
+            self.service._save(job)
+            self.push(
+                {"type": "phase", "phase": phase, **({"turn_id": turn_id} if turn_id else {})}
+            )
+
+    def alive(self):
+        with self.lock, self.service.lock:
+            job = self._job()
+            now = self.service.config.monotonic()
+            if (
+                self.stop.is_set()
+                or job["hidden"]
+                or now - self.started >= 1800
+                or now - self.activity >= 600
+            ):
+                raise InterruptedError("通话已结束")
+
+    def _begin(self, identifier=None):
+        self.latest = identifier or str(uuid4())
+        self.pending = None
+        self.activity = self.service.config.monotonic()
+        with self.service.lock:
+            job = self._job()
+            if job["chat_turns"]:
+                last = job["chat_turns"][-1]
+                if last["status"] in {"running", "completed"} and not last.get("heard_complete"):
+                    last.update(status="interrupted", error="用户开口，未播完回答已停止")
+                    self.service._save(job)
+        self.push({"type": "speech_start", "turn_id": self.latest})
+        self.wake.set()
+
+    def feed(self, pcm):
+        with self.lock:
+            self.alive()
+            if not self.ready:
+                return
+            if not isinstance(pcm, bytes) or len(pcm) % 2 or len(pcm) > 65536:
+                raise ValueError("音频须为有界PCM16块")
+            if self.muted:
+                return
+            for event in self.vad.feed(pcm):
+                if event["type"] == "speech_start":
+                    self._begin()
+                elif event["type"] == "utterance":
+                    self.pending = (self.latest, event["pcm"], None)
+                    self.wake.set()
+                elif event["type"] in {"too_long", "discard"}:
+                    self.push(
+                        {
+                            "type": "error",
+                            "turn_id": self.latest,
+                            "message": "请把话语控制在20秒内再说一次"
+                            if event["type"] == "too_long"
+                            else "话语太短，请再说一次",
+                        }
+                    )
+                    self.phase("ready", self.latest)
+
+    def control(self, value):
+        with self.lock:
+            self.alive()
+            kind = value.get("type")
+            if kind == "mute":
+                if type(value.get("muted")) is not bool:
+                    raise ValueError("静音状态无效")
+                self.muted = value["muted"]
+                self.vad.reset()
+            elif kind == "text":
+                text = value.get("text")
+                identifier = AvatarChat.identifier(value.get("id"))
+                if not self.ready or not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
+                    raise ValueError("请在就绪后输入1–500字问题")
+                with self.service.lock:
+                    if any(t["id"] == identifier for t in self._job()["chat_turns"]):
+                        raise ValueError("问题编号已使用，不重复提交")
+                self.vad.reset()
+                self._begin(identifier)
+                self.pending = (identifier, None, text.strip())
+                self.wake.set()
+            elif kind == "played":
+                samples = value.get("samples")
+                if type(samples) is not int or samples < 0:
+                    raise ValueError("播放进度无效")
+                with self.service.lock:
+                    job = self._job()
+                    for turn in job["chat_turns"]:
+                        if turn["id"] == value.get("turn_id"):
+                            if samples > turn.get("generated_samples", 0):
+                                raise ValueError("播放进度超过已生成音频")
+                            turn["played_samples"] = max(samples, turn.get("played_samples", 0))
+                            turn["heard_complete"] = (
+                                turn["status"] == "completed"
+                                and turn["played_samples"] == turn.get("generated_samples", 0)
+                                and samples > 0
+                            )
+                            self.service._save(job)
+                            break
+            elif kind == "end":
+                self.end()
+            else:
+                raise ValueError("未知通话操作")
+
+    def end(self):
+        self.stop.set()
+        self.wake.set()
+
+    def wait(self):
+        if self.thread.ident is not None:
+            self.thread.join(15)
+            if self.thread.is_alive():
+                raise RuntimeError("语音通话尚未释放，保留数据库等待退出")
+
+    def _run(self):
+        error = None
+        try:
+            with tempfile.TemporaryDirectory(prefix="minimax-voice-") as directory:
+                folder = Path(directory)
+                with self.service.lock:
+                    job = self._job()
+                    if job["reference_id"]:
+                        job["_reference_path"] = str(self.service.file_path(job["reference_id"]))
+
+                def prepare_event(event):
+                    self.alive()
+                    if event["event"] == "phase":
+                        self.phase(event["phase"])
+
+                self.runner.prepare(job, folder, prepare_event, self.alive)
+                with self.lock, self.service.lock:
+                    self.alive()
+                    self.ready = True
+                    job = self._job()
+                    job["prepare_seconds"] = self.service.config.monotonic() - self.started
+                    self.service._save(job)
+                    self._snapshot()
+                    self.phase("ready")
+                while True:
+                    self.alive()
+                    with self.lock:
+                        pending, self.pending = self.pending, None
+                        self.wake.clear()
+                    if pending is None:
+                        self.wake.wait(0.1)
+                        continue
+                    self._answer(*pending)
+        except InterruptedError:
+            pass
+        except Exception as exc:
+            error = str(exc)[:1000]
+        finally:
+            self.stop.set()
+            self.runner.close()
+            with self.lock, self.service.lock:
+                self.ready = False
+                job = self._job()
+                for turn in job["chat_turns"]:
+                    if turn["status"] == "running":
+                        turn.update(status="interrupted", error="通话已结束")
+                job.update(
+                    status="failed" if error else "completed",
+                    chat_phase="failed" if error else "ended",
+                    error=error,
+                )
+                self.service._save(job)
+                if not self.events.full():
+                    self._snapshot()
+                if not self.events.full():
+                    self.push({"type": "phase", "phase": job["chat_phase"]})
+
+    def _answer(self, identifier, pcm, text):
+        started = self.service.config.monotonic()
+
+        def check():
+            self.alive()
+            with self.lock:
+                if self.latest != identifier:
+                    raise InterruptedError("回答已打断")
+
+        audio = bytearray()
+        turn = None
+        status, error = "completed", None
+        try:
+            check()
+            self.phase("transcribing" if pcm is not None else "thinking", identifier)
+            if pcm is not None:
+                text = self.runner.transcribe(pcm, check)
+            check()
+            if not text or not text.strip() or len(text) > 500:
+                raise ValueError("没有识别到有效短句，请再说一次")
+            with self.lock, self.service.lock:
+                check()
+                job = self._job()
+                if len(job["chat_turns"]) >= self.MAX_TURNS:
+                    self.stop.set()
+                    raise ValueError("本会话已达到60轮，请重新开始")
+                turn = {
+                    "id": identifier,
+                    "user": text.strip(),
+                    "reply": "",
+                    "chunks": [],
+                    "status": "running",
+                    "error": None,
+                    "generated_samples": 0,
+                    "played_samples": 0,
+                    "heard_complete": False,
+                    "asr_seconds": self.service.config.monotonic() - started,
+                }
+                history = []
+                for previous in job["chat_turns"][-6:]:
+                    history.append({"role": "user", "content": previous["user"]})
+                    if previous["status"] == "completed" and previous.get("heard_complete"):
+                        history.append({"role": "assistant", "content": previous["reply"]})
+                history.append({"role": "user", "content": turn["user"]})
+                job["chat_turns"].append(turn)
+                self.service._save(job)
+                self.push({"type": "transcript", "turn_id": identifier, "text": turn["user"]})
+            self.phase("thinking", identifier)
+
+            def emit(event):
+                with self.lock, self.service.lock:
+                    check()
+                    job = self._job()
+                    current = next(t for t in job["chat_turns"] if t["id"] == identifier)
+                    elapsed = self.service.config.monotonic() - started
+                    if event["event"] == "text":
+                        if (
+                            not isinstance(event.get("text"), str)
+                            or len(current["reply"] + event["text"]) > 240
+                        ):
+                            raise ValueError("回复文字超出限制")
+                        current["reply"] += event["text"]
+                        current.setdefault("first_text_seconds", elapsed)
+                        self.push({"type": "text", "turn_id": identifier, "text": event["text"]})
+                    elif event["event"] == "audio":
+                        data = base64.b64decode(event["pcm"], validate=True)
+                        if (
+                            not data
+                            or len(data) % 2
+                            or len(data) > 65536
+                            or event["sample_rate"] != 24000
+                            or event["sequence"] != current.get("audio_chunks", 0)
+                        ):
+                            raise ValueError("语音片段格式或序号无效")
+                        if len(audio) + len(data) > 24000 * 2 * 60:
+                            raise ValueError("本轮语音超过60秒")
+                        audio.extend(data)
+                        current["generated_samples"] = len(audio) // 2
+                        current["audio_chunks"] = current.get("audio_chunks", 0) + 1
+                        current.setdefault("first_chunk_seconds", elapsed)
+                        self.push(
+                            {
+                                "type": "audio",
+                                "turn_id": identifier,
+                                **{key: event[key] for key in ("pcm", "sample_rate", "sequence")},
+                            }
+                        )
+                    self.service._save(job)
+
+            self.runner.answer(history, emit, check, self.alive)
+            check()
+            with self.service.lock:
+                current = next(t for t in self._job()["chat_turns"] if t["id"] == identifier)
+                if not current["reply"].strip() or not audio:
+                    raise ValueError("没有生成完整文字或声音")
+        except InterruptedError:
+            status, error = "interrupted", "回答已打断"
+        except Exception as exc:
+            status, error = "failed", str(exc)[:1000]
+        finally:
+            with self.lock, self.service.lock:
+                job = self._job()
+                if turn is not None:
+                    current = next(t for t in job["chat_turns"] if t["id"] == identifier)
+                    # 插话可能在最后一次check之后到达，终态不可覆盖为completed。
+                    if self.latest != identifier or self.stop.is_set():
+                        status, error = "interrupted", "回答已打断"
+                    if audio:
+                        relative = f"{self.job_id}/result_voice_{identifier}.wav"
+                        path = self.service._path({"kind": "output", "path": relative})
+                        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                        with wave.open(str(path), "wb") as output:
+                            output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+                            output.writeframes(audio)
+                        file = self.service._output_file(job, relative)
+                        current["chunks"] = [
+                            {"index": 0, "file_id": file["id"], "seconds": len(audio) / 48000}
+                        ]
+                    current.update(
+                        status=status,
+                        error=error,
+                        elapsed_seconds=self.service.config.monotonic() - started,
+                    )
+                    current["heard_complete"] = (
+                        status == "completed"
+                        and current.get("played_samples", 0) == current.get("generated_samples", 0)
+                        and bool(audio)
+                    )
+                    self.service._save(job)
+                if error and status == "failed":
+                    self.push({"type": "error", "turn_id": identifier, "message": error})
+                self.push({"type": "turn_end", "turn_id": identifier, "status": status})
+                self._snapshot()
+                self.activity = self.service.config.monotonic()
+                if self.latest == identifier and not self.stop.is_set():
+                    self.phase("ready", identifier)
+        if not self.stop.is_set() and any(
+            getattr(worker, "closed", False) for worker in getattr(self.runner, "workers", [])
+        ):
+            raise RuntimeError("本地模型进程已退出，请重新开始通话")

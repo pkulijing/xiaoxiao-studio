@@ -127,3 +127,24 @@ it("历史根据明确的源/参考ID显示身份，不依赖inputs数组顺序"
     "/api/files/trump-reference",
   );
 });
+
+it("语音区能发现通话入口，切换到通话无需选择人物图片", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const path = String(url);
+    if (path === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (path === "/api/health") return Response.json({ comfy_available: true });
+    if (path === "/api/audio/models") return Response.json({ models: [] });
+    if (path === "/api/jobs/active") return Response.json({ jobs: [] });
+    if (path.startsWith("/api/jobs"))
+      return Response.json({ jobs: [], total: 0, page: 1, page_size: 12, snapshot: 1 });
+    throw new Error(path);
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "语音" }));
+  await userEvent.click(screen.getByRole("button", { name: "语音通话" }));
+  expect(screen.getByRole("button", { name: "开始语音通话" })).toBeInTheDocument();
+  expect(screen.getByLabelText("通话人物设定")).toBeInTheDocument();
+  expect(screen.queryByLabelText("对话人物图片")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "语音制作" }));
+  expect(screen.queryByRole("button", { name: "开始语音通话" })).not.toBeInTheDocument();
+});
