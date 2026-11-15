@@ -93,6 +93,8 @@ class LiveAvatar:
                 pass
             prompt, instruct = payload.get("prompt"), payload.get("instruct")
             source = payload.get("live_source", "text")
+            if payload.get("audio_model") not in (None, "breeze2"):
+                raise ValueError("持续口播使用Breeze TTS 2，请刷新页面后重试")
             if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 8000:
                 raise ValueError("请填写1–8000字口播正文或主题")
             if not isinstance(instruct, str) or not 1 <= len(instruct.strip()) <= 1000:
@@ -125,6 +127,8 @@ class LiveAvatar:
                 "instruct": instruct.strip(),
                 "language": payload.get("language", "Chinese"),
                 "live_source": source,
+                "audio_model": "breeze2",
+                "live_video_model": "soulx_lite",
                 "target_id": picture["id"],
                 "seed": 42,
                 "created_at": datetime.fromtimestamp(service.config.clock(), UTC).isoformat(),

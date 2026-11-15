@@ -56,9 +56,19 @@ it("submits local text without requiring an LLM credential", async () => {
   fireEvent.click(screen.getByRole("button", { name: "开始持续口播" }));
   expect(submit.mock.calls[0][0]).toMatchObject({
     workflow: "live_avatar",
+    audio_model: "breeze2",
     live_source: "text",
     target_id: "face",
   });
+});
+
+it("shows the actual speech model and labels older Ming samples separately", () => {
+  const { rerender } = render(<LiveAvatarPlayer job={job} onStop={vi.fn()} disabled={false} />);
+  expect(screen.getByText(/Ming 3.0.*早期验证/)).toBeInTheDocument();
+  rerender(
+    <LiveAvatarPlayer job={{ ...job, audio_model: "breeze2" }} onStop={vi.fn()} disabled={false} />,
+  );
+  expect(screen.getByText(/Breeze TTS 2/)).toBeInTheDocument();
 });
 
 it("switches preloaded clips in order and waits when production runs out", async () => {

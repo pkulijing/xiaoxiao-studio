@@ -82,6 +82,8 @@ def test_main_entry_persists_chunks_and_final_once(live, setup):
     proceed.set()
     service.live_avatar.wait()
     result = service.get_job(job["id"])
+    assert result["audio_model"] == "breeze2"
+    assert result["live_video_model"] == "soulx_lite"
     assert result["status"] == "completed" and result["seconds"] == 5.76
     assert len(result["live_chunks"]) == 2 and len(result["outputs"]) == 3
     assert result["final_id"] in {f["id"] for f in result["outputs"]}
@@ -113,6 +115,7 @@ def test_stop_and_delete_while_running_do_not_continue_or_leak_inputs(live):
         {"prompt": "甲" * 8001},
         {"instruct": ""},
         {"live_source": "bad"},
+        {"audio_model": "ming3"},
         {"target_id": None},
     ],
 )

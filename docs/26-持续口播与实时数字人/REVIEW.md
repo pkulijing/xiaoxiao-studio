@@ -18,3 +18,9 @@ ruff check .及git diff --check通过；全仓ruff format --check还命中3份�
 ## 主站发布记录增量
 
 2026-11-15，主站重新生成180秒并在5.76秒缓冲后完整播放，0次队列耗尽；4500帧、音视频均从零开始且180秒，下载哈希与服务端一致。重启后结果仍可访问和播放。全部旧数据库行保留，测试材料与媒体已保存。此后增量仅用户文档与验收JSON，按review-loop Step 2跳过独立代码审查，运行时验证N/A，保留上轮五角度clean结论。原始LLM验收仍未完成。
+
+## Breeze替换与真实DeepSeek增量
+
+2026-11-15，按用户纠正的TTS偏好将Ming替换为Breeze，保留Lite视频路线。重档独立context完整覆盖①②③④⑤，结论clean，无≥80置信finding；模型/effort沿用codex-review.toml，⑤为gpt-6-astra medium，全部角度完成。只读由任务书约束。
+
+闸A：后端924项通过/1既有skip、前端150与lint/typecheck/build通过；Breeze原生eager、完整fast与解码/codec加速均实测，真实DeepSeek→Breeze→Lite网站生成并完整播放121.68秒，媒体与下载通过。新增TDD覆盖Breeze任务元数据、拒绝Ming、历史Ming标识、Breeze隔离环境/编译缓存及LLM密钥不下传本地worker。私有配置只更新根.env.local，未存储秘密副本；原始API key不进入公开任务JSON。

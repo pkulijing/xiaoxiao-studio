@@ -60,6 +60,7 @@ export function LiveAvatarComposer({
     (draft.source === "text" || capabilities.llm_available);
   return (
     <section aria-label="持续口播设置">
+      <p className="hint">声音：Breeze TTS 2 · 画面：SoulX-FlashHead Lite</p>
       {imageInput}
       <p className="hint">
         输入正文，逐句生成同一声音与人物画面；每完成一批就能播放。图片等比留边到方形，保留完整人物。
@@ -123,6 +124,7 @@ export function LiveAvatarComposer({
           if (ready && !disabled)
             void onSubmit({
               workflow: "live_avatar",
+              audio_model: "breeze2",
               prompt: draft.prompt,
               instruct: draft.instruct,
               language: draft.language,
@@ -229,6 +231,10 @@ export function LiveAvatarPlayer({
   };
   return (
     <section aria-label="持续口播播放">
+      <p className="hint">
+        声音：{job.audio_model === "breeze2" ? "Breeze TTS 2" : "Ming 3.0 · 早期验证"} ·
+        画面：SoulX-FlashHead Lite
+      </p>
       <p>
         {phase[job.live_phase ?? ""] ?? "持续口播"} · 已完成 {chunks.length} 段 /{" "}
         {(job.seconds ?? 0).toFixed(1)} 秒

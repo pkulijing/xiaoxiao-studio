@@ -1,0 +1,30 @@
+{
+  "job_id": "fc2355dc-d09b-4752-912e-a9168ecc15be",
+  "source": "DeepSeek real API",
+  "llm_model": "deepseek-flash",
+  "thinking": "disabled",
+  "audio_model": "breeze2",
+  "video_model": "soulx_lite",
+  "seconds": 121.68,
+  "chunks": 43,
+  "sentences": 17,
+  "spoken_characters": 680,
+  "first_chunk_seconds": 51.32601619511843,
+  "generation_and_merge_seconds": 136.8530543902889,
+  "initial_buffer_seconds": 28.8,
+  "played_chunks": 43,
+  "wait_events": 0,
+  "download_bytes": 7715455,
+  "sha256": "fe9364477e9d8e47eedb3bd208b44ef5af859f2d4284f684f7b466872e22e08a",
+  "api_key_not_in_public_job": true,
+  "native_fast_stages": [
+    "backbone_decode",
+    "depth_decoder",
+    "codec"
+  ],
+  "backend_passed": 924,
+  "existing_skipped": 1,
+  "frontend_passed": 150,
+  "review": "heavy_5_angles_clean",
+  "production_deployed": false
+}

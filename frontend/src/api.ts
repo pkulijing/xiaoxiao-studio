@@ -44,6 +44,8 @@ export type Job = {
   final_id?: string;
   revision?: number;
   live_source?: "text" | "llm";
+  audio_model?: string;
+  live_video_model?: string;
   live_phase?: string;
   live_chunks?: { index: number; file_id: string; seconds: number; ready_after_seconds?: number }[];
   spoken_text?: string;

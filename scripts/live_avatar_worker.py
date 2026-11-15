@@ -1,97 +1,126 @@
-"""在各自原生环境中持有Ming或Lite模型，以JSON行协议逐句、逐块交付。"""
+"""在各自原生环境中持有Breeze或Lite模型，以JSON行协议逐句、逐块交付。"""
 
 import argparse
-import importlib
 import json
 import math
 import os
+import shutil
 import subprocess
 import sys
 import time
 import traceback
-import types
 import wave
 from collections import deque
 from pathlib import Path
 
 
-class MingEngine:
+class BreezeEngine:
     def __init__(self, root, request):
+        app = root / "third_party/audio-breeze"
+        sys.path.insert(0, str(app))
         import numpy as np
+        import soundfile as sf
         import torch
+        from breeze_infer.runtime import (
+            load_runtime,
+            set_all_seeds,
+            update_generation_config_for_breeze,
+        )
+        from breeze_infer.templates import get_template, prepare_inputs, select_template_name
+        from models.fast_streaming import FastBreezeStreamingRuntime, FastStreamingConfig
 
-        sys.path.insert(0, str(root / "third_party/ComfyUI"))
-        package = types.ModuleType("minimax_live_ming")
-        package.__path__ = [str(root / "third_party/ComfyUI-Ming-3-tts")]
-        sys.modules[package.__name__] = package
-        import folder_paths
+        self.np, self.sf, self.torch = np, sf, torch
+        self.set_seeds = set_all_seeds
+        self.get_template, self.prepare_inputs, self.select_template = (
+            get_template,
+            prepare_inputs,
+            select_template_name,
+        )
+        self.tokenizer, self.model, self.audio_tokenizer = load_runtime(
+            root / "models/audio/breeze2", device="cuda:0", attn_implementation="eager"
+        )
+        update_generation_config_for_breeze(self.model)
+        fast_options = request.get("fast_options")
+        if fast_options is None:
+            fast_options = {"fast_all": bool(request.get("fast", False))}
+        self.runtime = FastBreezeStreamingRuntime(
+            self.model,
+            self.audio_tokenizer,
+            FastStreamingConfig(
+                max_new_tokens=1500, max_seq_len=2048, repetition_penalty=1.1, **fast_options
+            ),
+            tokenizer=self.tokenizer,
+        )
+        self.fast = self.runtime.fast_enabled
+        if self.fast:
+            from dataclasses import replace
 
-        models = root / "models/audio/ming3"
-        folder_paths.add_model_folder_path("ming_tts", str(models.parent))
-        loader = importlib.import_module(package.__name__ + ".loader")
-        self.runtime = importlib.import_module(package.__name__ + ".runtime")
-        self.bundle = loader.load_model(models.name, "bf16", "cuda:0", False)
-        self.torch, self.np = torch, np
+            from models.warmup_profile import load_warmup_profile
+
+            profile = load_warmup_profile(app / "configs/fast.json")
+            self.runtime.warmup_from_profile(
+                replace(profile, codec_chunk_frames=self.runtime.codec_chunk_frames)
+            )
         self.output = Path(request["output"])
         self.instruct = request["instruct"]
-        self.language = request.get("language", "Chinese")
-        self.reference = []
+        self.reference = None
+        self.reference_text = ""
         self.index = 0
-        if request.get("reference"):
-            with wave.open(request["reference"], "rb") as stream:
-                samples = np.frombuffer(stream.readframes(stream.getnframes()), dtype="<i2").copy()
-                audio = (
-                    torch.from_numpy(samples).float().reshape(-1, stream.getnchannels()).T / 32768
-                )
-                self.reference = [
-                    {
-                        "audio": {
-                            "waveform": audio.unsqueeze(0),
-                            "sample_rate": stream.getframerate(),
-                        },
-                        "text": request["reference_text"],
-                    }
-                ]
 
     def run(self, request, emit):
         if request["action"] != "speak":
             raise ValueError("不支持的语音操作")
         text, started = request["text"], time.perf_counter()
-        task = "clone" if self.reference else "voice_design"
-        values = {"language": self.language} if self.reference else {"style": self.instruct}
-        with self.torch.inference_mode():
-            result = self.runtime.synthesize(
-                self.bundle,
-                text,
-                task,
-                values,
-                seed=42 + self.index,
-                cfg=2.0,
-                flow_steps=10,
-                max_steps=750,
-                trim=True,
-                references=self.reference,
-            )
-        if not self.reference:
-            self.reference = [
-                self.runtime.generated_reference(result["waveform"][0], result["sample_rate"], text)
-            ]
-        array = result["waveform"][0].detach().cpu().T.numpy()
-        if not self.np.isfinite(array).all() or not array.size:
-            raise ValueError("语音模型输出无效")
+        seed = 42 + self.index
+        self.set_seeds(seed)
+        native = {"id": f"speech-{self.index:04}", "text": text, "speaker": "S0"}
+        if self.reference is None:
+            native["instruction"] = self.instruct
+            cfg = 4.0
+        else:
+            native.update(ref_audio_path=str(self.reference), ref_text=self.reference_text)
+            cfg = 1.0
+        template = self.get_template(self.select_template(native))
+        inputs = self.prepare_inputs(
+            self.tokenizer,
+            self.audio_tokenizer,
+            self.model,
+            [native],
+            template,
+            guidance_scale=cfg,
+            guidance_scale_ref=None,
+            guidance_scale_ins=None,
+        )
         output = self.output / f"speech-{self.index:04}.wav"
-        with wave.open(str(output), "wb") as stream:
-            stream.setparams(
-                (array.shape[1], 2, result["sample_rate"], 0, "NONE", "not compressed")
-            )
-            stream.writeframes((array.clip(-1, 1) * 32767).astype("<i2").tobytes())
+        if output.exists():
+            raise FileExistsError(output)
+        frames, first = 0, None
+        with self.sf.SoundFile(
+            output, mode="w", samplerate=self.runtime.sample_rate, channels=1, subtype="PCM_16"
+        ) as stream:
+            for chunk in self.runtime.iter_audio_chunks(inputs, request_id=native["id"], seed=seed):
+                if not self.np.isfinite(chunk.audio).all():
+                    raise ValueError("Breeze输出了无效样本")
+                if first is None:
+                    first = time.perf_counter() - started
+                stream.write(chunk.audio)
+                frames += chunk.audio.size
+        if not frames:
+            raise ValueError("Breeze没有生成可播放声音")
+        if self.reference is None:
+            self.reference = self.output / "voice-reference.wav"
+            shutil.copyfile(output, self.reference)
+            self.reference_text = text
         emit(
             {
                 "event": "speech",
                 "index": self.index,
                 "path": output.name,
-                "seconds": len(array) / result["sample_rate"],
+                "seconds": frames / self.runtime.sample_rate,
                 "compute_seconds": time.perf_counter() - started,
+                "first_audio_seconds": first,
+                "audio_model": "breeze2",
+                "execution": "fast" if self.fast else "eager",
             }
         )
         self.index += 1
@@ -256,7 +285,9 @@ def main():
                 if request.get("action") != "init":
                     raise ValueError("请先初始化模型")
                 started = time.perf_counter()
-                engine = (MingEngine if args.kind == "speech" else VideoEngine)(args.root, request)
+                engine = (BreezeEngine if args.kind == "speech" else VideoEngine)(
+                    args.root, request
+                )
                 emit({"event": "initialized", "seconds": time.perf_counter() - started})
             else:
                 engine.run(request, emit)

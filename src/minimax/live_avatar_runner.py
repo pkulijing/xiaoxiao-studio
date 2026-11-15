@@ -1,4 +1,4 @@
-"""以背压逐句驱动原生Ming和Lite，不在内存累计整场视频。"""
+"""以背压逐句驱动原生Breeze和Lite，不在内存累计整场视频。"""
 
 import os
 import threading
@@ -26,22 +26,22 @@ class LiveAvatarRunner:
         self.closing = False
 
     def text_source(self):
-        return LlmTextSource(dotenv_values(self.root / ".env.local"))
+        return LlmTextSource(dotenv_values(self.root / ".env.local", interpolate=False))
 
     def require_ready(self):
         app = self.root / "third_party"
         required = [
-            app / "ComfyUI/.venv/bin/python",
+            app / "audio-breeze/.venv/bin/python",
             app / "SoulX-FlashHead/.venv/bin/python",
             self.repo / "scripts/live_avatar_worker.py",
             self.root
             / "models/SoulX-FlashHead-1_3B/Model_Lite/diffusion_pytorch_model.safetensors",
             self.root / "models/SoulX-FlashHead-1_3B/VAE_LTX/diffusion_pytorch_model.safetensors",
             self.root / "models/SoulX-FlashHead-1_3B/wav2vec2-base-960h/config.json",
-            self.root / "models/audio/ming3/config.json",
+            self.root / "models/audio/breeze2/config.json",
         ]
         if any(not path.is_file() for path in required):
-            raise ValueError("持续口播的Lite、Ming或原生运行环境尚未就绪")
+            raise ValueError("持续口播的Lite、Breeze或原生运行环境尚未就绪")
 
     def close(self):
         with self.lock:
@@ -51,15 +51,18 @@ class LiveAvatarRunner:
             worker.close()
 
     def _worker(self, kind, folder):
-        app = self.root / "third_party" / ("ComfyUI" if kind == "speech" else "SoulX-FlashHead")
+        app = (
+            self.root / "third_party" / ("audio-breeze" if kind == "speech" else "SoulX-FlashHead")
+        )
         env = os.environ.copy()
-        env.pop("PYTHONPATH", None)
+        for name in ("PYTHONPATH", "DEEPSEEK_API_KEY", "LIVE_LLM_API_KEY"):
+            env.pop(name, None)
         env.update(
             HF_HUB_OFFLINE="1",
             TRANSFORMERS_OFFLINE="1",
             OMP_NUM_THREADS="4",
             TORCHINDUCTOR_COMPILE_THREADS="2",
-            TORCHINDUCTOR_CACHE_DIR=str(self.root / "third_party/SoulX-FlashHead/.compile-cache"),
+            TORCHINDUCTOR_CACHE_DIR=str(app / ".compile-cache"),
             XDIT_LOGGING_LEVEL="ERROR",
         )
         native = NativeWorker(
@@ -108,6 +111,11 @@ class LiveAvatarRunner:
                         "output": str(folder),
                         "instruct": job["instruct"],
                         "language": job["language"],
+                        "fast_options": {
+                            "fast_backbone_decode": True,
+                            "fast_depth_decoder": True,
+                            "fast_codec": True,
+                        },
                     },
                     check=check,
                 )
