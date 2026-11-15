@@ -29,5 +29,6 @@
   "download": {"bytes": 103095, "sha256": "06cc59a42de412e71065a30ca101c093ce6e7197b1ce0fdf774098d5ea91d29e", "matches_server_file": true, "attachment_header_verified": true, "browser_save_limitation": "MCP browser context closed while download.saveAs; HTTP body/hash verified independently"},
   "qa_assembled_first_answer": {"video_start": 0, "audio_start": 0, "video_seconds": 8.24, "audio_seconds": 8.24, "size": [512, 512]},
   "tests": {"backend_passed": 977, "backend_existing_skipped": 1, "frontend_passed": 158, "review_rounds": 2, "review": "heavy five-angle clean"},
+  "production": {"code_commit": "f3ce0a9", "job_id": "9cf93e76-307d-402c-8e8c-c60fd4ef0703", "prepare_seconds": 62.788245058152825, "first_chunk_seconds": 2.3184098969213665, "first_browser_play_seconds": 2.6109000000953673, "browser_download_bytes": 110279, "download_sha256": "8df53207062fdb8d1d62bc4d0e85b32a31669e1b189ef4abf0969ce253f3f193", "mobile_css_width": 390, "mobile_scroll_width": 390, "browser_errors": [], "refresh_preserved": true, "chat_workers_released": true, "old_database_rows_preserved": true},
   "limitations": ["few synthetic prompts, no latency guarantee", "no physical microphone test; upload ASR plus recording lifecycle fixtures verified", "chunked playback may pause at seams", "not automatic full duplex or WebRTC"]
 }
