@@ -27,12 +27,38 @@ class VoiceCallRunner:
     def text_source(self):
         return LlmTextSource(dotenv_values(self.root / ".env.local", interpolate=False))
 
+    def asr_paths(self):
+        values = dotenv_values(self.root / ".env.local", interpolate=False)
+        python = Path(
+            values.get("VOICE_ASR_PYTHON") or "~/.local/share/uv/tools/daobidao/bin/python3"
+        ).expanduser()
+        model = Path(
+            values.get("VOICE_ASR_MODEL_DIR")
+            or "~/.cache/modelscope/hub/models/zengshuishui/Qwen3-ASR-onnx"
+        ).expanduser()
+        return python, model
+
     def require_ready(self):
+        asr_python, asr_model = self.asr_paths()
         required = [
             self.root / "third_party/audio-breeze/.venv/bin/python",
-            self.root / "third_party/MeanVC2/.venv/bin/python",
+            asr_python,
             self.root / "models/audio/breeze2/config.json",
-            self.root / "models/audio/asr/whisper-base/config.json",
+            *(
+                asr_model / "model_0.6B" / name
+                for name in ("conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx")
+            ),
+            *(
+                asr_model / "tokenizer" / name
+                for name in (
+                    "vocab.json",
+                    "merges.txt",
+                    "tokenizer_config.json",
+                    "config.json",
+                    "chat_template.json",
+                    "preprocessor_config.json",
+                )
+            ),
             self.repo / "scripts/voice_speech_worker.py",
             self.repo / "scripts/voice_asr_worker.py",
             self.repo / "scripts/live_avatar_worker.py",
@@ -41,7 +67,13 @@ class VoiceCallRunner:
             raise ValueError("本地语音通话的识别、合成模型或运行环境尚未准备完成")
 
     def _worker(self, kind, folder):
-        app = self.root / "third_party" / ("audio-breeze" if kind == "speech" else "MeanVC2")
+        app = self.root / "third_party/audio-breeze"
+        python = app / ".venv/bin/python"
+        arguments = []
+        if kind == "asr":
+            python, model = self.asr_paths()
+            app = python.parent
+            arguments = ["--model-root", str(model)]
         env = os.environ.copy()
         for name in ("PYTHONPATH", "LIVE_LLM_API_KEY", "DEEPSEEK_API_KEY"):
             env.pop(name, None)
@@ -56,11 +88,12 @@ class VoiceCallRunner:
             env["CUDA_VISIBLE_DEVICES"] = ""
         worker = NativeWorker(
             [
-                str(app / ".venv/bin/python"),
+                str(python),
                 "-u",
                 str(self.repo / f"scripts/voice_{kind}_worker.py"),
                 "--root",
                 str(self.root),
+                *arguments,
             ],
             cwd=app,
             log=folder / f"{kind}.log",

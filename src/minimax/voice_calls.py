@@ -470,6 +470,7 @@ class VoiceCallConnection:
             status, error = "failed", str(exc)[:1000]
         finally:
             with self.lock, self.service.lock:
+                self.processing = False
                 job = self._job()
                 if turn is not None:
                     current = next(t for t in job["chat_turns"] if t["id"] == identifier)

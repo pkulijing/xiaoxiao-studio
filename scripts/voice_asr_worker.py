@@ -1,4 +1,4 @@
-"""常驻离线CPU Whisper，接收有界16kHz PCM WAV请求。"""
+"""复用刀笔刀的本地Qwen3-ASR CPU运行时，接收有界16kHz PCM WAV。"""
 
 import argparse
 import array
@@ -7,6 +7,7 @@ import os
 import sys
 import traceback
 import wave
+from importlib import import_module
 from pathlib import Path
 
 
@@ -24,22 +25,33 @@ def read_pcm(path):
     return data
 
 
-class WhisperEngine:
-    def __init__(self, root):
-        import numpy as np
-        import torch
-        from transformers import WhisperForConditionalGeneration, WhisperProcessor
+def create_qwen_backend(root):
+    native = import_module("daobidao.stt.qwen3.qwen3_asr")
+    runner = import_module("daobidao.stt.qwen3._onnx_runner")
+    tokenizer = import_module("daobidao.stt.qwen3._tokenizer")
+    prompt = import_module("daobidao.stt.qwen3._prompt")
+    feature = import_module("daobidao.stt.qwen3._feature")
+    backend = native.Qwen3ASRSTT("0.6B")
+    if not hasattr(backend, "_runner") or not hasattr(backend, "_tokenizer"):
+        raise RuntimeError("刀笔刀Qwen接口已变化，请核对本地ASR环境")
+    # 已核实daobidao 1.0.6：预置本地实例后load()直接返回，避免其下载路径。
+    backend.cache_root = root
+    backend._runner = runner.Qwen3ONNXRunner(
+        root / "model_0.6B", providers=["CPUExecutionProvider"]
+    )
+    backend._tokenizer = tokenizer.Qwen3Tokenizer(root / "tokenizer")
+    # 只适配本worker进程。Qwen官方force-language使用同一assistant前缀；
+    # 不修改输入法进程或文件，也不复制它的特征提取与解码循环。
+    native.build_prompt = lambda count: prompt.build_prompt(count) + "language Chinese<asr_text>"
+    # 原生流式路径同样按实际音频长度提特征。通话已限制20秒，
+    # 沿用原生length参数，避免每个短句都补齐30秒后再算encoder。
+    native.pad_or_trim = lambda audio: feature.pad_or_trim(audio, length=len(audio))
+    return backend
 
-        torch.set_num_threads(4)
-        torch.set_num_interop_threads(1)
-        self.np, self.torch = np, torch
-        model = root / "models/audio/asr/whisper-base"
-        self.processor = WhisperProcessor.from_pretrained(model, local_files_only=True)
-        self.model = (
-            WhisperForConditionalGeneration.from_pretrained(model, local_files_only=True)
-            .to("cpu")
-            .eval()
-        )
+
+class QwenEngine:
+    def __init__(self, root):
+        self.backend = create_qwen_backend(root)
 
     def transcribe(self, path):
         pcm = read_pcm(path)
@@ -48,25 +60,13 @@ class WhisperEngine:
             samples.byteswap()
         if max(abs(value) for value in samples) < 8:
             return ""
-        audio = self.np.frombuffer(pcm, dtype="<i2").astype(self.np.float32) / 32768
-        inputs = self.processor(
-            audio, sampling_rate=16000, return_tensors="pt", return_attention_mask=True
-        )
-        with self.torch.inference_mode():
-            tokens = self.model.generate(
-                input_features=inputs.input_features,
-                attention_mask=inputs.attention_mask,
-                task="transcribe",
-                num_beams=1,
-                do_sample=False,
-                max_new_tokens=440,
-            )
-        return self.processor.batch_decode(tokens, skip_special_tokens=True)[0].strip()
+        return self.backend.transcribe(path.read_bytes()).strip()
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", required=True, type=Path)
+    parser.add_argument("--model-root", required=True, type=Path)
     args = parser.parse_args()
     os.environ.update(CUDA_VISIBLE_DEVICES="", HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
     protocol = os.fdopen(os.dup(sys.stdout.fileno()), "w", buffering=1)
@@ -82,8 +82,14 @@ def main():
             if engine is None:
                 if request.get("action") != "init":
                     raise ValueError("请先初始化识别模型")
-                engine = WhisperEngine(args.root)
-                emit({"event": "initialized"})
+                engine = QwenEngine(args.model_root)
+                emit(
+                    {
+                        "event": "initialized",
+                        "model": "qwen3-asr-0.6b-onnx-int8",
+                        "language": "Chinese",
+                    }
+                )
             elif request.get("action") == "transcribe":
                 emit({"event": "transcript", "text": engine.transcribe(Path(request["path"]))})
             else:

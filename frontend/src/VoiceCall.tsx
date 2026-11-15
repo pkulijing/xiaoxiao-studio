@@ -334,7 +334,8 @@ export function VoiceCall({
           }
         />
         <p className="hint">
-          声音与识别使用本地模型；人设、问题文字和最近对话发送至已配置的 DeepSeek。
+          通话识别使用本地 Qwen3-ASR
+          0.6B（中文、CPU），声音使用本地模型；人设、问题文字和最近对话发送至已配置的 DeepSeek。
         </p>
       </details>
       <output className="voice-call-state">

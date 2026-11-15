@@ -216,3 +216,27 @@ def test_thinking_answer_has_the_same_one_second_interrupt_guard(call):
     speak(connection, 1.2)
     assert connection.latest != first
     runner.release.set()
+
+
+def test_fully_heard_answer_allows_short_question_before_worker_loop_resumes(call, monkeypatch):
+    connection, _, _ = call
+    finished = threading.Event()
+    release = threading.Event()
+    original = connection._answer
+
+    def delayed(*args):
+        original(*args)
+        finished.set()
+        assert release.wait(3)
+
+    monkeypatch.setattr(connection, "_answer", delayed)
+    try:
+        speak(connection)
+        turn, _ = until(connection, "turn_end")
+        assert finished.wait(1)
+        connection.control({"type": "played", "turn_id": turn["turn_id"], "samples": 4800})
+        previous = connection.latest
+        speak(connection)
+        assert connection.latest != previous
+    finally:
+        release.set()

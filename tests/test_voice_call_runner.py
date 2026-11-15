@@ -113,6 +113,35 @@ def test_close_before_prepare_prevents_worker_start(tmp_path, monkeypatch):
         runner.prepare({"instruct": "voice"}, tmp_path, lambda _: None, lambda: None)
 
 
+def test_asr_worker_uses_configured_input_method_runtime_and_model(tmp_path, monkeypatch):
+    monkeypatch.setattr("minimax.voice_call_runner.main_checkout", lambda repo: tmp_path)
+    (tmp_path / ".env.local").write_text(
+        "VOICE_ASR_PYTHON=/test/daobidao/bin/python3\nVOICE_ASR_MODEL_DIR=/test/models/qwen-asr\n"
+    )
+    calls = []
+    monkeypatch.setattr(
+        "minimax.voice_call_runner.NativeWorker",
+        lambda argv, **kw: calls.append((argv, kw)) or SimpleNamespace(close=lambda: None),
+    )
+    runner = VoiceCallRunner(tmp_path)
+    runner._worker("asr", tmp_path)
+    argv, options = calls[0]
+    assert argv[0] == "/test/daobidao/bin/python3"
+    assert argv[-2:] == ["--model-root", "/test/models/qwen-asr"]
+    assert options["cwd"] == Path("/test/daobidao/bin")
+    assert options["env"]["CUDA_VISIBLE_DEVICES"] == ""
+
+
+def test_default_asr_paths_use_explicit_test_home(tmp_path, monkeypatch):
+    monkeypatch.setenv("HOME", str(tmp_path / "home"))
+    monkeypatch.setattr("minimax.voice_call_runner.main_checkout", lambda repo: tmp_path)
+    runner = VoiceCallRunner(tmp_path)
+    assert runner.asr_paths() == (
+        tmp_path / "home/.local/share/uv/tools/daobidao/bin/python3",
+        tmp_path / "home/.cache/modelscope/hub/models/zengshuishui/Qwen3-ASR-onnx",
+    )
+
+
 def test_emit_cancel_race_drains_native_iterator(prepared):
     runner, workers = prepared
     before = workers["speech"].consumed
