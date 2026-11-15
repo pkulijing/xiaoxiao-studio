@@ -1,0 +1,69 @@
+{
+  "production_deployed": true,
+  "code_commit": "7826678",
+  "port": 8189,
+  "job_id": "e1e7be2d-ab39-4e53-8533-b71c37387dbf",
+  "seconds": 180.0,
+  "chunks": 63,
+  "first_chunk_seconds": 37.87299608113244,
+  "generation_and_merge_seconds": 201.50095864385366,
+  "download_bytes": 10765580,
+  "sha256": "e57d95a5fed19b48c1b63816992d9b78bb4782dd5fd582df6c1bdb7555033fd6",
+  "download_matches_server": true,
+  "tables": {
+    "files": {
+      "before": 673,
+      "after": 738,
+      "old_rows_preserved": true
+    },
+    "jobs": {
+      "before": 448,
+      "after": 449,
+      "old_rows_preserved": true
+    },
+    "refs": {
+      "before": 762,
+      "after": 827,
+      "old_rows_preserved": true
+    },
+    "sessions": {
+      "before": 47,
+      "after": 47,
+      "old_rows_preserved": true
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "old_rows_preserved": true
+    },
+    "transcripts": {
+      "before": 14,
+      "after": 14,
+      "old_rows_preserved": true
+    }
+  },
+  "real_llm_verified": false,
+  "browser_initial_buffer_seconds": 5.76,
+  "browser_first_play_seconds": 39.41780000019074,
+  "browser_completed_chunks": 63,
+  "browser_played_seconds": 180,
+  "browser_wait_events": 0,
+  "browser_interclip_gap_max_seconds": 0.002599999904632,
+  "fps": 25,
+  "video_frames": 4500,
+  "video_start": 0,
+  "audio_start": 0,
+  "audio_seconds": 180,
+  "service_restart_retained": true,
+  "reloaded_video_duration": 180,
+  "reloaded_video_current_time": 0.310477,
+  "requested_viewport": {
+    "width": 390,
+    "height": 844
+  },
+  "effective_css_viewport": {
+    "width": 312,
+    "height": 675
+  },
+  "horizontal_overflow": false
+}

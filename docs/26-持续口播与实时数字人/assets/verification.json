@@ -38,7 +38,17 @@
     "existing_skipped": 1,
     "frontend_passed": 149,
     "independent_review": "heavy_5_angles_clean",
-    "production_deployed": false,
+    "production_deployed": true,
     "real_llm_verified": false
+  },
+  "production": {
+    "code_commit": "7826678",
+    "job_id": "e1e7be2d-ab39-4e53-8533-b71c37387dbf",
+    "seconds": 180,
+    "initial_buffer_seconds": 5.76,
+    "played_all_chunks": true,
+    "wait_events": 0,
+    "sha256": "e57d95a5fed19b48c1b63816992d9b78bb4782dd5fd582df6c1bdb7555033fd6",
+    "service_restart_retained": true
   }
 }
