@@ -60,7 +60,7 @@ class MobileWorkflows:
                 seed=seed,
                 prefix=prefix,
             )
-        if workflow not in {"moss", "qwen", "i2i", "i2v", "video_head_swap"}:
+        if workflow not in {"moss", "h3_image", "qwen", "i2i", "i2v", "video_head_swap"}:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
             raise ValueError("请选择方图、横图或竖图")
@@ -71,6 +71,18 @@ class MobileWorkflows:
         if type(fast) is not bool:
             raise ValueError("快速模式必须为布尔值")
         self._validate_path(prefix)
+        if workflow == "h3_image":
+            from minimax.h3_image_workflow import H3ImageWorkflow
+
+            width, height = self.ASPECTS[aspect]
+            return H3ImageWorkflow(
+                self.repo_root,
+                prompt=prompt,
+                width=width,
+                height=height,
+                seed=seed,
+                filename_prefix=prefix,
+            ).build()
         if workflow == "moss":
             if not prompt.strip():
                 raise ValueError("请填写画面描述")
@@ -98,6 +110,21 @@ class MobileWorkflows:
                 raise ValueError("输入图片尺寸必须为正整数宽高")
             width, height = target_size
             if workflow == "i2i":
+                if edit_model == "h3_image":
+                    from minimax.h3_image_workflow import H3ImageWorkflow
+
+                    if reference is not None:
+                        self._validate_image_path(reference)
+                    return H3ImageWorkflow(
+                        self.repo_root,
+                        image=target,
+                        reference=reference,
+                        prompt=prompt,
+                        width=width,
+                        height=height,
+                        seed=seed,
+                        filename_prefix=prefix,
+                    ).build()
                 if edit_model == "moss":
                     from minimax.moss_edit import MossEdit
 
@@ -126,8 +153,8 @@ class MobileWorkflows:
 
     @staticmethod
     def validate_edit_model(workflow: str, edit_model: str) -> None:
-        if not isinstance(edit_model, str) or edit_model not in {"qwen", "moss"}:
-            raise ValueError("编辑模型必须选择千问或 MOSS")
+        if not isinstance(edit_model, str) or edit_model not in {"qwen", "moss", "h3_image"}:
+            raise ValueError("编辑模型必须选择千问、MOSS 或 H3-Image")
         if workflow != "i2i" and edit_model != "qwen":
             raise ValueError("仅图片编辑支持选择编辑模型")
 

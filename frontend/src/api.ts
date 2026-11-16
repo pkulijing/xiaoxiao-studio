@@ -1,5 +1,6 @@
 export type Workflow =
   | "moss"
+  | "h3_image"
   | "qwen"
   | "i2i"
   | "i2v"
@@ -11,7 +12,7 @@ export type Workflow =
   | "voice_chat"
   | "tts"
   | "voice_convert";
-export type EditModel = "qwen" | "moss";
+export type EditModel = "qwen" | "moss" | "h3_image";
 export type ImageFile = {
   id: string;
   name: string;

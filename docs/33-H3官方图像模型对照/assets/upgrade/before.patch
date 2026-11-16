@@ -1,0 +1,111 @@
+diff --git a/models/audio_encoders/put_audio_encoder_models_here b/models/audio_encoders/put_audio_encoder_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/background_removal/put_background_removal_models_here b/models/background_removal/put_background_removal_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/checkpoints/put_checkpoints_here b/models/checkpoints/put_checkpoints_here
+old mode 100644
+new mode 100755
+diff --git a/models/clip/put_clip_or_text_encoder_models_here b/models/clip/put_clip_or_text_encoder_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/clip_vision/put_clip_vision_models_here b/models/clip_vision/put_clip_vision_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/configs/anything_v3.yaml b/models/configs/anything_v3.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v1-inference.yaml b/models/configs/v1-inference.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v1-inference_clip_skip_2.yaml b/models/configs/v1-inference_clip_skip_2.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v1-inference_clip_skip_2_fp16.yaml b/models/configs/v1-inference_clip_skip_2_fp16.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v1-inference_fp16.yaml b/models/configs/v1-inference_fp16.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v1-inpainting-inference.yaml b/models/configs/v1-inpainting-inference.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v2-inference-v.yaml b/models/configs/v2-inference-v.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v2-inference-v_fp32.yaml b/models/configs/v2-inference-v_fp32.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v2-inference.yaml b/models/configs/v2-inference.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v2-inference_fp32.yaml b/models/configs/v2-inference_fp32.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/configs/v2-inpainting-inference.yaml b/models/configs/v2-inpainting-inference.yaml
+old mode 100644
+new mode 100755
+diff --git a/models/controlnet/put_controlnets_and_t2i_here b/models/controlnet/put_controlnets_and_t2i_here
+old mode 100644
+new mode 100755
+diff --git a/models/detection/put_detection_models_here b/models/detection/put_detection_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/diffusers/put_diffusers_models_here b/models/diffusers/put_diffusers_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/diffusion_models/put_diffusion_model_files_here b/models/diffusion_models/put_diffusion_model_files_here
+old mode 100644
+new mode 100755
+diff --git a/models/embeddings/put_embeddings_or_textual_inversion_concepts_here b/models/embeddings/put_embeddings_or_textual_inversion_concepts_here
+old mode 100644
+new mode 100755
+diff --git a/models/frame_interpolation/put_frame_interpolation_models_here b/models/frame_interpolation/put_frame_interpolation_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/geometry_estimation/put_geometry_estimation_models_here b/models/geometry_estimation/put_geometry_estimation_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/gligen/put_gligen_models_here b/models/gligen/put_gligen_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/hypernetworks/put_hypernetworks_here b/models/hypernetworks/put_hypernetworks_here
+old mode 100644
+new mode 100755
+diff --git a/models/latent_upscale_models/put_latent_upscale_models_here b/models/latent_upscale_models/put_latent_upscale_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/loras/put_loras_here b/models/loras/put_loras_here
+old mode 100644
+new mode 100755
+diff --git a/models/model_patches/put_model_patches_here b/models/model_patches/put_model_patches_here
+old mode 100644
+new mode 100755
+diff --git a/models/optical_flow/put_optical_flow_models_here b/models/optical_flow/put_optical_flow_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/photomaker/put_photomaker_models_here b/models/photomaker/put_photomaker_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/style_models/put_t2i_style_model_here b/models/style_models/put_t2i_style_model_here
+old mode 100644
+new mode 100755
+diff --git a/models/text_encoders/put_text_encoder_files_here b/models/text_encoders/put_text_encoder_files_here
+old mode 100644
+new mode 100755
+diff --git a/models/unet/put_unet_files_here b/models/unet/put_unet_files_here
+old mode 100644
+new mode 100755
+diff --git a/models/upscale_models/put_esrgan_and_other_upscale_models_here b/models/upscale_models/put_esrgan_and_other_upscale_models_here
+old mode 100644
+new mode 100755
+diff --git a/models/vae/put_vae_here b/models/vae/put_vae_here
+old mode 100644
+new mode 100755
+diff --git a/models/vae_approx/put_taesd_encoder_pth_and_taesd_decoder_pth_here b/models/vae_approx/put_taesd_encoder_pth_and_taesd_decoder_pth_here
+old mode 100644
+new mode 100755
+diff --git a/output/_output_images_will_be_put_here b/output/_output_images_will_be_put_here
+deleted file mode 100644
+index e69de29..0000000

@@ -1,0 +1,47 @@
+[
+  {
+    "file": "diffusion_models/minimax_h3_image_pruned_int8_convrot.safetensors",
+    "header_bytes": 102800,
+    "tensor_count": 978,
+    "dtypes": [
+      "BF16",
+      "F16",
+      "F32",
+      "I8",
+      "U8"
+    ],
+    "pdd_keys": [],
+    "metadata_keys": [
+      "config"
+    ],
+    "verification_scope": "header only; whole-file SHA256 pending download completion"
+  },
+  {
+    "file": "text_encoders/qwen3.5_9b_w4a8_gptq.safetensors",
+    "header_bytes": 199344,
+    "tensor_count": 1579,
+    "dtypes": [
+      "BF16",
+      "F32",
+      "F8_E4M3",
+      "I8",
+      "U8"
+    ],
+    "pdd_keys": [],
+    "metadata_keys": [
+      "format"
+    ],
+    "verification_scope": "header only; whole-file SHA256 pending download completion"
+  },
+  {
+    "file": "vae/minimax_h3_image_vae_fp16.safetensors",
+    "header_bytes": 46440,
+    "tensor_count": 416,
+    "dtypes": [
+      "F16"
+    ],
+    "pdd_keys": [],
+    "metadata_keys": [],
+    "verification_scope": "header only; whole-file SHA256 pending download completion"
+  }
+]

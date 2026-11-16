@@ -35,6 +35,7 @@ const statusNames: Record<Job["status"], string> = {
 };
 const workflowNames: Record<Workflow, string> = {
   moss: "MOSS 生图",
+  h3_image: "H3 生图",
   qwen: "千问换头",
   i2i: "图片编辑",
   i2v: "图生视频",
@@ -49,6 +50,7 @@ const workflowNames: Record<Workflow, string> = {
 };
 const submitNames: Record<Workflow, string> = {
   moss: "开始生成",
+  h3_image: "开始生成",
   qwen: "开始换头",
   i2i: "开始编辑",
   i2v: "生成视频",
@@ -62,6 +64,11 @@ const submitNames: Record<Workflow, string> = {
   voice_convert: "开始声音转换",
 };
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
+const editModelNames: Record<EditModel, string> = {
+  qwen: "千问",
+  moss: "MOSS",
+  h3_image: "H3-Image",
+};
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
@@ -81,7 +88,7 @@ export default function App() {
   const [seed, setSeed] = useState(draft?.seed ?? "");
   const [fast, setFast] = useState(draft?.fast ?? true);
   const [editModel, setEditModel] = useState<EditModel>(
-    draft?.edit_model === "moss" ? "moss" : "qwen",
+    draft?.edit_model === "moss" || draft?.edit_model === "h3_image" ? draft.edit_model : "qwen",
   );
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
@@ -352,7 +359,7 @@ export default function App() {
       job = confirmed;
     }
     savePending(null);
-    if (!["moss", "tts", "voice_convert"].includes(pending.payload.workflow)) {
+    if (!["moss", "h3_image", "tts", "voice_convert"].includes(pending.payload.workflow)) {
       if (pending.payload.workflow === "video_head_swap")
         setVideoTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       else setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
@@ -440,7 +447,7 @@ export default function App() {
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
   const validSeconds = Number.isInteger(seconds) && seconds >= 2 && seconds <= 8;
   const ready =
-    workflow === "moss"
+    workflow === "moss" || workflow === "h3_image"
       ? Boolean(prompt.trim())
       : workflow === "video_head_swap"
         ? Boolean(
@@ -668,8 +675,7 @@ export default function App() {
                     job.workflow !== "voice_chat"
                   )
                     setWorkflow(job.workflow);
-                  if (job.workflow === "i2i")
-                    setEditModel(job.edit_model === "moss" ? "moss" : "qwen");
+                  if (job.workflow === "i2i") setEditModel(job.edit_model ?? "qwen");
                   if (job.workflow === "voice_chat") setAudioView("call");
                   setView("studio");
                   setDomain(
@@ -704,7 +710,7 @@ export default function App() {
                 <p>
                   原任务：{workflowNames[pendingSubmission.payload.workflow]}
                   {pendingSubmission.payload.workflow === "i2i"
-                    ? ` · ${pendingSubmission.payload.edit_model === "moss" ? "MOSS" : "千问"}`
+                    ? ` · ${editModelNames[pendingSubmission.payload.edit_model ?? "qwen"]}`
                     : ""}
                   {pendingSubmission.payload.workflow === "i2v"
                     ? ` · ${pendingSubmission.payload.seconds ?? 5} 秒`
@@ -914,19 +920,22 @@ export default function App() {
                           target_id:
                             workflow === "video_head_swap"
                               ? (videoTarget?.id ?? null)
-                              : workflow !== "moss"
+                              : workflow !== "moss" && workflow !== "h3_image"
                                 ? (target?.id ?? null)
                                 : null,
                           reference_id:
-                            workflow === "qwen" || workflow === "video_head_swap"
+                            workflow === "qwen" ||
+                            workflow === "video_head_swap" ||
+                            (workflow === "i2i" && editModel === "h3_image")
                               ? (reference?.id ?? null)
                               : null,
                           fast:
                             workflow === "video_head_swap" ||
-                            (workflow === "i2i" && editModel === "moss")
+                            workflow === "h3_image" ||
+                            (workflow === "i2i" && editModel !== "qwen")
                               ? false
                               : fast,
-                          ...(workflow === "i2i" && editModel === "moss"
+                          ...(workflow === "i2i" && editModel !== "qwen"
                             ? { edit_model: editModel }
                             : {}),
                           ...(workflow === "i2v" ? { seconds } : {}),
@@ -937,8 +946,11 @@ export default function App() {
                     });
                   }}
                 >
-                  {workflow === "moss" ? (
+                  {workflow === "moss" || workflow === "h3_image" ? (
                     <>
+                      {workflow === "h3_image" && (
+                        <p className="hint">H3-Image · 约4MP，使用本地提示词整理，生成较慢。</p>
+                      )}
                       <label htmlFor="prompt">画面描述</label>
                       <textarea
                         id="prompt"
@@ -1008,8 +1020,12 @@ export default function App() {
                           >
                             <option value="qwen">千问</option>
                             <option value="moss">MOSS</option>
+                            <option value="h3_image">H3-Image</option>
                           </select>
                           {editModel === "moss" && <p className="hint">MOSS 图片编辑 · 质量档</p>}
+                          {editModel === "h3_image" && (
+                            <p className="hint">H3-Image · 约4MP，本地整理编辑指令，生成较慢。</p>
+                          )}
                         </>
                       )}
                       {imageInput(
@@ -1018,6 +1034,14 @@ export default function App() {
                         workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
                         target,
                       )}
+                      {workflow === "i2i" &&
+                        editModel === "h3_image" &&
+                        imageInput(
+                          "reference",
+                          "参考图片（可选）",
+                          "提供衣服、人物或场景；指令中用图1、图2区分",
+                          reference,
+                        )}
                       <p className="hint">
                         支持 JPEG、PNG、WebP，最大 20 MB。HEIC 请先转成 JPEG。输入图片最长边限制为
                         1024。
@@ -1232,7 +1256,7 @@ export default function App() {
                       <span>
                         {workflowNames[job.workflow]}
                         {job.workflow === "i2i"
-                          ? ` · ${job.edit_model === "moss" ? "MOSS" : "千问"}`
+                          ? ` · ${editModelNames[job.edit_model ?? "qwen"]}`
                           : ""}
                         {job.workflow === "lip_sync"
                           ? ` · ${job.lip_sync_model === "h3" ? "MiniMax H3" : "SoulX Pro"}`

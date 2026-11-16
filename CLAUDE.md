@@ -61,6 +61,8 @@ prompt 之类的值被提升到实例节点上。改内层节点不生效，要�
 
 ### 长驻服务与 worktree
 
+本项目只维护现有一套 ComfyUI 实例。新模型需要较新版本时，优先升级这套实例并验证、必要时回退；不能仅因版本要求不同就另建 ComfyUI checkout、环境或服务实例。另起实例须有用户明确授权。用户已说明这是个人实验环境，可以接受升级期间服务中断。
+
 `scripts/_paths.sh` 统一解析路径：**ComfyUI 与权重取主 checkout，配置取当前树**。
 每轮在独立 worktree 开发，而 `third_party/` 与 `models/` 都在 gitignore 里、worktree 里是空的；
 反过来，配置若也取主 checkout，就会出现「在 worktree 里改了 `extra_model_paths.yaml`、

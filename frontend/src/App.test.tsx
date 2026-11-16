@@ -2,6 +2,93 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
+
+it("H3文生图可从图片页提交且不携带旧的参考图", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/jobs" && options?.method === "POST") {
+      return Response.json({
+        ...JSON.parse(String(options.body)),
+        status: "queued",
+        inputs: [],
+        outputs: [],
+        created_at: "2026-11-16",
+        error: null,
+      });
+    }
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "H3 生图" }));
+  await userEvent.type(screen.getByLabelText("画面描述"), "蓝色毛衣的人像");
+  await userEvent.click(screen.getByRole("button", { name: "开始生成" }));
+  await waitFor(() => {
+    const call = api.mock.calls.find(
+      ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+    );
+    expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+      workflow: "h3_image",
+      target_id: null,
+      reference_id: null,
+    });
+  });
+});
+
+it("H3编辑保留草稿模型、提交可选参考且不套用千问快速档", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/jobs" && options?.method === "POST") {
+      return Response.json({
+        ...JSON.parse(String(options.body)),
+        status: "queued",
+        inputs: [],
+        outputs: [],
+        created_at: "2026-11-16",
+        error: null,
+      });
+    }
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  localStorage.setItem(
+    "studio-draft",
+    JSON.stringify({
+      workflow: "i2i",
+      edit_model: "h3_image",
+      prompt: "换成蓝毛衣",
+      aspect: "portrait",
+      seed: "42",
+      fast: true,
+      seconds: 5,
+    }),
+  );
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "a", name: "a.png", width: 768, height: 1024, deleted: false },
+      reference: { id: "b", name: "b.png", width: 768, height: 1024, deleted: false },
+    }),
+  );
+  render(<App />);
+  expect(await screen.findByLabelText("编辑模型")).toHaveValue("h3_image");
+  expect(screen.getByText("参考图片（可选）")).toBeInTheDocument();
+  expect(screen.queryByLabelText(/快速模式/)).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "开始编辑" }));
+  await waitFor(() => {
+    const call = api.mock.calls.find(
+      ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+    );
+    expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+      workflow: "i2i",
+      edit_model: "h3_image",
+      target_id: "a",
+      reference_id: "b",
+      fast: false,
+    });
+  });
+});
+
 import type { Job } from "./api";
 
 afterEach(() => vi.restoreAllMocks());

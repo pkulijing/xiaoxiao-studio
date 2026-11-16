@@ -1,0 +1,58 @@
+{
+  "system": {
+    "os": "linux",
+    "ram_total": 67088855040,
+    "ram_free": 53127847936,
+    "comfyui_version": "0.45.0",
+    "required_frontend_version": "1.58.5",
+    "installed_templates_version": "0.11.105",
+    "required_templates_version": "0.11.105",
+    "comfy_package_versions": [
+      {
+        "name": "comfyui-frontend-package",
+        "installed": "1.58.5",
+        "required": "1.58.5"
+      },
+      {
+        "name": "comfyui-workflow-templates",
+        "installed": "0.11.105",
+        "required": "0.11.105"
+      },
+      {
+        "name": "comfyui-embedded-docs",
+        "installed": "0.5.16",
+        "required": "0.5.16"
+      },
+      {
+        "name": "comfy-aimdo",
+        "installed": "0.6.0",
+        "required": "0.6.0"
+      },
+      {
+        "name": "comfy-kitchen",
+        "installed": "0.2.41",
+        "required": "0.2.41"
+      }
+    ],
+    "python_version": "3.12.13 (main, Apr  7 2026, 20:45:25) [Clang 22.1.1 ]",
+    "pytorch_version": "2.13.0+cu130",
+    "embedded_python": false,
+    "deploy_environment": "local-git",
+    "argv": [
+      "/home/jing/Developer/minimax/third_party/ComfyUI/main.py",
+      "--extra-model-paths-config",
+      "/home/jing/Developer/minimax/configs/extra_model_paths.yaml"
+    ]
+  },
+  "devices": [
+    {
+      "name": "cuda:0 NVIDIA GeForce RTX 4090 : cudaMallocAsync",
+      "type": "cuda",
+      "index": 0,
+      "vram_total": 25217400832,
+      "vram_free": 24226627584,
+      "torch_vram_total": 0,
+      "torch_vram_free": 0
+    }
+  ]
+}

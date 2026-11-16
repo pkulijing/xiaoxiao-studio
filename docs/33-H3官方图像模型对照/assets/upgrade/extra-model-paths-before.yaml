@@ -1,0 +1,54 @@
+# 把本仓 models/MiniMax-H3/ 下的权重接给 ComfyUI，避免把 70 GB 复制或软链进
+# ComfyUI 自己的 models/ 目录。ComfyUI 原生支持这套配置，启动时用
+# --extra-model-paths-config 指向本文件即可。
+#
+# 下载落盘的目录结构与 ComfyUI 的目录约定同构，所以各键都是相对 base_path 的同名子目录。
+minimax_h3:
+  base_path: /home/jing/Developer/minimax/models/MiniMax-H3
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+
+# SeedVR2：视频超分模型，H3 自己没有超分能力（ComfyUI 的 H3 扩展只有 4 个节点，
+# 无 upscale 分支），480P → 1080P 这一步靠它。ComfyUI v0.30.0 原生内置该模型，
+# 无需任何 custom node。
+#
+# 单独一个顶层段而非并进 minimax_h3，是因为它不属于 H3、权重也在独立目录。
+# 同名键（diffusion_models / vae）不会互相覆盖：load_extra_path_config() 对每个
+# 段逐键调 add_model_folder_path()，后者走 paths.append()，两段的路径合并进同一
+# 张搜索表。
+seedvr2:
+  base_path: /home/jing/Developer/minimax/models/SeedVR2
+  diffusion_models: diffusion_models
+  vae: vae
+
+# ── 生图链路 ──────────────────────────────────────────────────────
+# 视频生成的常见做法是先出一张图、再从图出发生成视频（MicroCinema 的
+# divide-and-conquer：画质交给图像模型，运动交给视频模型）。下面两段就是这条链路的
+# 上游，产物直接喂给 H3 的 I2V。
+
+# 文生图：阿里通义 Z-Image-Turbo，6B S3-DiT 蒸馏版。ComfyUI 全库开源文生图模板里
+# 热度第一。它在 ComfyUI 里走 Lumina2 的模型分支（comfy/supported_models.py 的
+# `class ZImage(Lumina2)`），所以 CLIPLoader 的 type 填 lumina2 而非 z_image。
+z_image:
+  base_path: /home/jing/Developer/minimax/models/Z-Image
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+
+# 图生图：Qwen-Image-Edit-2511，指令式图像编辑。
+# 多一个 loras 键：Lightning 4 步 LoRA 把采样步数从 40 压到 4，是本项目第一次用到
+# loras 这个目录，前面三段都没有。
+qwen_image_edit:
+  base_path: /home/jing/Developer/minimax/models/Qwen-Image-Edit
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+  loras: loras
+
+# 两阶段串联复用主 checkout 的同一份 MOSS 权重。
+moss_image:
+  base_path: /home/jing/Developer/minimax/models/MOSS-Image
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae

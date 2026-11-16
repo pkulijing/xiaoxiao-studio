@@ -641,6 +641,12 @@ class MobileService:
                     if workflow in {"qwen", "video_head_swap"}
                     else ("target_id",)
                 )
+                if (
+                    workflow == "i2i"
+                    and edit_model == "h3_image"
+                    and payload.get("reference_id") is not None
+                ):
+                    roles += ("reference_id",)
                 for key in roles:
                     file_id = payload.get(key)
                     if not file_id:
@@ -739,8 +745,10 @@ class MobileService:
             }
             if workflow == "i2i":
                 job["edit_model"] = edit_model
-                if edit_model == "moss":
+                if edit_model in {"moss", "h3_image"}:
                     job["fast"] = False
+            if workflow == "h3_image":
+                job["fast"] = False
             if workflow in {"tts", "voice_convert"}:
                 job.update(
                     audio_options,
