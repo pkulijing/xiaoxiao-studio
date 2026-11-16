@@ -1,7 +1,7 @@
 # 语音图片 Agent · 计划
 
-> 状态：功能已实现并通过8189正式站验收；开发树Epic归属待作者确认。按用户要求先完成代码与CPU验证，待第31轮测试结束释放GPU后完成隔离验收；用户继续后，在原通话结束时发布并复验。
-> 工作树：`/home/jing/Developer/minimax/.worktrees/round32-voice-image-agent`
+> 状态：已完成，功能通过8189正式站验收，开发树归入用户确认的“本地推理链路”。按用户要求先完成代码与CPU验证，待第31轮测试结束释放GPU后完成隔离验收；用户继续后，在原通话结束时发布并复验。
+> 开发工作树（收尾前）：`/home/jing/Developer/minimax/.worktrees/round32-voice-image-agent`
 > 分支：`round32-voice-image-agent`；起始基线：`84ff158`。
 > 第31轮正式验收后以FF接入`b688f9a`，沿用其语音续接；无需改写历史。
 > 仓库无remote，无法fetch，轮次按本地文档、在途分支和其他工作树三源核算。
