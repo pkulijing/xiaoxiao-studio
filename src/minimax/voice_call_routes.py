@@ -67,6 +67,8 @@ def register_voice_call_routes(app, service):
 
             sender = asyncio.create_task(deliver())
             credit = 64000
+            traffic_credit = 256000
+            dropping = False
             previous = service.config.monotonic()
             authenticated_at = previous
             controls = 0
@@ -84,10 +86,24 @@ def register_voice_call_routes(app, service):
                     return
                 if "bytes" in message and message["bytes"] is not None:
                     data = message["bytes"]
-                    credit = min(64000, credit + max(0, now - previous) * 32000) - len(data)
+                    if len(data) % 2 or len(data) > 65536:
+                        raise ValueError("音频须为有界PCM16块")
+                    elapsed = max(0, now - previous)
+                    credit = min(64000, credit + elapsed * 32000)
+                    # 传输突发与持续洪泛分开处理；跳过过量旧音频仍保持会话。
+                    traffic_credit = min(256000, traffic_credit + elapsed * 128000) - len(data)
                     previous = now
-                    if credit < 0:
-                        raise ValueError("音频发送过快，请重新开始通话")
+                    if traffic_credit < 0:
+                        raise ValueError("音频持续超出传输上限，请重新开始通话")
+                    if len(data) > credit:
+                        if not dropping:
+                            await asyncio.to_thread(
+                                call.control, {"type": "audio_gap"}, lease=lease
+                            )
+                        dropping = True
+                        continue
+                    credit -= len(data)
+                    dropping = False
                     await asyncio.to_thread(call.feed, data, lease=lease)
                 elif message.get("text") is not None:
                     controls += 1

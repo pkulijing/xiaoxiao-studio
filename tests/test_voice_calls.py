@@ -240,3 +240,28 @@ def test_fully_heard_answer_allows_short_question_before_worker_loop_resumes(cal
         assert connection.latest != previous
     finally:
         release.set()
+
+
+def test_audio_gap_discards_partial_utterance_without_ending_call(call):
+    connection, runner, _ = call
+    connection.feed(pcm(0.3, 2000))
+    connection.control({"type": "audio_gap"})
+    connection.feed(pcm(0.7))
+    assert connection.pending is None
+    assert not runner.histories
+    assert not connection.stop.is_set()
+    speak(connection)
+    assert until(connection, "turn_end")[0]["status"] == "completed"
+
+
+def test_audio_gap_notice_is_queued_after_earlier_speech_events(call):
+    connection, _, _ = call
+    connection.feed(pcm(0.3, 2000))
+    connection.control({"type": "audio_gap"})
+    events = []
+    while not connection.events.empty():
+        events.append(connection.events.get_nowait())
+    kinds = [event["type"] for event in events]
+    assert "speech_start" in kinds
+    assert "input_gap" in kinds
+    assert kinds.index("speech_start") < kinds.index("input_gap")

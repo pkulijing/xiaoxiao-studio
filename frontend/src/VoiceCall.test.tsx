@@ -347,3 +347,25 @@ it("断线会释放麦克风和声音，不自动新建连接", async () => {
   expect(screen.getByRole("alert")).toHaveTextContent("未自动重发");
   expect(Socket.instances).toHaveLength(1);
 });
+
+it("发送积压不结束通话，网络恢复后继续采音；挂断清理待发送任务", async () => {
+  const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => {
+    socket.open();
+    socket.message({ type: "phase", phase: "ready" });
+    socket.bufferedAmount = 130000;
+    audio.packet?.(new ArrayBuffer(2560));
+  });
+  expect(audio.captureClose).not.toHaveBeenCalled();
+  expect(socket.close).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "挂断" })).toBeInTheDocument();
+  act(() => {
+    socket.bufferedAmount = 0;
+  });
+  await waitFor(() => expect(socket.send).toHaveBeenLastCalledWith(expect.any(ArrayBuffer)));
+  unmount();
+  expect(audio.captureClose).toHaveBeenCalledOnce();
+});

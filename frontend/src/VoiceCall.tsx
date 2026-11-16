@@ -7,6 +7,7 @@ import { readStored } from "./storage";
 import { CharacterImage, VoiceImages } from "./VoiceImages";
 import { VoiceCapture } from "./voiceCapture";
 import { type VoiceAudioPacket, VoicePlayback } from "./voicePlayback";
+import { VoiceUpload } from "./voiceUpload";
 
 const phaseNames: Record<string, string> = {
   connecting: "连接中",
@@ -39,6 +40,7 @@ type Draft = {
 type Turn = { id: string; user: string; reply: string; status: string };
 type Runtime = {
   capture: VoiceCapture;
+  upload: VoiceUpload;
   player: VoicePlayback;
   socket: WebSocket | null;
   turn: string | null;
@@ -55,6 +57,7 @@ function dispose(runtime: Runtime, end = false) {
   runtime.closed = true;
   runtime.ready = false;
   if (runtime.connectTimer) clearTimeout(runtime.connectTimer);
+  runtime.upload.close();
   runtime.capture.close();
   runtime.player.close();
   if (runtime.socket) {
@@ -92,6 +95,7 @@ export function VoiceCall({
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
+  const [inputNotice, setInputNotice] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
@@ -238,6 +242,7 @@ export function VoiceCall({
     setActive(true);
     setMuted(false);
     setError("");
+    setInputNotice("");
     if (!target) {
       setTurns([]);
       setJob(null);
@@ -255,16 +260,21 @@ export function VoiceCall({
         if (!current.closed && !current.generating && mounted.current) setPhase("ready");
       },
     );
+    const upload = new VoiceUpload(
+      () => current.socket,
+      () => {
+        if (!current.closed && mounted.current)
+          setInputNotice("网络或录音短暂卡顿，已跳过积压音频；恢复后请重说刚才那句话，无需挂断。");
+      },
+      () => fail(current, "音频连接无法发送，请继续原对话。"),
+    );
     const capture = new VoiceCapture((packet) => {
       if (current.closed || !current.ready || current.socket?.readyState !== 1) return;
-      if (current.socket.bufferedAmount > 128000) {
-        fail(current, "网络发送积压，已停止录音；请重新开始通话。");
-        return;
-      }
-      current.socket.send(packet);
+      upload.push(packet);
     });
     current = {
       capture,
+      upload,
       player,
       socket: null,
       turn: null,
@@ -331,7 +341,10 @@ export function VoiceCall({
               current.ready = true;
               if (!current.player.playing) setPhase("ready");
             } else setPhase(value.phase);
+          } else if (value.type === "input_gap") {
+            setInputNotice("网络短暂卡顿，已跳过积压音频；请重说刚才那句话，无需挂断。");
           } else if (value.type === "speech_start") {
+            setInputNotice("");
             const previousTurn = current.turn;
             if (previousTurn && (current.generating || player.playing))
               editTurn(previousTurn, { status: "interrupted" });
@@ -525,6 +538,7 @@ export function VoiceCall({
               type="button"
               onClick={() => {
                 const next = !muted;
+                runtime.current?.upload.clear();
                 runtime.current?.capture.mute(next);
                 if (runtime.current?.socket?.readyState === 1)
                   runtime.current.socket.send(JSON.stringify({ type: "mute", muted: next }));
@@ -540,6 +554,7 @@ export function VoiceCall({
         )}
       </div>
       {unavailable && <p className="hint">{unavailable}</p>}
+      {active && inputNotice && <output>{inputNotice}</output>}
       {error && <p role="alert">{error}</p>}
       {job && <VoiceImages job={job} />}
       {turns.length > 0 && (

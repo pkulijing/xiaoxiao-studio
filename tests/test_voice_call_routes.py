@@ -131,3 +131,58 @@ def test_socket_rejects_oversized_or_invalid_pcm_and_stops_call(setup):
                     break
         app.state.service.voice_calls.current.wait()
         assert runner.closed
+
+
+def test_socket_recovers_from_bunched_audio_but_rejects_unbounded_flood(setup):
+    config, gateway, _ = setup
+    now = [1000.0]
+    config.monotonic = lambda: now[0]
+    app = create_app(config, gateway, poll=False)
+    app.state.service.voice_calls.factory = lambda _: Runner()
+    with TestClient(app) as client:
+        csrf = client.post("/api/login", json={"password": config.password}).json()["csrf_token"]
+        with client.websocket_connect(
+            "/api/voice-calls/ws", headers={"origin": "http://testserver"}
+        ) as ws:
+            ws.send_json({"type": "start", "id": str(uuid4()), "instruct": "voice", "csrf": csrf})
+            while True:
+                event = ws.receive_json()
+                if event["type"] == "phase" and event["phase"] == "ready":
+                    break
+            # 三秒静音集中到达，超过正常两秒突发预算，但不是无限洪泛。
+            for _ in range(38):
+                ws.send_bytes(bytes(2560))
+            while True:
+                event = ws.receive_json()
+                if event["type"] in {"input_gap", "error"}:
+                    assert event["type"] == "input_gap"
+                    break
+            call = app.state.service.voice_calls.current
+            assert not call.stop.is_set()
+            # 文字回答作有序屏障，确认前面的突发音频已全部处理。
+            ws.send_json({"type": "text", "id": str(uuid4()), "text": "测试连接"})
+            while True:
+                event = ws.receive_json()
+                if event["type"] == "turn_end":
+                    ws.send_json({"type": "played", "turn_id": event["turn_id"], "samples": 4800})
+                    break
+            # 等待补充预算，再经同一连接完成一次真实控制器回答。
+            now[0] += 4
+            ws.send_json({"type": "audio_gap"})
+            data = pcm(0.4, 2000) + pcm(0.7)
+            for offset in range(0, len(data), 2560):
+                ws.send_bytes(data[offset : offset + 2560])
+            while True:
+                event = ws.receive_json()
+                if event["type"] == "turn_end":
+                    assert event["status"] == "completed"
+                    break
+                assert event["type"] != "error"
+            for _ in range(130):
+                ws.send_bytes(bytes(2560))
+            while True:
+                event = ws.receive_json()
+                if event["type"] == "error":
+                    assert event["fatal"]
+                    break
+            assert call.stop.wait(3)

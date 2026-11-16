@@ -312,6 +312,9 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                     raise ValueError("静音状态无效")
                 self.muted = value["muted"]
                 self.vad.reset()
+            elif kind == "audio_gap":
+                self.vad.reset()
+                self.push({"type": "input_gap"})
             elif kind == "text":
                 text = value.get("text")
                 identifier = AvatarChat.identifier(value.get("id"))
