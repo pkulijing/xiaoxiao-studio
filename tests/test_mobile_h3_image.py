@@ -85,7 +85,7 @@ def test_empty_expansion_does_not_become_a_completed_website_image(setup, expans
             "edit_model": "h3_image",
             "target_id": service.upload(image_bytes(), "a.png")["id"],
         }
-    job = service.submit(job_payload(workflow=workflow, **options))
+    job = service.submit(job_payload(workflow=workflow, enhance=True, **options))
     result = complete_h3(config, fake, service, job, expansion=expansion)
     assert result["status"] == "failed"
     assert "扩写" in result["error"]

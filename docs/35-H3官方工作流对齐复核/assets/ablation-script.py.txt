@@ -1,0 +1,46 @@
+import copy,hashlib,json,time
+from pathlib import Path
+from PIL import Image
+from minimax.comfy_client import ComfyClient
+from minimax.h3_image_workflow import H3ImageWorkflow
+ROOT=Path('/home/jing/Developer/minimax')
+OUT=ROOT/'docs/33-H3官方图像模型对照/assets/results/official-recheck'
+original=ROOT/'docs/33-H3官方图像模型对照/assets/results/website'
+job=json.loads((original/'edit-job.json').read_text());history=json.loads((original/'edit-history.json').read_text())
+caption=H3ImageWorkflow.expanded_caption(history)
+old=copy.deepcopy(job['graph'])
+for key in ('11','12','13','14'):old.pop(key,None)
+old['4']['inputs']['prompt']=caption
+corrected=copy.deepcopy(old)
+corrected['56']={'class_type':'ResizeImageMaskNode','inputs':{'input':['9',0],'resize_type':'scale total pixels','resize_type.megapixels':4,'scale_method':'area'}}
+corrected['48']={'class_type':'ResizeImageMaskNode','inputs':{'input':['56',0],'resize_type':'scale to multiple','resize_type.multiple':32,'scale_method':'area'}}
+corrected['4']['inputs']['images.image_1']=['48',0]
+official=json.loads((ROOT/'.playwright-mcp/h3-official-edit-api.json').read_text())
+(OUT/'official-graphToPrompt-original.json').write_text(json.dumps(official,ensure_ascii=False,indent=2)+'\n')
+official['45']['inputs']['image']=old['9']['inputs']['image']
+official['43']['inputs']['value']=job['prompt']
+official['38']['inputs']['seed']=43
+official['63']={'class_type':'LoadImage','inputs':{'image':old['10']['inputs']['image']}}
+official['34']['inputs']['images.image2']=['63',0]
+official['32']['inputs']['images.image_2']=['63',0]
+official['65']={'class_type':'PreviewAny','inputs':{'source':['34',0]}}
+official['66']={'class_type':'SaveImage','inputs':{'images':['48',0],'filename_prefix':'round33/recheck-prepared-input'}}
+client=ComfyClient(timeout=30)
+def run(name,graph,save_node):
+ folder=OUT/name;folder.mkdir(exist_ok=False)
+ graph=copy.deepcopy(graph);graph[save_node]['inputs']['filename_prefix']='round33/recheck-'+name
+ (folder/'prompt.json').write_text(json.dumps(graph,ensure_ascii=False,indent=2)+'\n')
+ q=client._request('/queue');assert not q['queue_running'] and not q['queue_pending'],'Shared queue is active'
+ start=time.monotonic();id=client.submit(graph);(folder/'prompt-id.txt').write_text(id+'\n');print('START',name,id,flush=True)
+ h=client.wait(id,timeout=900,poll_interval=1)
+ (folder/'history.json').write_text(json.dumps(h,ensure_ascii=False,indent=2)+'\n')
+ outputs=[]
+ for item in h['outputs'][save_node]['images']:
+  p=ROOT/'third_party/ComfyUI/output'/item['subfolder']/item['filename'];data=p.read_bytes();(folder/p.name).write_bytes(data)
+  with Image.open(p) as im:size=im.size;pixels=hashlib.sha256(im.convert('RGB').tobytes()).hexdigest()
+  outputs.append({'path':str(p),'size':size,'sha256':hashlib.sha256(data).hexdigest(),'rgb_sha256':pixels})
+ report={'name':name,'prompt_id':id,'elapsed_seconds':time.monotonic()-start,'outputs':outputs}
+ (folder/'report.json').write_text(json.dumps(report,indent=2)+'\n');print('END',name,json.dumps(report),flush=True)
+run('official-dual-s43',official,'9')
+run('fixed-caption-original-input',old,'8')
+run('fixed-caption-upscaled-input',corrected,'8')

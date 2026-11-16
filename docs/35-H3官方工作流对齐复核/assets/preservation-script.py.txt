@@ -1,0 +1,21 @@
+import hashlib,json,sqlite3,sys
+from pathlib import Path
+main=Path('/home/jing/Developer/minimax'); out=Path(sys.argv[1]);out.mkdir(parents=True,exist_ok=True)
+db=sqlite3.connect(main/'.mobile-data/mobile.sqlite3')
+if sys.argv[2]=='before':
+ backup=sqlite3.connect(main/'.mobile-data/round35-before-deploy.sqlite3');db.backup(backup);backup.close()
+report={}
+for (table,) in db.execute("select name from sqlite_master where type='table' and name not like 'sqlite_%'"):
+ rows={}
+ for row in db.execute('SELECT * FROM "'+table+'"'):
+  key=hashlib.sha256(json.dumps(row[:3] if table=='refs' else row[:1],ensure_ascii=False).encode()).hexdigest()
+  rows[key]=hashlib.sha256(json.dumps(row,ensure_ascii=False).encode()).hexdigest()
+ report[table]=rows
+if sys.argv[2]=='after':
+ before=json.loads((out/'before-row-hashes.json').read_text());check={}
+ for table,old in before.items():
+  now=report[table]; missing=[k for k,v in old.items() if now.get(k)!=v]
+  check[table]={'before':len(old),'after':len(now),'unchanged':len(old)-len(missing),'changed_or_missing':len(missing)}
+ (out/'preservation.json').write_text(json.dumps(check,indent=2)+'\n');assert all(v['changed_or_missing']==0 for v in check.values()),check
+(out/(sys.argv[2]+'-row-hashes.json')).write_text(json.dumps(report,ensure_ascii=False,indent=2)+'\n')
+print({t:len(r) for t,r in report.items()})

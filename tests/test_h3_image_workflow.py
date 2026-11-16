@@ -44,10 +44,10 @@ def test_two_reference_order_is_shared_by_local_expander_and_image_conditioning(
     ).build()
     assert graph["9"]["inputs"]["image"] == "assets/a.png [output]"
     assert graph["10"]["inputs"]["image"] == "assets/b.png"
-    for index, node in enumerate(("9", "10"), 1):
+    for index, node in enumerate(("16", "10"), 1):
         assert graph["4"]["inputs"][f"images.image_{index}"] == [node, 0]
         assert graph["12"]["inputs"][f"images.image{index}"] == [node, 0]
-    assert (graph["4"]["inputs"]["width"], graph["4"]["inputs"]["height"]) == (1760, 2368)
+    assert (graph["4"]["inputs"]["width"], graph["4"]["inputs"]["height"]) == (["17", 0], ["17", 1])
     assert "图1换成图2的毛衣" in graph["12"]["inputs"]["prompt"]
     assert "{input text}" not in graph["12"]["inputs"]["prompt"]
     assert graph["4"]["inputs"]["prompt"] == ["13", 0]
@@ -121,5 +121,7 @@ def test_native_caption_extraction_accepts_nonempty_json_inside_code_fences():
     "size,ratio", [((1024, 1024), "1:1"), ((1024, 576), "16:9"), ((768, 1024), "3:4")]
 )
 def test_requested_canvas_ratio_is_forwarded_to_local_expander(size, ratio):
-    graph = H3ImageWorkflow(ROOT, prompt="坐在桌前", width=size[0], height=size[1]).build()
+    graph = H3ImageWorkflow(
+        ROOT, prompt="坐在桌前", width=size[0], height=size[1], enhance=True
+    ).build()
     assert f"User Aspect Ratio Selection: {ratio}" in graph["12"]["inputs"]["prompt"]

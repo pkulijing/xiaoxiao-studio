@@ -19,7 +19,13 @@ import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
-import { type ComposerDraft, type PendingSubmission, readSelection, readStored } from "./storage";
+import {
+  type ComposerDraft,
+  type PendingSubmission,
+  readPendingSubmission,
+  readSelection,
+  readStored,
+} from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
@@ -91,6 +97,12 @@ export default function App() {
   const [editModel, setEditModel] = useState<EditModel>(
     draft?.edit_model === "moss" || draft?.edit_model === "h3_image" ? draft.edit_model : "qwen",
   );
+  const [h3T2iEnhance, setH3T2iEnhance] = useState(
+    draft?.workflow === "h3_image" ? (draft.enhance ?? true) : false,
+  );
+  const [h3EditEnhance, setH3EditEnhance] = useState(
+    draft?.workflow === "i2i" && draft.edit_model === "h3_image" ? (draft.enhance ?? true) : true,
+  );
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
@@ -144,7 +156,7 @@ export default function App() {
   const [jobResults, setJobResults] = useState<JobDeleteResult[]>([]);
   const [theme, setTheme] = useState(() => localStorage.getItem("studio-theme") || "dark");
   const [pendingSubmission, setPendingSubmission] = useState<PendingSubmission | null>(() =>
-    readStored("studio-pending"),
+    readPendingSubmission(),
   );
   const pendingRef = useRef(pendingSubmission);
   const savePending = useCallback((value: PendingSubmission | null) => {
@@ -248,9 +260,26 @@ export default function App() {
         fast,
         seconds,
         edit_model: editModel,
+        enhance:
+          workflow === "h3_image"
+            ? h3T2iEnhance
+            : workflow === "i2i" && editModel === "h3_image"
+              ? h3EditEnhance
+              : undefined,
       }),
     );
-  }, [workflow, prompt, headSwapDescription, aspect, seed, fast, seconds, editModel]);
+  }, [
+    workflow,
+    prompt,
+    headSwapDescription,
+    aspect,
+    seed,
+    fast,
+    seconds,
+    editModel,
+    h3T2iEnhance,
+    h3EditEnhance,
+  ]);
   const csrf = session?.csrf_token ?? null;
   useEffect(() => {
     const requireLogin = () => {
@@ -678,6 +707,9 @@ export default function App() {
                   )
                     setWorkflow(job.workflow);
                   if (job.workflow === "i2i") setEditModel(job.edit_model ?? "qwen");
+                  if (job.workflow === "h3_image") setH3T2iEnhance(job.enhance ?? true);
+                  if (job.workflow === "i2i" && job.edit_model === "h3_image")
+                    setH3EditEnhance(job.enhance ?? true);
                   if (job.workflow === "voice_chat") setAudioView("call");
                   setView("studio");
                   setDomain(
@@ -942,6 +974,11 @@ export default function App() {
                           ...(workflow === "i2i" && editModel !== "qwen"
                             ? { edit_model: editModel }
                             : {}),
+                          ...(workflow === "h3_image"
+                            ? { enhance: h3T2iEnhance }
+                            : workflow === "i2i" && editModel === "h3_image"
+                              ? { enhance: h3EditEnhance }
+                              : {}),
                           ...(workflow === "i2v" ? { seconds } : {}),
                         },
                       };
@@ -954,7 +991,7 @@ export default function App() {
                     <>
                       {workflow === "h3_image" && (
                         <p className="hint">
-                          H3-Image 实验入口 · 约4MP，人物构图可能不稳定，生成较慢。
+                          H3-Image 实验入口 · 约4MP，生成较慢；高级设置可选择提示词扩写。
                         </p>
                       )}
                       <label htmlFor="prompt">画面描述</label>
@@ -1031,7 +1068,7 @@ export default function App() {
                           {editModel === "moss" && <p className="hint">MOSS 图片编辑 · 质量档</p>}
                           {editModel === "h3_image" && (
                             <p className="hint">
-                              H3-Image 实验入口 · 约4MP。实测出现过重影和身份变化，生成较慢。
+                              H3-Image 实验入口 · 约4MP，支持双图参考；高级设置可选择提示词扩写。
                             </p>
                           )}
                         </>
@@ -1119,6 +1156,28 @@ export default function App() {
                       placeholder="每次一点新惊喜"
                     />
                     {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
+                    {(workflow === "h3_image" ||
+                      (workflow === "i2i" && editModel === "h3_image")) && (
+                      <>
+                        <label className="check" htmlFor="h3-enhance">
+                          <input
+                            id="h3-enhance"
+                            type="checkbox"
+                            checked={workflow === "h3_image" ? h3T2iEnhance : h3EditEnhance}
+                            onChange={(event) =>
+                              workflow === "h3_image"
+                                ? setH3T2iEnhance(event.target.checked)
+                                : setH3EditEnhance(event.target.checked)
+                            }
+                          />
+                          提示词扩写
+                        </label>
+                        <p className="hint">
+                          适合简短指令，会增加等待时间。关闭时直接使用填写的详细提示词，推荐英文；编辑可用
+                          &lt;Picture 1&gt;、&lt;Picture 2&gt; 指代图片。
+                        </p>
+                      </>
+                    )}
                     {(workflow === "qwen" || (workflow === "i2i" && editModel === "qwen")) && (
                       <label className="check" htmlFor="fast">
                         <input

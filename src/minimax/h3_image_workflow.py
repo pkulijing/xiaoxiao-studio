@@ -1,4 +1,4 @@
-"""H3-Image 原生六步文生图／参考图编辑，默认使用本地提示词扩写。"""
+"""H3-Image 原生六步文生图／参考图编辑，按模式选择本地提示词扩写。"""
 
 import json
 import math
@@ -17,12 +17,12 @@ class H3ImageWorkflow:
     height: int = 1024
     seed: int = 42
     filename_prefix: str = "image/H3_Image"
-    enhance: bool = True
+    enhance: bool | None = None
 
     @staticmethod
     def expanded_caption(record: dict) -> str:
         """校验原生扩写结果；JsonExtractString 对无效输入会静默返回空串。"""
-        message = "H3 提示词扩写未返回有效描述，本次未认定为有效成图；请更换 Seed 后重试"
+        message = "H3 提示词扩写未返回有效描述；请修改指令重试，或关闭提示词扩写后提供完整描述"
         try:
             texts = record["outputs"]["14"]["text"]
         except (KeyError, TypeError) as exc:
@@ -60,7 +60,7 @@ class H3ImageWorkflow:
             raise ValueError("图片宽高必须为正整数")
         if type(self.seed) is not int or not 0 <= self.seed < 2**64:
             raise ValueError("seed 必须为 0 至 2^64-1 的整数")
-        if type(self.enhance) is not bool:
+        if self.enhance is not None and type(self.enhance) is not bool:
             raise ValueError("扩写选项必须为布尔值")
         if not self._path(self.filename_prefix):
             raise ValueError("输出路径必须是安全相对路径")
@@ -136,7 +136,35 @@ class H3ImageWorkflow:
             node = str(9 + index)
             graph[node] = {"class_type": "LoadImage", "inputs": {"image": image}}
             graph["4"]["inputs"][f"images.image_{index + 1}"] = [node, 0]
-        if self.enhance:
+        if images:
+            # 官方编辑图先处理主图，再将同一张处理结果送进视觉扩写与参考latent。
+            graph.update(
+                {
+                    "15": {
+                        "class_type": "ResizeImageMaskNode",
+                        "inputs": {
+                            "input": ["9", 0],
+                            "resize_type": "scale total pixels",
+                            "resize_type.megapixels": 4,
+                            "scale_method": "area",
+                        },
+                    },
+                    "16": {
+                        "class_type": "ResizeImageMaskNode",
+                        "inputs": {
+                            "input": ["15", 0],
+                            "resize_type": "scale to multiple",
+                            "resize_type.multiple": 32,
+                            "scale_method": "area",
+                        },
+                    },
+                    "17": {"class_type": "GetImageSize", "inputs": {"image": ["16", 0]}},
+                }
+            )
+            graph["4"]["inputs"].update(width=["17", 0], height=["17", 1])
+            graph["4"]["inputs"]["images.image_1"] = ["16", 0]
+        enhance = bool(images) if self.enhance is None else self.enhance
+        if enhance:
             template = (
                 self.repo_root
                 / "configs/prompts"
@@ -152,7 +180,7 @@ class H3ImageWorkflow:
             expansion = {
                 "clip": ["11", 0],
                 "prompt": template.replace("{input text}", expansion_request),
-                "max_length": 8192,
+                "max_length": 8196 if images else 8192,
                 "sampling_mode": "on",
                 "sampling_mode.temperature": 1.0,
                 "sampling_mode.top_k": 20,
@@ -160,14 +188,16 @@ class H3ImageWorkflow:
                 "sampling_mode.min_p": 0.0,
                 "sampling_mode.repetition_penalty": 1.0,
                 "sampling_mode.presence_penalty": 0.0,
-                "sampling_mode.seed": self.seed,
+                "sampling_mode.seed": 0,
                 "thinking": True,
                 "use_default_template": True,
                 "mtp": "auto",
-                "system_prompt": "Reason first. Output exactly one JSON object with the field expanded_caption as a nonempty string. No Markdown fences or text outside the JSON object.",
+                "system_prompt": (self.repo_root / "configs/prompts/h3_image_system.txt")
+                .read_text()
+                .strip(),
             }
             for index in range(len(images)):
-                expansion[f"images.image{index + 1}"] = [str(9 + index), 0]
+                expansion[f"images.image{index + 1}"] = ["16" if index == 0 else str(9 + index), 0]
             graph.update(
                 {
                     "11": {

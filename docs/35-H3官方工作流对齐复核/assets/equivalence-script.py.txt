@@ -1,0 +1,21 @@
+import copy,hashlib,json,sys
+from pathlib import Path
+from PIL import Image
+from minimax.comfy_client import ComfyClient
+from minimax.h3_image_workflow import H3ImageWorkflow
+root=Path.cwd();main=Path('/home/jing/Developer/minimax');assets=root/'docs/35-H3官方工作流对齐复核/assets';out=assets/'results'/sys.argv[1];out.mkdir(parents=True,exist_ok=False)
+prior=main/'docs/33-H3官方图像模型对照/assets/results/website'
+job=json.loads((prior/'edit-job.json').read_text());h=json.loads((prior/'edit-history.json').read_text());caption=H3ImageWorkflow.expanded_caption(h)
+if sys.argv[1]=='official-raw':
+ g=json.loads((assets/'official-edit-api.json').read_text());g['45']['inputs']['image']=job['graph']['9']['inputs']['image'];g['43']['inputs']['value']=caption;g['38']['inputs']['seed']=43;g['61']['inputs']['value']=False
+ g['63']={'class_type':'LoadImage','inputs':{'image':job['graph']['10']['inputs']['image']}};g['32']['inputs']['images.image_2']=['63',0];g['34']['inputs']['images.image2']=['63',0];save='9'
+else:
+ g=H3ImageWorkflow(root,prompt=caption,image=job['graph']['9']['inputs']['image'],reference=job['graph']['10']['inputs']['image'],width=768,height=1024,seed=43,enhance=False).build();save='8'
+g[save]['inputs']['filename_prefix']='round35/'+sys.argv[1]
+(out/'prompt.json').write_text(json.dumps(g,ensure_ascii=False,indent=2)+'\n');c=ComfyClient();q=c._request('/queue');assert not q['queue_running'] and not q['queue_pending']
+id=c.submit(g);(out/'prompt-id.txt').write_text(id+'\n');print('START',id,flush=True);h=c.wait(id,timeout=900,poll_interval=1);(out/'history.json').write_text(json.dumps(h,ensure_ascii=False,indent=2)+'\n')
+items=[]
+for i in h['outputs'][save]['images']:
+ p=main/'third_party/ComfyUI/output'/i['subfolder']/i['filename'];(out/p.name).write_bytes(p.read_bytes())
+ with Image.open(p) as im:items.append({'path':str(p),'size':list(im.size),'rgb_sha256':hashlib.sha256(im.convert('RGB').tobytes()).hexdigest()})
+(out/'report.json').write_text(json.dumps({'prompt_id':id,'outputs':items},indent=2)+'\n');print(items,flush=True)

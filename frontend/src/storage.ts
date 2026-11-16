@@ -3,6 +3,7 @@ export type JobPayload = {
   id: string;
   workflow: Workflow;
   edit_model?: EditModel;
+  enhance?: boolean;
   seconds?: number;
   prompt: string;
   aspect: string;
@@ -24,6 +25,19 @@ export type JobPayload = {
   conversion_mode?: string;
 };
 export type PendingSubmission = { id: string; payload: JobPayload };
+export function readPendingSubmission(): PendingSubmission | null {
+  const pending = readStored<PendingSubmission>("studio-pending");
+  if (
+    pending?.payload &&
+    pending.payload.enhance === undefined &&
+    (pending.payload.workflow === "h3_image" ||
+      (pending.payload.workflow === "i2i" && pending.payload.edit_model === "h3_image"))
+  ) {
+    // 旧网站始终开启H3扩写，恢复未知提交时不能改成新的文生图默认值。
+    return { ...pending, payload: { ...pending.payload, enhance: true } };
+  }
+  return pending;
+}
 export function readStored<T>(key: string): T | null {
   try {
     const value = localStorage.getItem(key);
@@ -45,6 +59,7 @@ export type ComposerDraft = {
   headSwapDescription?: string;
   workflow: Workflow;
   edit_model?: EditModel;
+  enhance?: boolean;
   prompt: string;
   aspect: string;
   seed: string;

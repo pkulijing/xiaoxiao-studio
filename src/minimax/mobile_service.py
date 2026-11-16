@@ -420,6 +420,10 @@ class MobileService:
             job = json.loads(row["body"])
             if job.get("workflow") == "i2i":
                 job.setdefault("edit_model", "qwen")
+            if job.get("workflow") == "h3_image" or (
+                job.get("workflow") == "i2i" and job.get("edit_model") == "h3_image"
+            ):
+                job.setdefault("enhance", True)
             job["hidden"] = bool(row["hidden"])
             job["delete_outputs_pending"] = bool(row["delete_outputs_pending"])
             for role in ("inputs", "outputs"):
@@ -832,6 +836,7 @@ class MobileService:
                     target=paths.get("target_id"),
                     reference=paths.get("reference_id"),
                     fast=payload.get("fast", True),
+                    enhance=payload.get("enhance"),
                     edit_model=edit_model,
                     seconds=payload.get("seconds", 5),
                     target_size=target_size,
@@ -860,6 +865,10 @@ class MobileService:
                     job["fast"] = False
             if workflow == "h3_image":
                 job["fast"] = False
+            if workflow == "h3_image" or (workflow == "i2i" and edit_model == "h3_image"):
+                job["enhance"] = any(
+                    n.get("class_type") == "TextGenerateV2" for n in graph.values()
+                )
             if workflow in {"tts", "voice_convert"}:
                 job.update(
                     audio_options,
@@ -1063,8 +1072,9 @@ class MobileService:
                     job["error"] += f"；部分结果无法读取：{exc}"
             elif status.get("completed"):
                 try:
-                    if job["workflow"] == "h3_image" or (
-                        job["workflow"] == "i2i" and job.get("edit_model") == "h3_image"
+                    if job.get("enhance", True) and (
+                        job["workflow"] == "h3_image"
+                        or (job["workflow"] == "i2i" and job.get("edit_model") == "h3_image")
                     ):
                         from minimax.h3_image_workflow import H3ImageWorkflow
 
