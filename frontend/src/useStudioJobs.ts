@@ -44,8 +44,11 @@ export function useStudioJobs(
       return { ...job, hidden: true };
     }
     const previous = updates.current.get(job.id);
-    const revision = job.revision ?? 0;
-    const previousRevision = previous?.revision ?? 0;
+    const revision = job.workflow === "voice_chat" ? (job.chat_revision ?? 0) : (job.revision ?? 0);
+    const previousRevision =
+      previous?.workflow === "voice_chat"
+        ? (previous.chat_revision ?? 0)
+        : (previous?.revision ?? 0);
     if (previous && revision < previousRevision) return previous;
     if (
       previous &&

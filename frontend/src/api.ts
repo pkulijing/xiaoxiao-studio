@@ -53,6 +53,7 @@ export type Job = {
   live_video_model?: string;
   live_phase?: string;
   chat_phase?: string;
+  voice_state?: "connected" | "paused" | "releasing" | "cold";
   persona?: string;
   voice_mode?: "reference" | "description";
   instruct?: string;
@@ -84,6 +85,7 @@ export type Job = {
     | "submitting"
     | "queued"
     | "running"
+    | "paused"
     | "completed"
     | "failed"
     | "unknown"

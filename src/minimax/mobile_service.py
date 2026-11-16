@@ -569,6 +569,116 @@ class MobileService:
                 self.db.commit()
             return {"text": text}
 
+    def prepare_gpu_task(self, payload, *, continuing=False):
+        """为新任务回收可让出的语音缓存；join期间不持有数据库锁。"""
+        if not hasattr(self, "voice_calls"):
+            return
+        if not continuing:
+            with self.lock:
+                if (
+                    isinstance(payload.get("id"), str)
+                    and self.db.execute(
+                        "SELECT 1 FROM jobs WHERE id=?", (payload["id"],)
+                    ).fetchone()
+                ):
+                    return
+
+        def validate():
+            if not isinstance(payload.get("id"), str) or str(UUID(payload["id"])) != payload["id"]:
+                raise ValueError("任务ID格式无效")
+            workflow = payload.get("workflow")
+            allowed = {
+                "moss",
+                "h3_image",
+                "qwen",
+                "i2i",
+                "i2v",
+                "video_head_swap",
+                "tts",
+                "voice_convert",
+                "voice_chat",
+                "avatar_chat",
+                "live_avatar",
+                "long_video",
+                "lip_sync",
+            }
+            if not isinstance(workflow, str) or workflow not in allowed:
+                raise ValueError("不支持的任务类型")
+            image_workflows = {"moss", "h3_image", "qwen", "i2i", "i2v", "video_head_swap"}
+            if workflow in image_workflows:
+                aspect = payload.get("aspect", "square")
+                if not isinstance(aspect, str) or aspect not in self.workflows.ASPECTS:
+                    raise ValueError("请选择方图、横图或竖图")
+                if type(payload.get("fast", True)) is not bool:
+                    raise ValueError("快速模式必须为布尔值")
+            if workflow in image_workflows | {"tts", "voice_convert", "long_video"} or (
+                workflow == "lip_sync" and payload.get("lip_sync_model") == "h3"
+            ):
+                seed = payload.get("seed")
+                if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
+                    raise ValueError("seed 必须在 0 到 4294967295 之间")
+            prompt = payload.get("prompt", "")
+            if workflow != "long_video" and (
+                not isinstance(prompt, str)
+                or len(prompt) > 8000
+                or (
+                    workflow in {"moss", "h3_image", "i2i", "i2v", "tts", "live_avatar"}
+                    and not prompt.strip()
+                )
+            ):
+                raise ValueError("提示词为空或长度无效")
+            mode = None
+            if workflow in {"voice_chat", "avatar_chat", "live_avatar"}:
+                if workflow == "live_avatar":
+                    mode = "description"
+                elif workflow == "avatar_chat":
+                    mode = payload.get("voice_mode") or (
+                        "reference" if payload.get("reference_id") else "description"
+                    )
+                else:
+                    mode = payload.get("voice_mode", "description")
+                instruct = payload.get("instruct", "")
+                if workflow == "avatar_chat" and mode == "reference" and instruct is None:
+                    instruct = ""
+                if (
+                    not isinstance(mode, str)
+                    or mode not in {"reference", "description"}
+                    or not isinstance(instruct, str)
+                    or len(instruct) > 1000
+                    or (mode == "description" and not instruct.strip())
+                ):
+                    raise ValueError("声音配置无效")
+            roles = []
+            if workflow in {
+                "qwen",
+                "i2i",
+                "i2v",
+                "video_head_swap",
+                "avatar_chat",
+                "live_avatar",
+                "long_video",
+                "lip_sync",
+                "voice_convert",
+            }:
+                roles.append("target_id")
+            if (
+                workflow in {"qwen", "video_head_swap", "lip_sync", "voice_convert"}
+                or mode == "reference"
+            ):
+                roles.append("reference_id")
+            if payload.get("image_agent"):
+                roles.append("avatar_id")
+            if workflow == "long_video":
+                self.long_video.validate(payload)
+            with self.lock:
+                for role in roles:
+                    identifier = payload.get(role)
+                    if not isinstance(identifier, str):
+                        raise ValueError("必要输入素材缺失")
+                    self.file_path(identifier)
+
+        self.voice_calls.yield_for_task(validate)
+
     def submit(self, payload):
         if payload.get("workflow") == "avatar_chat":
             return self.avatar_chat.start(payload)
@@ -580,6 +690,7 @@ class MobileService:
             return self.long_video.submit(payload)
         if payload.get("workflow") == "lip_sync":
             return self.lip_sync.submit(payload)
+        self.prepare_gpu_task(payload)
         if (
             payload.get("workflow") == "tts"
             and payload.get("reference_id")

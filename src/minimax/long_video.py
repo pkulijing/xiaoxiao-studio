@@ -49,6 +49,7 @@ class LongVideo:
 
     def submit(self, payload):
         service = self.service
+        service.prepare_gpu_task({**payload, "workflow": "long_video"})
         with service.lock:
             job_id = str(UUID(payload["id"]))
             if job_id != payload["id"]:
@@ -394,6 +395,20 @@ class LongVideo:
 
     def action(self, job_id, action, index=None):
         service = self.service
+        if action in {"resume", "redo"}:
+            with service.lock:
+                previous = service.get_job(job_id)
+                if (
+                    previous["workflow"] != "long_video"
+                    or previous["hidden"]
+                    or previous["status"] not in {"failed", "completed"}
+                ):
+                    raise ValueError("当前长视频不能继续")
+                if action == "redo" and (
+                    type(index) is not int or not 0 <= index < len(previous["segments"])
+                ):
+                    raise ValueError("分段编号无效")
+            service.prepare_gpu_task(previous, continuing=True)
         with service.lock:
             job = service.get_job(job_id)
             if job["workflow"] != "long_video" or job["hidden"]:

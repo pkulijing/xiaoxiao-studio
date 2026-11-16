@@ -27,6 +27,7 @@ const statusNames: Record<Job["status"], string> = {
   submitting: "正在提交",
   queued: "排队中",
   running: "正在生成",
+  paused: "已暂停，可继续",
   completed: "已完成",
   failed: "生成失败",
   unknown: "状态待确认",
@@ -127,6 +128,7 @@ export default function App() {
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
   const voiceJobId = useRef<string | null>(null);
+  const [voiceResumeId, setVoiceResumeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [uploading, setUploading] = useState<string | null>(null);
@@ -750,8 +752,10 @@ export default function App() {
             {domain === "audio" && view === "studio" && audioView === "call" && (
               <VoiceCall
                 csrf={csrf}
+                resumeJobId={voiceResumeId}
                 disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                 onJob={(job) => {
+                  setVoiceResumeId(job.id);
                   history.updateJob(job);
                   if (voiceJobId.current !== job.id) {
                     voiceJobId.current = job.id;
@@ -1269,7 +1273,11 @@ export default function App() {
                       </span>
                       <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
                         {job.workflow === "voice_chat" && activeStatuses.has(job.status)
-                          ? "通话中"
+                          ? job.voice_state === "paused"
+                            ? "已暂停，可继续"
+                            : job.voice_state === "releasing"
+                              ? "正在释放模型"
+                              : "通话中"
                           : job.workflow === "live_avatar" && job.live_phase === "stopped"
                             ? "已停止"
                             : statusNames[job.status]}
@@ -1292,7 +1300,29 @@ export default function App() {
                       />
                     )}
                     {job.workflow === "avatar_chat" && <ChatPanel job={job} csrf={csrf} />}
-                    {job.workflow === "voice_chat" && <VoiceCallHistory job={job} />}
+                    {job.workflow === "voice_chat" && (
+                      <VoiceCallHistory
+                        job={job}
+                        onResume={(saved) => {
+                          setVoiceResumeId(saved.id);
+                          setLinkedJob(null);
+                          setDomain("audio");
+                          setView("studio");
+                          setAudioView("call");
+                          window.scrollTo({ top: 0 });
+                        }}
+                        onRelease={(saved) => {
+                          void action(async () => {
+                            const updated = await request<Job>(
+                              `/voice-calls/${encodeURIComponent(saved.id)}/end`,
+                              csrf,
+                              { method: "POST", body: "{}" },
+                            );
+                            history.updateJob(updated);
+                          });
+                        }}
+                      />
+                    )}
                     {job.workflow === "long_video" && (
                       <LongVideoControls
                         job={job}

@@ -74,6 +74,93 @@ beforeEach(() => {
 });
 afterEach(() => vi.unstubAllGlobals());
 
+it("页面卸载仅detach并关闭采音，显式挂断仍发送end", async () => {
+  const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  unmount();
+  expect(JSON.parse(socket.send.mock.calls.at(-1)?.[0])).toMatchObject({ type: "detach" });
+  expect(audio.captureClose).toHaveBeenCalledOnce();
+});
+
+it("刷新后从已保存作业恢复记录，继续时只发送resume而不覆盖原配置", async () => {
+  const job = {
+    id: "saved-call",
+    workflow: "voice_chat",
+    status: "paused",
+    voice_state: "cold",
+    persona: "原人物设定",
+    prompt: "语音通话",
+    seed: 0,
+    created_at: "2026-11-16",
+    error: null,
+    inputs: [],
+    outputs: [],
+    chat_turns: [
+      {
+        id: "old-turn",
+        user: "我叫小明",
+        reply: "你好小明",
+        status: "completed",
+        error: null,
+        chunks: [],
+      },
+    ],
+  };
+  localStorage.setItem("voice-call-last-id", "saved-call");
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(job))),
+  );
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await screen.findByRole("button", { name: "继续通话" });
+  expect(screen.getByText("我叫小明")).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "继续通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  expect(JSON.parse(socket.send.mock.calls[0][0])).toEqual({
+    type: "resume",
+    id: "saved-call",
+    csrf: "csrf",
+  });
+});
+
+it("恢复记录的迟到GET不能覆盖已经新建的通话", async () => {
+  localStorage.setItem("voice-call-last-id", "old-call");
+  let finish!: (response: Response) => void;
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(
+      () =>
+        new Promise<Response>((resolve) => {
+          finish = resolve;
+        }),
+    ),
+  );
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  act(() => Socket.instances[0].open());
+  await act(async () =>
+    finish(
+      new Response(
+        JSON.stringify({
+          id: "old-call",
+          workflow: "voice_chat",
+          status: "paused",
+          inputs: [],
+          outputs: [],
+          chat_turns: [{ id: "old", user: "旧记录不应覆盖新通话", reply: "", status: "completed" }],
+        }),
+      ),
+    ),
+  );
+  expect(screen.queryByText("旧记录不应覆盖新通话")).not.toBeInTheDocument();
+});
+
 it("图片Agent上传角色图，发起配置并在新语音轮次中接收旧轮图片结果", async () => {
   const avatar = {
     id: "avatar",

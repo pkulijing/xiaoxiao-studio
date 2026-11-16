@@ -80,6 +80,7 @@ class AvatarChat:
 
     def start(self, payload):
         service = self.service
+        service.prepare_gpu_task({**payload, "workflow": "avatar_chat"})
         with service.lock:
             job_id = self.identifier(payload.get("id"))
             try:

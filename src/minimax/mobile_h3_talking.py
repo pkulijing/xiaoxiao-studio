@@ -41,6 +41,7 @@ class MobileH3Talking:
 
     def submit(self, payload):
         service = self.service
+        service.prepare_gpu_task({**payload, "workflow": "lip_sync"})
         with service.lock:
             if self.parent.closed:
                 raise ValueError("对口型入口已停止")

@@ -88,6 +88,19 @@ it("历史响应先吸收活动任务终态也会使资产失效", async () => {
   expect(result.current.jobs[0]?.status).toBe("completed");
   expect(changed).toHaveBeenCalledOnce();
 });
+it("恢复语音后迟到的旧终态不能覆盖新连接及新图片", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ jobs: [], total: 0, page: 1, snapshot: 0 }),
+  );
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  const stopped = { ...job("completed"), workflow: "voice_chat" as const, chat_revision: 5 };
+  act(() => result.current.updateJob(stopped));
+  act(() => result.current.updateJob({ ...stopped, status: "running", chat_revision: 7 }));
+  act(() => result.current.updateJob(stopped));
+  expect(result.current.latestJob("tracked")?.status).toBe("running");
+  expect(result.current.latestJob("tracked")?.chat_revision).toBe(7);
+});
 it("定时只查询活动任务，离开活动列表后按ID补查终态", async () => {
   const timer = vi.spyOn(window, "setInterval");
   let active = true;

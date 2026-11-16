@@ -1,9 +1,8 @@
-"""同源认证WebSocket；有界收发及断连后关闭整个通话。"""
+"""同源认证WebSocket；有界收发，断连暂停，显式结束释放资源。"""
 
 import asyncio
 import hmac
 import json
-import queue
 from contextlib import suppress
 from urllib.parse import urlsplit
 
@@ -11,6 +10,10 @@ from fastapi import WebSocket, WebSocketDisconnect
 
 
 def register_voice_call_routes(app, service):
+    @app.post("/api/voice-calls/{job_id}/end")
+    async def end_voice_call(job_id: str):
+        return await asyncio.to_thread(service.voice_calls.end_session, job_id)
+
     @app.websocket("/api/voice-calls/ws")
     async def voice_socket(socket: WebSocket):
         token = socket.cookies.get("mobile_session")
@@ -25,6 +28,7 @@ def register_voice_call_routes(app, service):
             return
         await socket.accept()
         call = None
+        lease = None
         sender = None
 
         async def send(event):
@@ -38,24 +42,24 @@ def register_voice_call_routes(app, service):
             payload = json.loads(raw)
             if (
                 not isinstance(payload, dict)
-                or payload.get("type") != "start"
+                or not isinstance(payload.get("type"), str)
+                or payload["type"] not in {"start", "resume"}
                 or not isinstance(payload.get("csrf"), str)
                 or not hmac.compare_digest(payload["csrf"].encode(), csrf.encode())
                 or service.session(token) != csrf
             ):
                 raise ValueError("请刷新页面后重新开始通话")
-            call = await asyncio.to_thread(service.voice_calls.start, payload)
+            call, lease = await asyncio.to_thread(service.voice_calls.connect, payload)
 
             async def deliver():
                 while True:
-                    count = 0
-                    while count < 32:
-                        try:
-                            event = call.events.get_nowait()
-                        except queue.Empty:
-                            break
+                    try:
+                        events = await asyncio.to_thread(call.read_events, lease)
+                    except InterruptedError:
+                        await socket.close(code=1000)
+                        return
+                    for event in events:
                         await send(event)
-                        count += 1
                     if not call.thread.is_alive() and call.events.empty():
                         await socket.close(code=1000)
                         return
@@ -84,7 +88,7 @@ def register_voice_call_routes(app, service):
                     previous = now
                     if credit < 0:
                         raise ValueError("音频发送过快，请重新开始通话")
-                    call.feed(data)
+                    await asyncio.to_thread(call.feed, data, lease=lease)
                 elif message.get("text") is not None:
                     controls += 1
                     if controls > 100 or len(message["text"].encode()) > 8192:
@@ -92,11 +96,13 @@ def register_voice_call_routes(app, service):
                     value = json.loads(message["text"])
                     if not isinstance(value, dict):
                         raise ValueError("通话操作格式无效")
-                    call.control(value)
-                    if value.get("type") == "end":
+                    await asyncio.to_thread(call.control, value, lease=lease)
+                    if value.get("type") in {"end", "detach"}:
                         return
             await sender
         except (ValueError, KeyError, InterruptedError, TimeoutError) as exc:
+            if call:
+                await asyncio.to_thread(call.end, lease=lease)
             with suppress(RuntimeError, WebSocketDisconnect, TimeoutError):
                 await send({"type": "error", "message": str(exc)[:500], "fatal": True})
                 await socket.close(code=1008)
@@ -110,6 +116,7 @@ def register_voice_call_routes(app, service):
                 ):
                     await sender
             if call:
-                call.end()
-                await asyncio.to_thread(call.runner.close)
-                await asyncio.to_thread(call.wait)
+                await asyncio.to_thread(call.detach, lease)
+                if call.stop.is_set():
+                    await asyncio.to_thread(call.runner.close)
+                    await asyncio.to_thread(call.wait)

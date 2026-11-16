@@ -83,6 +83,7 @@ class LiveAvatar:
 
     def submit(self, payload):
         service = self.service
+        service.prepare_gpu_task({**payload, "workflow": "live_avatar"})
         with service.lock:
             job_id = str(UUID(payload["id"]))
             if job_id != payload["id"]:

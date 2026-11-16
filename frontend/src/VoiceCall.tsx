@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./AudioPlayer";
-import { type ImageFile, isAudio, type Job } from "./api";
+import { ApiError, type ImageFile, isAudio, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { readStored } from "./storage";
@@ -23,7 +23,8 @@ const phaseNames: Record<string, string> = {
   thinking: "正在思考",
   replying: "正在回答，你随时可以开口打断",
   ended: "通话已结束",
-  disconnected: "连接已断开，请重新开始通话",
+  disconnected: "连接已断开，可继续原对话",
+  paused: "对话已暂停，可以继续",
 };
 type Draft = {
   persona: string;
@@ -45,9 +46,11 @@ type Runtime = {
   closed: boolean;
   generating: boolean;
   connectTimer: ReturnType<typeof setTimeout> | null;
+  revision: number;
+  jobId: string;
 };
 
-function dispose(runtime: Runtime) {
+function dispose(runtime: Runtime, end = false) {
   if (runtime.closed) return;
   runtime.closed = true;
   runtime.ready = false;
@@ -57,7 +60,7 @@ function dispose(runtime: Runtime) {
   if (runtime.socket) {
     const socket = runtime.socket;
     socket.onmessage = socket.onopen = socket.onclose = socket.onerror = null;
-    if (socket.readyState === 1) socket.send(JSON.stringify({ type: "end" }));
+    if (socket.readyState === 1) socket.send(JSON.stringify({ type: end ? "end" : "detach" }));
     socket.close();
   }
 }
@@ -66,10 +69,12 @@ export function VoiceCall({
   csrf,
   disabled,
   onJob,
+  resumeJobId = null,
 }: {
   csrf: string | null;
   disabled: boolean;
   onJob: (job: Job) => void;
+  resumeJobId?: string | null;
 }) {
   const [draft, setDraft] = useState<Draft>(() => ({
     persona:
@@ -91,6 +96,11 @@ export function VoiceCall({
   const [text, setText] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
   const [job, setJob] = useState<Job | null>(null);
+  const [resumeId, setResumeId] = useState<string | null>(null);
+  const [loadingRecovery, setLoadingRecovery] = useState(false);
+  const [releasing, setReleasing] = useState(false);
+  const releaseRequest = useRef<AbortController | null>(null);
+  const recoveryRequest = useRef<AbortController | null>(null);
   const transcript = useRef<HTMLElement | null>(null);
   const runtime = useRef<Runtime | null>(null);
   const mounted = useRef(true);
@@ -104,9 +114,58 @@ export function VoiceCall({
     mounted.current = true;
     return () => {
       mounted.current = false;
+      releaseRequest.current?.abort();
+      recoveryRequest.current?.abort();
       if (runtime.current) dispose(runtime.current);
     };
   }, []);
+  useEffect(() => {
+    let id = resumeJobId;
+    try {
+      id ??= localStorage.getItem("voice-call-last-id");
+    } catch {
+      /* 仍可从历史选择。 */
+    }
+    if (!id) return;
+    if (active || (runtime.current && !runtime.current.closed)) {
+      if (resumeJobId && runtime.current && resumeJobId !== runtime.current.jobId)
+        setError("请先挂断当前通话，再选择其他对话。");
+      return;
+    }
+    const abort = new AbortController();
+    recoveryRequest.current = abort;
+    setLoadingRecovery(true);
+    void request<Job>(`/jobs/${encodeURIComponent(id)}`, null, { signal: abort.signal })
+      .then((saved) => {
+        if (abort.signal.aborted) return;
+        if (
+          saved.workflow !== "voice_chat" ||
+          saved.hidden ||
+          ["deleted", "delete_failed"].includes(saved.status)
+        )
+          throw new Error("该对话已删除或不可恢复");
+        setResumeId(saved.id);
+        setJob(saved);
+        setTurns(saved.chat_turns ?? []);
+        setPhase("paused");
+        latestOnJob.current(saved);
+      })
+      .catch((reason) => {
+        if (abort.signal.aborted) return;
+        if (reason instanceof ApiError && reason.status === 404) {
+          try {
+            localStorage.removeItem("voice-call-last-id");
+          } catch {
+            /* 不影响新建。 */
+          }
+          setResumeId(null);
+        } else setError(reason instanceof Error ? reason.message : "原对话读取失败");
+      })
+      .finally(() => {
+        if (!abort.signal.aborted) setLoadingRecovery(false);
+      });
+    return () => abort.abort();
+  }, [resumeJobId, active]);
   useEffect(() => {
     try {
       localStorage.setItem("voice-call-draft", JSON.stringify(draft));
@@ -150,7 +209,7 @@ export function VoiceCall({
     }
   }
   function hangup() {
-    if (runtime.current) dispose(runtime.current);
+    if (runtime.current) dispose(runtime.current, true);
     setActive(false);
     setMuted(false);
     setPhase("ended");
@@ -164,13 +223,25 @@ export function VoiceCall({
       return next.map((turn) => (turn.id === id ? { ...turn, ...update } : turn));
     });
   }
-  async function start() {
-    if ((runtime.current && !runtime.current.closed) || disabled || !valid || unavailable) return;
+  async function start(target?: string) {
+    if (
+      (runtime.current && !runtime.current.closed) ||
+      disabled ||
+      (!target && !valid) ||
+      unavailable ||
+      releasing
+    )
+      return;
+    recoveryRequest.current?.abort();
+    setLoadingRecovery(false);
+    const identifier = target ?? createJobId();
     setActive(true);
     setMuted(false);
     setError("");
-    setTurns([]);
-    setJob(null);
+    if (!target) {
+      setTurns([]);
+      setJob(null);
+    }
     setPhase("microphone");
     let current: Runtime;
     const send = (message: unknown) => {
@@ -201,6 +272,8 @@ export function VoiceCall({
       closed: false,
       generating: false,
       connectTimer: null,
+      revision: 0,
+      jobId: identifier,
     };
     runtime.current = current;
     try {
@@ -217,28 +290,41 @@ export function VoiceCall({
       socket.onopen = () => {
         if (current.closed) return;
         if (current.connectTimer) clearTimeout(current.connectTimer);
-        send({
-          type: "start",
-          id: createJobId(),
-          csrf,
-          persona: draft.persona,
-          voice_mode: draft.mode,
-          instruct,
-          reference_id: draft.mode === "reference" ? draft.reference?.id : null,
-          reference_text: draft.mode === "reference" ? draft.referenceText : "",
-          image_agent: draft.imageAgent,
-          avatar_id: draft.imageAgent ? draft.avatar?.id : null,
-        });
+        send(
+          target
+            ? { type: "resume", id: identifier, csrf }
+            : {
+                type: "start",
+                id: identifier,
+                csrf,
+                persona: draft.persona,
+                voice_mode: draft.mode,
+                instruct,
+                reference_id: draft.mode === "reference" ? draft.reference?.id : null,
+                reference_text: draft.mode === "reference" ? draft.referenceText : "",
+                image_agent: draft.imageAgent,
+                avatar_id: draft.imageAgent ? draft.avatar?.id : null,
+              },
+        );
         setPhase("preparing");
       };
-      socket.onclose = () => fail(current, "通话连接已断开；未自动重发问题，请重新开始通话。");
+      socket.onclose = () => fail(current, "通话连接已断开；未自动重发问题，可继续原对话。");
       socket.onerror = () => fail(current, "无法连接语音服务，请确认网站可用后重试。");
       socket.onmessage = (event) => {
         if (current.closed || !mounted.current) return;
         try {
           const value = JSON.parse(String(event.data));
           if (value.type === "job") {
+            if ((value.job.chat_revision ?? 0) < current.revision) return;
+            current.revision = value.job.chat_revision ?? 0;
             setJob(value.job as Job);
+            setResumeId(value.job.id);
+            try {
+              localStorage.setItem("voice-call-last-id", value.job.id);
+            } catch {
+              /* 历史仍可恢复。 */
+            }
+            if (Array.isArray(value.job.chat_turns)) setTurns(value.job.chat_turns);
             latestOnJob.current(value.job as Job);
           } else if (value.type === "phase" && (!value.turn_id || value.turn_id === current.turn)) {
             if (value.phase === "ready") {
@@ -289,10 +375,58 @@ export function VoiceCall({
       );
     }
   }
+  async function releaseSaved() {
+    if (!resumeId || releasing) return;
+    const abort = new AbortController();
+    releaseRequest.current = abort;
+    setReleasing(true);
+    setError("");
+    try {
+      const saved = await request<Job>(`/voice-calls/${encodeURIComponent(resumeId)}/end`, csrf, {
+        method: "POST",
+        body: "{}",
+        signal: abort.signal,
+      });
+      if (!abort.signal.aborted && mounted.current) {
+        setJob(saved);
+        latestOnJob.current(saved);
+        setPhase("ended");
+      }
+    } catch (reason) {
+      if (!abort.signal.aborted)
+        setError(reason instanceof Error ? reason.message : "资源释放失败");
+    } finally {
+      if (!abort.signal.aborted && mounted.current) setReleasing(false);
+    }
+  }
   return (
     <section className="panel voice-call" aria-label="语音通话">
       <h2>语音通话</h2>
       <p className="hint">开始后直接说话，说完会自动回答；它回答时你也可以开口打断。</p>
+      {loadingRecovery && <output>正在读取原对话…</output>}
+      {!active && resumeId && job && (
+        <section aria-label="恢复原对话">
+          <p>
+            {job.voice_state === "paused"
+              ? "原对话已暂停；模型尚未释放时可快速恢复。"
+              : "原对话记录已保留，继续时会按需重新准备模型。"}{" "}
+            GPU有其他任务时请稍后继续。
+          </p>
+          <button
+            type="button"
+            className="primary"
+            disabled={disabled || releasing || Boolean(unavailable)}
+            onClick={() => void start(resumeId)}
+          >
+            继续通话
+          </button>
+          {job.status === "running" && (
+            <button type="button" disabled={releasing} onClick={() => void releaseSaved()}>
+              {releasing ? "正在释放模型…" : "结束当前运行并释放显卡"}
+            </button>
+          )}
+        </section>
+      )}
       <label htmlFor="voice-image-agent" className="check-label">
         <input
           id="voice-image-agent"
@@ -457,9 +591,27 @@ export function VoiceCall({
   );
 }
 
-export function VoiceCallHistory({ job }: { job: Job }) {
+export function VoiceCallHistory({
+  job,
+  onResume,
+  onRelease,
+}: {
+  job: Job;
+  onResume?: (job: Job) => void;
+  onRelease?: (job: Job) => void;
+}) {
   return (
     <section aria-label="语音通话记录">
+      {onResume && !job.hidden && !["deleted", "delete_failed"].includes(job.status) && (
+        <button type="button" onClick={() => onResume(job)}>
+          继续此对话
+        </button>
+      )}
+      {onRelease && job.status === "running" && (
+        <button type="button" onClick={() => onRelease(job)}>
+          结束当前运行并释放显卡
+        </button>
+      )}
       <VoiceImages job={job} />
       {job.prepare_seconds != null && (
         <p className="hint">本次准备 {job.prepare_seconds.toFixed(1)} 秒</p>

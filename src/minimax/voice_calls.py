@@ -6,7 +6,6 @@ import queue
 import tempfile
 import threading
 import wave
-from contextlib import closing, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -14,9 +13,10 @@ from uuid import uuid4
 from minimax.avatar_chat import AvatarChat
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 from minimax.voice_activity import VoiceActivity
+from minimax.voice_recovery import VoiceConnectionRecovery, VoiceRecovery
 
 
-class VoiceCalls:
+class VoiceCalls(VoiceRecovery):
     def __init__(self, service, *, runner_factory=None):
         self.service = service
         from minimax.voice_agent_runner import VoiceAgentRunner
@@ -30,6 +30,7 @@ class VoiceCalls:
         )
         self.current = None
         self.closed = False
+        self.transition = threading.RLock()
         for job in service.active_jobs():
             if job.get("workflow") == "voice_chat":
                 for turn in job["chat_turns"]:
@@ -39,15 +40,23 @@ class VoiceCalls:
                     if task["status"] in {"preparing", "generating"}:
                         task.update(status="cancelled", error="服务重启，未重发图片任务")
                 job.update(
-                    status="failed", chat_phase="interrupted", error="服务重启，请重新开始通话"
+                    status="failed",
+                    voice_state="cold",
+                    chat_phase="interrupted",
+                    error="服务重启，可从历史继续对话",
                 )
                 service._save(job)
 
     @property
     def busy(self):
-        return bool(self.current and self.current.thread.is_alive())
+        return bool(self.current and (self.current.thread.is_alive() or self.current.cleanup_error))
 
     def start(self, payload):
+        with self.transition:
+            self.service.prepare_gpu_task({**payload, "workflow": "voice_chat"})
+            return self._start(payload)
+
+    def _start(self, payload):
         service = self.service
         with service.lock:
             if (
@@ -118,6 +127,7 @@ class VoiceCalls:
                 "avatar_id": avatar["id"] if avatar else None,
                 "image_tasks": [],
                 "status": "running",
+                "voice_state": "connected",
                 "chat_phase": "preparing",
                 "chat_turns": [],
                 "persona": persona.strip(),
@@ -155,14 +165,15 @@ class VoiceCalls:
             return call
 
     def close(self):
-        self.closed = True
-        if self.current:
-            self.current.end()
-            self.current.runner.close()
-            self.current.wait()
+        with self.transition:
+            self.closed = True
+            if self.current:
+                self.current.end(preserve=True)
+                self.current.runner.close()
+                self.current.wait()
 
 
-class VoiceCallConnection:
+class VoiceCallConnection(VoiceConnectionRecovery):
     MAX_TURNS = 60
 
     def __init__(self, service, job_id, runner):
@@ -184,14 +195,18 @@ class VoiceCallConnection:
             from minimax.voice_images import VoiceImages
 
             self.images = VoiceImages(self)
+        self.init_recovery()
 
     def push(self, event):
-        try:
-            self.events.put_nowait(event)
-        except queue.Full as exc:
-            self.stop.set()
-            self.wake.set()
-            raise ValueError("播放连接过慢，通话已停止，请重新开始") from exc
+        with self.lock:
+            if not self.attached:
+                return
+            try:
+                self.events.put_nowait(event)
+            except queue.Full as exc:
+                self.stop.set()
+                self.wake.set()
+                raise ValueError("播放连接过慢，通话已停止，可从历史继续") from exc
 
     def _job(self):
         return self.service.get_job(self.job_id)
@@ -205,7 +220,8 @@ class VoiceCallConnection:
     def phase(self, phase, turn_id=None):
         with self.lock, self.service.lock:
             job = self._job()
-            job["chat_phase"] = phase
+            job["model_phase"] = phase
+            job["chat_phase"] = phase if self.attached else "paused"
             self.service._save(job)
             self.push(
                 {"type": "phase", "phase": phase, **({"turn_id": turn_id} if turn_id else {})}
@@ -220,6 +236,7 @@ class VoiceCallConnection:
                 or job["hidden"]
                 or now - self.started >= 1800
                 or now - self.activity >= 600
+                or (self.detached_at is not None and now - self.detached_at >= 120)
             ):
                 raise InterruptedError("通话已结束")
 
@@ -237,8 +254,9 @@ class VoiceCallConnection:
         self.push({"type": "speech_start", "turn_id": self.latest})
         self.wake.set()
 
-    def feed(self, pcm):
+    def feed(self, pcm, *, lease=None):
         with self.lock:
+            self.check_lease(lease)
             self.alive()
             if not self.ready:
                 return
@@ -282,8 +300,11 @@ class VoiceCallConnection:
                     )
                     self.phase("ready", self.latest)
 
-    def control(self, value):
+    def control(self, value, *, lease=None):
         with self.lock:
+            if value.get("type") == "end" and lease is not None and not self.connected(lease):
+                return
+            self.check_lease(lease)
             self.alive()
             kind = value.get("type")
             if kind == "mute":
@@ -323,12 +344,18 @@ class VoiceCallConnection:
                             break
             elif kind == "end":
                 self.end()
+            elif kind == "detach":
+                self.detach(self.lease)
             else:
                 raise ValueError("未知通话操作")
 
-    def end(self):
-        self.stop.set()
-        self.wake.set()
+    def end(self, *, preserve=False, lease=None):
+        with self.lock:
+            if lease is not None and not self.connected(lease):
+                return
+            self.preserve_on_close = preserve
+            self.stop.set()
+            self.wake.set()
         if self.images:
             self.images.stop()
 
@@ -340,71 +367,42 @@ class VoiceCallConnection:
 
     def _run(self):
         error = None
+        temporary = tempfile.TemporaryDirectory(prefix="minimax-voice-")
         try:
-            with (
-                tempfile.TemporaryDirectory(prefix="minimax-voice-") as directory,
-                closing(self.images) if self.images else nullcontext(),
-            ):
-                folder = Path(directory)
-                with self.service.lock:
-                    job = self._job()
-                    if job["reference_id"]:
-                        job["_reference_path"] = str(self.service.file_path(job["reference_id"]))
-
-                def prepare_event(event):
-                    self.alive()
-                    if event["event"] == "phase":
-                        self.phase(event["phase"])
-
-                if self.images:
-                    self.images.prepare(folder, self.service.file_path(job["avatar_id"]))
-                    # 仅在原服务空闲时请求释放模型缓存；不修改原服务启动策略。
-                    if self.service._queue_job_ids(self.service.gateway.request("GET", "/queue")):
-                        raise ValueError("ComfyUI已有任务，请等待完成")
-                    self.service.gateway.request(
-                        "POST", "/free", {"unload_models": True, "free_memory": True}
-                    )
-                self.runner.prepare(job, folder, prepare_event, self.alive)
-                with self.lock, self.service.lock:
-                    self.alive()
-                    self.ready = True
-                    job = self._job()
-                    job["prepare_seconds"] = self.service.config.monotonic() - self.started
-                    self.service._save(job)
-                    self._snapshot()
-                    self.phase("ready")
-                while True:
-                    self.alive()
-                    with self.lock:
-                        pending, self.pending = self.pending, None
-                        self.processing = pending is not None
-                        self.wake.clear()
-                    if pending is None:
-                        self.wake.wait(0.1)
-                        continue
-                    try:
-                        self._answer(*pending)
-                    finally:
-                        with self.lock:
-                            self.processing = False
+            self._serve(Path(temporary.name))
         except InterruptedError:
             pass
         except Exception as exc:
-            error = str(exc)[:1000]
+            if not self.stop.is_set():
+                error = str(exc)[:1000]
         finally:
             self.stop.set()
-            if self.images:
-                self.images.close()
-            self.runner.close()
+            # 两类资源都尝试回收，任一失败会保留目录并阻止下一次GPU分配。
+            for resource in (self.images, self.runner):
+                if resource is not None:
+                    try:
+                        resource.close()
+                    except Exception as exc:
+                        self.cleanup_error = str(exc)[:1000]
+            if self.cleanup_error is None:
+                temporary.cleanup()
+            else:
+                self._retained_temporary = temporary
+                error = "通话资源释放失败：" + self.cleanup_error
             with self.lock, self.service.lock:
                 self.ready = False
                 job = self._job()
                 for turn in job["chat_turns"]:
                     if turn["status"] == "running":
-                        turn.update(status="interrupted", error="通话已结束")
+                        turn.update(status="interrupted", error="通话已停止，未重发问题")
                 job.update(
-                    status="failed" if error else "completed",
-                    chat_phase="failed" if error else "ended",
+                    status="failed"
+                    if error
+                    else ("paused" if self.preserve_on_close else "completed"),
+                    voice_state="cold",
+                    chat_phase="failed"
+                    if error
+                    else ("paused" if self.preserve_on_close else "ended"),
                     error=error,
                 )
                 self.service._save(job)
@@ -412,6 +410,49 @@ class VoiceCallConnection:
                     self._snapshot()
                 if not self.events.full():
                     self.push({"type": "phase", "phase": job["chat_phase"]})
+
+    def _serve(self, folder):
+        with self.service.lock:
+            job = self._job()
+            if job["reference_id"]:
+                job["_reference_path"] = str(self.service.file_path(job["reference_id"]))
+
+        def prepare_event(event):
+            self.alive()
+            if event["event"] == "phase":
+                self.phase(event["phase"])
+
+        if self.images:
+            self.images.prepare(folder, self.service.file_path(job["avatar_id"]))
+            # 仅在原服务空闲时请求释放模型缓存；不修改原服务启动策略。
+            if self.service._queue_job_ids(self.service.gateway.request("GET", "/queue")):
+                raise ValueError("ComfyUI已有任务，请等待完成")
+            self.service.gateway.request(
+                "POST", "/free", {"unload_models": True, "free_memory": True}
+            )
+        self.runner.prepare(job, folder, prepare_event, self.alive)
+        with self.lock, self.service.lock:
+            self.alive()
+            self.ready = True
+            job = self._job()
+            job["prepare_seconds"] = self.service.config.monotonic() - self.started
+            self.service._save(job)
+            self._snapshot()
+            self.phase("ready")
+        while True:
+            self.alive()
+            with self.lock:
+                pending, self.pending = self.pending, None
+                self.processing = pending is not None
+                self.wake.clear()
+            if pending is None:
+                self.wake.wait(0.1)
+                continue
+            try:
+                self._answer(*pending)
+            finally:
+                with self.lock:
+                    self.processing = False
 
     def _answer(self, identifier, pcm, text):
         started = self.service.config.monotonic()
