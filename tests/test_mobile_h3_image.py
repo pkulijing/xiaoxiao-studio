@@ -1,7 +1,9 @@
 """H3图片网站入口、参考图归属和历史兼容。"""
 
 import pytest
+from fastapi.testclient import TestClient
 
+from minimax.mobile_app import create_app
 from minimax.mobile_service import MobileService
 from tests.test_mobile_service import image_bytes, job_payload
 from tests.test_mobile_service import setup as setup
@@ -88,3 +90,38 @@ def test_empty_expansion_does_not_become_a_completed_website_image(setup, expans
     assert result["status"] == "failed"
     assert "扩写" in result["error"]
     assert result["outputs"] == []
+
+
+@pytest.mark.parametrize("workflow,second", [("h3_image", False), ("i2i", False), ("i2i", True)])
+def test_http_entry_accepts_h3_workflows_and_keeps_auth_and_validation(setup, workflow, second):
+    config, fake, _ = setup
+    with TestClient(create_app(config, fake, poll=False)) as client:
+        login = client.post("/api/login", json={"password": "test-password"})
+        headers = {"X-CSRF-Token": login.json()["csrf_token"]}
+        payload = job_payload(workflow=workflow)
+        if workflow == "i2i":
+            photo = client.post(
+                "/api/files", files={"file": ("a.png", image_bytes())}, headers=headers
+            ).json()
+            payload.update(edit_model="h3_image", target_id=photo["id"])
+            if second:
+                ref = client.post(
+                    "/api/files", files={"file": ("b.png", image_bytes())}, headers=headers
+                ).json()
+                payload["reference_id"] = ref["id"]
+        assert client.post("/api/jobs", json=payload).status_code == 403
+        response = client.post("/api/jobs", json=payload, headers=headers)
+        assert response.status_code == 200, response.text
+        assert response.json()["workflow"] == workflow
+        if workflow == "i2i":
+            assert response.json()["edit_model"] == "h3_image"
+        assert "graph" not in response.json()
+        graph = fake.sent[-1]["prompt"]
+        assert graph["4"]["class_type"] == "MiniMaxH3ImageConditioning"
+        assert ("10" in graph) == second
+        assert (
+            client.post(
+                "/api/jobs", json={**payload, "edit_model": "other"}, headers=headers
+            ).status_code
+            == 422
+        )
