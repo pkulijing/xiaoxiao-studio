@@ -1,0 +1,19 @@
+import hashlib,json,sqlite3,shutil
+from pathlib import Path
+from PIL import Image
+from minimax.comfy_client import ComfyClient
+root=Path.cwd(); main=Path('/home/jing/Developer/minimax');out=root/'docs/35-H3官方工作流对齐复核/assets/results/website';db=sqlite3.connect(main/'.mobile-data/mobile.sqlite3');db.row_factory=sqlite3.Row
+jid='a16a1dae-bdd9-4574-90d6-9d39832071bb'
+j=json.loads(db.execute('select body from jobs where id=?',(jid,)).fetchone()[0]);(out/'dual-job.json').write_text(json.dumps(j,ensure_ascii=False,indent=2)+'\n')
+assert j['status']=='completed' and not j['enhance'] and len(j['inputs'])==2
+c=ComfyClient();h=c._request('/history/'+jid)[jid];(out/'dual-history.json').write_text(json.dumps(h,ensure_ascii=False,indent=2)+'\n')
+results=[]
+for f in db.execute('select files.* from files join refs on files.id=refs.file where refs.job=?',(jid,)):
+ p=main/'third_party/ComfyUI'/f['kind']/'minimax-mobile'/f['path']
+ with Image.open(p) as im: rgb=hashlib.sha256(im.convert('RGB').tobytes()).hexdigest()
+ r={'id':f['id'],'kind':f['kind'],'bytes':p.stat().st_size,'sha256':hashlib.sha256(p.read_bytes()).hexdigest(),'rgb_sha256':rgb,'width':f['width'],'height':f['height']};results.append(r)
+ if f['kind']=='output':
+  shutil.copy(p,out/'dual-result.png')
+  assert rgb=='8bb2e865a914f8c1bd12356d9b8cf238addd679b854890238b1b61748ece0b50'
+  with Image.open(p) as im:im.thumbnail((600,900));im.convert('RGB').save(root/'docs/35-H3官方工作流对齐复核/assets/website-dual.jpg',quality=94)
+(out/'dual-files.json').write_text(json.dumps(results,indent=2)+'\n');print(results)

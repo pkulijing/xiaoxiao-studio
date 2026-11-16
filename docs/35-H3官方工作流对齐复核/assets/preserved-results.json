@@ -1,0 +1,193 @@
+{
+  "files": 37,
+  "bytes": 39787818,
+  "all_sha256_equal": true,
+  "destination": "/home/jing/Developer/minimax/docs/35-H3官方工作流对齐复核/assets/results",
+  "entries": [
+    {
+      "path": "ablation/fixed-caption-original-input/history.json",
+      "bytes": 4923,
+      "sha256": "d547769c9c0dad6a732340ec11abf17c083716210cdfa376d1ae98171656c314"
+    },
+    {
+      "path": "ablation/fixed-caption-original-input/prompt-id.txt",
+      "bytes": 37,
+      "sha256": "faf74f2291b970d6cb8d53345393664dde7cda0cb5ed759adc173ad965c15259"
+    },
+    {
+      "path": "ablation/fixed-caption-original-input/prompt.json",
+      "bytes": 3125,
+      "sha256": "bfa3686be5a718dede78a27b37ed6329f02edb8b60fbbcf90e2ef2e639e20e94"
+    },
+    {
+      "path": "ablation/fixed-caption-original-input/recheck-fixed-caption-original-input_00001_.png",
+      "bytes": 5341750,
+      "sha256": "7dcbe55730520dc765d4656a3f1b3fe264168e330181dd43faf6eca6481d8bd7"
+    },
+    {
+      "path": "ablation/fixed-caption-original-input/report.json",
+      "bytes": 524,
+      "sha256": "e013f63111c6f405490672444cc87014cbc99c30e1a341e937da296294cd2ab5"
+    },
+    {
+      "path": "ablation/fixed-caption-upscaled-input/history.json",
+      "bytes": 5489,
+      "sha256": "50d4061891d676183bd1cde8b73cf1eff3e4ae03dff10d69a77f245b9f949559"
+    },
+    {
+      "path": "ablation/fixed-caption-upscaled-input/prompt-id.txt",
+      "bytes": 37,
+      "sha256": "e764bcd3b938d23deb6cb19652d28245b406138134f633e8f585aa98a989c79e"
+    },
+    {
+      "path": "ablation/fixed-caption-upscaled-input/prompt.json",
+      "bytes": 3593,
+      "sha256": "69905db872977dab6cef33723c97c54a6aae82161bba81b32140ed4e245a4d1e"
+    },
+    {
+      "path": "ablation/fixed-caption-upscaled-input/recheck-fixed-caption-upscaled-input_00001_.png",
+      "bytes": 5215948,
+      "sha256": "1253b8a9da107d1a57dd37da87ad9a8db84d90ae85eaba1c06ff3bfc01ed1ff0"
+    },
+    {
+      "path": "ablation/fixed-caption-upscaled-input/report.json",
+      "bytes": 524,
+      "sha256": "e5268bf4ad213317fd0531058ffb4b04610e46d6bfe923a42b97ae720f5b6c0a"
+    },
+    {
+      "path": "ablation/official-dual-s43/history.json",
+      "bytes": 50082,
+      "sha256": "a8618c8aad9d60feb14cf35894012ec4f48293bf13fc568acd030172f5d12e64"
+    },
+    {
+      "path": "ablation/official-dual-s43/prompt-id.txt",
+      "bytes": 37,
+      "sha256": "14a996dbcfb4c5ca29db71dd78a8cb7c248bc95ecca0641be0a98336527227ef"
+    },
+    {
+      "path": "ablation/official-dual-s43/prompt.json",
+      "bytes": 45807,
+      "sha256": "36a5818bc10afe1d677df670a0d87838b0570f0fc06c88a420a44f3b8a26ef73"
+    },
+    {
+      "path": "ablation/official-dual-s43/recheck-official-dual-s43_00001_.png",
+      "bytes": 4836916,
+      "sha256": "5390f1cc1e68fe5b7d4aac1ef3adf7c82bbe9745bd62fc92902c99a187b9e3ca"
+    },
+    {
+      "path": "ablation/official-dual-s43/report.json",
+      "bytes": 503,
+      "sha256": "b4d9c1c69fa7328911b74dc0f1eda0ed8917c633dbcb303ee7cfed470b6d72a7"
+    },
+    {
+      "path": "ablation/official-graphToPrompt-original.json",
+      "bytes": 45219,
+      "sha256": "ab7cda775813e8658b8393987b0f5339dfb8d608d3edc039facbe9ec37b1f18c"
+    },
+    {
+      "path": "deploy/after-row-hashes.json",
+      "bytes": 381055,
+      "sha256": "6b1221686b95009b20950bf47565eaf3887634b52ab49f827d10bcd233c3229b"
+    },
+    {
+      "path": "deploy/before-row-hashes.json",
+      "bytes": 379375,
+      "sha256": "e86d70726c727e41ba67e0272e26fa50d9acd0f21f4cde5c74431a4bd7c368a8"
+    },
+    {
+      "path": "deploy/preservation.json",
+      "bytes": 637,
+      "sha256": "d0d6fcc23af2fb45f10fefe7654848f3b8c16fe4494201590deff616431cc741"
+    },
+    {
+      "path": "fixed-builder/fixed-builder_00001_.png",
+      "bytes": 5769369,
+      "sha256": "0fada02cbc7ee8c9dfd5305fa20c11263be5b4225dfd199962719ac348da66f2"
+    },
+    {
+      "path": "fixed-builder/history.json",
+      "bytes": 5735,
+      "sha256": "4f531494c8f45c906d5b33afba390d589d039943365f9413ad64806a05009ca5"
+    },
+    {
+      "path": "fixed-builder/prompt-id.txt",
+      "bytes": 37,
+      "sha256": "04a43ac257a7ad660bf97af34fadd3f7898d298ff14fe72bb2bda5a7085799eb"
+    },
+    {
+      "path": "fixed-builder/prompt.json",
+      "bytes": 3748,
+      "sha256": "fbcd32415899529174c77973732c9cfe57b0820dc9647334007756f49f225cef"
+    },
+    {
+      "path": "fixed-builder/report.json",
+      "bytes": 335,
+      "sha256": "47f42f8302e9cf13c5af9ccb0971c68c64ba85910c33f059cb3935884980bd24"
+    },
+    {
+      "path": "official-raw/history.json",
+      "bytes": 51206,
+      "sha256": "7c37285d2706a8f93f2f26df3571a38765df5215edf13569b229ac4465ad8d8c"
+    },
+    {
+      "path": "official-raw/official-raw_00001_.png",
+      "bytes": 5810942,
+      "sha256": "2e8e90563f98be6176cc8a6982827afa6c698941c327115926ed180407bfa633"
+    },
+    {
+      "path": "official-raw/prompt-id.txt",
+      "bytes": 37,
+      "sha256": "548aa379936a8b883a5a06e65a8b79e5735d9cb1a75a5a7306ae07e961cee4d5"
+    },
+    {
+      "path": "official-raw/prompt.json",
+      "bytes": 46412,
+      "sha256": "aedc2df8f3c8d8aa53193ae3e67238fc046266c6ef5f8f13c08179b30530d968"
+    },
+    {
+      "path": "official-raw/report.json",
+      "bytes": 334,
+      "sha256": "df796ddf68e15bf4821242830269554312ba41a18a9751fe5c6547270531bea3"
+    },
+    {
+      "path": "original-site.png",
+      "bytes": 5380871,
+      "sha256": "88ad2a6156cad1641b9a86d7dca08236f97253b9c254f0435f77275d4a83462c"
+    },
+    {
+      "path": "website/dual-card.png",
+      "bytes": 319141,
+      "sha256": "a47ecb074210149d54272dea46e08155346a108065d9f52737ea8542c84b0fe4"
+    },
+    {
+      "path": "website/dual-files.json",
+      "bytes": 926,
+      "sha256": "59655415cbfdf9ac710d4e0a04d2c54cba6543881da099b0b131f915ff42cc48"
+    },
+    {
+      "path": "website/dual-history.json",
+      "bytes": 5720,
+      "sha256": "b53f66e2c2bb20d5321a9a54299202ba5c070d65b5f6f2588707d116398dd8b3"
+    },
+    {
+      "path": "website/dual-job.json",
+      "bytes": 6196,
+      "sha256": "1cffe561ec2264081dee1c66e8d4e5c5602b0e7a47ed32729260b776cd6ddfb3"
+    },
+    {
+      "path": "website/dual-result.png",
+      "bytes": 5769406,
+      "sha256": "8e4ca43fcaaf85443b6dcc75c0f376bed4009f067e5fc129d8965bbed493a575"
+    },
+    {
+      "path": "website/job.json",
+      "bytes": 5679,
+      "sha256": "3be2dcfa3b84ccfe5f8d8478bb2807c263d53418882a17297268cc1de67d9b5c"
+    },
+    {
+      "path": "website-card.png",
+      "bytes": 296143,
+      "sha256": "f3669702501a7316cfab9aea6056ecf83166344b0b6064247bf90087e3108050"
+    }
+  ]
+}

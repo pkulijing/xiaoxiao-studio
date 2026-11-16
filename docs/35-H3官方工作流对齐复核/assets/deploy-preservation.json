@@ -1,0 +1,38 @@
+{
+  "files": {
+    "before": 1014,
+    "after": 1019,
+    "unchanged": 1014,
+    "changed_or_missing": 0
+  },
+  "jobs": {
+    "before": 491,
+    "after": 493,
+    "unchanged": 491,
+    "changed_or_missing": 0
+  },
+  "refs": {
+    "before": 1124,
+    "after": 1129,
+    "unchanged": 1124,
+    "changed_or_missing": 0
+  },
+  "sessions": {
+    "before": 64,
+    "after": 64,
+    "unchanged": 64,
+    "changed_or_missing": 0
+  },
+  "settings": {
+    "before": 1,
+    "after": 1,
+    "unchanged": 1,
+    "changed_or_missing": 0
+  },
+  "transcripts": {
+    "before": 15,
+    "after": 15,
+    "unchanged": 15,
+    "changed_or_missing": 0
+  }
+}

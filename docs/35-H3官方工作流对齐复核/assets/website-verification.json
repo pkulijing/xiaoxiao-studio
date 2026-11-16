@@ -1,0 +1,21 @@
+{
+  "id": "a16a1dae-bdd9-4574-90d6-9d39832071bb",
+  "url": "/api/files/aa6db1b5-a8a5-4aa5-9d24-0c21e5563da6?download=true",
+  "download": {
+    "http": 200,
+    "bytes": 5769406,
+    "sha256": "8e4ca43fcaaf85443b6dcc75c0f376bed4009f067e5fc129d8965bbed493a575",
+    "disposition": "attachment; filename=\"result_00001_.png\""
+  },
+  "images": [
+    {
+      "w": 1760,
+      "h": 2336,
+      "complete": true
+    }
+  ],
+  "css": {
+    "w": 390,
+    "scroll": 390
+  }
+}
