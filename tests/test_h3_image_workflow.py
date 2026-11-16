@@ -115,3 +115,11 @@ def test_native_caption_extraction_accepts_nonempty_json_inside_code_fences():
         "outputs": {"14": {"text": ['```json\n{"expanded_caption":" A blue sweater. "}\n```']}}
     }
     assert H3ImageWorkflow.expanded_caption(record) == "A blue sweater."
+
+
+@pytest.mark.parametrize(
+    "size,ratio", [((1024, 1024), "1:1"), ((1024, 576), "16:9"), ((768, 1024), "3:4")]
+)
+def test_requested_canvas_ratio_is_forwarded_to_local_expander(size, ratio):
+    graph = H3ImageWorkflow(ROOT, prompt="坐在桌前", width=size[0], height=size[1]).build()
+    assert f"User Aspect Ratio Selection: {ratio}" in graph["12"]["inputs"]["prompt"]

@@ -144,9 +144,14 @@ class H3ImageWorkflow:
             ).read_text()
             if template.count("{input text}") != 1:
                 raise ValueError("H3-Image 扩写模板缺少唯一的输入占位符")
+            divisor = math.gcd(self.width, self.height)
+            selected_ratio = f"{self.width // divisor}:{self.height // divisor}"
+            expansion_request = (
+                f"{self.prompt.strip()}\nUser Aspect Ratio Selection: {selected_ratio}"
+            )
             expansion = {
                 "clip": ["11", 0],
-                "prompt": template.replace("{input text}", self.prompt.strip()),
+                "prompt": template.replace("{input text}", expansion_request),
                 "max_length": 8192,
                 "sampling_mode": "on",
                 "sampling_mode.temperature": 1.0,
