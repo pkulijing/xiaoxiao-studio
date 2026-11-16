@@ -1,0 +1,180 @@
+{
+  "job_id": "8188a5c5-8044-4d12-88cb-856170b6292d",
+  "prepare_seconds": 22.735789301339537,
+  "turns": [
+    {
+      "id": "2be5b3a4-8bc8-401f-b93c-e8b3a3d9cc44",
+      "user": "我刚刚收到录取通知！请开心地祝贺我，先轻轻笑一下，用两句话回答。",
+      "reply": "[笑]太好了，真心恭喜你！这份录取通知一定是你努力换来的，为你高兴！",
+      "instruction": "开心，语速稍快，音量适中。",
+      "status": "completed",
+      "first_text_seconds": 0.8755678092129529,
+      "first_chunk_seconds": 1.116243179421872,
+      "generated_samples": 201600,
+      "played_samples": 201600,
+      "heard_complete": true
+    },
+    {
+      "id": "a1dc8c18-3d7b-4ad5-97ad-a64f7d1f08d7",
+      "user": "接下来请用认真平静的语气，提醒我明天汇报前检查材料、确认时间。用两句话，不要笑。",
+      "reply": "明天汇报前记得再检查一遍材料，确保都齐全。也提前确认好时间和地点，别弄错了。",
+      "instruction": "认真平静，语速适中。",
+      "status": "completed",
+      "first_text_seconds": 0.5269667259417474,
+      "first_chunk_seconds": 0.6679273587651551,
+      "generated_samples": 192000,
+      "played_samples": 192000,
+      "heard_complete": true
+    },
+    {
+      "id": "62f84964-c645-405c-949b-24453ef132ee",
+      "user": "我有点紧张，请用温柔安慰的语气慢慢说三句话，帮我为明天的汇报打气。",
+      "reply": "",
+      "status": "interrupted",
+      "generated_samples": 0,
+      "played_samples": 0,
+      "heard_complete": false
+    },
+    {
+      "id": "2a3756cb-6254-479c-a589-0213ced3ba8f",
+      "user": "先停一下。请用轻松的语气，只说一句：明天见，我们一起加油。",
+      "reply": "明天见，我们一起加油。",
+      "instruction": "轻松，语气温和，语速稍快。",
+      "status": "completed",
+      "first_text_seconds": 0.8501805607229471,
+      "first_chunk_seconds": 0.9919293546117842,
+      "generated_samples": 40320,
+      "played_samples": 40320,
+      "heard_complete": true
+    },
+    {
+      "id": "952cd7b9-fd0b-467f-9343-7aee3a8a3fab",
+      "user": "请用温柔安慰的语气慢慢说三句话，鼓励我准备明天的汇报。",
+      "reply": "别太紧张，你已经准备得不错了。",
+      "instruction": "温柔、放慢语速，音量稍轻。",
+      "status": "interrupted",
+      "first_text_seconds": 0.9849612307734787,
+      "first_chunk_seconds": 1.154587194789201,
+      "generated_samples": 3840,
+      "played_samples": 0,
+      "heard_complete": false
+    },
+    {
+      "id": "0af68061-9e92-44c9-8f6a-26a27b7c9e52",
+      "user": "现在停一下，请用认真平静的语气说：好的，我们明天再继续。",
+      "reply": "好的，我们明天再继续。",
+      "instruction": "自然、平稳地说话。",
+      "status": "completed",
+      "first_text_seconds": 0.5277670468203723,
+      "first_chunk_seconds": 0.8208503788337111,
+      "generated_samples": 42240,
+      "played_samples": 42240,
+      "heard_complete": true
+    }
+  ],
+  "outputs": [
+    {
+      "id": "1f350fc7-444a-4666-ad93-8329c86812fc",
+      "bytes": 403244,
+      "sha256": "7a52a3b6ecedd2730833c1731048e00636a28470260d5238810695a5ef237bf9"
+    },
+    {
+      "id": "bf9f940e-ca6a-4b6d-8325-26444d7e423b",
+      "bytes": 384044,
+      "sha256": "2b54172a9407d2bc8ddb611d4159c327203b1b949414ab735aacfc3d8d6b845e"
+    },
+    {
+      "id": "7f14227a-3599-4e0f-bf15-db7fbf6ef78b",
+      "bytes": 80684,
+      "sha256": "7f580ccc6369da8cf0360fb18a52281c76b28ad4a2e8a9678f0b65f490c63b04"
+    },
+    {
+      "id": "b3504909-35c6-4685-82ed-5411137a433e",
+      "bytes": 7724,
+      "sha256": "e554827ec7bdd3deb6b3246db097ed646911c08cb2a0b54c6bcd87ac8e6b1fa6"
+    },
+    {
+      "id": "0438c69b-fcb2-46e5-888c-fdf186f263c8",
+      "bytes": 84524,
+      "sha256": "1d4a51a52f60590d2a224154c7e528c58ea7dacd1cce1f096d1b67402c4bdf36"
+    }
+  ],
+  "events": [
+    {
+      "type": "delivery",
+      "turn_id": "2be5b3a4-8bc8-401f-b93c-e8b3a3d9cc44",
+      "instruction": "开心，语速稍快，音量适中。",
+      "observed": 116415.90000009537
+    },
+    {
+      "type": "turn_end",
+      "turn_id": "2be5b3a4-8bc8-401f-b93c-e8b3a3d9cc44",
+      "status": "completed",
+      "observed": 120015.80000019073
+    },
+    {
+      "type": "delivery",
+      "turn_id": "a1dc8c18-3d7b-4ad5-97ad-a64f7d1f08d7",
+      "instruction": "认真平静，语速适中。",
+      "observed": 131783.30000019073
+    },
+    {
+      "type": "turn_end",
+      "turn_id": "a1dc8c18-3d7b-4ad5-97ad-a64f7d1f08d7",
+      "status": "completed",
+      "observed": 135154.59999990463
+    },
+    {
+      "type": "turn_end",
+      "turn_id": "62f84964-c645-405c-949b-24453ef132ee",
+      "status": "interrupted",
+      "observed": 232278
+    },
+    {
+      "type": "delivery",
+      "turn_id": "2a3756cb-6254-479c-a589-0213ced3ba8f",
+      "instruction": "轻松，语气温和，语速稍快。",
+      "observed": 233116.40000009537
+    },
+    {
+      "type": "turn_end",
+      "turn_id": "2a3756cb-6254-479c-a589-0213ced3ba8f",
+      "status": "completed",
+      "observed": 233902.59999990463
+    },
+    {
+      "type": "delivery",
+      "turn_id": "952cd7b9-fd0b-467f-9343-7aee3a8a3fab",
+      "instruction": "温柔、放慢语速，音量稍轻。",
+      "observed": 252660.19999980927
+    },
+    {
+      "type": "turn_end",
+      "turn_id": "952cd7b9-fd0b-467f-9343-7aee3a8a3fab",
+      "status": "interrupted",
+      "observed": 252927.69999980927
+    },
+    {
+      "type": "delivery",
+      "turn_id": "0af68061-9e92-44c9-8f6a-26a27b7c9e52",
+      "instruction": "自然、平稳地说话。",
+      "observed": 253457.5
+    },
+    {
+      "type": "turn_end",
+      "turn_id": "0af68061-9e92-44c9-8f6a-26a27b7c9e52",
+      "status": "completed",
+      "observed": 254550.90000009537
+    }
+  ],
+  "errors": [],
+  "overflow": false,
+  "restoredInstructions": [
+    "本轮语气：开心，语速稍快，音量适中。",
+    "本轮语气：认真平静，语速适中。",
+    "本轮语气：轻松，语气温和，语速稍快。",
+    "本轮语气：温柔、放慢语速，音量稍轻。",
+    "本轮语气：自然、平稳地说话。"
+  ],
+  "restored": true
+}

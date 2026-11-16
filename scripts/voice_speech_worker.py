@@ -18,6 +18,7 @@ class StreamingBreezeEngine(BreezeEngine):
     def reset(self):
         if continuation := getattr(self, "continuation", None):
             continuation.close()
+        self.turn_delivery = None
 
     def run(self, request, emit):
         if request.get("action") == "reset":
@@ -37,9 +38,16 @@ class StreamingBreezeEngine(BreezeEngine):
         turn = request.get("turn_id")
         if turn is not None and (not isinstance(turn, str) or not 1 <= len(turn) <= 128):
             raise ValueError("续接回答编号无效")
+        delivery = request.get("delivery", "")
+        if not isinstance(delivery, str) or len(delivery) > 120:
+            raise ValueError("本轮语气格式或长度无效")
         if turn is not None and not getattr(self, "continuation", None):
             self.continuation = BreezeContinuation(self.runtime)
         continuing = turn is not None and self.continuation.continuing(turn)
+        if continuing and delivery != self.turn_delivery:
+            raise ValueError("同一回答不能改变语气")
+        if not continuing:
+            self.turn_delivery = delivery
         seed, started = 42 + self.index, time.perf_counter()
         self.index += 1
         native = {"id": f"voice-{self.index:04}", "text": text, "speaker": "S0"}
@@ -49,6 +57,16 @@ class StreamingBreezeEngine(BreezeEngine):
             native.update(ref_audio_path=str(self.reference), ref_text=self.reference_text)
             if self.external_reference and self.instruct.strip():
                 native["instruction"] = self.instruct
+        if delivery:
+            native["instruction"] = "\n".join(
+                part
+                for part in (
+                    self.instruct.strip(),
+                    "保持参考人物的音色和身份，仅调整本轮说话方式。" if self.reference else "",
+                    delivery,
+                )
+                if part
+            )
         cfg = 4.0 if native.get("instruction") else 1.0
         template_name = self.select_template(native)
         inputs = None

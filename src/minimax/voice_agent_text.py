@@ -92,8 +92,9 @@ class VoiceAgentText(LlmTextSource):
                                     if choice.delta.content:
                                         text = choice.delta.content
                                         total_text += len(text)
-                                        if total_text > 240:
-                                            raise ValueError("回复文字超出限制")
+                                        # 语气头与描写共用原始预算，口播仍由runner限制为240字。
+                                        if total_text > 2000:
+                                            raise ValueError("原始回复文字超出限制")
                                         content += text
                                         yield text
                                     for delta in choice.delta.tool_calls or []:

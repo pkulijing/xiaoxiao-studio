@@ -8,6 +8,7 @@ import httpx
 from openai import OpenAI
 
 from minimax.chat_history import cache_usage, context_limit
+from minimax.voice_expression import VOICE_OUTPUT_PROMPT
 
 DEFAULT_CHAT_PERSONA = (
     "你是一位友善、自然的聊天伙伴。认真回应用户的想法和感受，不知道时直接说明，不编造用户经历。"
@@ -51,7 +52,15 @@ class LlmTextSource:
             check,
         )
 
-    def chat(self, messages, *, persona=None, check=lambda: None, on_usage=lambda usage: None):
+    def chat(
+        self,
+        messages,
+        *,
+        persona=None,
+        check=lambda: None,
+        on_usage=lambda usage: None,
+        voice_expression=False,
+    ):
         if persona is not None and (
             not isinstance(persona, str) or not 1 <= len(persona.strip()) <= 4000
         ):
@@ -74,11 +83,12 @@ class LlmTextSource:
                 {
                     "role": "system",
                     "content": ((persona.strip() + "\n\n") if persona is not None else "")
-                    + "你正在与用户面对面聊天。请按上述人物设定直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。",
+                    + "你正在与用户面对面聊天。请按上述人物设定直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。"
+                    + (VOICE_OUTPUT_PROMPT if voice_expression else ""),
                 },
                 *messages,
             ],
-            256,
+            512 if voice_expression else 256,
             check,
             on_usage,
         )

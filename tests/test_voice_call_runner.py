@@ -213,3 +213,102 @@ def test_transcribe_cancel_waits_for_done_before_reusing_worker(prepared):
         runner.transcribe(b"\x01\x00" * 8000, cancel)
     assert finished == [True]
     assert runner.transcribe(b"\x01\x00" * 8000, lambda: None) == "你好"
+
+
+def test_answer_applies_one_delivery_per_turn_and_streams_only_clean_speech(prepared, monkeypatch):
+    runner, workers = prepared
+    requested = []
+    replies = iter(
+        [
+            "<voice>开心，轻快。</voice>[笑]今天真是好消息。（开心地转圈）我们庆祝一下吧。",
+            "<voice>认真，平稳。</voice>这件事我们仔细说。<voice>生气。</voice>先看看具体情况。",
+        ]
+    )
+
+    def chat(*args, **kwargs):
+        requested.append(kwargs)
+        return iter(next(replies))
+
+    monkeypatch.setattr(runner, "text_source", lambda: SimpleNamespace(chat=chat))
+    before = len(workers["speech"].requests)
+    transcripts = []
+    for delivery in ("开心，轻快。", "认真，平稳。"):
+        events = []
+        runner.answer([], events.append, lambda: None, lambda: None)
+        assert events[0] == {"event": "delivery", "instruction": delivery}
+        transcripts.append("".join(e["text"] for e in events if e["event"] == "text"))
+    assert transcripts == [
+        "[笑]今天真是好消息。我们庆祝一下吧。",
+        "这件事我们仔细说。先看看具体情况。",
+    ]
+    spoken = [r for r in workers["speech"].requests[before:] if r["action"] == "speak"]
+    assert len({r["turn_id"] for r in spoken}) == 2
+    first_turn = spoken[0]["turn_id"]
+    assert all(
+        r["delivery"] == ("开心，轻快。" if r["turn_id"] == first_turn else "认真，平稳。")
+        for r in spoken
+    )
+    assert all(kw["voice_expression"] is True for kw in requested)
+    assert "".join(r["text"] for r in spoken) == "".join(transcripts)
+
+
+def test_splitter_does_not_cut_native_vocal_tag_at_chunk_limit(prepared, monkeypatch):
+    runner, workers = prepared
+    text = "一" * 22 + "[清嗓子]" + "二" * 8 + "。"
+    monkeypatch.setattr(
+        runner, "text_source", lambda: SimpleNamespace(chat=lambda *a, **kw: iter(text))
+    )
+    before = len(workers["speech"].requests)
+    runner.answer([], lambda _: None, lambda: None, lambda: None)
+    spoken = [r["text"] for r in workers["speech"].requests[before:] if r["action"] == "speak"]
+    assert "".join(spoken) == text
+    assert any("[清嗓子]" in part for part in spoken)
+
+
+def test_voice_delivery_and_cache_usage_are_both_forwarded(prepared, monkeypatch):
+    runner, _ = prepared
+    usage = {"prompt_tokens": 120, "prompt_cache_hit_tokens": 100, "prompt_cache_miss_tokens": 20}
+
+    def chat(*args, on_usage=lambda usage: None, **kwargs):
+        yield "<voice>认真。</voice>我们明天继续聊吧。"
+        on_usage(usage)
+
+    monkeypatch.setattr(runner, "text_source", lambda: SimpleNamespace(chat=chat))
+    events = []
+    runner.answer([], events.append, lambda: None, lambda: None)
+    assert {"event": "delivery", "instruction": "认真。"} in events
+    assert {"event": "llm_usage", "usage": usage} in events
+    assert "".join(e["text"] for e in events if e["event"] == "text") == "我们明天继续聊吧。"
+
+
+@pytest.mark.parametrize("preamble", ["", "<voice>轻快。</voice>我来给你准备照片。"])
+def test_image_tool_round_trip_preserves_first_delivery_without_speaking_headers(
+    prepared, monkeypatch, preamble
+):
+    from tests.test_voice_agent_text import chunk, source, tool
+
+    runner, workers = prepared
+    submitted = []
+    llm, calls = source(
+        [
+            [
+                chunk(preamble),
+                chunk(tools=[tool('{"prompt":"蓝毛衣"}')]),
+                chunk(finish="tool_calls"),
+            ],
+            [chunk("<voice>温柔。</voice>正在为你准备照片。"), chunk(finish="stop")],
+        ],
+        lambda prompt: submitted.append(prompt) or {"status": "queued"},
+    )
+    monkeypatch.setattr(runner, "text_source", lambda: llm)
+    events = []
+    runner.answer(
+        [{"role": "user", "content": "发照片"}], events.append, lambda: None, lambda: None
+    )
+    assert submitted == ["蓝毛衣"] and len(calls) == 2
+    assert [e["instruction"] for e in events if e["event"] == "delivery"] == [
+        "轻快。" if preamble else "温柔。"
+    ]
+    spoken = "".join(e["text"] for e in events if e["event"] == "text")
+    assert "<" not in spoken and "温柔" not in spoken and "轻快" not in spoken
+    assert "正在为你准备照片。" in spoken

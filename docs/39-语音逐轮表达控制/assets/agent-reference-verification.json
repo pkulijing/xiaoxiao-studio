@@ -1,0 +1,17 @@
+{
+  "job_id": "a0989ff6-bed6-4041-b3bb-276dcd0b821b",
+  "voice_mode": "reference",
+  "image_agent": true,
+  "prepare_seconds": 21.9336543767713,
+  "turns": [
+    {
+      "status": "completed",
+      "instruction": "开心轻快，语速稍快，音量适中。",
+      "reply": "今天任务完成得漂亮，收工啦！走，去吃点好的犒劳一下自己。",
+      "first_chunk_seconds": 0.9228989528492093
+    }
+  ],
+  "image_tasks": [],
+  "errors": [],
+  "overflow": false
+}

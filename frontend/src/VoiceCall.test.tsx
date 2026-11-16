@@ -333,6 +333,49 @@ it("不安全上下文明确显示麦克风前提", () => {
   expect(screen.getByText(/麦克风需要 HTTPS/)).toBeInTheDocument();
 });
 
+it("显示当前轮语气，忽略旧轮迟到语气，历史保留每轮独立语气", async () => {
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => {
+    socket.open();
+    socket.message({ type: "speech_start", turn_id: "one" });
+    socket.message({ type: "transcript", turn_id: "one", text: "好消息" });
+    socket.message({ type: "delivery", turn_id: "one", instruction: "开心，轻快。" });
+    socket.message({ type: "text", turn_id: "one", text: "真好呀。" });
+    socket.message({ type: "speech_start", turn_id: "two" });
+    socket.message({ type: "transcript", turn_id: "two", text: "说正事" });
+    socket.message({ type: "delivery", turn_id: "two", instruction: "认真，平稳。" });
+    socket.message({ type: "delivery", turn_id: "one", instruction: "迟到指令" });
+  });
+  expect(screen.getByText("本轮语气：开心，轻快。")).toBeInTheDocument();
+  expect(screen.getByText("本轮语气：认真，平稳。")).toBeInTheDocument();
+  expect(screen.queryByText(/迟到指令/)).not.toBeInTheDocument();
+});
+
+it("历史展示保存的语气并兼容没有语气字段的旧通话", () => {
+  const job = {
+    id: "call",
+    inputs: [],
+    outputs: [],
+    chat_turns: [
+      { id: "one", user: "旧问题", reply: "旧回答", status: "completed", chunks: [] },
+      {
+        id: "two",
+        user: "新问题",
+        reply: "新回答",
+        status: "completed",
+        chunks: [],
+        voice_instruction: "轻声，温柔。",
+      },
+    ],
+  } as unknown as Job;
+  render(<VoiceCallHistory job={job} />);
+  expect(screen.getByText("旧回答")).toBeInTheDocument();
+  expect(screen.getByText("本轮语气：轻声，温柔。")).toBeInTheDocument();
+});
+
 it("挂断后迟到的权限拒绝不会把已结束改成连接失败", async () => {
   let reject!: (reason: Error) => void;
   audio.captureStart.mockImplementationOnce(

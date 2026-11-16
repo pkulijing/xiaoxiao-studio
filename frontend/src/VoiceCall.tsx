@@ -39,7 +39,7 @@ type Draft = {
   imageAgent: boolean;
   avatar: ImageFile | null;
 };
-type Turn = { id: string; user: string; reply: string; status: string };
+type Turn = { id: string; user: string; reply: string; status: string; voice_instruction?: string };
 type Runtime = {
   capture: VoiceCapture;
   upload: VoiceUpload;
@@ -436,6 +436,8 @@ export function VoiceCall({
                 current.generating = true;
                 setPhase("thinking");
               }
+            } else if (value.type === "delivery" && value.turn_id === current.turn) {
+              editTurn(value.turn_id, { voice_instruction: value.instruction });
             } else if (value.type === "text" && value.turn_id === current.turn) {
               setTurns((previous) =>
                 previous.map((turn) =>
@@ -497,6 +499,9 @@ export function VoiceCall({
     <section className="panel voice-call" aria-label="语音通话">
       <h2>语音通话</h2>
       <p className="hint">开始后直接说话，说完会自动回答；它回答时你也可以开口打断。</p>
+      <p className="hint">
+        每轮回答会根据聊天内容调整语气，同一轮保持稳定；动作和心理描写不会朗读。
+      </p>
       {loadingRecovery && <output>正在读取原对话…</output>}
       {!active && resumeId && job && (
         <section aria-label="恢复原对话">
@@ -708,6 +713,7 @@ export function VoiceCall({
                   <span>{turn.reply}</span>
                 </p>
               )}
+              {turn.voice_instruction && <p className="hint">本轮语气：{turn.voice_instruction}</p>}
               {turn.status === "interrupted" && <p className="hint">回答已打断。</p>}
             </div>
           ))}
@@ -792,6 +798,7 @@ export function VoiceCallHistory({
             <strong>对方：</strong>
             {turn.reply}
           </p>
+          {turn.voice_instruction && <p className="hint">本轮语气：{turn.voice_instruction}</p>}
           {turn.status === "interrupted" && <p className="hint">回答已打断。</p>}
           {turn.error && <p>{turn.error}</p>}
           {turn.chunks

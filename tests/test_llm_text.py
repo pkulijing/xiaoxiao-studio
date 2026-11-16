@@ -137,3 +137,14 @@ def test_stream_usage_only_final_chunk_and_missing_usage_are_distinct():
     assert usage == [
         {"prompt_tokens": None, "prompt_cache_hit_tokens": None, "prompt_cache_miss_tokens": None}
     ]
+
+
+def test_voice_expression_prompt_is_explicit_and_does_not_change_other_chat():
+    llm, calls = source([chunk("<voice>轻松。</voice>你好。"), chunk(reason="stop")])
+    list(llm.chat([{"role": "user", "content": "你好"}], voice_expression=True))
+    assert "<voice>" in calls[0]["messages"][0]["content"]
+    assert "一个主要语气" in calls[0]["messages"][0]["content"]
+    assert calls[0]["max_tokens"] >= 384
+    assert "response_format" not in calls[0]
+    list(llm.chat([{"role": "user", "content": "你好"}]))
+    assert "<voice>" not in calls[1]["messages"][0]["content"]

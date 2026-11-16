@@ -15,6 +15,7 @@ from minimax.live_text import sentences
 from minimax.llm_text import LlmTextSource
 from minimax.native_worker import NativeWorker
 from minimax.repo_paths import main_checkout
+from minimax.voice_expression import VOCAL_TAGS, VoiceExpression
 
 
 class VoiceCallRunner:
@@ -182,7 +183,7 @@ class VoiceCallRunner:
         finally:
             path.unlink(missing_ok=True)
 
-    def _speak(self, text, emit, check, alive, *, turn_id=None):
+    def _speak(self, text, emit, check, alive, *, turn_id=None, delivery=None):
         cancel_path = self.folder / f"cancel-{uuid4().hex}"
         cancelled = None
         samples = 0
@@ -204,6 +205,7 @@ class VoiceCallRunner:
                     "text": text,
                     "cancel_path": str(cancel_path),
                     **({"turn_id": turn_id} if turn_id is not None else {}),
+                    **({"delivery": delivery} if delivery is not None else {}),
                 },
                 check=poll,
             ):
@@ -240,17 +242,28 @@ class VoiceCallRunner:
     def answer(self, messages, emit, check, alive):
         sequence = 0
         turn_id = uuid4().hex
+        expression = VoiceExpression()
 
         def fragments():
-            for fragment in self.text_source().chat(
+            raw = self.text_source().chat(
                 messages,
                 persona=self.persona,
                 check=check,
+                voice_expression=True,
                 on_usage=lambda usage: emit({"event": "llm_usage", "usage": usage}),
-            ):
-                check()
-                emit({"event": "text", "text": fragment})
-                yield fragment
+            )
+            clean = expression.fragments(raw)
+            announced = False
+            try:
+                for fragment in clean:
+                    check()
+                    if not announced:
+                        emit({"event": "delivery", "instruction": expression.delivery})
+                        announced = True
+                    emit({"event": "text", "text": fragment})
+                    yield fragment
+            finally:
+                clean.close()
 
         def audio(event):
             nonlocal sequence
@@ -259,9 +272,13 @@ class VoiceCallRunner:
 
         source = fragments()
         try:
-            for text in sentences(source, minimum=6, maximum=24, limit=240, clauses=True):
+            for text in sentences(
+                source, minimum=6, maximum=24, limit=240, clauses=True, protected=VOCAL_TAGS
+            ):
                 check()
-                self._speak(text, audio, check, alive, turn_id=turn_id)
+                self._speak(
+                    text, audio, check, alive, turn_id=turn_id, delivery=expression.delivery
+                )
         finally:
             source.close()
             if not self.closing and not self.speech.closed:

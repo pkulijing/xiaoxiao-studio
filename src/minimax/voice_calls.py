@@ -604,7 +604,22 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                         return
                     check()
                     elapsed = self.service.config.monotonic() - started
-                    if event["event"] == "text":
+                    if event["event"] == "delivery":
+                        instruction = event.get("instruction")
+                        if (
+                            not isinstance(instruction, str)
+                            or not 1 <= len(instruction.strip()) <= 120
+                            or (
+                                current.get("voice_instruction")
+                                and current["voice_instruction"] != instruction
+                            )
+                        ):
+                            raise ValueError("本轮语气格式无效或被重复更改")
+                        current["voice_instruction"] = instruction
+                        self.push(
+                            {"type": "delivery", "turn_id": identifier, "instruction": instruction}
+                        )
+                    elif event["event"] == "text":
                         if (
                             not isinstance(event.get("text"), str)
                             or len(current["reply"] + event["text"]) > 240

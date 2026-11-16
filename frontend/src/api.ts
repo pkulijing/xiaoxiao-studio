@@ -107,6 +107,7 @@ export type ChatTurn = {
   id: string;
   user: string;
   reply: string;
+  voice_instruction?: string;
   status: "waiting" | "running" | "completed" | "interrupted" | "failed";
   error: string | null;
   chunks: { index: number; file_id: string; seconds: number }[];

@@ -140,3 +140,45 @@ def test_worker_continues_without_rebuilding_reference_and_reset_releases_state(
     assert [e["event"] for e in events] == ["audio", "speech", "audio", "speech"]
     engine.run({"action": "reset"}, events.append)
     assert closed and engine.continuation.state is None and events[-1] == {"event": "reset"}
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_turn_delivery_uses_native_direction_with_fixed_reference(engine, external):
+    captured = []
+    engine.external_reference = external
+    engine.instruct = "温柔的成年女声。"
+    engine.prepare_inputs = lambda *a, **kw: (
+        captured.append((a[3][0], kw)) or {"input_ids": np.zeros((1, 74))}
+    )
+
+    def chunks(*a, **kw):
+        yield SimpleNamespace(audio=np.ones(240, dtype=np.float32), codec_frames=1)
+
+    engine.runtime.iter_audio_chunks = chunks
+    for delivery in ("轻松愉快。", "认真平静。"):
+        engine.run({**request(engine), "delivery": delivery}, lambda _: None)
+    assert all(c[0]["ref_audio_path"] == str(engine.reference) for c in captured)
+    assert "轻松愉快。" in captured[0][0]["instruction"]
+    assert "认真平静。" in captured[1][0]["instruction"]
+    assert "轻松愉快。" not in captured[1][0]["instruction"]
+    assert all("温柔的成年女声。" in c[0]["instruction"] for c in captured)
+    assert all(c[1]["guidance_scale"] == 4 for c in captured)
+
+
+def test_turn_cannot_change_delivery_while_reusing_continuation(engine):
+    class Continuation:
+        state = SimpleNamespace(cache_length=120)
+
+        def continuing(self, turn):
+            return turn == "one"
+
+    engine.continuation = Continuation()
+    engine.turn_delivery = "开心。"
+    with pytest.raises(ValueError, match="语气"):
+        engine.run({**request(engine), "turn_id": "one", "delivery": "失落。"}, lambda _: None)
+
+
+@pytest.mark.parametrize("delivery", [None, 123, "字" * 121])
+def test_worker_rejects_invalid_delivery_before_inference(engine, delivery):
+    with pytest.raises(ValueError, match="语气"):
+        engine.run({**request(engine), "delivery": delivery}, lambda _: None)

@@ -162,6 +162,42 @@ def test_usage_survives_cancelled_voice_output(call):
     assert len(service.get_job(connection.job_id)["chat_turns"][0]["llm_usage"]) == 1
 
 
+def test_delivery_is_streamed_and_persisted_separately_from_dialogue(call):
+    connection, runner, service = call
+    answer = runner.answer
+
+    def expressive(messages, emit, check, alive):
+        emit({"event": "delivery", "instruction": "轻松，愉快。"})
+        answer(messages, emit, check, alive)
+
+    runner.answer = expressive
+    speak(connection)
+    event, events = until(connection, "turn_end")
+    assert event["status"] == "completed"
+    delivery = next(e for e in events if e["type"] == "delivery")
+    assert delivery == {
+        "type": "delivery",
+        "turn_id": event["turn_id"],
+        "instruction": "轻松，愉快。",
+    }
+    turn = service.get_job(connection.job_id)["chat_turns"][0]
+    assert turn["voice_instruction"] == "轻松，愉快。"
+    assert turn["reply"] == "你好呀。"
+
+
+@pytest.mark.parametrize("instruction", [None, 1, "", "字" * 121])
+def test_invalid_delivery_fails_turn_before_audio(call, instruction):
+    connection, runner, service = call
+    runner.answer = lambda messages, emit, check, alive: emit(
+        {"event": "delivery", "instruction": instruction}
+    )
+    speak(connection)
+    event, events = until(connection, "turn_end")
+    assert event["status"] == "failed"
+    assert not any(e["type"] == "audio" for e in events)
+    assert not service.get_job(connection.job_id)["outputs"]
+
+
 def test_user_context_survives_barge_in_but_unheard_answers_do_not(call):
     connection, runner, _ = call
     speak(connection)
