@@ -1,0 +1,66 @@
+{
+  "after-restart": {
+    "jobs": {
+      "before": 487,
+      "after": 487,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 0
+    },
+    "files": {
+      "before": 1009,
+      "after": 1009,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 0
+    },
+    "refs": {
+      "before": 1116,
+      "after": 1116,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 0
+    },
+    "sessions": {
+      "before": 62,
+      "after": 62,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 0
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 0
+    }
+  },
+  "after-qa": {
+    "jobs": {
+      "before": 487,
+      "after": 488,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 1
+    },
+    "files": {
+      "before": 1009,
+      "after": 1012,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 3
+    },
+    "refs": {
+      "before": 1116,
+      "after": 1119,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 3
+    },
+    "sessions": {
+      "before": 62,
+      "after": 64,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 2
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "original_rows_missing_or_changed": 0,
+      "added_or_changed": 0
+    }
+  }
+}

@@ -1,0 +1,147 @@
+{
+  "deployed_commit": "2dce84b",
+  "url": "http://127.0.0.1:8189/",
+  "success": true,
+  "method": "固定WAV注入网站MediaStream，真实模型与GPU，非物理麦克风",
+  "job_id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+  "microphone_stopped_on_navigation": true,
+  "audio_download_matches": true,
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "page_errors": [],
+  "steps": [
+    {
+      "name": "production-fresh-ready",
+      "at": "2026-11-16T04:50:40.538Z",
+      "id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+      "status": "running",
+      "voice_state": "connected",
+      "generation": 1,
+      "resume_count": 0,
+      "prepare_seconds": 22.92807549610734,
+      "turns": []
+    },
+    {
+      "name": "production-asr-name",
+      "at": "2026-11-16T04:50:49.563Z",
+      "id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+      "status": "running",
+      "voice_state": "connected",
+      "generation": 1,
+      "resume_count": 0,
+      "prepare_seconds": 22.92807549610734,
+      "turns": [
+        {
+          "user": "你好，我叫小明。",
+          "reply": "你好小明，很高兴认识你！我是林夏，你可以随时找我聊天。",
+          "status": "completed",
+          "heard_complete": true
+        }
+      ]
+    },
+    {
+      "name": "production-warm-resumed",
+      "at": "2026-11-16T04:50:49.771Z",
+      "id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+      "status": "running",
+      "voice_state": "connected",
+      "generation": 2,
+      "resume_count": 0,
+      "prepare_seconds": 22.92807549610734,
+      "turns": [
+        {
+          "user": "你好，我叫小明。",
+          "reply": "你好小明，很高兴认识你！我是林夏，你可以随时找我聊天。",
+          "status": "completed",
+          "heard_complete": true
+        }
+      ]
+    },
+    {
+      "name": "production-refreshed-context",
+      "at": "2026-11-16T04:50:54.821Z",
+      "id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+      "status": "running",
+      "voice_state": "connected",
+      "generation": 3,
+      "resume_count": 0,
+      "prepare_seconds": 22.92807549610734,
+      "turns": [
+        {
+          "user": "你好，我叫小明。",
+          "reply": "你好小明，很高兴认识你！我是林夏，你可以随时找我聊天。",
+          "status": "completed",
+          "heard_complete": true
+        },
+        {
+          "user": "你还记得我叫什么名字吗？",
+          "reply": "当然记得，你叫小明呀，咱们刚认识我就记住啦。",
+          "status": "completed",
+          "heard_complete": true
+        }
+      ]
+    },
+    {
+      "name": "production-history-cold-resumed",
+      "at": "2026-11-16T04:51:21.379Z",
+      "id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+      "status": "running",
+      "voice_state": "connected",
+      "generation": 4,
+      "resume_count": 1,
+      "prepare_seconds": 21.9343334576115,
+      "turns": [
+        {
+          "user": "你好，我叫小明。",
+          "reply": "你好小明，很高兴认识你！我是林夏，你可以随时找我聊天。",
+          "status": "completed",
+          "heard_complete": true
+        },
+        {
+          "user": "你还记得我叫什么名字吗？",
+          "reply": "当然记得，你叫小明呀，咱们刚认识我就记住啦。",
+          "status": "completed",
+          "heard_complete": true
+        },
+        {
+          "user": "继续刚才的聊天，我的名字是什么？只说名字。",
+          "reply": "小明。",
+          "status": "completed",
+          "heard_complete": true
+        }
+      ]
+    },
+    {
+      "name": "production-final-released",
+      "at": "2026-11-16T04:51:21.754Z",
+      "id": "d9b1bbe8-a68f-4d43-894f-fd144b88ddab",
+      "status": "completed",
+      "voice_state": "cold",
+      "generation": 4,
+      "resume_count": 1,
+      "prepare_seconds": 21.9343334576115,
+      "turns": [
+        {
+          "user": "你好，我叫小明。",
+          "reply": "你好小明，很高兴认识你！我是林夏，你可以随时找我聊天。",
+          "status": "completed",
+          "heard_complete": true
+        },
+        {
+          "user": "你还记得我叫什么名字吗？",
+          "reply": "当然记得，你叫小明呀，咱们刚认识我就记住啦。",
+          "status": "completed",
+          "heard_complete": true
+        },
+        {
+          "user": "继续刚才的聊天，我的名字是什么？只说名字。",
+          "reply": "小明。",
+          "status": "completed",
+          "heard_complete": true
+        }
+      ]
+    }
+  ]
+}
