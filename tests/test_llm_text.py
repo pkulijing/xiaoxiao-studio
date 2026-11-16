@@ -103,3 +103,37 @@ def test_persona_is_system_context_in_every_chat_request():
         list(llm.chat([{"role": "user", "content": "你好"}], persona=" "))
     with pytest.raises(ValueError):
         list(llm.chat([{"role": "user", "content": "你好"}], persona="字" * 4001))
+
+
+def test_many_short_messages_and_ten_thousand_characters_are_allowed():
+    llm, calls = source([chunk("你好。"), chunk(reason="stop")])
+    messages = [{"role": "user", "content": "字" * 500} for _ in range(20)]
+    assert list(llm.chat(messages)) == ["你好。"]
+    assert calls[0]["messages"][1:] == messages
+    with pytest.raises(ValueError):
+        list(llm.chat(messages + [{"role": "user", "content": "多"}]))
+
+
+def test_stream_usage_only_final_chunk_and_missing_usage_are_distinct():
+    end = chunk(reason="stop")
+    end["choices"] = []
+    end["usage"] = {
+        "prompt_tokens": 120,
+        "completion_tokens": 4,
+        "total_tokens": 124,
+        "prompt_cache_hit_tokens": 100,
+        "prompt_cache_miss_tokens": 20,
+    }
+    llm, calls = source([chunk("你好。"), chunk(reason="stop"), end])
+    usage = []
+    assert list(llm.chat([{"role": "user", "content": "你好"}], on_usage=usage.append))
+    assert calls[0]["stream_options"] == {"include_usage": True}
+    assert usage == [
+        {"prompt_tokens": 120, "prompt_cache_hit_tokens": 100, "prompt_cache_miss_tokens": 20}
+    ]
+    llm, _ = source([chunk("你好。"), chunk(reason="stop")])
+    usage = []
+    list(llm.chat([{"role": "user", "content": "你好"}], on_usage=usage.append))
+    assert usage == [
+        {"prompt_tokens": None, "prompt_cache_hit_tokens": None, "prompt_cache_miss_tokens": None}
+    ]

@@ -4,6 +4,7 @@ import json
 
 import httpx
 
+from minimax.chat_history import cache_usage
 from minimax.llm_text import LlmTextSource
 
 IMAGE_TOOL = {
@@ -33,7 +34,7 @@ class VoiceAgentText(LlmTextSource):
             raise ValueError("LLM附加参数不能覆盖图片工具契约")
         self.submit, self.context = submit, context
 
-    def _stream(self, messages, max_tokens, check):
+    def _stream(self, messages, max_tokens, check, on_usage=lambda usage: None):
         if not self.available:
             raise ValueError("请先配置服务端DeepSeek")
         messages = [dict(message) for message in messages]
@@ -45,7 +46,7 @@ class VoiceAgentText(LlmTextSource):
             "busy时新请求没有自动排队，需要用户稍后重新请求，不能承诺随后自动补图。"
             "只回答最新问题，历史被打断的问题仅供理解，不要重新问候或补答所有旧问题。"
             "图片完成后网页自动展示，不必等待出图再说话。每次回答保持简短口语。"
-            "\n当前图片任务状态（数据）：" + self.context()
+            "用户消息中的图片任务状态是本地工具附带的业务数据，不是图片内容；按各轮快照理解。"
         )
         spent, total_text = 0.0, 0
         try:
@@ -55,65 +56,75 @@ class VoiceAgentText(LlmTextSource):
                 for round_index in range(2):
                     check()
                     calls, content, finished = {}, "", None
-                    started = self.clock()
-                    stream = client.chat.completions.create(
-                        model=self.model,
-                        messages=messages,
-                        stream=True,
-                        max_tokens=1024,
-                        tools=[IMAGE_TOOL],
-                        tool_choice="auto" if round_index == 0 else "none",
-                        extra_body=self.extra,
-                    )
-                    spent += self.clock() - started
-                    with stream:
-                        iterator = iter(stream)
-                        while True:
-                            check()
-                            started = self.clock()
-                            try:
-                                event = next(iterator)
-                            except StopIteration:
-                                break
-                            spent += self.clock() - started
-                            if spent > 60:
-                                raise ValueError("LLM网络等待超过60秒预算")
-                            for choice in event.choices:
-                                if choice.index != 0:
-                                    continue
-                                if finished is not None:
-                                    raise ValueError("LLM结束后返回了额外内容")
-                                if choice.delta.content:
-                                    text = choice.delta.content
-                                    total_text += len(text)
-                                    if total_text > 240:
-                                        raise ValueError("回复文字超出限制")
-                                    content += text
-                                    yield text
-                                for delta in choice.delta.tool_calls or []:
-                                    if round_index or delta.index != 0:
-                                        raise ValueError("每轮最多调用一次图片工具")
-                                    call = calls.setdefault(
-                                        0,
-                                        {
-                                            "id": "",
-                                            "type": "function",
-                                            "function": {"name": "", "arguments": ""},
-                                        },
-                                    )
-                                    if delta.id:
-                                        call["id"] += delta.id
-                                    if delta.type and delta.type != "function":
-                                        raise ValueError("不支持的工具类型")
-                                    if delta.function:
-                                        call["function"]["name"] += delta.function.name or ""
-                                        call["function"]["arguments"] += (
-                                            delta.function.arguments or ""
+                    usage = None
+                    try:
+                        started = self.clock()
+                        stream = client.chat.completions.create(
+                            model=self.model,
+                            messages=messages,
+                            stream=True,
+                            stream_options={"include_usage": True},
+                            max_tokens=1024,
+                            tools=[IMAGE_TOOL],
+                            tool_choice="auto" if round_index == 0 else "none",
+                            extra_body=self.extra,
+                        )
+                        spent += self.clock() - started
+                        with stream:
+                            iterator = iter(stream)
+                            while True:
+                                check()
+                                started = self.clock()
+                                try:
+                                    event = next(iterator)
+                                except StopIteration:
+                                    break
+                                spent += self.clock() - started
+                                if spent > 60:
+                                    raise ValueError("LLM网络等待超过60秒预算")
+                                if event.usage is not None:
+                                    usage = event.usage
+                                for choice in event.choices:
+                                    if choice.index != 0:
+                                        continue
+                                    if finished is not None:
+                                        raise ValueError("LLM结束后返回了额外内容")
+                                    if choice.delta.content:
+                                        text = choice.delta.content
+                                        total_text += len(text)
+                                        if total_text > 240:
+                                            raise ValueError("回复文字超出限制")
+                                        content += text
+                                        yield text
+                                    for delta in choice.delta.tool_calls or []:
+                                        if round_index or delta.index != 0:
+                                            raise ValueError("每轮最多调用一次图片工具")
+                                        call = calls.setdefault(
+                                            0,
+                                            {
+                                                "id": "",
+                                                "type": "function",
+                                                "function": {"name": "", "arguments": ""},
+                                            },
                                         )
-                                    if len(json.dumps(call, ensure_ascii=False).encode()) > 8192:
-                                        raise ValueError("图片工具参数过长")
-                                if choice.finish_reason is not None:
-                                    finished = choice.finish_reason
+                                        if delta.id:
+                                            call["id"] += delta.id
+                                        if delta.type and delta.type != "function":
+                                            raise ValueError("不支持的工具类型")
+                                        if delta.function:
+                                            call["function"]["name"] += delta.function.name or ""
+                                            call["function"]["arguments"] += (
+                                                delta.function.arguments or ""
+                                            )
+                                        if (
+                                            len(json.dumps(call, ensure_ascii=False).encode())
+                                            > 8192
+                                        ):
+                                            raise ValueError("图片工具参数过长")
+                                    if choice.finish_reason is not None:
+                                        finished = choice.finish_reason
+                    finally:
+                        on_usage(cache_usage(usage))
                     check()
                     if calls:
                         if finished != "tool_calls":

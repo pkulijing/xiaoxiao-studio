@@ -10,6 +10,7 @@ from uuid import uuid4
 from dotenv import dotenv_values
 
 from minimax.audio_media import AudioMedia
+from minimax.chat_history import llm_values
 from minimax.live_text import sentences
 from minimax.llm_text import LlmTextSource
 from minimax.native_worker import NativeWorker
@@ -25,7 +26,7 @@ class VoiceCallRunner:
         self.closing = False
 
     def text_source(self):
-        return LlmTextSource(dotenv_values(self.root / ".env.local", interpolate=False))
+        return LlmTextSource(llm_values(self.repo))
 
     def asr_paths(self):
         values = dotenv_values(self.root / ".env.local", interpolate=False)
@@ -241,7 +242,12 @@ class VoiceCallRunner:
         turn_id = uuid4().hex
 
         def fragments():
-            for fragment in self.text_source().chat(messages, persona=self.persona, check=check):
+            for fragment in self.text_source().chat(
+                messages,
+                persona=self.persona,
+                check=check,
+                on_usage=lambda usage: emit({"event": "llm_usage", "usage": usage}),
+            ):
                 check()
                 emit({"event": "text", "text": fragment})
                 yield fragment

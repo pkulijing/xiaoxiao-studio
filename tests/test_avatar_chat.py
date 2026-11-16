@@ -98,6 +98,50 @@ def test_three_turns_reuse_models_preserve_history_and_media(chat):
     assert service.file_path(payload["target_id"]).is_file()
 
 
+def test_eight_completed_avatar_turns_keep_first_question(chat, monkeypatch):
+    monkeypatch.setattr("minimax.chat_history.llm_values", lambda _: {})
+    service, _, runner, _, release = chat
+    job = start(chat)
+    release.set()
+    for index in range(8):
+        service.avatar_chat.send(job["id"], {"id": str(uuid4()), "text": f"问题{index}"})
+        job = wait_for(service, job["id"], lambda j: j["chat_phase"] == "ready")
+    assert len(runner.histories[-1]) == 15
+    assert runner.histories[-1][0]["content"] == "问题0"
+    assert job["llm_context_start"] == 0
+
+
+def test_usage_survives_cancelled_avatar_output(chat):
+    service, _, runner, entered, release = chat
+    original = runner.answer
+
+    def answer(messages, emit, check, alive):
+        try:
+            original(messages, emit, check, alive)
+        finally:
+            emit(
+                {
+                    "event": "llm_usage",
+                    "usage": {
+                        "prompt_tokens": None,
+                        "prompt_cache_hit_tokens": None,
+                        "prompt_cache_miss_tokens": None,
+                    },
+                }
+            )
+
+    runner.answer = answer
+    job = start(chat)
+    turn_id = str(uuid4())
+    service.avatar_chat.send(job["id"], {"id": turn_id, "text": "你好"})
+    assert entered.wait(1)
+    service.avatar_chat.interrupt(job["id"], turn_id)
+    release.set()
+    job = wait_for(service, job["id"], lambda j: j["chat_phase"] == "ready")
+    assert job["chat_turns"][0]["status"] == "interrupted"
+    assert len(job["chat_turns"][0]["llm_usage"]) == 1
+
+
 def test_interrupt_discards_pending_output_and_does_not_close_models(chat):
     service, _, runner, entered, release = chat
     job = start(chat)

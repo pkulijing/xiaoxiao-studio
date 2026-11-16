@@ -1,0 +1,110 @@
+{
+  "method": "真实DeepSeek文本接口，八轮完整历史；不是网站或GPU验收",
+  "model": "deepseek-flash",
+  "requests": [
+    {
+      "round": 1,
+      "messages": 1,
+      "chars": 20,
+      "usage": [
+        {
+          "prompt_tokens": 82,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 82
+        }
+      ],
+      "reply": "记住了。"
+    },
+    {
+      "round": 2,
+      "messages": 3,
+      "chars": 45,
+      "usage": [
+        {
+          "prompt_tokens": 101,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 101
+        }
+      ],
+      "reply": "散步让身体放松，心情也变好。"
+    },
+    {
+      "round": 3,
+      "messages": 5,
+      "chars": 80,
+      "usage": [
+        {
+          "prompt_tokens": 128,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 128
+        }
+      ],
+      "reply": "散步能活动筋骨，还能舒缓压力。"
+    },
+    {
+      "round": 4,
+      "messages": 7,
+      "chars": 116,
+      "usage": [
+        {
+          "prompt_tokens": 154,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 154
+        }
+      ],
+      "reply": "散步助消化，也让人头脑清爽。"
+    },
+    {
+      "round": 5,
+      "messages": 9,
+      "chars": 151,
+      "usage": [
+        {
+          "prompt_tokens": 180,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 180
+        }
+      ],
+      "reply": "散步能强健体魄，顺带放松心情。"
+    },
+    {
+      "round": 6,
+      "messages": 11,
+      "chars": 187,
+      "usage": [
+        {
+          "prompt_tokens": 209,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 209
+        }
+      ],
+      "reply": "散步可锻炼腿脚，也能平静思绪。"
+    },
+    {
+      "round": 7,
+      "messages": 13,
+      "chars": 223,
+      "usage": [
+        {
+          "prompt_tokens": 236,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 236
+        }
+      ],
+      "reply": "散步有益心肺，还让人心情舒畅。"
+    },
+    {
+      "round": 8,
+      "messages": 15,
+      "chars": 251,
+      "usage": [
+        {
+          "prompt_tokens": 256,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 256
+        }
+      ],
+      "reply": "松果七号。"
+    }
+  ]
+}

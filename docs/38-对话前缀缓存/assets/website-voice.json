@@ -1,0 +1,368 @@
+{
+  "method": "隔离网站8192，真实MediaStream注入已有WAV、Qwen3-ASR、DeepSeek、Breeze、WebAudio；非物理麦克风验收",
+  "errors": [],
+  "rounds": [
+    {
+      "round": 1,
+      "user": "你好，我叫小明。",
+      "reply": "你好小明，很高兴认识你。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 666,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 666
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 2,
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "湖边散步很惬意，带杯水慢慢走就好。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 686,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 174
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 3,
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "小明，早上湖边人少，正适合走走。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 711,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 199
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 4,
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "挑个凉快时段，边走边看看水鸟。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 735,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 223
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 5,
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "小明，穿双舒服的鞋，慢慢逛。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 760,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 248
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 6,
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "记得带件外套，湖边风可能有点凉。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 784,
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 144
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 7,
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "小明，走累了就坐会儿，别赶路。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 808,
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 168
+        }
+      ],
+      "context_start": 0
+    },
+    {
+      "round": 8,
+      "user": "你还记得我叫什么名字吗？",
+      "reply": "当然记得，你叫小明。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 831,
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 191
+        }
+      ],
+      "context_start": 0
+    }
+  ],
+  "id": "e66bfcca-9548-4630-aa36-c66339716380",
+  "audit": [
+    {
+      "request": 1,
+      "roles": [
+        "system",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e"
+      ],
+      "chars": 1192,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 2,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696"
+      ],
+      "chars": 1221,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 3,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "0cb579df609731ec1e6e25091b408d594c22dbd0c98e18c7274a1feacd9501f3",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696"
+      ],
+      "chars": 1255,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 4,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "0cb579df609731ec1e6e25091b408d594c22dbd0c98e18c7274a1feacd9501f3",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "30e48871e8916e19f2b022684dc55866f09231f83338a9604045bc3259b90f9b",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696"
+      ],
+      "chars": 1288,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 5,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "0cb579df609731ec1e6e25091b408d594c22dbd0c98e18c7274a1feacd9501f3",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "30e48871e8916e19f2b022684dc55866f09231f83338a9604045bc3259b90f9b",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "a35c698f7e85647e6f0f8985721b61481a75440e2e9b9002759d8130a930e70f",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696"
+      ],
+      "chars": 1320,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 6,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "0cb579df609731ec1e6e25091b408d594c22dbd0c98e18c7274a1feacd9501f3",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "30e48871e8916e19f2b022684dc55866f09231f83338a9604045bc3259b90f9b",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "a35c698f7e85647e6f0f8985721b61481a75440e2e9b9002759d8130a930e70f",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "17fe02d716ca48200fd1dc09bec6e574050fcfe1311f3ba83f901dc18c775fd4",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696"
+      ],
+      "chars": 1351,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 7,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "0cb579df609731ec1e6e25091b408d594c22dbd0c98e18c7274a1feacd9501f3",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "30e48871e8916e19f2b022684dc55866f09231f83338a9604045bc3259b90f9b",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "a35c698f7e85647e6f0f8985721b61481a75440e2e9b9002759d8130a930e70f",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "17fe02d716ca48200fd1dc09bec6e574050fcfe1311f3ba83f901dc18c775fd4",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "57fdbdb64c569c035e070da6c1d545d871567a7007efaa5a827fca598f975f7e",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696"
+      ],
+      "chars": 1384,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    },
+    {
+      "request": 8,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "b0e3357e3e4ce66a9d4bc9319d8cc06d92f7616388bbd90bc61e4a535a1f3e02",
+        "6897dc75a4005640349b5276c5673ffba088a6cb9ac8183f82a18f326815416e",
+        "6825431187e0d2311adee2641da467b2c1010ce276b0ddd7341fa5f4647a8b55",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "0cb579df609731ec1e6e25091b408d594c22dbd0c98e18c7274a1feacd9501f3",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "30e48871e8916e19f2b022684dc55866f09231f83338a9604045bc3259b90f9b",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "a35c698f7e85647e6f0f8985721b61481a75440e2e9b9002759d8130a930e70f",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "17fe02d716ca48200fd1dc09bec6e574050fcfe1311f3ba83f901dc18c775fd4",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "57fdbdb64c569c035e070da6c1d545d871567a7007efaa5a827fca598f975f7e",
+        "904883fd5f042e0701321a86d90d5e1bdbef30a2671f91f371c142fd2de19696",
+        "62057ab85204138e34dbffc4fd9c9da747719f8c16f501efaea3c82eaa4186e7",
+        "b4392d288554526702359924eaf6afb82387490a030f250a2a7dd2047dbed89b"
+      ],
+      "chars": 1411,
+      "has_first_fact": true,
+      "tools": false,
+      "has_image": false
+    }
+  ],
+  "prefixStable": true,
+  "cacheDisplay": "缓存命中：3968 token；未命中：2013 token（8 次请求）。",
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "success": true
+}

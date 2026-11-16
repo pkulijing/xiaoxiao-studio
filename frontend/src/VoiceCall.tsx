@@ -3,6 +3,7 @@ import { AudioPlayer } from "./AudioPlayer";
 import { ApiError, type ImageFile, isAudio, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
+import { LlmUsageDetails } from "./LlmUsage";
 import { readStored } from "./storage";
 import { CharacterImage, VoiceImages } from "./VoiceImages";
 import { VoiceCapture } from "./voiceCapture";
@@ -596,7 +597,8 @@ export function VoiceCall({
         />
         <p className="hint">
           通话识别使用本地 Qwen3-ASR
-          0.6B（中文、CPU），声音使用本地模型；人设、问题文字和最近对话发送至已配置的 DeepSeek。
+          0.6B（中文、CPU），声音使用本地模型；人设、问题文字和字符预算内的对话发送至已配置的
+          DeepSeek。 默认保留 10000 字符，超过后按整轮收缩；图片本身不发送。
         </p>
       </details>
       <output className="voice-call-state">
@@ -685,6 +687,7 @@ export function VoiceCall({
       {active && inputNotice && <output>{inputNotice}</output>}
       {error && <p role="alert">{error}</p>}
       {job && <VoiceImages job={job} />}
+      <LlmUsageDetails turns={job?.chat_turns} />
       {job?.audio_protocol === 2 &&
         (uploadState?.confirmedSamples ?? job.input_samples ?? 0) > 0 && (
           <a href={`/api/voice-calls/${encodeURIComponent(job.id)}/recording.wav`}>
@@ -768,6 +771,7 @@ export function VoiceCallHistory({
         </button>
       )}
       <VoiceImages job={job} />
+      <LlmUsageDetails turns={job.chat_turns} />
       {job.prepare_seconds != null && (
         <p className="hint">本次准备 {job.prepare_seconds.toFixed(1)} 秒</p>
       )}

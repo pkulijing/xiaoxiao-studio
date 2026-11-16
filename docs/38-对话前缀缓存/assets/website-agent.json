@@ -1,0 +1,150 @@
+{
+  "method": "隔离网站8192图片Agent入口，真实DeepSeek工具调用、Breeze、现有ComfyUI千问；文字补充输入",
+  "errors": [],
+  "id": "ab67839e-2272-4421-85d6-e08f6247a6f1",
+  "middle": "还在生成中，请稍等。",
+  "turns": [
+    {
+      "user": "请给我发一张人物穿白色衬衣的照片，保持人物长相。",
+      "reply": "正在准备白衬衣的照片，稍等一下。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 603,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 603
+        },
+        {
+          "prompt_tokens": 410,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 410
+        }
+      ],
+      "image_context": "[]"
+    },
+    {
+      "user": "图片现在是什么状态？只说状态，不要再生成。",
+      "reply": "还在生成中，请稍等。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 715,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 203
+        }
+      ],
+      "image_context": "[{\"id\": \"99aa5772-e7ea-434e-9a7b-8137abf0867b\", \"prompt\": \"保持同一人物长相、发型和面部特征不变，穿着干净的白色衬衣，正面半身像，自然微笑，光线明亮柔和，背景简洁。\", \"status\": \"generating\"}]"
+    },
+    {
+      "user": "照片已经生成好了吗？只说状态，不要生成新图。",
+      "reply": "已经生成好了，网页会自动展示。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 827,
+          "prompt_cache_hit_tokens": 640,
+          "prompt_cache_miss_tokens": 187
+        }
+      ],
+      "image_context": "[{\"id\": \"99aa5772-e7ea-434e-9a7b-8137abf0867b\", \"prompt\": \"保持同一人物长相、发型和面部特征不变，穿着干净的白色衬衣，正面半身像，自然微笑，光线明亮柔和，背景简洁。\", \"status\": \"completed\"}]"
+    }
+  ],
+  "tasks": [
+    {
+      "status": "completed",
+      "prompt": "保持同一人物长相、发型和面部特征不变，穿着干净的白色衬衣，正面半身像，自然微笑，光线明亮柔和，背景简洁。",
+      "file_id": "8eae5b2d-ccda-4de9-a69a-42e28c9f65a0"
+    }
+  ],
+  "audit": [
+    {
+      "request": 1,
+      "roles": [
+        "system",
+        "user"
+      ],
+      "hashes": [
+        "c5316bea1baede8fc310404d7c4ca1f51645fa840dbef67a26ffd88cb901bdfd",
+        "84caa19df0a994a4c2bdd65a6c683c3873d561bafc302706f7b8628cf95d4b5f"
+      ],
+      "chars": 466,
+      "has_first_fact": false,
+      "tools": true,
+      "has_image": false
+    },
+    {
+      "request": 2,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "tool"
+      ],
+      "hashes": [
+        "c5316bea1baede8fc310404d7c4ca1f51645fa840dbef67a26ffd88cb901bdfd",
+        "84caa19df0a994a4c2bdd65a6c683c3873d561bafc302706f7b8628cf95d4b5f",
+        "54ebd28ec9d77b89a48571628c402b62aef320b5d2a41c578d93f195da102972",
+        "ffae44a88337b00eb17dfadbf9b834aeef870e778568473446fbffae7782bf37"
+      ],
+      "chars": 574,
+      "has_first_fact": false,
+      "tools": true,
+      "has_image": false
+    },
+    {
+      "request": 3,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "c5316bea1baede8fc310404d7c4ca1f51645fa840dbef67a26ffd88cb901bdfd",
+        "84caa19df0a994a4c2bdd65a6c683c3873d561bafc302706f7b8628cf95d4b5f",
+        "cd469ade02a76bff106a385b4f4132d55a7a4c9352d86c6e7420e049733bdb41",
+        "c23cd4054b021ba37edf9ff3de4725c4426beaf1e4c791769e2521585d800c1f"
+      ],
+      "chars": 665,
+      "has_first_fact": false,
+      "tools": true,
+      "has_image": false
+    },
+    {
+      "request": 4,
+      "roles": [
+        "system",
+        "user",
+        "assistant",
+        "user",
+        "assistant",
+        "user"
+      ],
+      "hashes": [
+        "c5316bea1baede8fc310404d7c4ca1f51645fa840dbef67a26ffd88cb901bdfd",
+        "84caa19df0a994a4c2bdd65a6c683c3873d561bafc302706f7b8628cf95d4b5f",
+        "cd469ade02a76bff106a385b4f4132d55a7a4c9352d86c6e7420e049733bdb41",
+        "c23cd4054b021ba37edf9ff3de4725c4426beaf1e4c791769e2521585d800c1f",
+        "6818c5398f7b4250f270b9f0e3ea3c732b138ccd3f9119c23941d51c9a9db7d2",
+        "005f4c87ba3399268fd540304e33deda983868abf28ecd613a2d56bb56831815"
+      ],
+      "chars": 858,
+      "has_first_fact": false,
+      "tools": true,
+      "has_image": false
+    }
+  ],
+  "fixedSystem": true,
+  "download": {
+    "bytes": 824274,
+    "sha256": "a674d1a50b2e7184e5b709792dda33fe80eca47cefe03c49fa807c9e970863fa"
+  },
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "success": true
+}

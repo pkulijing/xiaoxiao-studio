@@ -118,3 +118,43 @@ def test_agent_instructions_do_not_promise_automatic_queue_or_answer_old_questio
     system = calls[0]["messages"][0]["content"]
     assert "没有自动排队" in system
     assert "只回答最新问题" in system
+
+
+def test_dynamic_context_does_not_change_system_and_tool_requests_report_usage():
+    first = chunk(finish="tool_calls")
+    first["usage"] = {
+        "prompt_tokens": 100,
+        "completion_tokens": 2,
+        "total_tokens": 102,
+        "prompt_cache_hit_tokens": 80,
+        "prompt_cache_miss_tokens": 20,
+    }
+    last = chunk(finish="stop")
+    last["usage"] = {
+        "prompt_tokens": 140,
+        "completion_tokens": 2,
+        "total_tokens": 142,
+        "prompt_cache_hit_tokens": 100,
+        "prompt_cache_miss_tokens": 40,
+    }
+    llm, calls = source(
+        [[chunk(tools=[tool('{"prompt":"白衣"}')]), first], [chunk("正在准备。"), last]],
+        lambda _: {"status": "queued"},
+    )
+    llm.context = lambda: pytest.fail("dynamic context must be captured by controller")
+    usage = []
+    assert list(llm.chat([{"role": "user", "content": "照片"}], on_usage=usage.append))
+    assert calls[0]["messages"][0] == calls[1]["messages"][0]
+    assert [u["prompt_cache_hit_tokens"] for u in usage] == [80, 100]
+    assert all(c["stream_options"]["include_usage"] for c in calls)
+
+
+def test_closed_agent_stream_reports_unknown_usage_once():
+    llm, _ = source([[chunk("你好。"), chunk(finish="stop")]], lambda _: None)
+    usage = []
+    stream = llm.chat([{"role": "user", "content": "你好"}], on_usage=usage.append)
+    assert next(stream) == "你好。"
+    stream.close()
+    assert usage == [
+        {"prompt_tokens": None, "prompt_cache_hit_tokens": None, "prompt_cache_miss_tokens": None}
+    ]

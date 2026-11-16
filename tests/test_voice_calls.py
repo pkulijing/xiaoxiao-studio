@@ -100,6 +100,68 @@ def test_real_controller_entry_streams_registers_audio_and_gates_gpu(call):
     assert service.get_job(connection.job_id)["status"] == "running"
 
 
+def test_eight_turns_retain_early_input_and_persist_usage(call, monkeypatch):
+    monkeypatch.setattr("minimax.chat_history.llm_values", lambda _: {})
+    connection, runner, service = call
+    original = runner.answer
+
+    def answer(messages, emit, check, alive):
+        emit(
+            {
+                "event": "llm_usage",
+                "usage": {
+                    "prompt_tokens": 100,
+                    "prompt_cache_hit_tokens": 80,
+                    "prompt_cache_miss_tokens": 20,
+                },
+            }
+        )
+        original(messages, emit, check, alive)
+
+    runner.answer = answer
+    for _ in range(8):
+        speak(connection)
+        event, _ = until(connection, "turn_end")
+        connection.control({"type": "played", "turn_id": event["turn_id"], "samples": 4800})
+    assert len(runner.histories[-1]) == 15
+    assert runner.histories[-1][0] == {"role": "user", "content": "你好"}
+    job = service.get_job(connection.job_id)
+    assert job["llm_context_start"] == 0
+    assert len(job["chat_turns"]) == 8
+    assert job["chat_turns"][-1]["llm_usage"][0]["prompt_cache_hit_tokens"] == 80
+
+
+def test_usage_survives_cancelled_voice_output(call):
+    connection, runner, service = call
+    original = runner.answer
+
+    def answer(messages, emit, check, alive):
+        try:
+            original(messages, emit, check, alive)
+        finally:
+            emit(
+                {
+                    "event": "llm_usage",
+                    "usage": {
+                        "prompt_tokens": None,
+                        "prompt_cache_hit_tokens": None,
+                        "prompt_cache_miss_tokens": None,
+                    },
+                }
+            )
+
+    runner.answer = answer
+    runner.block = True
+    speak(connection)
+    assert runner.entered.wait(1)
+    with connection.lock:
+        connection.answer_epoch += 1
+    runner.release.set()
+    event, _ = until(connection, "turn_end")
+    assert event["status"] == "interrupted"
+    assert len(service.get_job(connection.job_id)["chat_turns"][0]["llm_usage"]) == 1
+
+
 def test_user_context_survives_barge_in_but_unheard_answers_do_not(call):
     connection, runner, _ = call
     speak(connection)

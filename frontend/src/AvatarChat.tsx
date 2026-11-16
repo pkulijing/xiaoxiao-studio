@@ -82,7 +82,7 @@ export function ChatComposer({
         placeholder="例如：你叫林夏，是我的朋友，喜欢旅行，说话随和；先回应感受，不编造我的经历。"
       />
       <p className="hint">
-        设定身份、背景、性格、关系和说话方式。每轮回复都依据这份设定、当前问题及最近六轮已完成对话；没有自动联网搜索。会话创建后固定，修改设置在新会话生效。
+        设定身份、背景、性格、关系和说话方式。每轮回复依据这份设定、当前问题及字符预算内的已完成对话；默认保留10000字符，超限按整轮收缩。没有自动联网搜索。会话创建后固定，修改设置在新会话生效。
       </p>
       <label htmlFor="chat-voice-mode">声音来源</label>
       <select
@@ -420,6 +420,7 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
         </button>
       )}
       <section className="chat-transcript" aria-label="聊天记录">
+        <LlmUsageDetails turns={job.chat_turns} />
         {job.chat_turns?.map((item, index) => (
           <div key={item.id} className="chat-turn">
             <p>
@@ -553,3 +554,5 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
     </section>
   );
 }
+
+import { LlmUsageDetails } from "./LlmUsage";

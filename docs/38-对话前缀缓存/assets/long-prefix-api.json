@@ -1,0 +1,54 @@
+{
+  "method": "真实DeepSeek，固定约千字背景与追加历史，2秒间隔",
+  "model": "deepseek-flash",
+  "requests": [
+    {
+      "round": 1,
+      "chars": 1033,
+      "usage": [
+        {
+          "prompt_tokens": 670,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 670
+        }
+      ],
+      "reply": "松果七号。"
+    },
+    {
+      "round": 2,
+      "chars": 1047,
+      "usage": [
+        {
+          "prompt_tokens": 685,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 173
+        }
+      ],
+      "reply": "松果七号。"
+    },
+    {
+      "round": 3,
+      "chars": 1061,
+      "usage": [
+        {
+          "prompt_tokens": 700,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 188
+        }
+      ],
+      "reply": "松果七号。"
+    },
+    {
+      "round": 4,
+      "chars": 1075,
+      "usage": [
+        {
+          "prompt_tokens": 715,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 203
+        }
+      ],
+      "reply": "松果七号。"
+    }
+  ]
+}

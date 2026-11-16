@@ -8,12 +8,17 @@ from pathlib import Path
 from PIL import Image, ImageOps
 
 from minimax.audio_media import AudioMedia
+from minimax.chat_history import llm_values
 from minimax.live_avatar_runner import LiveAvatarRunner
 from minimax.live_media import command
 from minimax.live_text import sentences
+from minimax.llm_text import LlmTextSource
 
 
 class ChatAvatarRunner(LiveAvatarRunner):
+    def text_source(self):
+        return LlmTextSource(llm_values(self.repo))
+
     def prepare(self, job, image, folder, emit, check):
         self.folder = folder
         self.persona = job.get("persona")
@@ -154,7 +159,12 @@ class ChatAvatarRunner(LiveAvatarRunner):
         check()
 
         def fragments():
-            for fragment in self.text_source().chat(messages, persona=self.persona, check=check):
+            for fragment in self.text_source().chat(
+                messages,
+                persona=self.persona,
+                check=check,
+                on_usage=lambda usage: emit({"event": "llm_usage", "usage": usage}),
+            ):
                 check()
                 emit({"event": "text", "text": fragment})
                 yield fragment

@@ -1,0 +1,39 @@
+{
+  "method": "隔离网站8192：视频→数字人对话；真实DeepSeek、Breeze、SoulX Lite及网页视频播放",
+  "errors": [],
+  "id": "e2cf2c71-afcd-499a-b940-ed60c024f053",
+  "turns": [
+    {
+      "user": "记住我的代号是松果七号，只回记住了。",
+      "reply": "记住了。",
+      "status": "completed",
+      "usage": [
+        {
+          "prompt_tokens": 81,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 81
+        }
+      ],
+      "chunks": 3
+    },
+    {
+      "user": "我的代号是什么？只说代号。",
+      "reply": "松果七号。",
+      "status": "completed",
+      "usage": [
+        {
+          "prompt_tokens": 94,
+          "prompt_cache_hit_tokens": 0,
+          "prompt_cache_miss_tokens": 94
+        }
+      ],
+      "chunks": 2
+    }
+  ],
+  "cacheDisplay": "缓存命中：0 token；未命中：175 token（2 次请求）。",
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "success": true
+}

@@ -11,6 +11,7 @@ from pathlib import Path
 from uuid import uuid4
 
 from minimax.avatar_chat import AvatarChat
+from minimax.chat_history import ChatHistory, record_usage
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 from minimax.voice_activity import VoiceActivity
 from minimax.voice_input_journal import VoiceInputJournal
@@ -584,20 +585,24 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 if turn is None:
                     raise ValueError("用户输入尚未保存")
                 turn.update(status="running", error=None)
-                history = []
-                for previous in [t for t in job["chat_turns"] if t["id"] != identifier][-6:]:
-                    history.append({"role": "user", "content": previous["user"]})
-                    if previous["status"] == "completed" and previous.get("heard_complete"):
-                        history.append({"role": "assistant", "content": previous["reply"]})
-                history.append({"role": "user", "content": turn["user"]})
+                history = ChatHistory.from_root(self.service.config.repo_root).select(
+                    job,
+                    turn,
+                    voice=True,
+                    image_context=self.images.context() if self.images else None,
+                )
                 self.service._save(job)
             self.phase("thinking", identifier)
 
             def emit(event):
                 with self.lock, self.service.lock:
-                    check()
                     job = self._job()
                     current = next(t for t in job["chat_turns"] if t["id"] == identifier)
+                    if event["event"] == "llm_usage":
+                        record_usage(current, event["usage"])
+                        self.service._save(job)
+                        return
+                    check()
                     elapsed = self.service.config.monotonic() - started
                     if event["event"] == "text":
                         if (

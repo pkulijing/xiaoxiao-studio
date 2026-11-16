@@ -55,7 +55,7 @@ def test_prepared_reference_is_stable_and_persona_is_forwarded_each_turn(tmp_pat
     personas = []
 
     class Source:
-        def chat(self, messages, *, persona, check):
+        def chat(self, messages, *, persona, check, on_usage):
             personas.append((messages, persona))
             return iter(["你好呀。"])
 

@@ -64,6 +64,7 @@ export type Job = {
   reference_text?: string;
   chat_revision?: number;
   prepare_seconds?: number;
+  llm_context_max_chars?: number;
   chat_turns?: ChatTurn[];
   image_agent?: boolean;
   avatar_id?: string | null;
@@ -112,6 +113,11 @@ export type ChatTurn = {
   first_text_seconds?: number;
   first_chunk_seconds?: number;
   elapsed_seconds?: number;
+  llm_usage?: {
+    prompt_tokens: number | null;
+    prompt_cache_hit_tokens: number | null;
+    prompt_cache_miss_tokens: number | null;
+  }[];
 };
 export type DeleteResult = { id: string; deleted: boolean; error: string | null };
 export type JobDeleteResult = DeleteResult & { pending: boolean; file_results: DeleteResult[] };

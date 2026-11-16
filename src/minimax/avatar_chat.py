@@ -10,6 +10,7 @@ from pathlib import Path
 from uuid import UUID
 
 from minimax.chat_avatar_runner import ChatAvatarRunner
+from minimax.chat_history import ChatHistory, record_usage
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 
 
@@ -353,18 +354,14 @@ class AvatarChat:
             if self.cancel.is_set():
                 raise InterruptedError("回答已打断")
 
-        history = []
-        for previous in job["chat_turns"][:-1][-6:]:
-            if previous["status"] == "completed":
-                history.extend(
-                    [
-                        {"role": "user", "content": previous["user"]},
-                        {"role": "assistant", "content": previous["reply"]},
-                    ]
-                )
-        history.append({"role": "user", "content": turn["user"]})
-
         def emit(event):
+            if event["event"] == "llm_usage":
+                with service.lock:
+                    current = service.get_job(job["id"])
+                    target = next(t for t in current["chat_turns"] if t["id"] == turn["id"])
+                    record_usage(target, event["usage"])
+                    service._save(current)
+                return
             check()
             with service.lock:
                 check()
@@ -405,6 +402,14 @@ class AvatarChat:
 
         status, error = "completed", None
         try:
+            with service.lock:
+                check()
+                current = self.job(job["id"])
+                current_turn = next(t for t in current["chat_turns"] if t["id"] == turn["id"])
+                history = ChatHistory.from_root(service.config.repo_root).select(
+                    current, current_turn
+                )
+                service._save(current)
             self.runner.answer(history, emit, check, self._alive)
             check()
             with service.lock:

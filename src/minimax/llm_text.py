@@ -7,6 +7,8 @@ from urllib.parse import urlsplit
 import httpx
 from openai import OpenAI
 
+from minimax.chat_history import cache_usage, context_limit
+
 DEFAULT_CHAT_PERSONA = (
     "你是一位友善、自然的聊天伙伴。认真回应用户的想法和感受，不知道时直接说明，不编造用户经历。"
 )
@@ -17,12 +19,14 @@ class LlmTextSource:
         self.url = values.get("LIVE_LLM_BASE_URL") or ""
         self.model = values.get("LIVE_LLM_MODEL") or ""
         self.key = values.get("LIVE_LLM_API_KEY") or ""
+        self.context_limit = context_limit(values)
         self.extra = json.loads(values.get("LIVE_LLM_EXTRA_BODY") or "{}")
         if not isinstance(self.extra, dict) or self.extra.keys() & {
             "model",
             "messages",
             "stream",
             "n",
+            "stream_options",
         }:
             raise ValueError("LLM附加参数不能覆盖模型、消息或流式契约")
         self.client, self.clock = client, clock
@@ -47,14 +51,14 @@ class LlmTextSource:
             check,
         )
 
-    def chat(self, messages, *, persona=None, check=lambda: None):
+    def chat(self, messages, *, persona=None, check=lambda: None, on_usage=lambda usage: None):
         if persona is not None and (
             not isinstance(persona, str) or not 1 <= len(persona.strip()) <= 4000
         ):
             raise ValueError("人物设定须为1–4000字")
         if (
             not isinstance(messages, list)
-            or not 1 <= len(messages) <= 13
+            or not messages
             or any(
                 not isinstance(message, dict)
                 or message.get("role") not in {"user", "assistant"}
@@ -62,7 +66,7 @@ class LlmTextSource:
                 or not message["content"].strip()
                 for message in messages
             )
-            or sum(len(message["content"]) for message in messages) > 8000
+            or sum(len(message["content"]) for message in messages) > self.context_limit
         ):
             raise ValueError("聊天上下文格式或长度无效")
         return self._stream(
@@ -76,12 +80,14 @@ class LlmTextSource:
             ],
             256,
             check,
+            on_usage,
         )
 
-    def _stream(self, messages, max_tokens, check):
+    def _stream(self, messages, max_tokens, check, on_usage=lambda usage: None):
         if not self.available:
             raise ValueError("请先在服务端配置LLM地址、模型和密钥")
         completed, content, spent = False, False, 0
+        usage = None
         try:
             with self.client(
                 api_key=self.key, base_url=self.url, max_retries=0, timeout=httpx.Timeout(5)
@@ -91,6 +97,7 @@ class LlmTextSource:
                     model=self.model,
                     messages=messages,
                     stream=True,
+                    stream_options={"include_usage": True},
                     max_tokens=max_tokens,
                     extra_body=self.extra,
                 ) as stream:
@@ -106,6 +113,8 @@ class LlmTextSource:
                         spent += self.clock() - started
                         if spent > 60:
                             raise ValueError("LLM网络等待超过60秒预算")
+                        if event.usage is not None:
+                            usage = event.usage
                         for choice in event.choices:
                             if choice.index != 0:
                                 continue
@@ -122,3 +131,5 @@ class LlmTextSource:
             raise
         except Exception as error:
             raise ValueError("LLM请求失败，请检查服务端配置或稍后重试；没有自动重发") from error
+        finally:
+            on_usage(cache_usage(usage))
