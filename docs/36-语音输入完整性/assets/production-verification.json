@@ -1,0 +1,61 @@
+{
+  "method": "正式8189网站；真实MediaStream/IndexedDB/ASR/DeepSeek/Breeze/WebAudio；首句播放期间关闭实际WebSocket并自动重连，固定WAV，非物理麦克风",
+  "errors": [],
+  "steps": [
+    {
+      "name": "real-model-ready",
+      "at": "2026-11-16T15:15:28.098Z"
+    },
+    {
+      "name": "spoken-0",
+      "at": "2026-11-16T15:15:30.353Z"
+    },
+    {
+      "name": "spoken-1",
+      "at": "2026-11-16T15:15:36.123Z"
+    },
+    {
+      "name": "spoken-2",
+      "at": "2026-11-16T15:15:40.603Z"
+    },
+    {
+      "name": "three-voice-inputs-retained",
+      "at": "2026-11-16T15:15:52.149Z"
+    },
+    {
+      "name": "context-retained",
+      "at": "2026-11-16T15:15:56.783Z"
+    }
+  ],
+  "id": "17419ffe-de8e-46be-84be-84633585b538",
+  "voiceTurns": [
+    {
+      "user": "你好，我叫小明。",
+      "status": "interrupted",
+      "asr_seconds": 0.9406604403629899,
+      "heard": false
+    },
+    {
+      "user": "你还记得我叫什么名字吗？",
+      "status": "interrupted",
+      "asr_seconds": 1.0478740851394832,
+      "heard": false
+    },
+    {
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "status": "completed",
+      "asr_seconds": 1.1386090889573097,
+      "heard": true
+    }
+  ],
+  "connectionCount": 2,
+  "audio": {
+    "bytes": 780288,
+    "equal": true,
+    "sourceSha256": "29f862a1724fa0a56dd23271c1bb7670666b2d34d10d1139e24c39a88fd300e4",
+    "savedSha256": "29f862a1724fa0a56dd23271c1bb7670666b2d34d10d1139e24c39a88fd300e4"
+  },
+  "contextReply": "小明。",
+  "micStopped": true,
+  "success": true
+}
