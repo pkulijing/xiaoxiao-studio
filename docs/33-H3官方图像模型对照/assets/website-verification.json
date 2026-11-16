@@ -1,0 +1,129 @@
+{
+  "viewport_css": {
+    "width": 390,
+    "height": 844,
+    "scroll_width": 390
+  },
+  "browser_page_exceptions": [],
+  "login": "Normal sign-in; session-cookie injection was rejected by automatic review and not used.",
+  "jobs": {
+    "t2i": {
+      "id": "b370ce85-d551-4c62-a14e-384b90b14877",
+      "http_submit": 200,
+      "execution_status": "completed",
+      "server_seconds": 71.488,
+      "download_bytes": 6321146,
+      "download_sha256": "ebf9df3b7c58609bc0e33a806e4635a793f00c02c57fd9752a7cc0e5ec0acfaa",
+      "source_sha256_matches": true,
+      "workflow": "h3_image",
+      "caption_chars": 561,
+      "expander_ratio": "16:9",
+      "size": [
+        2720,
+        1536
+      ],
+      "image_quality": "Complete head and both hands visible; one synthetic sample only, no general quality endorsement."
+    },
+    "edit": {
+      "id": "a9c4267f-eb14-44ca-b025-f87e3c92949d",
+      "http_submit": 200,
+      "execution_status": "completed",
+      "server_seconds": 85.323,
+      "download_bytes": 5380871,
+      "download_sha256": "88ad2a6156cad1641b9a86d7dca08236f97253b9c254f0435f77275d4a83462c",
+      "source_sha256_matches": true,
+      "workflow": "i2i",
+      "caption_chars": 1103,
+      "expander_ratio": "3:4",
+      "size": [
+        1760,
+        2368
+      ],
+      "image_quality": "Failed: duplicated ear/temple outlines and facial repainting; user explicitly rejected this result."
+    },
+    "i2v": {
+      "id": "38de5416-5054-49c3-aee1-b0c31ba798a3",
+      "http_submit": 200,
+      "execution_status": "completed",
+      "server_seconds": 87.057,
+      "download_bytes": 765487,
+      "download_sha256": "2b24946e0b8bd48d9548ec2c59069310f5ba84906a05bddb77b2ae3499add4e3",
+      "source_sha256_matches": true,
+      "workflow": "i2v",
+      "browser_playback": {
+        "duration": 2,
+        "width": 1024,
+        "height": 576,
+        "ended": true,
+        "ready_state": 4
+      },
+      "video_probe": {
+        "frames": 48,
+        "fps": "24/1",
+        "duration": 2.0,
+        "audio_present": true
+      },
+      "first_frame_check": {
+        "raw_reference_to_first_frame_ssim": 0.7927909315156361,
+        "raw_threshold": 0.9,
+        "raw_passed": false,
+        "raw_reference_to_vae_roundtrip_ssim": 0.8064896482955378,
+        "vae_roundtrip_to_first_frame_ssim": 0.8581963727777397,
+        "probe_prompt_id": "7702c8fb-94a0-420b-a0c5-1cc46586ff2b",
+        "note": "Do not change the existing raw threshold; VAE-only control isolates reconstruction loss from first-frame conditioning. These are pixel-structure checks, not semantic image quality scores."
+      },
+      "quality_acceptance": "Not passed: original 0.9 raw first-frame threshold retained."
+    }
+  },
+  "original_database_rows": {
+    "jobs": {
+      "before": 484,
+      "after": 487,
+      "original_unchanged": 484,
+      "original_missing_or_changed": 0
+    },
+    "files": {
+      "before": 1003,
+      "after": 1009,
+      "original_unchanged": 1003,
+      "original_missing_or_changed": 0
+    },
+    "refs": {
+      "before": 1110,
+      "after": 1116,
+      "original_unchanged": 1110,
+      "original_missing_or_changed": 0
+    },
+    "sessions": {
+      "before": 62,
+      "after": 62,
+      "original_unchanged": 62,
+      "original_missing_or_changed": 0
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "original_unchanged": 1,
+      "original_missing_or_changed": 0
+    }
+  },
+  "legacy_moss_i2v_control": {
+    "prompt_id": "fc00a259-b208-4985-99c0-109647ee2d01",
+    "source_sha256": "e73c58c89a6820a923264aa911b937db246b5adf32f866d7fd8a6f3e72a84f32",
+    "source_size": [
+      1024,
+      576
+    ],
+    "server_seconds": 95.737,
+    "ssim": 0.9015119822886941,
+    "threshold": 0.9,
+    "passed": true,
+    "old_round7_scores": [
+      0.901512,
+      0.90179,
+      0.901383
+    ],
+    "current_video": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/legacy-i2v-control_00001_.mp4",
+    "notes": "Same archived MOSS source and motion prompt, seed42, existing website I2V builder; current delivery trims to2s, preserving the first frame. This checks the existing source under upgraded ComfyUI, not H3-Image quality."
+  }
+}

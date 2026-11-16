@@ -1,0 +1,11 @@
+{
+  "source": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/t2i-seed42_00001_.png",
+  "source_sha256": "405058cbb1f6d504ce9edc459c7795254a10bcd6e3836602db17a007f391a8de",
+  "reference": "/home/jing/Developer/minimax/third_party/ComfyUI/input/round33_sweater_reference.png",
+  "reference_sha256": "465a8b3ce0398670a0ff33c63bb127990647a43acc9db1f1a7cf69a6b33164ab",
+  "normalization": "PIL Lanczos, longest edge 1024; full image, no crop",
+  "size": [
+    1024,
+    1024
+  ]
+}

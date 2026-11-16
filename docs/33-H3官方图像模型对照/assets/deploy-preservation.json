@@ -1,0 +1,37 @@
+{
+  "jobs": {
+    "before": 484,
+    "after": 484,
+    "original_rows_present": 484,
+    "original_rows_missing_or_changed": 0,
+    "added_or_changed": 0
+  },
+  "files": {
+    "before": 1003,
+    "after": 1005,
+    "original_rows_present": 1003,
+    "original_rows_missing_or_changed": 0,
+    "added_or_changed": 2
+  },
+  "refs": {
+    "before": 1110,
+    "after": 1110,
+    "original_rows_present": 1110,
+    "original_rows_missing_or_changed": 0,
+    "added_or_changed": 0
+  },
+  "sessions": {
+    "before": 62,
+    "after": 62,
+    "original_rows_present": 62,
+    "original_rows_missing_or_changed": 0,
+    "added_or_changed": 0
+  },
+  "settings": {
+    "before": 1,
+    "after": 1,
+    "original_rows_present": 1,
+    "original_rows_missing_or_changed": 0,
+    "added_or_changed": 0
+  }
+}

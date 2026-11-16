@@ -1,0 +1,2230 @@
+{
+  "metadata": {
+    "native_attempts": 48,
+    "readable_image_outputs": 48,
+    "h3_caption_valid": 14,
+    "h3_caption_total": 16,
+    "h3_generation_profile": "Official six-step INT8 + local9B thinking=True, max8192; baseline did not forward website canvas selection. Production later forwards the selected ratio and rejects invalid expansion at completion.",
+    "monitoring": "0.5s nvidia-smi whole-card plus /proc; interrupted clients recovered same accepted server prompts, never resubmitted; exclude partial runs from full-run memory maxima."
+  },
+  "summary": [
+    {
+      "category": "dual_reference",
+      "model": "h3",
+      "n": 4,
+      "minimum_seconds": 71.66,
+      "median_seconds": 83.69200000000001,
+      "maximum_seconds": 93.818,
+      "complete_monitor_n": 3,
+      "whole_gpu_peak_MiB": 23789,
+      "system_used_peak_GiB": 25.21786117553711
+    },
+    {
+      "category": "dual_reference",
+      "model": "qwen-fast",
+      "n": 4,
+      "minimum_seconds": 5.395,
+      "median_seconds": 20.0635,
+      "maximum_seconds": 35.419,
+      "complete_monitor_n": 3,
+      "whole_gpu_peak_MiB": 23571,
+      "system_used_peak_GiB": 24.66077423095703
+    },
+    {
+      "category": "single_edit",
+      "model": "h3",
+      "n": 8,
+      "minimum_seconds": 63.279,
+      "median_seconds": 76.73750000000001,
+      "maximum_seconds": 86.813,
+      "complete_monitor_n": 8,
+      "whole_gpu_peak_MiB": 23815,
+      "system_used_peak_GiB": 25.45534896850586
+    },
+    {
+      "category": "single_edit",
+      "model": "moss-hq",
+      "n": 8,
+      "minimum_seconds": 12.315,
+      "median_seconds": 12.514,
+      "maximum_seconds": 28.216,
+      "complete_monitor_n": 8,
+      "whole_gpu_peak_MiB": 23511,
+      "system_used_peak_GiB": 23.69965362548828
+    },
+    {
+      "category": "single_edit",
+      "model": "qwen-fast",
+      "n": 8,
+      "minimum_seconds": 3.477,
+      "median_seconds": 4.7475000000000005,
+      "maximum_seconds": 33.173,
+      "complete_monitor_n": 8,
+      "whole_gpu_peak_MiB": 23669,
+      "system_used_peak_GiB": 16.220592498779297
+    },
+    {
+      "category": "single_edit",
+      "model": "qwen-quality",
+      "n": 8,
+      "minimum_seconds": 63.699,
+      "median_seconds": 64.847,
+      "maximum_seconds": 79.894,
+      "complete_monitor_n": 8,
+      "whole_gpu_peak_MiB": 23701,
+      "system_used_peak_GiB": 16.25792694091797
+    },
+    {
+      "category": "t2i",
+      "model": "h3",
+      "n": 4,
+      "minimum_seconds": 63.167,
+      "median_seconds": 70.436,
+      "maximum_seconds": 72.928,
+      "complete_monitor_n": 4,
+      "whole_gpu_peak_MiB": 23975,
+      "system_used_peak_GiB": 22.305126190185547
+    },
+    {
+      "category": "t2i",
+      "model": "moss",
+      "n": 4,
+      "minimum_seconds": 6.656,
+      "median_seconds": 6.7645,
+      "maximum_seconds": 21.205,
+      "complete_monitor_n": 4,
+      "whole_gpu_peak_MiB": 23671,
+      "system_used_peak_GiB": 21.798778533935547
+    }
+  ],
+  "cases": [
+    {
+      "case": "head-swap",
+      "model": "h3",
+      "seed": 42,
+      "category": "dual_reference",
+      "prompt_id": "3518ed93-5416-4944-985a-89a1437d075a",
+      "server_seconds": 93.818,
+      "client_seconds": null,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-head-swap-seed42_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "e9d48ab29fd6e3756805382a3692a6e51cfa16e729631852152de605b02758fd"
+        }
+      ],
+      "graph_sha256": "0a7f7665047024bc21bf2c5dffc031885a0d64f391c94fb58d9d624d819b3637",
+      "history_sha256": "4fe3f8114d54b01fae390adf20199bc065a165645d5c75eb5b070626e3e1a0fa",
+      "monitor_complete": false,
+      "measurement_limit": "Owned client exited 143; recovered same accepted prompt from successful server history. Monitoring is partial; do not use its peak as full-run exclusive measurement. Cause not established.",
+      "memory": {
+        "sample_count": 61,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 31.172882287297398,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23229,
+            "peak_memory_used_MiB": 23229
+          }
+        },
+        "process_baseline_RSS_KiB": 12869172,
+        "process_peak_RSS_KiB": 12869172,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 25777832,
+        "system_peak_used_KiB": 25895964,
+        "swap_peak_used_KiB": 2096988,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-head-swap-seed42",
+      "caption_validation": {
+        "valid": false,
+        "error": "H3 提示词扩写未返回有效描述，本次未认定为有效成图；请更换 Seed 后重试"
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "head-swap",
+      "model": "h3",
+      "seed": 43,
+      "category": "dual_reference",
+      "prompt_id": "4682ce1b-7372-41d9-ada3-2349a3c5e8d4",
+      "server_seconds": 73.768,
+      "client_seconds": 74.15332928299904,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-head-swap-seed43_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "ca0be292974227355e07254593a7e10150434a7f98ec5ea3a39924f0a0abcee5"
+        }
+      ],
+      "graph_sha256": "1b6b128a6ad18754f3f130bd7b1bde006cd2026f5e7c5467c8608eea389a1a08",
+      "history_sha256": "0a581cb734e439029cc4a96aca7c72cc0a78cf8ac2fd701f03618e89441fa8da",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 143,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 73.72055995697156,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23165,
+            "peak_memory_used_MiB": 23773
+          }
+        },
+        "process_baseline_RSS_KiB": 12872104,
+        "process_peak_RSS_KiB": 12928580,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 26442844,
+        "system_peak_used_KiB": 26442844,
+        "swap_peak_used_KiB": 2096976,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-head-swap-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 808
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "identity-clothing",
+      "model": "h3",
+      "seed": 42,
+      "category": "dual_reference",
+      "prompt_id": "26e7473d-2fc4-4132-a0e9-a9fee9fc6490",
+      "server_seconds": 93.616,
+      "client_seconds": 94.20677074976265,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-identity-clothing-seed42_00002_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "8cf5ea229fe612b6e4bd6b12798cbd9d47d3295f8bf7e6721232f58e899fbd89"
+        }
+      ],
+      "graph_sha256": "ac51b615781a0bade8e2d6a78da2d4f5972b9ad75f8bbb513ae4248ee510886d",
+      "history_sha256": "4ce2258dd2638758f1c286786191fb179478ea1285caeb4150ef035d8c97aa65",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 182,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 93.99190023494884,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23165,
+            "peak_memory_used_MiB": 23789
+          }
+        },
+        "process_baseline_RSS_KiB": 12872480,
+        "process_peak_RSS_KiB": 12909204,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 25636908,
+        "system_peak_used_KiB": 26059840,
+        "swap_peak_used_KiB": 2096996,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-identity-clothing-seed42",
+      "caption_validation": {
+        "valid": false,
+        "error": "H3 提示词扩写未返回有效描述，本次未认定为有效成图；请更换 Seed 后重试"
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "identity-clothing",
+      "model": "h3",
+      "seed": 43,
+      "category": "dual_reference",
+      "prompt_id": "caa6880e-3bb1-4b88-b3b1-a1c8d8ec991a",
+      "server_seconds": 71.66,
+      "client_seconds": 72.15120093198493,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-identity-clothing-seed43_00002_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "f7d5bef46b39dd2872341e28beda41d6e980acd113dc2231f0d66a979abecb29"
+        }
+      ],
+      "graph_sha256": "f25d8b0f0a25e010d9e2f31246670b267802435df6fda4e50665c5ff5815a24f",
+      "history_sha256": "b4838c1dd2e513e04c388ce28f015c921581fe057e0c76c57c2f7fae238a40bb",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 140,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 72.11878065019846,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23261,
+            "peak_memory_used_MiB": 23773
+          }
+        },
+        "process_baseline_RSS_KiB": 12860440,
+        "process_peak_RSS_KiB": 12917940,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 25581088,
+        "system_peak_used_KiB": 26048548,
+        "swap_peak_used_KiB": 2096988,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-identity-clothing-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 941
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "lighting",
+      "model": "h3",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "26fc85e0-8997-4bd1-8cf2-63d9b328edbe",
+      "server_seconds": 85.447,
+      "client_seconds": 86.17730963416398,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-lighting-seed42_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "6974719e4b420d284236db9d1770e2476f3e274af6fb205f4cd646e5a1107188"
+        }
+      ],
+      "graph_sha256": "72e359f01a6c3c3eff547aa48bb7a0a9be07462b0ef81ded045e7f8a6f498875",
+      "history_sha256": "9dc1429908b49f074ef5490a79666a322563f4d4d69b7fd0054b9bdae3b562aa",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 166,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 85.66109904181212,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23511,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11920352,
+        "process_peak_RSS_KiB": 11936180,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24663464,
+        "system_peak_used_KiB": 25213808,
+        "swap_peak_used_KiB": 2097024,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-lighting-seed42",
+      "caption_validation": {
+        "valid": true,
+        "characters": 738
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "lighting",
+      "model": "h3",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "2b9b160b-ab23-4c5f-9962-f10fd2a4ed9f",
+      "server_seconds": 85.547,
+      "client_seconds": 86.19045894686133,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-lighting-seed43_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "96a5991d278882a773f6abc72d6128b37540958e16731bcb8b63fde069a677b9"
+        }
+      ],
+      "graph_sha256": "4566f197ac94eac08e3185b656ae3aa5d7e9772f575187d8387a696c8865c1bf",
+      "history_sha256": "b25dd0bcee3d17c022ef129cc914243673ba2ba5351bf78dcc7bedd647ee48ab",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 166,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 85.77515051187947,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23511,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11887336,
+        "process_peak_RSS_KiB": 11951852,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24890440,
+        "system_peak_used_KiB": 26691868,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-lighting-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 689
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "object",
+      "model": "h3",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "9c42630b-03d5-4d99-9c8a-2ab657a0c3cf",
+      "server_seconds": 63.279,
+      "client_seconds": 64.14204366831109,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-object-seed42_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "1db9c255304b5471dbb4e2bae7be4f37ec89fd89189c428b4eb8460bc7e08cdf"
+        }
+      ],
+      "graph_sha256": "96bf5b0419a4a45510efc9629b80dfd5de957d4a0e82833ffcfc745d138b7026",
+      "history_sha256": "3ce54b5045632119f2239ee3112c9e0a09cda1a91a903efc45a92547e416d741",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 124,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 63.87360526621342,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23511,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11886284,
+        "process_peak_RSS_KiB": 11950796,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24531132,
+        "system_peak_used_KiB": 24903084,
+        "swap_peak_used_KiB": 2097036,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-object-seed42",
+      "caption_validation": {
+        "valid": true,
+        "characters": 638
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "object",
+      "model": "h3",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "d69e97ec-5c76-4fd7-a631-f5ee8318acc9",
+      "server_seconds": 86.813,
+      "client_seconds": 87.17404815368354,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-object-seed43_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "6178fae971cea57ab760e8bfb0ba0f82d59050fa5f65490579edf9935388d415"
+        }
+      ],
+      "graph_sha256": "cadc24f75221234f742156cb4933a4a940705db8f2c9715d8bb9f1a7de30b577",
+      "history_sha256": "b0a33d01f6305c6b4ad5e871d8d04008c6b98d8a006ebb028ca6bdf2313b7dff",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 168,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 86.72410124586895,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23639,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11885156,
+        "process_peak_RSS_KiB": 11969196,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24603552,
+        "system_peak_used_KiB": 24949436,
+        "swap_peak_used_KiB": 2097032,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-object-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 823
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "portrait",
+      "model": "h3",
+      "seed": 42,
+      "category": "t2i",
+      "prompt_id": "6bc772b9-ce2a-4484-b49a-ef8fae1c85c6",
+      "server_seconds": 71.279,
+      "client_seconds": 72.15834587998688,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-portrait-seed42_00001_.png",
+          "size": [
+            2048,
+            2048
+          ],
+          "sha256": "b9a9b2e03d62d13f374284c3b7290f86d73aefe8a6c02aa277280ba963be1cc9"
+        }
+      ],
+      "graph_sha256": "3be09baa661225645ad4bee8da45d60ed8830f873543f5d46e7131073d0dba94",
+      "history_sha256": "238f09a45c963adf509055d3b6056e08547cccde83c18d75b93186d3ef73154d",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 140,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 72.14064876781777,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21843,
+            "peak_memory_used_MiB": 23831
+          }
+        },
+        "process_baseline_RSS_KiB": 3666912,
+        "process_peak_RSS_KiB": 10090688,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16841796,
+        "system_peak_used_KiB": 23276656,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-portrait-seed42",
+      "caption_validation": {
+        "valid": true,
+        "characters": 852
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "portrait",
+      "model": "h3",
+      "seed": 43,
+      "category": "t2i",
+      "prompt_id": "e82efa04-69c2-4047-84e8-d23846968f15",
+      "server_seconds": 72.928,
+      "client_seconds": 73.17718104179949,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-portrait-seed43_00001_.png",
+          "size": [
+            2048,
+            2048
+          ],
+          "sha256": "e6388d19b555d73e961fe8a93bc7a6c5b805d9923da9c353ee73ae4933b570e6"
+        }
+      ],
+      "graph_sha256": "c1f639884945cc3d3b11bd8b6254e873ef24dcdd7eac556466ba49a98210c10f",
+      "history_sha256": "e6629a68f4580d13508985ec29cdc0445a06da4170f53dcc2bf3b60da404e92a",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 141,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 72.68553391331807,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23671,
+            "peak_memory_used_MiB": 23975
+          }
+        },
+        "process_baseline_RSS_KiB": 10036280,
+        "process_peak_RSS_KiB": 10085436,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 22885944,
+        "system_peak_used_KiB": 23388620,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-portrait-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 816
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "pose",
+      "model": "h3",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "2a8aa1ff-62eb-41aa-aea4-b6f84b90f198",
+      "server_seconds": 74.358,
+      "client_seconds": 75.15529026417062,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-pose-seed42_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "6618e0ef2d627b122c1cdd636b3d0c9a203235e1c594a04a7361e8c5993df764"
+        }
+      ],
+      "graph_sha256": "5888ba2939abe30bffd76569a4d4b81700dba6551020e187c884991fa8df8cbc",
+      "history_sha256": "8364803ed843ce47aa2727a952928a5a8f554810847c5ad6cb3a55bc104146c7",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 145,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 74.73434263421223,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23639,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11885384,
+        "process_peak_RSS_KiB": 11933628,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24594900,
+        "system_peak_used_KiB": 24996384,
+        "swap_peak_used_KiB": 2097040,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-pose-seed42",
+      "caption_validation": {
+        "valid": true,
+        "characters": 591
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "pose",
+      "model": "h3",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "91d4f102-14f9-4063-adca-91abbb42c0aa",
+      "server_seconds": 67.86,
+      "client_seconds": 68.15182843292132,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-pose-seed43_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "890e6b7ed3ac7c3c0ff14e04146eaf39eb05430e3a77f555d602959902c8062b"
+        }
+      ],
+      "graph_sha256": "f4676b6d3d2fb53f26b9e4a51a2d69c07d8432c7ec96cc9af90138b97f1f596c",
+      "history_sha256": "57c61a4d05ed126f8d78ae07df28ea534acdd0706908e23c125bb9d5c3f84fd4",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 132,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 67.99310943111777,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23511,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11884364,
+        "process_peak_RSS_KiB": 11948884,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24567660,
+        "system_peak_used_KiB": 24879448,
+        "swap_peak_used_KiB": 2097036,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-pose-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 828
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "space",
+      "model": "h3",
+      "seed": 42,
+      "category": "t2i",
+      "prompt_id": "e5c663a3-785c-4e76-8564-8578d0a9fc33",
+      "server_seconds": 63.167,
+      "client_seconds": 64.14618335710838,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-space-seed42_00001_.png",
+          "size": [
+            2048,
+            2048
+          ],
+          "sha256": "0881d0e9396e89107d0c2bec0bd7d253d6e753e376243f1ac7d11c906d56d04e"
+        }
+      ],
+      "graph_sha256": "85de82aac05f9b3bc6def394befeba2d973f658f7cc4dacf287e755eb17e2dee",
+      "history_sha256": "c0f65158aeadf994156b7f1b66a0e64e9ff925d581d97da035cc31fc7bd5f9ab",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 124,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 63.84903247607872,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23735,
+            "peak_memory_used_MiB": 23975
+          }
+        },
+        "process_baseline_RSS_KiB": 10036280,
+        "process_peak_RSS_KiB": 10085436,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 22893928,
+        "system_peak_used_KiB": 23368576,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-space-seed42",
+      "caption_validation": {
+        "valid": true,
+        "characters": 836
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "space",
+      "model": "h3",
+      "seed": 43,
+      "category": "t2i",
+      "prompt_id": "87b276ca-5edf-4fab-80af-29d0a7da2088",
+      "server_seconds": 69.593,
+      "client_seconds": 70.15521305985749,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-space-seed43_00001_.png",
+          "size": [
+            2048,
+            2048
+          ],
+          "sha256": "bd91b601dbd9b1f8252bf8cb9ca55bad3caa76f610b4feb583d8e3ee5716bedd"
+        }
+      ],
+      "graph_sha256": "27c76f94f8bf89228aa73bfc70abd66cc2afcb1d3846446dcdd0465565056670",
+      "history_sha256": "b3ac9d2019dc83afc2cd965cb531f895fd382c3b445b40162bb2aa88a1b0c5d7",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 136,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 70.06541816564277,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23735,
+            "peak_memory_used_MiB": 23975
+          }
+        },
+        "process_baseline_RSS_KiB": 10036280,
+        "process_peak_RSS_KiB": 10085512,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 22880172,
+        "system_peak_used_KiB": 23370848,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-space-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 626
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "sweater",
+      "model": "h3",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "a991d24a-5fb2-4a6b-8dc7-257c72de5c3d",
+      "server_seconds": 79.117,
+      "client_seconds": 79.34700694680214,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-sweater-seed42_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "b44f80db8059599a8ff7c3f64d253a45a99765c01bf3dbeee09994af29cadcb0"
+        }
+      ],
+      "graph_sha256": "389a4daf3326e676cc467e1494dfef54ad80bb4407b18c8e9f02d82152799f19",
+      "history_sha256": "38662427cd703e2021d9cf80ec194d9cc14ee2b2014f829cd84efb4be08507fa",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 153,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 78.96769561013207,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23517,
+            "peak_memory_used_MiB": 23767
+          }
+        },
+        "process_baseline_RSS_KiB": 11897816,
+        "process_peak_RSS_KiB": 11962548,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24454636,
+        "system_peak_used_KiB": 26454864,
+        "swap_peak_used_KiB": 2097072,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-sweater-seed42",
+      "caption_validation": {
+        "valid": true,
+        "characters": 693
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "sweater",
+      "model": "h3",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "6ed88a73-87fc-46c7-beed-e880772cabfa",
+      "server_seconds": 68.897,
+      "client_seconds": 69.16942143486813,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-h3-sweater-seed43_00001_.png",
+          "size": [
+            1760,
+            2368
+          ],
+          "sha256": "4f2ab1d6d8dc4e27cc0df2c6e559ae6ddfb05f47699a0444d55d89858cce96f7"
+        }
+      ],
+      "graph_sha256": "d7d9db086afe775d5b4dff40aaf7831f9fe1142d1267a08ad4853a76293237bc",
+      "history_sha256": "2840615b5002a0eca5c5b0e09ad3aa0420b15dcdf9e4c275dd5ddf34546498eb",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 134,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 69.0318796010688,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23511,
+            "peak_memory_used_MiB": 23815
+          }
+        },
+        "process_baseline_RSS_KiB": 11884184,
+        "process_peak_RSS_KiB": 11934228,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24573240,
+        "system_peak_used_KiB": 24997640,
+        "swap_peak_used_KiB": 2097048,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-h3-sweater-seed43",
+      "caption_validation": {
+        "valid": true,
+        "characters": 861
+      },
+      "forwarded_canvas_selection": null
+    },
+    {
+      "case": "lighting",
+      "model": "moss-hq",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "21d18841-8edd-49be-bf1a-1491459ff484",
+      "server_seconds": 12.667,
+      "client_seconds": 13.02707571303472,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-lighting-seed42_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "2809565e652e97ec4408e999ac5b3f78b238fc05998ff7f6803691d80c2ac078"
+        }
+      ],
+      "graph_sha256": "8ca521db123ba30348b418872a68fdee81d80efed3fcda1b7912a2e4c022651e",
+      "history_sha256": "5cfe0ec2035faf8ef78ec6792d9c1e85638f378919e630a9c78ef259ae0a28ca",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.938853934872895,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3233316,
+        "process_peak_RSS_KiB": 3233316,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16590020,
+        "system_peak_used_KiB": 16652744,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-lighting-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "lighting",
+      "model": "moss-hq",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "d0cfdc8c-33b9-4da0-b30b-e11202f7092e",
+      "server_seconds": 12.384,
+      "client_seconds": 13.025062482338399,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-lighting-seed43_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "66cb22014e020010f0dfc2d505177c41eecfe0c05eb9072230c39c97cd2c427c"
+        }
+      ],
+      "graph_sha256": "2ea9fae2e2814297b6350aa1b6a75a5bc3870a1c57b48e47498c851e004028b2",
+      "history_sha256": "a661069a11ba4e003f378fe695345afd206fa2c1325bb4afd9d6519b1f723cee",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.95800545020029,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3233316,
+        "process_peak_RSS_KiB": 3233316,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16556300,
+        "system_peak_used_KiB": 16623856,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-lighting-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "object",
+      "model": "moss-hq",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "8ef2bd60-7190-464d-b8be-85b237e83b5c",
+      "server_seconds": 12.661,
+      "client_seconds": 13.025398353114724,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-object-seed42_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "934022dde8432d55ae9d22393a0888536264f80757d954a142c7dd5a5c3f4147"
+        }
+      ],
+      "graph_sha256": "337f76d658844c417d7667d94d95590f532dff0eaa99aec3a04dc218a7913fd3",
+      "history_sha256": "af72e765a3b42c2823da1daed70eb07f5bf54f77f2a11e8e6f4d1f52d6881d3c",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.945175392087549,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3233316,
+        "process_peak_RSS_KiB": 3233316,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16644352,
+        "system_peak_used_KiB": 16644352,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-object-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "object",
+      "model": "moss-hq",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "1103e21c-7334-47e9-82c0-70bbfeb850c7",
+      "server_seconds": 12.361,
+      "client_seconds": 13.025058593600988,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-object-seed43_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "90c61d54b5c31a501cc2b2647b3c981fa7cfc3ba526b7200b16024f4f9a572e8"
+        }
+      ],
+      "graph_sha256": "22817d44b25fa6b80df47097101d10c5f625b027c67623a0eacbd5b21cab9751",
+      "history_sha256": "218cba51e916d63f3c1eb1c1d5111d721c29af701f248a6f989922076cec6c63",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.96182960504666,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3233316,
+        "process_peak_RSS_KiB": 3233316,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16622288,
+        "system_peak_used_KiB": 16641028,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-object-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "pose",
+      "model": "moss-hq",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "378fb5ef-98b3-45a7-807f-173be5df5952",
+      "server_seconds": 12.644,
+      "client_seconds": 13.029390417970717,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-pose-seed42_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "e74f2594e4baf64e2f1ca2ba751db88a5b4f82fbe5958e7ec1004b332616d656"
+        }
+      ],
+      "graph_sha256": "7ecbb453eff1c1367de372ad44cde1783fc43cccc5de3251dd99a8968e450ef3",
+      "history_sha256": "0d1aa2bbd8a0c5990d9ffcd4a4f39712ebeea33f6c1756564b25630de22db7a7",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.93973455298692,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3223892,
+        "process_peak_RSS_KiB": 3233316,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16582500,
+        "system_peak_used_KiB": 16648632,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-pose-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "pose",
+      "model": "moss-hq",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "03d2c4c3-0b0b-4e6c-9439-25775e148d3c",
+      "server_seconds": 12.352,
+      "client_seconds": 13.02701333584264,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-pose-seed43_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "0342444c42490096eace99ce91c625f09ef3dc9787c9a9038c7842c72d8187e8"
+        }
+      ],
+      "graph_sha256": "dc93b822604c7f43d7f8297edea3b8d83d71580c5cf8c573669fbab29516d816",
+      "history_sha256": "061e73de80f603a9d29fbe6c9feef1e796c9c2d46844e1585d0a4d4ebc9e19ed",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.955857350025326,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3233316,
+        "process_peak_RSS_KiB": 3233316,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16563652,
+        "system_peak_used_KiB": 16617948,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-pose-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "sweater",
+      "model": "moss-hq",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "706d1265-5769-4ea6-8098-d4d91b7d674f",
+      "server_seconds": 28.216,
+      "client_seconds": 29.131054397672415,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-sweater-seed42_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "0855e3554a2ac954d1e2bfa76ddd3209ff93217f12fa181ce9b31de503930d5f"
+        }
+      ],
+      "graph_sha256": "19b89f4d1a9e50bf7cfb2ebc80d762f7ff868b28751ac80fd4eb273caef18901",
+      "history_sha256": "4e6486f3bc5b6967659c1ea8a9f2d1c445e8508b2963be8b9af5ac22e7307189",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 57,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 29.025595175102353,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23511,
+            "peak_memory_used_MiB": 23511
+          }
+        },
+        "process_baseline_RSS_KiB": 11898840,
+        "process_peak_RSS_KiB": 11898840,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 24850888,
+        "system_peak_used_KiB": 24850888,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-sweater-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "sweater",
+      "model": "moss-hq",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "85286ea7-9d7b-4579-bbfd-dc0513afc0c8",
+      "server_seconds": 12.315,
+      "client_seconds": 13.027656690217555,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-hq-sweater-seed43_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "e8cecacd38e6263597285fc8b410daeae39a489b4bc78ca612273dba89a4ed32"
+        }
+      ],
+      "graph_sha256": "218ba37eef90ad820596e02655e7578d781d71ddcb25ff2133c0735065ba4424",
+      "history_sha256": "a3b3100cfef8bb2a15784099b2156244f9b9617c8485d0da5d0e1503e7f62485",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 26,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 12.949644627980888,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 18085
+          }
+        },
+        "process_baseline_RSS_KiB": 3223884,
+        "process_peak_RSS_KiB": 3223892,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16657088,
+        "system_peak_used_KiB": 16678888,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-hq-sweater-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "portrait",
+      "model": "moss",
+      "seed": 42,
+      "category": "t2i",
+      "prompt_id": "3b6652eb-78ba-4686-9a00-3569210cc8fd",
+      "server_seconds": 21.205,
+      "client_seconds": 21.44388734223321,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-portrait-seed42_00001_.png",
+          "size": [
+            1024,
+            1024
+          ],
+          "sha256": "2291ad1519009fdaae90891f6369d6e329230bc626aad6ee82007574852bf83b"
+        }
+      ],
+      "graph_sha256": "eb5af7e7d8922a3da74e802f4ce3ea2cd06c3ee0f00606350447e477285b4f63",
+      "history_sha256": "d127b3ae8901c07b21b6ca1a04488e0136be9c9b5bddeb9203f82652689bebd0",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 42,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 21.27381108701229,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23671,
+            "peak_memory_used_MiB": 23671
+          }
+        },
+        "process_baseline_RSS_KiB": 10046152,
+        "process_peak_RSS_KiB": 10046152,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 22857676,
+        "system_peak_used_KiB": 22857676,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-portrait-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "portrait",
+      "model": "moss",
+      "seed": 43,
+      "category": "t2i",
+      "prompt_id": "7db8264a-e407-4070-b771-768a15c409b6",
+      "server_seconds": 6.656,
+      "client_seconds": 7.01879997830838,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-portrait-seed43_00001_.png",
+          "size": [
+            1024,
+            1024
+          ],
+          "sha256": "fe5394a99eea7f541584e784a168245d38a3b443a1635904fa3c3fd7441dffb8"
+        }
+      ],
+      "graph_sha256": "db64b576df2a234dd3eb9a84ecc0cb3c825423999584cad91b28b7e027d70642",
+      "history_sha256": "ca590c69c3d0a614f383ecd4f2f1a63e0b71d3a5ab544a1bb735335e83750624",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 14,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 6.733221128117293,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 15155,
+            "peak_memory_used_MiB": 15155
+          }
+        },
+        "process_baseline_RSS_KiB": 3970328,
+        "process_peak_RSS_KiB": 3970328,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16916604,
+        "system_peak_used_KiB": 17194224,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-portrait-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "space",
+      "model": "moss",
+      "seed": 42,
+      "category": "t2i",
+      "prompt_id": "32362fc3-910f-4727-8e83-5cbb914819dc",
+      "server_seconds": 6.847,
+      "client_seconds": 7.066616725176573,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-space-seed42_00001_.png",
+          "size": [
+            1024,
+            1024
+          ],
+          "sha256": "b6e3e6f1bd6f2820c551dff51cfbeb48191821d5b6120995a5ea87d9dc1e487c"
+        }
+      ],
+      "graph_sha256": "30e9868a0098049b63b30518a24b62b521de6b9dbcb89e9d85f2de4395bd503d",
+      "history_sha256": "2774115c7c3230292f3a607dd139f39db16871099034e4c7ace76d46913c9293",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 14,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 6.725385889876634,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14099,
+            "peak_memory_used_MiB": 14675
+          }
+        },
+        "process_baseline_RSS_KiB": 3514744,
+        "process_peak_RSS_KiB": 3514744,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 17159796,
+        "system_peak_used_KiB": 17159796,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-space-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "space",
+      "model": "moss",
+      "seed": 43,
+      "category": "t2i",
+      "prompt_id": "2f66388a-5a9c-497a-871a-04d8425352f6",
+      "server_seconds": 6.682,
+      "client_seconds": 7.017953667324036,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-moss-space-seed43_00001_.png",
+          "size": [
+            1024,
+            1024
+          ],
+          "sha256": "ac0cef6c20bf07261910a4692060aac84966fd81bf6383006df63d263dd7b864"
+        }
+      ],
+      "graph_sha256": "a32b1781f10ff73886a82ab71b6f7c0cdaa51beb5f1c38e09c8ab26283ff5e51",
+      "history_sha256": "200b5471ee522ea5c2cf7f8db49f01a02250260c65eb4a2dc2e32e3086cb1cbc",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 14,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 6.736663715913892,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14099,
+            "peak_memory_used_MiB": 14451
+          }
+        },
+        "process_baseline_RSS_KiB": 3514744,
+        "process_peak_RSS_KiB": 3514744,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 17092024,
+        "system_peak_used_KiB": 17100168,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-moss-space-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "head-swap",
+      "model": "qwen-fast",
+      "seed": 42,
+      "category": "dual_reference",
+      "prompt_id": "ee0b4c13-61da-4940-bd7e-7d3bafd13603",
+      "server_seconds": 34.082,
+      "client_seconds": 35.07176195504144,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-head-swap-seed42_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "900b7785d90ac956c272fae3f1d7110ecc81f59163a00fb84e00740cdbe3eda2"
+        }
+      ],
+      "graph_sha256": "65efa9ff90ed565ffe3eb0fc00a837cc4d69bac88b25a86861e882ef6a792cbe",
+      "history_sha256": "c0124bc05897cc819094cb4c059b2242a3d32073b2d7f71f56378d4a74220a65",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 68,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 34.74770193872973,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21299,
+            "peak_memory_used_MiB": 23571
+          }
+        },
+        "process_baseline_RSS_KiB": 3564224,
+        "process_peak_RSS_KiB": 3580420,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 17132916,
+        "system_peak_used_KiB": 17674412,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-head-swap-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "head-swap",
+      "model": "qwen-fast",
+      "seed": 43,
+      "category": "dual_reference",
+      "prompt_id": "2d2b2b32-359f-48a5-95d2-b9d4e9fc0ff2",
+      "server_seconds": 5.395,
+      "client_seconds": null,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-head-swap-seed43_00001_.png",
+          "size": [
+            768,
+            1024
+          ],
+          "sha256": "6d23a12607db02885b4ecf06bad414ef72aeb4ebbf88c7330efc34d366e882a6"
+        }
+      ],
+      "graph_sha256": "47ace4fd50253e76d9f832a8e7327fa33d53b0e82f0217fdf2a7675171e4ee94",
+      "history_sha256": "6414843ccde7b45e4e94155e40b35037cdbcc88e6eae80d812f0a97ee0060959",
+      "monitor_complete": false,
+      "measurement_limit": "Owned client exited 143; recovered the same accepted prompt from successful server history. Monitoring is partial; exclude its memory peak from complete-run resource comparisons. Cause not established.",
+      "memory": {
+        "sample_count": 4,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 1.5492466101422906,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21843,
+            "peak_memory_used_MiB": 23091
+          }
+        },
+        "process_baseline_RSS_KiB": 3580420,
+        "process_peak_RSS_KiB": 3580420,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16837244,
+        "system_peak_used_KiB": 16863772,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-head-swap-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "identity-clothing",
+      "model": "qwen-fast",
+      "seed": 42,
+      "category": "dual_reference",
+      "prompt_id": "7bc5902a-525d-4010-b979-255bb96c34f9",
+      "server_seconds": 35.419,
+      "client_seconds": 36.08774791890755,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-identity-clothing-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "e45933519c7938b071237db0c0234a5c196ab44e51c72e2831a46269ca75a9c1"
+        }
+      ],
+      "graph_sha256": "749bed36ca250038c5d1c11a66c4b1dd67b7974daa2b054c34b123de70af4581",
+      "history_sha256": "a24757a90a6c462e464b19e7e0631b0e244c4204bc0832a18ed3e441e4572367",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 70,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 35.80192713998258,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 23165,
+            "peak_memory_used_MiB": 23411
+          }
+        },
+        "process_baseline_RSS_KiB": 12880004,
+        "process_peak_RSS_KiB": 12880004,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 25858696,
+        "system_peak_used_KiB": 25858696,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-identity-clothing-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "identity-clothing",
+      "model": "qwen-fast",
+      "seed": 43,
+      "category": "dual_reference",
+      "prompt_id": "307e4661-2775-4d16-a7db-08063e8f7fa8",
+      "server_seconds": 6.045,
+      "client_seconds": 7.0174965360201895,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-identity-clothing-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "aa98989f860b5c60ef4b549e2e1f01613aaaee8eb733a3a3a3afdeec89b615c7"
+        }
+      ],
+      "graph_sha256": "b5092e7c9194d353adb9d637c66cde1e48458bf82a6f42a4c2f79b4af9439675",
+      "history_sha256": "31149c514b5bc2f0cb3f14af7d31abe2341631af6558daca40711887fd4385d5",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 14,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 6.729694133158773,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21907,
+            "peak_memory_used_MiB": 23283
+          }
+        },
+        "process_baseline_RSS_KiB": 3564224,
+        "process_peak_RSS_KiB": 3564224,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16887320,
+        "system_peak_used_KiB": 17168240,
+        "swap_peak_used_KiB": 2096972,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-identity-clothing-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "lighting",
+      "model": "qwen-fast",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "84a5739b-7a2e-464d-8152-689f2c2aee23",
+      "server_seconds": 6.009,
+      "client_seconds": 6.235610455274582,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-lighting-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "659e9f414d899de38c340c2d31ea67228c9fbd90536dd52a221806cec785a330"
+        }
+      ],
+      "graph_sha256": "c3f0f3ee5890781f195bd8e5b367f2654455d38eeb17157acc123089c1956326",
+      "history_sha256": "f31f70923e80a26ff94e629506d47c4df1d47a30808858deceddd0cf75275f55",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 12,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 5.7190177431330085,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21813,
+            "peak_memory_used_MiB": 23637
+          }
+        },
+        "process_baseline_RSS_KiB": 3331680,
+        "process_peak_RSS_KiB": 3331680,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16565756,
+        "system_peak_used_KiB": 16639336,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-lighting-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "lighting",
+      "model": "qwen-fast",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "8ea5f6e3-f288-49b7-b90e-7e68bcea1c40",
+      "server_seconds": 3.484,
+      "client_seconds": 4.018628963269293,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-lighting-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "ff0028214e5cecb4bc732359df7be68dc4412b580e9453571f6655a2ec440ca7"
+        }
+      ],
+      "graph_sha256": "1800d0d247e81a842035a8fe7ca408a51bd1ea42042b23e6fd5435d61a78a56b",
+      "history_sha256": "0431780a4e7377eeae18e54b4c4c0eb533bb2890572cd899d6b0c4a69c9437a0",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 8,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 3.6172913443297148,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21877,
+            "peak_memory_used_MiB": 22773
+          }
+        },
+        "process_baseline_RSS_KiB": 3331684,
+        "process_peak_RSS_KiB": 3331684,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16660448,
+        "system_peak_used_KiB": 16674160,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-lighting-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "object",
+      "model": "qwen-fast",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "24794d41-93c2-42fd-9ace-d4d227b07046",
+      "server_seconds": 6.309,
+      "client_seconds": 7.022472426760942,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-object-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "25c87b0b65cbf2913b37ff0f098082294a908e9f73d657c7bad72d8d938d92c6"
+        }
+      ],
+      "graph_sha256": "ae527d7359258254b25cd863127d8fb9107733856efa5cf5cedb540c68a4ceed",
+      "history_sha256": "f46718db974819c36416f13792068d39c7542ecdc5bd0c0cd6e2fcb673eb96fc",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 14,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 6.74485800601542,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21685,
+            "peak_memory_used_MiB": 23669
+          }
+        },
+        "process_baseline_RSS_KiB": 3331668,
+        "process_peak_RSS_KiB": 3331680,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16679012,
+        "system_peak_used_KiB": 16679012,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-object-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "object",
+      "model": "qwen-fast",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "0fe881b6-e61d-4ba2-806c-9386cb84d17d",
+      "server_seconds": 3.486,
+      "client_seconds": 4.0161851099692285,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-object-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "d03cdfb00a857d5a396f1fc24a6197eb0bdb3ab7dd007132073ecc9d52a52648"
+        }
+      ],
+      "graph_sha256": "37afe55148ddf8abba05072e5c7e7be4042ba51e4f48f8a187bdcb72bd457e61",
+      "history_sha256": "5c9fdeb4b8a96e642d15aa79b0d7bf5eff1f8c7b835aeca51c86b6ed20f103ba",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 8,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 3.6264533731155097,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 22421,
+            "peak_memory_used_MiB": 23317
+          }
+        },
+        "process_baseline_RSS_KiB": 3331680,
+        "process_peak_RSS_KiB": 3331680,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16588908,
+        "system_peak_used_KiB": 16592636,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-object-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "pose",
+      "model": "qwen-fast",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "694155ca-32f7-490b-b75f-da282408bdb2",
+      "server_seconds": 13.559,
+      "client_seconds": 14.039084792137146,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-pose-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "95408359d20e9172ff497b7b6b6a08fb00ce0f5c6f8aa9d213da854979647831"
+        }
+      ],
+      "graph_sha256": "09a4ccf8793ebbf8614b74a0b314c569c7bafe68e1fb74a868e4ece5f98b6d99",
+      "history_sha256": "2b4ba669a6a095b5e440bb902a9206bc1a6d71ddada9d1602923621ebbe3649b",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 28,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 14.016682240180671,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21685,
+            "peak_memory_used_MiB": 23605
+          }
+        },
+        "process_baseline_RSS_KiB": 3306984,
+        "process_peak_RSS_KiB": 3331668,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16619852,
+        "system_peak_used_KiB": 16661856,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-pose-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "pose",
+      "model": "qwen-fast",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "f622f068-b2b3-45b2-8210-db7de34faac4",
+      "server_seconds": 3.478,
+      "client_seconds": 4.017494507133961,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-pose-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "673195a83e1340546b3ba9356f7d69beaa29961ad19b853fb0a3bcceea2656de"
+        }
+      ],
+      "graph_sha256": "184f41064581a7adc97618b14a4973845d9d92bae1f66b49cead699b987fa737",
+      "history_sha256": "55849e8f0f633c50839d1daf9510b293f90f52ef4e73cda9acd7b333cef15ea8",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 8,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 3.6218309802934527,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21685,
+            "peak_memory_used_MiB": 22581
+          }
+        },
+        "process_baseline_RSS_KiB": 3331668,
+        "process_peak_RSS_KiB": 3331668,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16631340,
+        "system_peak_used_KiB": 16685580,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-pose-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "sweater",
+      "model": "qwen-fast",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "b44c4047-4dca-4b1c-a9fb-1c185c1a51ba",
+      "server_seconds": 33.173,
+      "client_seconds": 34.08092815428972,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-sweater-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "29838b0a003704f0da1037e7e2f89f278891c4e8633fc45b452da0b500a52265"
+        }
+      ],
+      "graph_sha256": "880357ad61c8de0f25e1b5a6d09bf87db5f295b1a4ee91c9cf367018e3bd0f57",
+      "history_sha256": "35646a5b2369889496c9d620bcc7eaad46cd3055df8e06eea10a878747c04a4e",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 66,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 33.717224227730185,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 14581,
+            "peak_memory_used_MiB": 23413
+          }
+        },
+        "process_baseline_RSS_KiB": 3241924,
+        "process_peak_RSS_KiB": 3315068,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16609380,
+        "system_peak_used_KiB": 17008524,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-sweater-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "sweater",
+      "model": "qwen-fast",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "e619109a-f866-43e6-9984-db9874fcef21",
+      "server_seconds": 3.477,
+      "client_seconds": 4.015471160411835,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-fast-sweater-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "740683f6fa3a07ff67aadf868eac743c301b5cf0611b71d74402e83e3f494041"
+        }
+      ],
+      "graph_sha256": "11ea9251b4995e82056418094d769e7026be55228bd46be1d7c9d69a1786a682",
+      "history_sha256": "dfa5c96bd34d5b768a3d45f24e080d56137e0ed71ae47bfb27bf4f1707c69145",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 8,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 3.6241538412868977,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21685,
+            "peak_memory_used_MiB": 22581
+          }
+        },
+        "process_baseline_RSS_KiB": 3294664,
+        "process_peak_RSS_KiB": 3294664,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16592144,
+        "system_peak_used_KiB": 16602932,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-fast-sweater-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "lighting",
+      "model": "qwen-quality",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "1790c0df-dd62-4b23-ad79-4bbfb4ff39ed",
+      "server_seconds": 66.01,
+      "client_seconds": 66.23556609358639,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-lighting-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "f46ac9b8ae3f0487d66ba080208a5977561c1c8254428ed5fbe16ef51379a4b8"
+        }
+      ],
+      "graph_sha256": "4880e7fe4cb76deae39171557ead4220855390471cbad3a478d0060f816ec081",
+      "history_sha256": "9d2d159b23cdb6418b09f8c5f062b60bba7c9271f8f70349fb50183ee4069d5f",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 128,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 65.79314327612519,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21525,
+            "peak_memory_used_MiB": 23573
+          }
+        },
+        "process_baseline_RSS_KiB": 3285468,
+        "process_peak_RSS_KiB": 3285468,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16617372,
+        "system_peak_used_KiB": 16662496,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-lighting-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "lighting",
+      "model": "qwen-quality",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "a598acbe-3082-4032-8004-8d2366509e33",
+      "server_seconds": 63.811,
+      "client_seconds": 64.21243477705866,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-lighting-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "c2600cc94e46bb9732672e885fb258a90a4a7a04953f68aa3c25674525389c7a"
+        }
+      ],
+      "graph_sha256": "af0873251fcfa46ec36150602ae0b2a4299744b9c6dd629f858910707039c7b5",
+      "history_sha256": "f2462fbff0537bb5ae4559aa9647711659466ef6299c02d409efc1fbd6f8773c",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 125,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 64.19507110584527,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21397,
+            "peak_memory_used_MiB": 22645
+          }
+        },
+        "process_baseline_RSS_KiB": 3285468,
+        "process_peak_RSS_KiB": 3285468,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16634248,
+        "system_peak_used_KiB": 16660572,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-lighting-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "object",
+      "model": "qwen-quality",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "de02f18c-32ae-412c-9fcf-a755c95038fe",
+      "server_seconds": 65.883,
+      "client_seconds": 66.21059313090518,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-object-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "0b9c91deecdb696f91713a9392d04ba5097973115927dec1ee6d387a2471fabb"
+        }
+      ],
+      "graph_sha256": "f4e116eae6b1388c5463239e4681ef2ad62b5e2d8c6d9f6e8878e21c56f2e61d",
+      "history_sha256": "65414bac780626d1de986e36215e06226f178675f04c8564d6b068162e633a8d",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 128,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 65.79299266310409,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21461,
+            "peak_memory_used_MiB": 23637
+          }
+        },
+        "process_baseline_RSS_KiB": 3285468,
+        "process_peak_RSS_KiB": 3285468,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16614156,
+        "system_peak_used_KiB": 16687848,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-object-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "object",
+      "model": "qwen-quality",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "ec5374f4-58aa-45fd-88fe-dc0ffe5536b0",
+      "server_seconds": 63.795,
+      "client_seconds": 64.19219900714234,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-object-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "611a96de60abf8aaa458e840c8d13f910331e8a39ed3571a10bfa07ac7591918"
+        }
+      ],
+      "graph_sha256": "0538e6cbe5181f592e80d096560babb9fc0d8efa31d4e46c95873b7375397776",
+      "history_sha256": "f47185f235aa5a9af856c0fcaf9c8c5eaa946ad668d20e9eb218b4ce28ac4392",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 124,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 63.72662770515308,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21525,
+            "peak_memory_used_MiB": 22421
+          }
+        },
+        "process_baseline_RSS_KiB": 3285468,
+        "process_peak_RSS_KiB": 3285468,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16615912,
+        "system_peak_used_KiB": 16672376,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-object-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "pose",
+      "model": "qwen-quality",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "32cd9f1b-f779-4891-9690-39f36ec9adc7",
+      "server_seconds": 65.951,
+      "client_seconds": 66.20340893324465,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-pose-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "8119e2cb49cead298b0e9097e350861eba2c2a569c2e528d8a15c634d2aaa91f"
+        }
+      ],
+      "graph_sha256": "ee729fb3d145314696f715c17c3dd3e81d3cb1c93029ad6a4495110b2a713916",
+      "history_sha256": "f9bf372b461cad44bbb1a7261ad518b4fe7883beedcb8e0e1df1f3b72b362b6a",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 128,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 65.75947576388717,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21621,
+            "peak_memory_used_MiB": 23701
+          }
+        },
+        "process_baseline_RSS_KiB": 3285416,
+        "process_peak_RSS_KiB": 3285468,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16579640,
+        "system_peak_used_KiB": 16674812,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-pose-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "pose",
+      "model": "qwen-quality",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "4e2c920d-9be6-4d78-91a9-e436d08993bb",
+      "server_seconds": 63.702,
+      "client_seconds": 64.24126393580809,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-pose-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "3fe8f128ebf0da1a0fe2c9e3c78c513d5cd3ec0ba0ac24675d9890f16e23028f"
+        }
+      ],
+      "graph_sha256": "dff60a10d2f98aaf00808d1a9c05d452f1d0e2aaea3987f7f8c2515bbb3db04d",
+      "history_sha256": "f9829f5378ca60149a1308554836cf8fae70d0040e425c2bbc42a0c92bdac5df",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 125,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 64.19202286563814,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21461,
+            "peak_memory_used_MiB": 22357
+          }
+        },
+        "process_baseline_RSS_KiB": 3285468,
+        "process_peak_RSS_KiB": 3285468,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16632180,
+        "system_peak_used_KiB": 16755940,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-pose-seed43",
+      "caption_validation": null
+    },
+    {
+      "case": "sweater",
+      "model": "qwen-quality",
+      "seed": 42,
+      "category": "single_edit",
+      "prompt_id": "8cdced7c-f5f4-4ab1-83c1-5b4de32f6fb4",
+      "server_seconds": 79.894,
+      "client_seconds": 80.2187796398066,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-sweater-seed42_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "594768a0daafc49fb8078e29495888da99340fec5efd5c06e3b9b4036d383019"
+        }
+      ],
+      "graph_sha256": "7b5545c2286910e7da573bf4ac8f16b577ed261cac6c507b48283b4bda34cf78",
+      "history_sha256": "348ea474d8347ab904df3db1a7006474c8f76f992a0079942fc814c9e7b2dbfb",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 155,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 79.76108318800107,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21813,
+            "peak_memory_used_MiB": 23573
+          }
+        },
+        "process_baseline_RSS_KiB": 3331684,
+        "process_peak_RSS_KiB": 3331684,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16649692,
+        "system_peak_used_KiB": 17047672,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-sweater-seed42",
+      "caption_validation": null
+    },
+    {
+      "case": "sweater",
+      "model": "qwen-quality",
+      "seed": 43,
+      "category": "single_edit",
+      "prompt_id": "fc88e735-09d7-4037-aada-7120c8760f9a",
+      "server_seconds": 63.699,
+      "client_seconds": 64.23411751911044,
+      "outputs": [
+        {
+          "path": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/compare-qwen-quality-sweater-seed43_00001_.png",
+          "size": [
+            888,
+            1184
+          ],
+          "sha256": "28c4b7393fe01a9bfbaf9de01c749fe5fb934c461e007cdc310de929ffbdae22"
+        }
+      ],
+      "graph_sha256": "20477ff514a91855db05e3f14b775819615a0b816f533e124ad60dc2f85336d9",
+      "history_sha256": "de63e01fc2b3f2e4027c5ed7109effdf300e6da6f19fb802a55930e32984834f",
+      "monitor_complete": true,
+      "measurement_limit": null,
+      "memory": {
+        "sample_count": 125,
+        "samples_with_errors": 0,
+        "elapsed_seconds": 64.21638115728274,
+        "gpu": {
+          "0": {
+            "baseline_memory_used_MiB": 21621,
+            "peak_memory_used_MiB": 22517
+          }
+        },
+        "process_baseline_RSS_KiB": 3285416,
+        "process_peak_RSS_KiB": 3285416,
+        "process_peak_HWM_KiB": 25088584,
+        "system_baseline_used_KiB": 16575072,
+        "system_peak_used_KiB": 16620652,
+        "swap_peak_used_KiB": 2097020,
+        "measurement_note": "GPU 为 nvidia-smi 全卡总占用观察峰值，基线取首个有效读数，离散采样可能漏掉瞬时峰值。/proc kB 按 KiB 记录，系统占用=MemTotal-MemAvailable；进程 VmHWM 是整个进程生命周期峰值。多个来源顺序读取，不是原子快照。"
+      },
+      "artifact_folder": "compare-qwen-quality-sweater-seed43",
+      "caption_validation": null
+    }
+  ]
+}

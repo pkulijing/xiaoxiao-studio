@@ -1,0 +1,19 @@
+{
+  "prompt_id": "fc00a259-b208-4985-99c0-109647ee2d01",
+  "source_sha256": "e73c58c89a6820a923264aa911b937db246b5adf32f866d7fd8a6f3e72a84f32",
+  "source_size": [
+    1024,
+    576
+  ],
+  "server_seconds": 95.737,
+  "ssim": 0.9015119822886941,
+  "threshold": 0.9,
+  "passed": true,
+  "old_round7_scores": [
+    0.901512,
+    0.90179,
+    0.901383
+  ],
+  "current_video": "/home/jing/Developer/minimax/third_party/ComfyUI/output/round33/legacy-i2v-control_00001_.mp4",
+  "notes": "Same archived MOSS source and motion prompt, seed42, existing website I2V builder; current delivery trims to2s, preserving the first frame. This checks the existing source under upgraded ComfyUI, not H3-Image quality."
+}

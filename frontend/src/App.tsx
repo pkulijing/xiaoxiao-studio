@@ -949,7 +949,9 @@ export default function App() {
                   {workflow === "moss" || workflow === "h3_image" ? (
                     <>
                       {workflow === "h3_image" && (
-                        <p className="hint">H3-Image · 约4MP，使用本地提示词整理，生成较慢。</p>
+                        <p className="hint">
+                          H3-Image 实验入口 · 约4MP，人物构图可能不稳定，生成较慢。
+                        </p>
                       )}
                       <label htmlFor="prompt">画面描述</label>
                       <textarea
@@ -1024,7 +1026,9 @@ export default function App() {
                           </select>
                           {editModel === "moss" && <p className="hint">MOSS 图片编辑 · 质量档</p>}
                           {editModel === "h3_image" && (
-                            <p className="hint">H3-Image · 约4MP，本地整理编辑指令，生成较慢。</p>
+                            <p className="hint">
+                              H3-Image 实验入口 · 约4MP。实测出现过重影和身份变化，生成较慢。
+                            </p>
                           )}
                         </>
                       )}
