@@ -4,6 +4,7 @@ import { type ImageFile, isAudio, type Job } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { readStored } from "./storage";
+import { CharacterImage, VoiceImages } from "./VoiceImages";
 import { VoiceCapture } from "./voiceCapture";
 import { type VoiceAudioPacket, VoicePlayback } from "./voicePlayback";
 
@@ -31,6 +32,8 @@ type Draft = {
   referenceInstruct: string;
   reference: ImageFile | null;
   referenceText: string;
+  imageAgent: boolean;
+  avatar: ImageFile | null;
 };
 type Turn = { id: string; user: string; reply: string; status: string };
 type Runtime = {
@@ -76,6 +79,8 @@ export function VoiceCall({
     referenceInstruct: "",
     reference: null,
     referenceText: "",
+    imageAgent: false,
+    avatar: null,
     ...(readStored<Draft>("voice-call-draft") ?? readStored<Draft>("chat-persona-draft")),
   }));
   const [phase, setPhase] = useState("ended");
@@ -84,6 +89,8 @@ export function VoiceCall({
   const [error, setError] = useState("");
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
+  const [imageBusy, setImageBusy] = useState(false);
+  const [job, setJob] = useState<Job | null>(null);
   const transcript = useRef<HTMLElement | null>(null);
   const runtime = useRef<Runtime | null>(null);
   const mounted = useRef(true);
@@ -124,7 +131,11 @@ export function VoiceCall({
     draft.referenceText.trim();
   const instruct = draft.mode === "reference" ? draft.referenceInstruct : draft.instruct;
   const valid =
-    draft.persona.trim() && (draft.mode === "reference" ? referenceOK : instruct.trim());
+    !imageBusy &&
+    draft.persona.trim() &&
+    (draft.mode === "reference" ? referenceOK : instruct.trim()) &&
+    (!draft.imageAgent ||
+      (draft.avatar && !draft.avatar.deleted && draft.avatar.media_type === "image/png"));
   function patch(value: Partial<Draft>) {
     setDraft((old) => ({ ...old, ...value }));
   }
@@ -159,6 +170,7 @@ export function VoiceCall({
     setMuted(false);
     setError("");
     setTurns([]);
+    setJob(null);
     setPhase("microphone");
     let current: Runtime;
     const send = (message: unknown) => {
@@ -214,6 +226,8 @@ export function VoiceCall({
           instruct,
           reference_id: draft.mode === "reference" ? draft.reference?.id : null,
           reference_text: draft.mode === "reference" ? draft.referenceText : "",
+          image_agent: draft.imageAgent,
+          avatar_id: draft.imageAgent ? draft.avatar?.id : null,
         });
         setPhase("preparing");
       };
@@ -224,6 +238,7 @@ export function VoiceCall({
         try {
           const value = JSON.parse(String(event.data));
           if (value.type === "job") {
+            setJob(value.job as Job);
             latestOnJob.current(value.job as Job);
           } else if (value.type === "phase" && (!value.turn_id || value.turn_id === current.turn)) {
             if (value.phase === "ready") {
@@ -278,6 +293,25 @@ export function VoiceCall({
     <section className="panel voice-call" aria-label="语音通话">
       <h2>语音通话</h2>
       <p className="hint">开始后直接说话，说完会自动回答；它回答时你也可以开口打断。</p>
+      <label htmlFor="voice-image-agent" className="check-label">
+        <input
+          id="voice-image-agent"
+          type="checkbox"
+          checked={draft.imageAgent}
+          disabled={active || imageBusy}
+          onChange={(event) => patch({ imageAgent: event.target.checked })}
+        />
+        图片Agent模式
+      </label>
+      {draft.imageAgent && !active && (
+        <CharacterImage
+          csrf={csrf}
+          image={draft.avatar}
+          disabled={active}
+          onSelect={(avatar) => patch({ avatar })}
+          onBusy={setImageBusy}
+        />
+      )}
       <details open={!active}>
         <summary>人设与声音设置</summary>
         <label htmlFor="voice-persona">通话人物设定</label>
@@ -373,6 +407,7 @@ export function VoiceCall({
       </div>
       {unavailable && <p className="hint">{unavailable}</p>}
       {error && <p role="alert">{error}</p>}
+      {job && <VoiceImages job={job} />}
       {turns.length > 0 && (
         <section ref={transcript} className="chat-transcript" aria-label="本次通话字幕">
           {turns.map((turn) => (
@@ -425,6 +460,7 @@ export function VoiceCall({
 export function VoiceCallHistory({ job }: { job: Job }) {
   return (
     <section aria-label="语音通话记录">
+      <VoiceImages job={job} />
       {job.prepare_seconds != null && (
         <p className="hint">本次准备 {job.prepare_seconds.toFixed(1)} 秒</p>
       )}

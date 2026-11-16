@@ -1,7 +1,8 @@
 import { act, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { VoiceCall } from "./VoiceCall";
+import type { Job } from "./api";
+import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
 const audio = vi.hoisted(() => ({
   captureStart: vi.fn(async () => {}),
@@ -72,6 +73,86 @@ beforeEach(() => {
   });
 });
 afterEach(() => vi.unstubAllGlobals());
+
+it("图片Agent上传角色图，发起配置并在新语音轮次中接收旧轮图片结果", async () => {
+  const avatar = {
+    id: "avatar",
+    name: "角色.png",
+    width: 768,
+    height: 1024,
+    deleted: false,
+    media_type: "image/png",
+  };
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => new Response(JSON.stringify(avatar))),
+  );
+  const updated = vi.fn();
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={updated} />);
+  await userEvent.click(screen.getByLabelText("图片Agent模式"));
+  expect(screen.getByRole("button", { name: "开始语音通话" })).toBeDisabled();
+  await userEvent.upload(
+    screen.getByLabelText("上传角色初始图"),
+    new File(["png"], "角色.png", { type: "image/png" }),
+  );
+  await waitFor(() =>
+    expect(screen.getByRole("button", { name: "开始语音通话" })).not.toBeDisabled(),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  expect(JSON.parse(socket.send.mock.calls[0][0])).toMatchObject({
+    image_agent: true,
+    avatar_id: "avatar",
+  });
+  act(() => {
+    socket.message({ type: "speech_start", turn_id: "new-turn" });
+    socket.message({
+      type: "job",
+      job: {
+        id: "call",
+        image_agent: true,
+        avatar_id: "avatar",
+        inputs: [avatar],
+        outputs: [{ ...avatar, id: "picture" }],
+        image_tasks: [
+          {
+            id: "task",
+            turn_id: "old-turn",
+            prompt: "蓝毛衣",
+            status: "completed",
+            file_id: "picture",
+          },
+        ],
+      },
+    });
+  });
+  expect(screen.getByRole("link", { name: "下载角色图片" })).toHaveAttribute(
+    "href",
+    "/api/files/picture?download=true",
+  );
+  expect(screen.getByAltText("蓝毛衣")).toHaveAttribute("src", "/api/files/picture");
+});
+
+it("图片Agent历史显示初始图、失败状态和可下载的完成结果", () => {
+  const job = {
+    id: "call",
+    image_agent: true,
+    avatar_id: "avatar",
+    inputs: [{ id: "avatar", deleted: false }],
+    outputs: [{ id: "result", deleted: false }],
+    image_tasks: [
+      { id: "one", prompt: "蓝毛衣", status: "completed", file_id: "result" },
+      { id: "two", prompt: "海边", status: "failed", error: "图片超时" },
+    ],
+    chat_turns: [],
+  } as unknown as Job;
+  render(<VoiceCallHistory job={job} />);
+  expect(screen.getByAltText("本次角色初始图")).toBeInTheDocument();
+  expect(screen.getByText("图片超时")).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "下载角色图片" })).toBeInTheDocument();
+});
 
 it("开始后自动上传采音，收到新话语立即清播，丢弃旧轮迟到音频", async () => {
   const updated = vi.fn();

@@ -1,0 +1,65 @@
+{
+  "method": "独立Chrome，固定WAV注入MediaStream；真实网站/ASR/DeepSeek/Breeze/千问；非物理麦克风验收",
+  "job_id": "dfb41b2e-15b8-40b5-896d-a0fd3356ae4d",
+  "job_status": "completed",
+  "prepare_seconds": 22.302577666006982,
+  "turns": [
+    {
+      "user": "你好，我叫小明。",
+      "status": "interrupted",
+      "first_audio_seconds": 1.6628636429086328,
+      "heard_complete": false
+    },
+    {
+      "user": "请给我发一张你穿蓝毛衣的照片，保持你的长相。",
+      "status": "interrupted",
+      "first_audio_seconds": 1.8152415710501373,
+      "heard_complete": false
+    },
+    {
+      "user": "照片还在生成时，再给我一张海边照片可以吗？",
+      "status": "interrupted",
+      "first_audio_seconds": 1.032376809976995,
+      "heard_complete": false
+    },
+    {
+      "user": "去湖边散步应该准备什么？请说三句话。",
+      "status": "interrupted",
+      "first_audio_seconds": 0.8118458548560739,
+      "heard_complete": false
+    },
+    {
+      "user": "先停一下，你还记得我叫什么名字吗？",
+      "status": "completed",
+      "first_audio_seconds": 1.0307943900115788,
+      "heard_complete": true
+    }
+  ],
+  "image_tasks": [
+    {
+      "id": "e57cc2b8-2aa5-46a3-aede-19eda2caeda5",
+      "turn_id": "f465d8cd-71fe-4925-9218-12d96f7105f6",
+      "prompt": "保持图中同一人物的长相、发型和五官不变，穿上一件柔和的蓝色针织毛衣，自然微笑着站在户外散步的小路上，背景是清新明亮的街景与绿树，光线柔和，写实生活照风格。",
+      "status": "completed",
+      "file_id": "631bfb34-c30d-42f9-8f7c-f081b9151069",
+      "error": null,
+      "elapsed_seconds": 39.243192007765174
+    }
+  ],
+  "gpu_peak_MiB": 23300,
+  "min_free_MiB": 750,
+  "same_turn_scheduled_gaps_over20ms": [],
+  "download": {
+    "bytes": 1487526,
+    "sha256": "8fc0216c317ca7601edf6db1e813c9ba8781a776bb318f9be68817c1208236b1",
+    "matches": true
+  },
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "page_errors": [],
+  "history_after_reload": true,
+  "cleanup": "挂断后nvidia-smi仅剩原ComfyUI进程568MiB",
+  "harness_note": "主流程在图片完成后的校验脚本中因相对URL缺少baseURL中止；挂断后从同一真实会话历史完成下载、SHA256及刷新验收，未重复生成替代原任务。"
+}

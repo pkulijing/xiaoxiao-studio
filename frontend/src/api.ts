@@ -59,6 +59,16 @@ export type Job = {
   chat_revision?: number;
   prepare_seconds?: number;
   chat_turns?: ChatTurn[];
+  image_agent?: boolean;
+  avatar_id?: string | null;
+  image_tasks?: {
+    id: string;
+    turn_id: string;
+    prompt: string;
+    status: "preparing" | "generating" | "completed" | "failed" | "cancelled";
+    file_id?: string | null;
+    error?: string | null;
+  }[];
   live_chunks?: { index: number; file_id: string; seconds: number; ready_after_seconds?: number }[];
   spoken_text?: string;
   sentence_count?: number;

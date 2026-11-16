@@ -6,6 +6,7 @@ import queue
 import tempfile
 import threading
 import wave
+from contextlib import closing, nullcontext
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -18,11 +19,15 @@ from minimax.voice_activity import VoiceActivity
 class VoiceCalls:
     def __init__(self, service, *, runner_factory=None):
         self.service = service
-        if runner_factory is None:
-            from minimax.voice_call_runner import VoiceCallRunner
+        from minimax.voice_agent_runner import VoiceAgentRunner
+        from minimax.voice_call_runner import VoiceCallRunner
 
+        if runner_factory is None:
             runner_factory = VoiceCallRunner
         self.factory = runner_factory
+        self.agent_factory = (
+            VoiceAgentRunner if runner_factory is VoiceCallRunner else runner_factory
+        )
         self.current = None
         self.closed = False
         for job in service.active_jobs():
@@ -30,6 +35,9 @@ class VoiceCalls:
                 for turn in job["chat_turns"]:
                     if turn["status"] == "running":
                         turn.update(status="interrupted", error="服务重启，未重发问题")
+                for task in job.get("image_tasks", []):
+                    if task["status"] in {"preparing", "generating"}:
+                        task.update(status="cancelled", error="服务重启，未重发图片任务")
                 job.update(
                     status="failed", chat_phase="interrupted", error="服务重启，请重新开始通话"
                 )
@@ -75,6 +83,15 @@ class VoiceCalls:
             if mode == "description" and not instruct.strip():
                 raise ValueError("请填写音色描述")
             reference, text = None, payload.get("reference_text", "")
+            agent = payload.get("image_agent", False)
+            if type(agent) is not bool:
+                raise ValueError("图片Agent模式无效")
+            avatar = None
+            if agent:
+                avatar = service._file(AvatarChat.identifier(payload.get("avatar_id")))
+                service.file_path(avatar["id"])
+                if avatar["media_type"] != "image/png":
+                    raise ValueError("请选择角色初始图片")
             if mode == "reference":
                 reference = service._file(AvatarChat.identifier(payload.get("reference_id")))
                 service.file_path(reference["id"])
@@ -88,7 +105,7 @@ class VoiceCalls:
                     raise ValueError("请先识别或填写准确参考文字")
             if service._queue_job_ids(service.gateway.request("GET", "/queue")):
                 raise ValueError("ComfyUI已有任务，请等待完成")
-            runner = self.factory(service.config.repo_root)
+            runner = (self.agent_factory if agent else self.factory)(service.config.repo_root)
             runner.require_ready()
             if not runner.text_source().available:
                 raise ValueError("请先配置服务端DeepSeek")
@@ -96,7 +113,10 @@ class VoiceCalls:
             job = {
                 "id": identifier,
                 "workflow": "voice_chat",
-                "prompt": "语音通话",
+                "prompt": "语音图片Agent" if agent else "语音通话",
+                "image_agent": agent,
+                "avatar_id": avatar["id"] if avatar else None,
+                "image_tasks": [],
                 "status": "running",
                 "chat_phase": "preparing",
                 "chat_turns": [],
@@ -117,6 +137,10 @@ class VoiceCalls:
             if reference:
                 service.db.execute(
                     "INSERT INTO refs VALUES(?,?,?)", (identifier, reference["id"], "inputs")
+                )
+            if avatar:
+                service.db.execute(
+                    "INSERT INTO refs VALUES(?,?,?)", (identifier, avatar["id"], "inputs")
                 )
             service.db.commit()
             call = VoiceCallConnection(service, identifier, runner)
@@ -155,6 +179,11 @@ class VoiceCallConnection:
         self.processing = False
         self.started = self.activity = service.config.monotonic()
         self.thread = threading.Thread(target=self._run, name="voice-call")
+        self.images = None
+        if service.get_job(job_id).get("image_agent"):
+            from minimax.voice_images import VoiceImages
+
+            self.images = VoiceImages(self)
 
     def push(self, event):
         try:
@@ -300,6 +329,8 @@ class VoiceCallConnection:
     def end(self):
         self.stop.set()
         self.wake.set()
+        if self.images:
+            self.images.stop()
 
     def wait(self):
         if self.thread.ident is not None:
@@ -310,7 +341,10 @@ class VoiceCallConnection:
     def _run(self):
         error = None
         try:
-            with tempfile.TemporaryDirectory(prefix="minimax-voice-") as directory:
+            with (
+                tempfile.TemporaryDirectory(prefix="minimax-voice-") as directory,
+                closing(self.images) if self.images else nullcontext(),
+            ):
                 folder = Path(directory)
                 with self.service.lock:
                     job = self._job()
@@ -322,6 +356,14 @@ class VoiceCallConnection:
                     if event["event"] == "phase":
                         self.phase(event["phase"])
 
+                if self.images:
+                    self.images.prepare(folder, self.service.file_path(job["avatar_id"]))
+                    # 仅在原服务空闲时请求释放模型缓存；不修改原服务启动策略。
+                    if self.service._queue_job_ids(self.service.gateway.request("GET", "/queue")):
+                        raise ValueError("ComfyUI已有任务，请等待完成")
+                    self.service.gateway.request(
+                        "POST", "/free", {"unload_models": True, "free_memory": True}
+                    )
                 self.runner.prepare(job, folder, prepare_event, self.alive)
                 with self.lock, self.service.lock:
                     self.alive()
@@ -351,6 +393,8 @@ class VoiceCallConnection:
             error = str(exc)[:1000]
         finally:
             self.stop.set()
+            if self.images:
+                self.images.close()
             self.runner.close()
             with self.lock, self.service.lock:
                 self.ready = False
@@ -458,6 +502,11 @@ class VoiceCallConnection:
                         )
                     self.service._save(job)
 
+            if self.images and hasattr(self.runner, "bind_images"):
+                self.runner.bind_images(
+                    lambda prompt: self.images.submit(identifier, prompt, check),
+                    self.images.context,
+                )
             self.runner.answer(history, emit, check, self.alive)
             check()
             with self.service.lock:

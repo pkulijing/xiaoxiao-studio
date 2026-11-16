@@ -984,7 +984,7 @@ class MobileService:
     def _collect_disk_outputs(self, job):
         directory = self._path({"kind": "output", "path": job["id"]})
         suffixes = (
-            ("wav", "flac", "mp3")
+            (("wav", "flac", "mp3", "png") if job.get("image_agent") else ("wav", "flac", "mp3"))
             if job["workflow"] in {"tts", "voice_convert", "voice_chat"}
             else (
                 ("mp4",)
@@ -1004,7 +1004,10 @@ class MobileService:
             return self.long_video.register(job, relative)
         path = self._path({"kind": "output", "path": relative})
         video = job["workflow"] in {"i2v", "video_head_swap", "lip_sync"}
-        audio = job["workflow"] in {"tts", "voice_convert", "voice_chat"}
+        agent_image = (
+            job["workflow"] == "voice_chat" and job.get("image_agent") and path.suffix == ".png"
+        )
+        audio = job["workflow"] in {"tts", "voice_convert", "voice_chat"} and not agent_image
         if path.suffix not in (
             {".wav", ".flac", ".mp3"} if audio else ({".mp4"} if video else {".png"})
         ):
@@ -1020,7 +1023,7 @@ class MobileService:
         self.db.commit()
         if job.get("cleanup_requested") or job.get("delete_outputs_pending"):
             return
-        if job["workflow"] == "voice_chat":
+        if job["workflow"] == "voice_chat" and audio:
             # 流式回答被打断后可短于300ms，按已写入的PCM样本计时。
             with wave.open(str(path), "rb") as stream:
                 if (stream.getnchannels(), stream.getsampwidth(), stream.getframerate()) != (
@@ -1083,6 +1086,7 @@ class MobileService:
             (width, height, duration, file["id"]),
         )
         self.db.commit()
+        return self._public_file(self._file(file["id"]))
 
     def _prepared_path(self, job):
         expected = f"minimax-mobile/{job['id']}/source.mp4"
