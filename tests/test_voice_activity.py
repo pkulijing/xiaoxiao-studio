@@ -109,3 +109,37 @@ def test_finishing_playback_mid_candidate_keeps_the_first_second():
     events = feed(vad, pcm(0.2, 2000) + pcm(0.7), interrupting=False)
     assert [event["type"] for event in events] == ["speech_start", "utterance"]
     assert events[-1]["pcm"].count(b"\xd0\x07") == 18880
+
+
+def test_segmented_long_speech_keeps_every_voiced_sample():
+    vad = VoiceActivity(max_seconds=1, segment_long=True)
+    events = feed(vad, pcm(3.4, 2000) + pcm(0.7))
+    pieces = [e for e in events if e["type"] == "utterance"]
+    assert len(pieces) >= 4
+    assert sum(e["pcm"].count(b"\xd0\x07") for e in pieces) == 54400
+    assert all(len(e["pcm"]) <= 32000 for e in pieces)
+    assert pieces[-1]["final"]
+    assert not any(e["type"] == "too_long" for e in events)
+
+
+def test_finish_trims_only_silence_to_fit_asr_limit():
+    vad = VoiceActivity(segment_long=True)
+    feed(vad, pcm(19.9, 2000) + pcm(0.2))
+    pieces = [e for e in vad.finish() if e["type"] == "utterance"]
+    assert sum(e["pcm"].count(b"\xd0\x07") for e in pieces) == 318400
+    assert all(len(e["pcm"]) <= 640000 for e in pieces)
+
+
+def test_finish_preserves_short_tail_after_long_segment():
+    vad = VoiceActivity(segment_long=True)
+    events = feed(vad, pcm(20.1, 2000)) + vad.finish()
+    pieces = [e for e in events if e["type"] == "utterance"]
+    assert sum(e["pcm"].count(b"\xd0\x07") for e in pieces) == 321600
+    assert pieces[-1]["final"]
+
+
+def test_finish_does_not_trim_new_partial_frame_after_pause():
+    vad = VoiceActivity(segment_long=True)
+    feed(vad, pcm(0.5, 2000) + pcm(0.2) + pcm(0.01, 2000))
+    pieces = [e for e in vad.finish() if e["type"] == "utterance"]
+    assert sum(e["pcm"].count(b"\xd0\x07") for e in pieces) == 8160

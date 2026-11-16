@@ -172,8 +172,10 @@ class VoiceConnectionRecovery:
 
     def _interrupt_detached_turn(self):
         self.latest = str(uuid4())
+        self.answer_epoch += 1
         self.pending = None
-        self.vad.reset()
+        if not self.reliable_input:
+            self.vad.reset()
         job = self._job()
         if job["chat_turns"]:
             turn = job["chat_turns"][-1]

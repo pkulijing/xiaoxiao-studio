@@ -136,3 +136,16 @@ it("挂断发生在音频上下文恢复期间，关闭上下文且不创建录�
   expect(stop).toHaveBeenCalledOnce();
   expect(context.createMediaStreamSource).not.toHaveBeenCalled();
 });
+
+for (const rate of [16000, 44100, 48000]) {
+  it(`采样率${rate}跨任意块保持10秒样本数，尾块无丢失`, () => {
+    const encoder = new Pcm16Encoder(rate);
+    const packets: ArrayBuffer[] = [];
+    for (let start = 0; start < rate * 10; start += 1024)
+      packets.push(...encoder.feed(new Float32Array(Math.min(1024, rate * 10 - start)).fill(0.25)));
+    const tail = encoder.flush();
+    if (tail) packets.push(tail);
+    expect(packets.reduce((n, p) => n + p.byteLength / 2, 0)).toBe(160000);
+    expect(packets.every((p) => p.byteLength <= 2560)).toBe(true);
+  });
+}

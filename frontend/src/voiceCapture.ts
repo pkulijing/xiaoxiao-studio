@@ -24,10 +24,30 @@ export class Pcm16Encoder {
         this.frame = [];
       }
     }
-    const consumed = Math.floor(this.position);
+    const consumed = Math.min(Math.floor(this.position), this.pending.length);
     this.pending = this.pending.slice(consumed);
     this.position -= consumed;
     return result;
+  }
+  flush(): ArrayBuffer | null {
+    while (this.position < this.pending.length) {
+      const i = Math.floor(this.position);
+      const next = Math.min(i + 1, this.pending.length - 1);
+      const value =
+        this.pending[i] * (1 - (this.position - i)) + this.pending[next] * (this.position - i);
+      this.frame.push(Math.round(Math.max(-1, Math.min(1, value)) * (value < 0 ? 32768 : 32767)));
+      this.position += this.sampleRate / 16000;
+    }
+    this.pending = [];
+    this.position = 0;
+    if (!this.frame.length) return null;
+    const packet = new ArrayBuffer(this.frame.length * 2);
+    const view = new DataView(packet);
+    this.frame.forEach((sample, i) => {
+      view.setInt16(i * 2, sample, true);
+    });
+    this.frame = [];
+    return packet;
   }
 }
 
@@ -43,6 +63,7 @@ export class VoiceCapture {
   private processor: ScriptProcessorNode | null = null;
   private encoder: Pcm16Encoder | null = null;
   private muted = false;
+  private encodingRate = 16000;
   constructor(
     private readonly onPacket: (packet: ArrayBuffer) => void,
     private readonly dependencies: CaptureDependencies = {
@@ -64,17 +85,26 @@ export class VoiceCapture {
       return;
     }
     this.stream = stream;
+    for (const track of stream.getTracks()) track.enabled = !this.muted;
     try {
       this.context = this.dependencies.context();
       await this.context.resume();
       if (this.closed) return;
-      this.encoder = new Pcm16Encoder(this.context.sampleRate);
+      this.encodingRate = this.context.sampleRate;
+      this.encoder = new Pcm16Encoder(this.encodingRate);
       this.source = this.context.createMediaStreamSource(stream);
       // 采样节点输出始终为静音；连接 destination 仅保持浏览器处理回调运转。
       this.processor = this.context.createScriptProcessor(1024, 1, 1);
       this.processor.onaudioprocess = (event) => {
         event.outputBuffer.getChannelData(0).fill(0);
         if (this.closed || this.muted) return;
+        // 使用实际输入块的采样率，设备切换时先保存旧编码器尾块。
+        if (event.inputBuffer.sampleRate !== this.encodingRate) {
+          this.flush();
+          if (this.closed || this.muted) return;
+          this.encodingRate = event.inputBuffer.sampleRate;
+          this.encoder = new Pcm16Encoder(this.encodingRate);
+        }
         for (const packet of this.encoder?.feed(event.inputBuffer.getChannelData(0)) ?? []) {
           this.onPacket(packet);
         }
@@ -86,10 +116,16 @@ export class VoiceCapture {
       throw error;
     }
   }
+  flush() {
+    const tail = this.encoder?.flush();
+    if (tail) this.onPacket(tail);
+  }
   mute(value: boolean) {
+    if (this.muted === value) return;
     this.muted = value;
+    if (value) this.flush();
     // 不把静音前残留半块拼进恢复后的新话语。
-    if (this.context) this.encoder = new Pcm16Encoder(this.context.sampleRate);
+    if (this.context) this.encoder = new Pcm16Encoder(this.encodingRate);
     for (const track of this.stream?.getAudioTracks() ?? []) track.enabled = !value;
   }
   close() {

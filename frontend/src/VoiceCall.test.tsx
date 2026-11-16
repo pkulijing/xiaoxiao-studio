@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { Job } from "./api";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
+import type { StoredInput } from "./voiceInputStore";
 
 const audio = vi.hoisted(() => ({
   captureStart: vi.fn(async () => {}),
@@ -15,6 +16,17 @@ const audio = vi.hoisted(() => ({
   close: vi.fn(),
   packet: null as ((data: ArrayBuffer) => void) | null,
 }));
+vi.mock("./voiceInputStore", () => ({
+  IndexedVoiceInputStore: class {
+    value!: StoredInput;
+    async open(_job: string, stream: string) {
+      this.value = { stream, next: 0, acknowledged: -1, samples: 0, frames: [] };
+      return this.value;
+    }
+    async put() {}
+    async acknowledge() {}
+  },
+}));
 vi.mock("./voiceCapture", () => ({
   VoiceCapture: class {
     constructor(callback: (data: ArrayBuffer) => void) {
@@ -23,6 +35,7 @@ vi.mock("./voiceCapture", () => ({
     start = audio.captureStart;
     close = audio.captureClose;
     mute = audio.mute;
+    flush = vi.fn();
   },
 }));
 vi.mock("./voicePlayback", () => ({
@@ -55,6 +68,9 @@ class Socket {
   open() {
     this.readyState = 1;
     this.onopen?.();
+    const config = JSON.parse(this.send.mock.calls[0]?.[0]);
+    if (config)
+      this.message({ type: "input_state", stream: config.audio_stream, sequence: -1, samples: 0 });
   }
   message(value: unknown) {
     this.onmessage?.({ data: JSON.stringify(value) });
@@ -121,7 +137,7 @@ it("刷新后从已保存作业恢复记录，继续时只发送resume而不覆�
   await waitFor(() => expect(Socket.instances).toHaveLength(1));
   const socket = Socket.instances[0];
   act(() => socket.open());
-  expect(JSON.parse(socket.send.mock.calls[0][0])).toEqual({
+  expect(JSON.parse(socket.send.mock.calls[0][0])).toMatchObject({
     type: "resume",
     id: "saved-call",
     csrf: "csrf",
@@ -257,7 +273,7 @@ it("开始后自动上传采音，收到新话语立即清播，丢弃旧轮迟�
     socket.message({ type: "phase", phase: "ready" });
     audio.packet?.(new ArrayBuffer(2560));
   });
-  expect(socket.send).toHaveBeenLastCalledWith(expect.any(ArrayBuffer));
+  await waitFor(() => expect(socket.send).toHaveBeenLastCalledWith(expect.any(ArrayBuffer)));
   act(() => {
     socket.message({ type: "speech_start", turn_id: "first" });
     socket.message({ type: "transcript", turn_id: "first", text: "你好" });
@@ -283,7 +299,9 @@ it("开始后自动上传采音，收到新话语立即清播，丢弃旧轮迟�
   expect(screen.getByText("你好呀")).toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "静音麦克风" }));
   expect(audio.mute).toHaveBeenCalledWith(true);
-  expect(socket.send).toHaveBeenLastCalledWith(JSON.stringify({ type: "mute", muted: true }));
+  await waitFor(() =>
+    expect(new DataView(socket.send.mock.calls.at(-1)?.[0]).getUint32(8)).toBe(1),
+  );
   unmount();
   expect(audio.captureClose).toHaveBeenCalledOnce();
   expect(audio.close).toHaveBeenCalledOnce();
@@ -332,8 +350,8 @@ it("挂断后迟到的权限拒绝不会把已结束改成连接失败", async (
   expect(screen.getByText("通话已结束")).toBeInTheDocument();
 });
 
-it("断线会释放麦克风和声音，不自动新建连接", async () => {
-  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+it("断线保留录音并显示重连状态，卸载清理连接与重连任务", async () => {
+  const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
   await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
   await waitFor(() => expect(Socket.instances).toHaveLength(1));
   const socket = Socket.instances[0];
@@ -342,10 +360,10 @@ it("断线会释放麦克风和声音，不自动新建连接", async () => {
     socket.message({ type: "phase", phase: "ready" });
     socket.onclose?.();
   });
+  expect(audio.captureClose).not.toHaveBeenCalled();
+  expect(screen.getByText(/网络连接中断/)).toBeInTheDocument();
+  unmount();
   expect(audio.captureClose).toHaveBeenCalledOnce();
-  expect(audio.close).toHaveBeenCalledOnce();
-  expect(screen.getByRole("alert")).toHaveTextContent("未自动重发");
-  expect(Socket.instances).toHaveLength(1);
 });
 
 it("发送积压不结束通话，网络恢复后继续采音；挂断清理待发送任务", async () => {
@@ -368,4 +386,21 @@ it("发送积压不结束通话，网络恢复后继续采音；挂断清理待�
   await waitFor(() => expect(socket.send).toHaveBeenLastCalledWith(expect.any(ArrayBuffer)));
   unmount();
   expect(audio.captureClose).toHaveBeenCalledOnce();
+});
+
+it("恢复待回答语音时同步当前轮次和回答保护状态", async () => {
+  const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => {
+    socket.open();
+    socket.message({ type: "phase", phase: "ready" });
+    socket.message({ type: "input_focus", turn_id: "restored", generating: true });
+    audio.packet?.(new ArrayBuffer(2560));
+  });
+  await waitFor(() => expect(socket.send).toHaveBeenLastCalledWith(expect.any(ArrayBuffer)));
+  expect(new DataView(socket.send.mock.calls.at(-1)?.[0]).getUint32(8)).toBe(2);
+  expect(audio.begin).toHaveBeenCalledWith("restored");
+  unmount();
 });

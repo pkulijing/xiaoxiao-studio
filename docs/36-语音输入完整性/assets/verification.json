@@ -1,0 +1,61 @@
+{
+  "method": "真实浏览器采音与IndexedDB；ASGI关闭实际WebSocket连接并拒绝重连；隔离数据，模型先用桩验证传输",
+  "steps": [
+    {
+      "name": "ready",
+      "time": "2026-11-16T15:02:00.907Z",
+      "id": "8c633259-292a-4f06-b810-a260586c8f85"
+    },
+    {
+      "name": "ten-seconds-retained",
+      "time": "2026-11-16T15:02:10.995Z",
+      "bytes": 320000,
+      "sequence": 129
+    },
+    {
+      "name": "capacity-paused",
+      "time": "2026-11-16T15:03:00.948Z",
+      "offlineSeconds": 59.835,
+      "pendingBytes": 1915392,
+      "limit": 1920000
+    },
+    {
+      "name": "reload-retains-pending",
+      "time": "2026-11-16T15:03:05.028Z",
+      "bytes": 1915392
+    },
+    {
+      "name": "uploaded-after-reconnect",
+      "time": "2026-11-16T15:03:11.435Z"
+    },
+    {
+      "name": "byte-perfect-recording",
+      "time": "2026-11-16T15:03:12.143Z",
+      "expectedBytes": 1939968,
+      "savedBytes": 1939968,
+      "expectedSha256": "758b2d379b8ad3db3a0aa7423e01e9d25a61288cb6825d9f1e7c35d9f8aec618",
+      "savedSha256": "758b2d379b8ad3db3a0aa7423e01e9d25a61288cb6825d9f1e7c35d9f8aec618",
+      "equal": true
+    }
+  ],
+  "errors": [],
+  "id": "8c633259-292a-4f06-b810-a260586c8f85",
+  "capacity": {
+    "offlineSeconds": 59.835,
+    "pendingBytes": 1915392,
+    "limit": 1920000
+  },
+  "audio": {
+    "expectedBytes": 1939968,
+    "savedBytes": 1939968,
+    "expectedSha256": "758b2d379b8ad3db3a0aa7423e01e9d25a61288cb6825d9f1e7c35d9f8aec618",
+    "savedSha256": "758b2d379b8ad3db3a0aa7423e01e9d25a61288cb6825d9f1e7c35d9f8aec618",
+    "equal": true
+  },
+  "micStopped": true,
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "success": true
+}

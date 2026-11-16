@@ -1,18 +1,58 @@
-"""同源认证WebSocket；有界收发，断连暂停，显式结束释放资源。"""
+"""认证WebSocket；录音持久提交后确认，按序重传去重。"""
 
 import asyncio
 import hmac
 import json
+import sqlite3
+import struct
 from contextlib import suppress
+from itertools import chain
 from urllib.parse import urlsplit
 
-from fastapi import WebSocket, WebSocketDisconnect
+from fastapi import HTTPException, WebSocket, WebSocketDisconnect
+from starlette.responses import StreamingResponse
+
+from minimax.avatar_chat import AvatarChat
 
 
 def register_voice_call_routes(app, service):
     @app.post("/api/voice-calls/{job_id}/end")
     async def end_voice_call(job_id: str):
         return await asyncio.to_thread(service.voice_calls.end_session, job_id)
+
+    @app.get("/api/voice-calls/{job_id}/recording.wav")
+    def recording(job_id: str):
+        job = service.get_job(job_id)
+        if job["workflow"] != "voice_chat" or job["hidden"] or job["status"] == "deleted":
+            raise HTTPException(404, "录音不存在或已删除")
+        journal = service.voice_calls.journal
+        upto, size = journal.snapshot(job_id)
+        if not size:
+            raise HTTPException(404, "尚无已保存录音")
+        header = struct.pack(
+            "<4sI4s4sIHHIIHH4sI",
+            b"RIFF",
+            size + 36,
+            b"WAVE",
+            b"fmt ",
+            16,
+            1,
+            1,
+            16000,
+            32000,
+            2,
+            16,
+            b"data",
+            size,
+        )
+        return StreamingResponse(
+            chain([header], journal.audio(job_id, upto=upto)),
+            media_type="audio/wav",
+            headers={
+                "Content-Disposition": 'attachment; filename="recording.wav"',
+                "Content-Length": str(size + 44),
+            },
+        )
 
     @app.websocket("/api/voice-calls/ws")
     async def voice_socket(socket: WebSocket):
@@ -27,9 +67,7 @@ def register_voice_call_routes(app, service):
             await socket.close(code=1008)
             return
         await socket.accept()
-        call = None
-        lease = None
-        sender = None
+        call = lease = sender = None
 
         async def send(event):
             await asyncio.wait_for(socket.send_json(event), timeout=3)
@@ -43,19 +81,42 @@ def register_voice_call_routes(app, service):
             if (
                 not isinstance(payload, dict)
                 or not isinstance(payload.get("type"), str)
-                or payload["type"] not in {"start", "resume"}
+                or payload.get("type") not in {"start", "resume"}
                 or not isinstance(payload.get("csrf"), str)
                 or not hmac.compare_digest(payload["csrf"].encode(), csrf.encode())
                 or service.session(token) != csrf
             ):
                 raise ValueError("请刷新页面后重新开始通话")
+            if payload.get("audio_protocol") != 2:
+                raise ValueError("语音传输协议已升级，请刷新页面后继续通话")
+            stream = AvatarChat.identifier(payload.get("audio_stream"))
+            if payload["type"] == "start":
+                try:
+                    existing = service.get_job(payload.get("id"))
+                except KeyError:
+                    pass
+                else:
+                    if (
+                        existing.get("audio_stream") == stream
+                        and existing.get("workflow") == "voice_chat"
+                    ):
+                        payload["type"] = "resume"
             call, lease = await asyncio.to_thread(service.voice_calls.connect, payload)
+            state = await asyncio.to_thread(call.configure_audio, stream, lease=lease)
+            await send({"type": "input_state", "stream": stream, **state})
 
             async def deliver():
                 while True:
                     try:
                         events = await asyncio.to_thread(call.read_events, lease)
                     except InterruptedError:
+                        await send(
+                            {
+                                "type": "error",
+                                "message": "通话已被另一页面接管，本页录音已保留，请使用新页面",
+                                "fatal": True,
+                            }
+                        )
                         await socket.close(code=1000)
                         return
                     for event in events:
@@ -66,11 +127,7 @@ def register_voice_call_routes(app, service):
                     await asyncio.sleep(0.02)
 
             sender = asyncio.create_task(deliver())
-            credit = 64000
-            traffic_credit = 256000
-            dropping = False
-            previous = service.config.monotonic()
-            authenticated_at = previous
+            authenticated_at = service.config.monotonic()
             controls = 0
             while not sender.done():
                 try:
@@ -84,27 +141,22 @@ def register_voice_call_routes(app, service):
                     authenticated_at, controls = now, 0
                 if message.get("type") == "websocket.disconnect":
                     return
-                if "bytes" in message and message["bytes"] is not None:
+                if message.get("bytes") is not None:
                     data = message["bytes"]
-                    if len(data) % 2 or len(data) > 65536:
-                        raise ValueError("音频须为有界PCM16块")
-                    elapsed = max(0, now - previous)
-                    credit = min(64000, credit + elapsed * 32000)
-                    # 传输突发与持续洪泛分开处理；跳过过量旧音频仍保持会话。
-                    traffic_credit = min(256000, traffic_credit + elapsed * 128000) - len(data)
-                    previous = now
-                    if traffic_credit < 0:
-                        raise ValueError("音频持续超出传输上限，请重新开始通话")
-                    if len(data) > credit:
-                        if not dropping:
-                            await asyncio.to_thread(
-                                call.control, {"type": "audio_gap"}, lease=lease
-                            )
-                        dropping = True
-                        continue
-                    credit -= len(data)
-                    dropping = False
-                    await asyncio.to_thread(call.feed, data, lease=lease)
+                    if len(data) < 12 or len(data) > 2572 or data[:4] != b"VC02":
+                        raise ValueError("音频须为有界PCM16序号块，请刷新页面")
+                    sequence, flags = struct.unpack(">II", data[4:12])
+                    while not await asyncio.to_thread(call.can_accept_audio):
+                        await asyncio.to_thread(call.alive)
+                        if sender.done():
+                            await sender
+                            return
+                        await asyncio.sleep(0.05)
+                    ack = await asyncio.to_thread(
+                        call.accept_audio, stream, sequence, data[12:], flags, lease=lease
+                    )
+                    # 所有下行状态均使用同一FIFO，避免提示与旧状态交错。
+                    await asyncio.to_thread(call.push, ack)
                 elif message.get("text") is not None:
                     controls += 1
                     if controls > 100 or len(message["text"].encode()) > 8192:
@@ -116,11 +168,23 @@ def register_voice_call_routes(app, service):
                     if value.get("type") in {"end", "detach"}:
                         return
             await sender
-        except (ValueError, KeyError, InterruptedError, TimeoutError) as exc:
+        except (
+            ValueError,
+            KeyError,
+            InterruptedError,
+            TimeoutError,
+            OSError,
+            sqlite3.Error,
+        ) as exc:
             if call:
                 await asyncio.to_thread(call.end, lease=lease)
+            error = (
+                "录音保存失败，未确认内容仍保留在浏览器，请稍后继续"
+                if isinstance(exc, (OSError, sqlite3.Error))
+                else str(exc)[:500]
+            )
             with suppress(RuntimeError, WebSocketDisconnect, TimeoutError):
-                await send({"type": "error", "message": str(exc)[:500], "fatal": True})
+                await send({"type": "error", "message": error, "fatal": True})
                 await socket.close(code=1008)
         except (WebSocketDisconnect, RuntimeError):
             pass

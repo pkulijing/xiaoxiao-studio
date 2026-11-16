@@ -265,3 +265,109 @@ def test_audio_gap_notice_is_queued_after_earlier_speech_events(call):
     assert "speech_start" in kinds
     assert "input_gap" in kinds
     assert kinds.index("speech_start") < kinds.index("input_gap")
+
+
+def test_slow_asr_keeps_all_three_inputs_in_order(call):
+    connection, runner, service = call
+    entered, release = threading.Event(), threading.Event()
+    seen = []
+
+    def slow(data, check):
+        number = len(seen) + 1
+        seen.append(number)
+        if number == 1:
+            entered.set()
+            assert release.wait(3)
+        check()
+        return f"第{number}句话"
+
+    runner.transcribe = slow
+    try:
+        speak(connection)
+        assert entered.wait(2)
+        speak(connection, 1.2)
+        speak(connection, 1.2)
+        release.set()
+        deadline = time.monotonic() + 3
+        while time.monotonic() < deadline:
+            users = [t["user"] for t in service.get_job(connection.job_id)["chat_turns"]]
+            if len(users) == 3:
+                break
+            time.sleep(0.01)
+        assert users == ["第1句话", "第2句话", "第3句话"]
+    finally:
+        release.set()
+
+
+def test_reconnect_focuses_pending_voice_but_does_not_requeue_text(call):
+    connection, runner, service = call
+    stream = str(uuid4())
+    lease = connection.attach()
+    connection.configure_audio(stream, lease=lease)
+    connection._begin()
+    voice = connection.input_turn
+    # 隔离识别完成到回答开始的窗口，直接保存可恢复的输入记录。
+    with connection.lock, service.lock:
+        job = connection._job()
+        job["chat_turns"].append(
+            {
+                "id": voice,
+                "user": "已识别语音",
+                "reply": "",
+                "status": "waiting",
+                "chunks": [],
+                "generated_samples": 0,
+            }
+        )
+        service._save(job)
+        connection.detach(lease)
+        fresh = connection.attach()
+        connection.configure_audio(stream, lease=fresh)
+        assert connection.pending and connection.pending[0] == voice
+        events = connection.read_events(fresh)
+        assert any(e.get("turn_id") == voice and e["type"] == "input_focus" for e in events)
+        connection.pending = None
+        connection._begin(str(uuid4()))
+        text = connection.input_turn
+        job = connection._job()
+        job["chat_turns"].append(
+            {
+                "id": text,
+                "user": "文字问题",
+                "reply": "",
+                "status": "waiting",
+                "chunks": [],
+                "generated_samples": 0,
+            }
+        )
+        service._save(job)
+        connection.detach(fresh)
+        final = connection.attach()
+        connection.configure_audio(stream, lease=final)
+        assert connection.pending is None
+
+
+def test_catchup_audio_uses_capture_time_interrupt_state(call):
+    connection, runner, service = call
+    runner.block = True
+    speak(connection)
+    assert runner.entered.wait(1)
+    first = connection.latest
+    lease = connection.attach()
+    stream = str(uuid4())
+    connection.configure_audio(stream, lease=lease)
+    try:
+        # 这段短话录于模型尚未回答时；补传时模型正在处理旧回答。
+        data = pcm(0.4, 2000) + pcm(0.7)
+        for seq, offset in enumerate(range(0, len(data), 2560)):
+            connection.accept_audio(stream, seq, data[offset : offset + 2560], 0, lease=lease)
+        assert connection.latest != first
+        deadline = time.monotonic() + 2
+        while (
+            time.monotonic() < deadline
+            and len(service.get_job(connection.job_id)["chat_turns"]) < 2
+        ):
+            time.sleep(0.01)
+        assert len(service.get_job(connection.job_id)["chat_turns"]) == 2
+    finally:
+        runner.release.set()

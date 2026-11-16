@@ -1,3 +1,4 @@
+import struct
 from uuid import uuid4
 
 import pytest
@@ -8,6 +9,16 @@ from minimax.mobile_app import create_app
 from tests.test_mobile_service import setup as setup
 from tests.test_voice_activity import pcm
 from tests.test_voice_calls import Runner
+
+STREAM = "8bdc7d72-2cd7-4872-aa69-e67ab88911f8"
+
+
+def packet(sequence, data):
+    return struct.pack(">4sII", b"VC02", sequence, 0) + data
+
+
+def start_config(**values):
+    return {"audio_protocol": 2, "audio_stream": STREAM, **values}
 
 
 @pytest.mark.parametrize("kind", ["start", "resume"])
@@ -48,7 +59,7 @@ def test_socket_pcm_to_real_controller_history_and_disconnect_resume(setup):
         with client.websocket_connect(
             "/api/voice-calls/ws", headers={"origin": "http://testserver"}
         ) as ws:
-            ws.send_json({"type": "start", "id": str(uuid4()), "instruct": "voice", "csrf": csrf})
+            ws.send_json(start_config(type="start", id=str(uuid4()), instruct="voice", csrf=csrf))
             job = None
             while True:
                 event = ws.receive_json()
@@ -59,7 +70,7 @@ def test_socket_pcm_to_real_controller_history_and_disconnect_resume(setup):
                     break
             data = pcm(0.4, 2000) + pcm(0.7)
             for index in range(0, len(data), 2560):
-                ws.send_bytes(data[index : index + 2560])
+                ws.send_bytes(packet(index // 2560, data[index : index + 2560]))
             types = []
             while True:
                 event = ws.receive_json()
@@ -75,7 +86,7 @@ def test_socket_pcm_to_real_controller_history_and_disconnect_resume(setup):
         with client.websocket_connect(
             "/api/voice-calls/ws", headers={"origin": "http://testserver"}
         ) as ws:
-            ws.send_json({"type": "resume", "id": job["id"], "csrf": csrf})
+            ws.send_json(start_config(type="resume", id=job["id"], csrf=csrf))
             while True:
                 event = ws.receive_json()
                 if event["type"] == "phase" and event["phase"] == "ready":
@@ -118,7 +129,7 @@ def test_socket_rejects_oversized_or_invalid_pcm_and_stops_call(setup):
         with client.websocket_connect(
             "/api/voice-calls/ws", headers={"origin": "http://testserver"}
         ) as ws:
-            ws.send_json({"type": "start", "id": str(uuid4()), "instruct": "voice", "csrf": csrf})
+            ws.send_json(start_config(type="start", id=str(uuid4()), instruct="voice", csrf=csrf))
             while True:
                 event = ws.receive_json()
                 if event["type"] == "phase" and event["phase"] == "ready":
@@ -133,10 +144,8 @@ def test_socket_rejects_oversized_or_invalid_pcm_and_stops_call(setup):
         assert runner.closed
 
 
-def test_socket_recovers_from_bunched_audio_but_rejects_unbounded_flood(setup):
+def test_socket_accepts_bunched_audio_without_wall_clock_dropping(setup):
     config, gateway, _ = setup
-    now = [1000.0]
-    config.monotonic = lambda: now[0]
     app = create_app(config, gateway, poll=False)
     app.state.service.voice_calls.factory = lambda _: Runner()
     with TestClient(app) as client:
@@ -144,45 +153,21 @@ def test_socket_recovers_from_bunched_audio_but_rejects_unbounded_flood(setup):
         with client.websocket_connect(
             "/api/voice-calls/ws", headers={"origin": "http://testserver"}
         ) as ws:
-            ws.send_json({"type": "start", "id": str(uuid4()), "instruct": "voice", "csrf": csrf})
+            ws.send_json(start_config(type="start", id=str(uuid4()), instruct="voice", csrf=csrf))
             while True:
                 event = ws.receive_json()
                 if event["type"] == "phase" and event["phase"] == "ready":
                     break
-            # 三秒静音集中到达，超过正常两秒突发预算，但不是无限洪泛。
-            for _ in range(38):
-                ws.send_bytes(bytes(2560))
+            for index in range(168):
+                ws.send_bytes(packet(index, bytes(2560)))
             while True:
                 event = ws.receive_json()
-                if event["type"] in {"input_gap", "error"}:
-                    assert event["type"] == "input_gap"
+                assert event["type"] not in {"error", "input_gap"}
+                if event["type"] == "input_ack" and event["sequence"] == 167:
                     break
+            assert event["samples"] == 168 * 1280
             call = app.state.service.voice_calls.current
             assert not call.stop.is_set()
-            # 文字回答作有序屏障，确认前面的突发音频已全部处理。
-            ws.send_json({"type": "text", "id": str(uuid4()), "text": "测试连接"})
-            while True:
-                event = ws.receive_json()
-                if event["type"] == "turn_end":
-                    ws.send_json({"type": "played", "turn_id": event["turn_id"], "samples": 4800})
-                    break
-            # 等待补充预算，再经同一连接完成一次真实控制器回答。
-            now[0] += 4
-            ws.send_json({"type": "audio_gap"})
-            data = pcm(0.4, 2000) + pcm(0.7)
-            for offset in range(0, len(data), 2560):
-                ws.send_bytes(data[offset : offset + 2560])
-            while True:
-                event = ws.receive_json()
-                if event["type"] == "turn_end":
-                    assert event["status"] == "completed"
-                    break
-                assert event["type"] != "error"
-            for _ in range(130):
-                ws.send_bytes(bytes(2560))
-            while True:
-                event = ws.receive_json()
-                if event["type"] == "error":
-                    assert event["fatal"]
-                    break
+            assert app.state.service.voice_calls.journal.size(call.job_id) == 168 * 2560
+            ws.send_json({"type": "end"})
             assert call.stop.wait(3)

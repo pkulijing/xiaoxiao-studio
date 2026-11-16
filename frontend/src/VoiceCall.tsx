@@ -7,7 +7,7 @@ import { readStored } from "./storage";
 import { CharacterImage, VoiceImages } from "./VoiceImages";
 import { VoiceCapture } from "./voiceCapture";
 import { type VoiceAudioPacket, VoicePlayback } from "./voicePlayback";
-import { VoiceUpload } from "./voiceUpload";
+import { type UploadState, VoiceUpload } from "./voiceUpload";
 
 const phaseNames: Record<string, string> = {
   connecting: "连接中",
@@ -26,6 +26,7 @@ const phaseNames: Record<string, string> = {
   ended: "通话已结束",
   disconnected: "连接已断开，可继续原对话",
   paused: "对话已暂停，可以继续",
+  reconnecting: "网络连接中断，录音正在本地暂存，正在重连",
 };
 type Draft = {
   persona: string;
@@ -48,14 +49,23 @@ type Runtime = {
   closed: boolean;
   generating: boolean;
   connectTimer: ReturnType<typeof setTimeout> | null;
+  retryTimer: ReturnType<typeof setTimeout> | null;
+  inputPaused: boolean;
+  userMuted: boolean;
+  hasJob: boolean;
   revision: number;
   jobId: string;
 };
 
 function dispose(runtime: Runtime, end = false) {
   if (runtime.closed) return;
+  if (runtime.ready) {
+    runtime.capture.flush();
+    runtime.upload.boundary();
+  }
   runtime.closed = true;
   runtime.ready = false;
+  if (runtime.retryTimer) clearTimeout(runtime.retryTimer);
   if (runtime.connectTimer) clearTimeout(runtime.connectTimer);
   runtime.upload.close();
   runtime.capture.close();
@@ -96,6 +106,8 @@ export function VoiceCall({
   const [muted, setMuted] = useState(false);
   const [error, setError] = useState("");
   const [inputNotice, setInputNotice] = useState("");
+  const [uploadState, setUploadState] = useState<UploadState | null>(null);
+  const [recognitionSeconds, setRecognitionSeconds] = useState(0);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [text, setText] = useState("");
   const [imageBusy, setImageBusy] = useState(false);
@@ -262,15 +274,26 @@ export function VoiceCall({
     );
     const upload = new VoiceUpload(
       () => current.socket,
+      (state) => {
+        if (current.closed || !mounted.current) return;
+        setUploadState(state);
+        if (current.inputPaused !== state.paused) {
+          current.inputPaused = state.paused;
+          current.capture.mute(state.paused || current.userMuted);
+          if (state.paused) current.upload.boundary();
+        }
+      },
       () => {
         if (!current.closed && mounted.current)
-          setInputNotice("网络或录音短暂卡顿，已跳过积压音频；恢复后请重说刚才那句话，无需挂断。");
+          setError(
+            "本地录音暂存失败，已暂停收音；未确认内容保留在当前页面，请勿关闭，可重试保存。",
+          );
       },
-      () => fail(current, "音频连接无法发送，请继续原对话。"),
+      { job: identifier, stream: createJobId() },
     );
     const capture = new VoiceCapture((packet) => {
-      if (current.closed || !current.ready || current.socket?.readyState !== 1) return;
-      upload.push(packet);
+      if (current.closed || !current.ready) return;
+      upload.push(packet, current.generating || player.playing ? 2 : 0);
     });
     current = {
       capture,
@@ -282,105 +305,162 @@ export function VoiceCall({
       closed: false,
       generating: false,
       connectTimer: null,
+      retryTimer: null,
+      inputPaused: false,
+      userMuted: false,
+      hasJob: Boolean(target),
       revision: 0,
       jobId: identifier,
     };
     runtime.current = current;
     try {
+      await upload.ready;
+      if (current.closed) return;
       await player.unlock();
       if (current.closed) return;
       await capture.start();
+      capture.mute(current.inputPaused);
       if (current.closed || !mounted.current) return;
       setPhase("connecting");
-      const url = new URL("/api/voice-calls/ws", window.location.href);
-      url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
-      const socket = new WebSocket(url.href);
-      current.socket = socket;
-      current.connectTimer = setTimeout(() => fail(current, "通话连接超时，请重试。"), 15000);
-      socket.onopen = () => {
+      const connect = () => {
         if (current.closed) return;
-        if (current.connectTimer) clearTimeout(current.connectTimer);
-        send(
-          target
-            ? { type: "resume", id: identifier, csrf }
-            : {
-                type: "start",
-                id: identifier,
-                csrf,
-                persona: draft.persona,
-                voice_mode: draft.mode,
-                instruct,
-                reference_id: draft.mode === "reference" ? draft.reference?.id : null,
-                reference_text: draft.mode === "reference" ? draft.referenceText : "",
-                image_agent: draft.imageAgent,
-                avatar_id: draft.imageAgent ? draft.avatar?.id : null,
-              },
-        );
-        setPhase("preparing");
-      };
-      socket.onclose = () => fail(current, "通话连接已断开；未自动重发问题，可继续原对话。");
-      socket.onerror = () => fail(current, "无法连接语音服务，请确认网站可用后重试。");
-      socket.onmessage = (event) => {
-        if (current.closed || !mounted.current) return;
-        try {
-          const value = JSON.parse(String(event.data));
-          if (value.type === "job") {
-            if ((value.job.chat_revision ?? 0) < current.revision) return;
-            current.revision = value.job.chat_revision ?? 0;
-            setJob(value.job as Job);
-            setResumeId(value.job.id);
-            try {
-              localStorage.setItem("voice-call-last-id", value.job.id);
-            } catch {
-              /* 历史仍可恢复。 */
+        const url = new URL("/api/voice-calls/ws", window.location.href);
+        url.protocol = url.protocol === "https:" ? "wss:" : "ws:";
+        const socket = new WebSocket(url.href);
+        current.socket = socket;
+        current.connectTimer = setTimeout(() => socket.close(), 15000);
+        socket.onopen = () => {
+          if (current.closed) return;
+          if (current.connectTimer) clearTimeout(current.connectTimer);
+          send(
+            current.hasJob
+              ? {
+                  type: "resume",
+                  id: identifier,
+                  csrf,
+                  audio_protocol: 2,
+                  audio_stream: upload.stream,
+                }
+              : {
+                  type: "start",
+                  audio_protocol: 2,
+                  audio_stream: upload.stream,
+                  id: identifier,
+                  csrf,
+                  persona: draft.persona,
+                  voice_mode: draft.mode,
+                  instruct,
+                  reference_id: draft.mode === "reference" ? draft.reference?.id : null,
+                  reference_text: draft.mode === "reference" ? draft.referenceText : "",
+                  image_agent: draft.imageAgent,
+                  avatar_id: draft.imageAgent ? draft.avatar?.id : null,
+                },
+          );
+          setPhase("preparing");
+        };
+        socket.onclose = () => {
+          if (current.closed || current.socket !== socket) return;
+          upload.disconnect();
+          player.stop();
+          current.generating = false;
+          if (current.connectTimer) clearTimeout(current.connectTimer);
+          if (mounted.current) setPhase("reconnecting");
+          current.retryTimer = setTimeout(connect, 1000);
+        };
+        socket.onerror = () => {
+          if (!current.closed) socket.close();
+        };
+        socket.onmessage = (event) => {
+          if (current.closed || !mounted.current || current.socket !== socket) return;
+          try {
+            const value = JSON.parse(String(event.data));
+            if (value.type === "input_state") {
+              if (value.stream !== upload.stream) throw new Error("录音流不一致");
+              current.hasJob = true;
+              upload.connect(value.sequence, value.samples);
+            } else if (value.type === "input_ack") {
+              if (value.stream !== upload.stream) throw new Error("录音确认不一致");
+              void upload.acknowledge(value.sequence, value.samples).catch((reason) => {
+                if (!current.closed)
+                  setError(reason instanceof Error ? reason.message : "录音确认失败，内容已保留");
+              });
+            } else if (value.type === "input_progress") {
+              setRecognitionSeconds(value.recognition_seconds);
+            } else if (value.type === "job") {
+              current.hasJob = true;
+              if ((value.job.chat_revision ?? 0) < current.revision) return;
+              current.revision = value.job.chat_revision ?? 0;
+              setJob(value.job as Job);
+              setResumeId(value.job.id);
+              try {
+                localStorage.setItem("voice-call-last-id", value.job.id);
+              } catch {
+                /* 历史仍可恢复。 */
+              }
+              if (Array.isArray(value.job.chat_turns)) setTurns(value.job.chat_turns);
+              latestOnJob.current(value.job as Job);
+            } else if (
+              value.type === "phase" &&
+              (!value.turn_id || value.turn_id === current.turn)
+            ) {
+              if (value.phase === "ended" || value.phase === "failed") {
+                fail(
+                  current,
+                  value.phase === "failed" ? "通话已停止，录音记录已保留" : "通话已结束",
+                );
+              } else if (value.phase === "ready") {
+                current.ready = true;
+                if (!current.player.playing) setPhase("ready");
+              } else setPhase(value.phase);
+            } else if (value.type === "input_gap") {
+              setInputNotice("网络短暂卡顿，已跳过积压音频；请重说刚才那句话，无需挂断。");
+            } else if (value.type === "input_focus") {
+              current.turn = value.turn_id;
+              current.generating = value.generating === true;
+              player.begin(value.turn_id);
+              if (current.generating) setPhase("thinking");
+            } else if (value.type === "speech_start") {
+              setInputNotice("");
+              const previousTurn = current.turn;
+              if (previousTurn && (current.generating || player.playing))
+                editTurn(previousTurn, { status: "interrupted" });
+              current.turn = value.turn_id;
+              current.generating = false;
+              player.begin(value.turn_id);
+              setError("");
+              setPhase("listening");
+            } else if (value.type === "transcript") {
+              editTurn(value.turn_id, { user: value.text });
+              if (value.turn_id === current.turn) {
+                current.generating = true;
+                setPhase("thinking");
+              }
+            } else if (value.type === "text" && value.turn_id === current.turn) {
+              setTurns((previous) =>
+                previous.map((turn) =>
+                  turn.id === value.turn_id ? { ...turn, reply: turn.reply + value.text } : turn,
+                ),
+              );
+            } else if (value.type === "audio" && value.turn_id === current.turn) {
+              player.push(value as VoiceAudioPacket);
+              setPhase("replying");
+            } else if (value.type === "turn_end" && value.turn_id === current.turn) {
+              current.generating = false;
+              editTurn(value.turn_id, { status: value.status });
+              if (!player.playing) setPhase("ready");
+            } else if (
+              value.type === "error" &&
+              (value.fatal || !value.turn_id || value.turn_id === current.turn)
+            ) {
+              setError(value.message || "通话出现错误，请重试。");
+              if (value.fatal) fail(current, value.message || "通话已中断");
             }
-            if (Array.isArray(value.job.chat_turns)) setTurns(value.job.chat_turns);
-            latestOnJob.current(value.job as Job);
-          } else if (value.type === "phase" && (!value.turn_id || value.turn_id === current.turn)) {
-            if (value.phase === "ready") {
-              current.ready = true;
-              if (!current.player.playing) setPhase("ready");
-            } else setPhase(value.phase);
-          } else if (value.type === "input_gap") {
-            setInputNotice("网络短暂卡顿，已跳过积压音频；请重说刚才那句话，无需挂断。");
-          } else if (value.type === "speech_start") {
-            setInputNotice("");
-            const previousTurn = current.turn;
-            if (previousTurn && (current.generating || player.playing))
-              editTurn(previousTurn, { status: "interrupted" });
-            current.turn = value.turn_id;
-            current.generating = false;
-            player.begin(value.turn_id);
-            setError("");
-            setPhase("listening");
-          } else if (value.type === "transcript" && value.turn_id === current.turn) {
-            editTurn(value.turn_id, { user: value.text });
-            current.generating = true;
-            setPhase("thinking");
-          } else if (value.type === "text" && value.turn_id === current.turn) {
-            setTurns((previous) =>
-              previous.map((turn) =>
-                turn.id === value.turn_id ? { ...turn, reply: turn.reply + value.text } : turn,
-              ),
-            );
-          } else if (value.type === "audio" && value.turn_id === current.turn) {
-            player.push(value as VoiceAudioPacket);
-            setPhase("replying");
-          } else if (value.type === "turn_end" && value.turn_id === current.turn) {
-            current.generating = false;
-            editTurn(value.turn_id, { status: value.status });
-            if (!player.playing) setPhase("ready");
-          } else if (
-            value.type === "error" &&
-            (value.fatal || !value.turn_id || value.turn_id === current.turn)
-          ) {
-            setError(value.message || "通话出现错误，请重试。");
-            if (value.fatal) fail(current, value.message || "通话已中断");
+          } catch (reason) {
+            fail(current, reason instanceof Error ? reason.message : "通话数据无效，请重新开始。");
           }
-        } catch (reason) {
-          fail(current, reason instanceof Error ? reason.message : "通话数据无效，请重新开始。");
-        }
+        };
       };
+      connect();
     } catch (reason) {
       fail(
         current,
@@ -538,10 +618,11 @@ export function VoiceCall({
               type="button"
               onClick={() => {
                 const next = !muted;
-                runtime.current?.upload.clear();
-                runtime.current?.capture.mute(next);
-                if (runtime.current?.socket?.readyState === 1)
-                  runtime.current.socket.send(JSON.stringify({ type: "mute", muted: next }));
+                if (runtime.current) {
+                  runtime.current.userMuted = next;
+                  runtime.current.capture.mute(next || runtime.current.inputPaused);
+                  if (next) runtime.current.upload.boundary();
+                }
                 setMuted(next);
               }}
             >
@@ -554,9 +635,62 @@ export function VoiceCall({
         )}
       </div>
       {unavailable && <p className="hint">{unavailable}</p>}
+      {active && uploadState?.paused && (
+        <div>
+          <output>
+            录音已暂停：{uploadState.storageError ? "本地暂存失败" : "未确认上传录音已接近60秒上限"}
+            ，已有录音保留。请暂时停止说话。
+          </output>
+          <button
+            type="button"
+            disabled={uploadState.pendingSeconds >= 59.8 && !uploadState.storageError}
+            onClick={() => {
+              const upload = runtime.current?.upload;
+              if (uploadState.storageError)
+                void upload
+                  ?.retryStorage()
+                  .then(() => setError(""))
+                  .catch(() => setError("本地保存仍失败，请保留此页面并检查存储空间。"));
+              else upload?.resumeCapture();
+            }}
+          >
+            {uploadState.storageError ? "重试保存录音" : "恢复收音"}
+          </button>
+        </div>
+      )}
+      {uploadState && uploadState.pendingSeconds >= 5 && (
+        <output>
+          录音正在暂存：尚有{uploadState.pendingSeconds.toFixed(1)}
+          秒未确认上传，网络恢复后按顺序补传。
+        </output>
+      )}
+      {active && uploadState && (
+        <details>
+          <summary>通话状态</summary>
+          <p>
+            未确认上传：{uploadState.pendingSeconds.toFixed(1)} / 60 秒；已确认上传：
+            {(uploadState.confirmedSamples / 16000).toFixed(1)} 秒；待识别：
+            {recognitionSeconds.toFixed(1)} 秒。
+          </p>
+        </details>
+      )}
+      {recognitionSeconds > 0 && active && (
+        <output>正在识别，尚有约{recognitionSeconds.toFixed(1)}秒录音待处理。</output>
+      )}
+      {!active && uploadState && uploadState.pendingSeconds > 0 && (
+        <output>
+          尚有{uploadState.pendingSeconds.toFixed(1)}秒未确认录音保留在浏览器，继续此对话可补传。
+        </output>
+      )}
       {active && inputNotice && <output>{inputNotice}</output>}
       {error && <p role="alert">{error}</p>}
       {job && <VoiceImages job={job} />}
+      {job?.audio_protocol === 2 &&
+        (uploadState?.confirmedSamples ?? job.input_samples ?? 0) > 0 && (
+          <a href={`/api/voice-calls/${encodeURIComponent(job.id)}/recording.wav`}>
+            下载已保存的原始录音
+          </a>
+        )}
       {turns.length > 0 && (
         <section ref={transcript} className="chat-transcript" aria-label="本次通话字幕">
           {turns.map((turn) => (
@@ -617,6 +751,12 @@ export function VoiceCallHistory({
 }) {
   return (
     <section aria-label="语音通话记录">
+      {job.audio_protocol === 2 &&
+        (job.input_samples ?? 0) > 0 &&
+        !job.hidden &&
+        job.status !== "deleted" && (
+          <a href={`/api/voice-calls/${encodeURIComponent(job.id)}/recording.wav`}>下载原始录音</a>
+        )}
       {onResume && !job.hidden && !["deleted", "delete_failed"].includes(job.status) && (
         <button type="button" onClick={() => onResume(job)}>
           继续此对话

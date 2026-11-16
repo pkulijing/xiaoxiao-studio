@@ -1301,6 +1301,8 @@ class MobileService:
             except (OSError, ValueError) as exc:
                 results.append({"id": job["id"], "deleted": False, "error": str(exc)})
         success = all(item["deleted"] for item in results)
+        if success and job["workflow"] == "voice_chat":
+            self.voice_calls.journal.delete(job["id"])
         error = None if success else "；".join(item["error"] for item in results if item["error"])
         job.update(
             status="deleted" if success else "delete_failed",
@@ -1480,6 +1482,8 @@ class MobileService:
                         {"id": job_id, "deleted": False, "error": f"空作业目录清理失败：{exc}"}
                     )
             success = all(item["deleted"] for item in results)
+            if success and job["workflow"] == "voice_chat":
+                self.voice_calls.journal.delete(job["id"])
             job.update(
                 status="deleted" if success else "delete_failed",
                 error=None if success else "部分文件删除失败，可重试",

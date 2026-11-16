@@ -18,7 +18,9 @@ class VoiceActivity:
         threshold=0.012,
         interrupt_seconds=1.0,
         interrupt_threshold=0.025,
+        segment_long=False,
     ):
+        self.segment_long = segment_long
         self.maximum = int(max_seconds * self.RATE * 2)
         self.silence_frames = math.ceil(silence_seconds / 0.02)
         self.threshold = threshold
@@ -33,6 +35,7 @@ class VoiceActivity:
         self.interrupting = None
         self.gap = 0
         self.audio = bytearray()
+        self.segmented = False
         self.started = False
         self.blocked = False
         self.onset = self.silence = self.voiced = 0
@@ -99,7 +102,14 @@ class VoiceActivity:
             else:
                 self.audio.extend(frame)
                 self.voiced += int(speech)
-            if len(self.audio) - self.silence * self.FRAME > self.maximum:
+            if self.segment_long and len(self.audio) >= self.maximum and speech:
+                events.append(
+                    {"type": "utterance", "pcm": bytes(self.audio[: self.maximum]), "final": False}
+                )
+                self.audio = self.audio[self.maximum :]
+                self.voiced = 0
+                self.segmented = True
+            elif len(self.audio) - self.silence * self.FRAME > self.maximum:
                 self.audio.clear()
                 self.started = False
                 self.blocked = True
@@ -108,18 +118,60 @@ class VoiceActivity:
                 # 收句尾静音只留100ms，避免让ASR多处理600ms静音。
                 trim = max(0, self.silence - 5) * self.FRAME
                 audio = bytes(self.audio[:-trim] if trim else self.audio)
-                if self.voiced >= 8:
+                if self.voiced >= 8 or (self.segmented and self.voiced):
                     # 只去掉已确认的尾部静音以满足ASR上限；短话语补静音至300ms。
                     excess = max(0, len(audio) - self.maximum)
                     if excess:
                         audio = audio[:-excess]
                     audio = audio.ljust(min(9600, self.maximum), b"\0")
-                    events.append({"type": "utterance", "pcm": audio})
+                    events.append(
+                        {
+                            "type": "utterance",
+                            "pcm": audio,
+                            **({"final": True} if self.segment_long else {}),
+                        }
+                    )
+                elif self.segmented:
+                    events.append({"type": "segment_end"})
                 else:
                     events.append({"type": "discard"})
                 self.started = False
+                self.segmented = False
                 self.audio.clear()
                 self.onset = self.voiced = 0
                 self.gap = 0
                 self.candidate.clear()
+        return events
+
+    def finish(self):
+        """显式停录同样裁去尾静音，并保留分段后不足160ms的尾音。"""
+        events = []
+        if self.started and self.pending:
+            self.audio.extend(self.pending)
+            samples = array.array("h", self.pending)
+            if sys.byteorder != "little":
+                samples.byteswap()
+            if any(abs(value) / 32768 >= self.threshold for value in samples):
+                self.voiced += 1
+                self.silence = 0
+        if self.started and self.audio and (self.voiced >= 8 or (self.segmented and self.voiced)):
+            trim = max(0, self.silence - 5) * self.FRAME
+            audio = bytes(self.audio[:-trim] if trim else self.audio)
+            # 上限处的有声样本均已按最大窗口切段，尾静音可以安全裁剪。
+            extra = max(0, len(audio) - self.maximum)
+            if extra and extra <= self.silence * self.FRAME:
+                audio = audio[:-extra]
+            while len(audio) > self.maximum:
+                events.append({"type": "utterance", "pcm": audio[: self.maximum], "final": False})
+                audio = audio[self.maximum :]
+            events.append(
+                {
+                    "type": "utterance",
+                    "pcm": audio.ljust(min(9600, self.maximum), b"\0"),
+                    "final": True,
+                }
+            )
+        elif self.started and self.segment_long:
+            events.append({"type": "segment_end"})
+        self.reset()
         return events

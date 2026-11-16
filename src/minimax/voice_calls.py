@@ -13,12 +13,15 @@ from uuid import uuid4
 from minimax.avatar_chat import AvatarChat
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 from minimax.voice_activity import VoiceActivity
+from minimax.voice_input_journal import VoiceInputJournal
+from minimax.voice_recognition import VoiceRecognition
 from minimax.voice_recovery import VoiceConnectionRecovery, VoiceRecovery
 
 
 class VoiceCalls(VoiceRecovery):
     def __init__(self, service, *, runner_factory=None):
         self.service = service
+        self.journal = VoiceInputJournal(service)
         from minimax.voice_agent_runner import VoiceAgentRunner
         from minimax.voice_call_runner import VoiceCallRunner
 
@@ -182,7 +185,14 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         self.events = queue.Queue(maxsize=256)
         self.wake = threading.Event()
         self.stop = threading.Event()
-        self.vad = VoiceActivity()
+        self.vad = VoiceActivity(segment_long=True)
+        self.recognition = VoiceRecognition(self)
+        self.input_turn = None
+        self.input_kind = None
+        self.reliable_input = False
+        self.audio_stream = None
+        self.answer_epoch = 0
+        self.background_error = None
         self.ready = False
         self.muted = False
         self.latest = None
@@ -242,6 +252,9 @@ class VoiceCallConnection(VoiceConnectionRecovery):
 
     def _begin(self, identifier=None):
         self.latest = identifier or str(uuid4())
+        self.input_turn = self.latest
+        self.input_kind = "text" if identifier is not None else "voice"
+        self.answer_epoch += 1
         self.pending = None
         self.activity = self.service.config.monotonic()
         with self.service.lock:
@@ -254,7 +267,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         self.push({"type": "speech_start", "turn_id": self.latest})
         self.wake.set()
 
-    def feed(self, pcm, *, lease=None):
+    def feed(self, pcm, *, lease=None, captured=False, captured_interrupting=None):
         with self.lock:
             self.check_lease(lease)
             self.alive()
@@ -262,32 +275,33 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 return
             if not isinstance(pcm, bytes) or len(pcm) % 2 or len(pcm) > 65536:
                 raise ValueError("音频须为有界PCM16块")
-            if self.muted:
+            if self.muted and not captured:
                 return
             with self.service.lock:
                 turns = self._job()["chat_turns"]
                 last = turns[-1] if turns else None
                 # 生成完成不等于播放完成；保留保护直到浏览器确认已听完。
-                interrupting = (
-                    self.processing
-                    or self.pending is not None
-                    or bool(
-                        last
-                        and (
-                            last["status"] == "running"
-                            or (
-                                last["status"] == "completed"
-                                and last.get("generated_samples", 0) > last.get("played_samples", 0)
-                            )
+                interrupting = self.processing or bool(
+                    last
+                    and (
+                        last["status"] == "running"
+                        or (
+                            last["status"] == "completed"
+                            and last.get("generated_samples", 0) > last.get("played_samples", 0)
                         )
                     )
                 )
+            if captured_interrupting is not None:
+                interrupting = captured_interrupting
             for event in self.vad.feed(pcm, interrupting=interrupting):
                 if event["type"] == "speech_start":
                     self._begin()
                 elif event["type"] == "utterance":
-                    self.pending = (self.latest, event["pcm"], None)
-                    self.wake.set()
+                    self.recognition.submit(
+                        self.input_turn, event["pcm"], final=event.get("final", True)
+                    )
+                elif event["type"] == "segment_end":
+                    self.recognition.submit(self.input_turn, None, "", final=True)
                 elif event["type"] in {"too_long", "discard"}:
                     self.push(
                         {
@@ -299,6 +313,74 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                         }
                     )
                     self.phase("ready", self.latest)
+
+    def configure_audio(self, stream, *, lease):
+        with self.lock, self.service.lock:
+            self.check_lease(lease)
+            self.reliable_input = True
+            if self.audio_stream != stream:
+                self.finish_input()
+                self.audio_stream = stream
+            elif self.input_turn is not None and self.input_kind == "voice":
+                self.latest = self.input_turn
+                job = self._job()
+                turn = next((t for t in job["chat_turns"] if t["id"] == self.input_turn), None)
+                if (
+                    turn
+                    and turn["user"]
+                    and not turn["reply"]
+                    and not turn.get("generated_samples")
+                ):
+                    self.pending = (turn["id"], None, turn["user"])
+                self.push(
+                    {
+                        "type": "input_focus",
+                        "turn_id": self.input_turn,
+                        "generating": self.pending is not None and not self.vad.started,
+                    }
+                )
+            self.push(
+                {"type": "input_progress", "recognition_seconds": self.recognition.bytes / 32000}
+            )
+            job = self._job()
+            job["audio_protocol"] = 2
+            job["audio_stream"] = stream
+            self.service._save(job)
+            self._snapshot()
+            return self.service.voice_calls.journal.state(self.job_id, stream)
+
+    def finish_input(self):
+        for event in self.vad.finish():
+            if event["type"] == "utterance":
+                self.recognition.submit(self.input_turn, event["pcm"], final=True)
+            elif event["type"] == "segment_end":
+                self.recognition.submit(self.input_turn, None, "", final=True)
+
+    def can_accept_audio(self):
+        with self.lock:
+            return (
+                self.ready
+                and self.recognition.bytes + len(self.vad.audio) + 2560
+                <= self.recognition.MAX_BYTES
+            )
+
+    def accept_audio(self, stream, sequence, pcm, flags, *, lease):
+        with self.lock:
+            self.check_lease(lease)
+            self.alive()
+            if stream != self.audio_stream:
+                raise ValueError("录音流不一致，请刷新后继续")
+            journal = self.service.voice_calls.journal
+            added = journal.append(self.job_id, stream, sequence, pcm, flags)
+            if added:
+                if flags == 1:
+                    self.finish_input()
+                else:
+                    self.feed(
+                        pcm, lease=lease, captured=True, captured_interrupting=bool(flags & 2)
+                    )
+            state = journal.state(self.job_id, stream)
+            return {"type": "input_ack", "stream": stream, **state}
 
     def control(self, value, *, lease=None):
         with self.lock:
@@ -325,8 +407,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                         raise ValueError("问题编号已使用，不重复提交")
                 self.vad.reset()
                 self._begin(identifier)
-                self.pending = (identifier, None, text.strip())
-                self.wake.set()
+                self.recognition.submit(identifier, None, text.strip())
             elif kind == "played":
                 samples = value.get("samples")
                 if type(samples) is not int or samples < 0:
@@ -380,6 +461,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 error = str(exc)[:1000]
         finally:
             self.stop.set()
+            self.recognition.wake.set()
             # 两类资源都尝试回收，任一失败会保留目录并阻止下一次GPU分配。
             for resource in (self.images, self.runner):
                 if resource is not None:
@@ -387,6 +469,11 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                         resource.close()
                     except Exception as exc:
                         self.cleanup_error = str(exc)[:1000]
+            if self.recognition.thread.ident is not None:
+                self.recognition.thread.join(15)
+                if self.recognition.thread.is_alive():
+                    self.cleanup_error = "语音识别线程尚未退出"
+            error = error or self.background_error
             if self.cleanup_error is None:
                 temporary.cleanup()
             else:
@@ -403,6 +490,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                     if error
                     else ("paused" if self.preserve_on_close else "completed"),
                     voice_state="cold",
+                    input_samples=self.service.voice_calls.journal.size(self.job_id) // 2,
                     chat_phase="failed"
                     if error
                     else ("paused" if self.preserve_on_close else "ended"),
@@ -434,6 +522,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 "POST", "/free", {"unload_models": True, "free_memory": True}
             )
         self.runner.prepare(job, folder, prepare_event, self.alive)
+        self.recognition.thread.start()
         with self.lock, self.service.lock:
             self.alive()
             self.ready = True
@@ -445,7 +534,15 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         while True:
             self.alive()
             with self.lock:
-                pending, self.pending = self.pending, None
+                can_answer = (
+                    self.attached
+                    and not self.recognition.queue
+                    and not self.recognition.active
+                    and not self.vad.started
+                )
+                pending = self.pending if can_answer else None
+                if can_answer:
+                    self.pending = None
                 self.processing = pending is not None
                 self.wake.clear()
             if pending is None:
@@ -458,12 +555,15 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                     self.processing = False
 
     def _answer(self, identifier, pcm, text):
-        started = self.service.config.monotonic()
+        with self.service.lock:
+            known = next((t for t in self._job()["chat_turns"] if t["id"] == identifier), {})
+            started = self.service.config.monotonic() - known.get("asr_seconds", 0)
+        epoch = self.answer_epoch
 
         def check():
             self.alive()
             with self.lock:
-                if self.latest != identifier:
+                if self.latest != identifier or epoch != self.answer_epoch:
                     raise InterruptedError("回答已打断")
 
         audio = bytearray()
@@ -475,35 +575,22 @@ class VoiceCallConnection(VoiceConnectionRecovery):
             if pcm is not None:
                 text = self.runner.transcribe(pcm, check)
             check()
-            if not text or not text.strip() or len(text) > 500:
+            if not text or not text.strip():
                 raise ValueError("没有识别到有效短句，请再说一次")
             with self.lock, self.service.lock:
                 check()
                 job = self._job()
-                if len(job["chat_turns"]) >= self.MAX_TURNS:
-                    self.stop.set()
-                    raise ValueError("本会话已达到60轮，请重新开始")
-                turn = {
-                    "id": identifier,
-                    "user": text.strip(),
-                    "reply": "",
-                    "chunks": [],
-                    "status": "running",
-                    "error": None,
-                    "generated_samples": 0,
-                    "played_samples": 0,
-                    "heard_complete": False,
-                    "asr_seconds": self.service.config.monotonic() - started,
-                }
+                turn = next((t for t in job["chat_turns"] if t["id"] == identifier), None)
+                if turn is None:
+                    raise ValueError("用户输入尚未保存")
+                turn.update(status="running", error=None)
                 history = []
-                for previous in job["chat_turns"][-6:]:
+                for previous in [t for t in job["chat_turns"] if t["id"] != identifier][-6:]:
                     history.append({"role": "user", "content": previous["user"]})
                     if previous["status"] == "completed" and previous.get("heard_complete"):
                         history.append({"role": "assistant", "content": previous["reply"]})
                 history.append({"role": "user", "content": turn["user"]})
-                job["chat_turns"].append(turn)
                 self.service._save(job)
-                self.push({"type": "transcript", "turn_id": identifier, "text": turn["user"]})
             self.phase("thinking", identifier)
 
             def emit(event):
@@ -568,7 +655,11 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 if turn is not None:
                     current = next(t for t in job["chat_turns"] if t["id"] == identifier)
                     # 插话可能在最后一次check之后到达，终态不可覆盖为completed。
-                    if self.latest != identifier or self.stop.is_set():
+                    if (
+                        self.latest != identifier
+                        or epoch != self.answer_epoch
+                        or self.stop.is_set()
+                    ):
                         status, error = "interrupted", "回答已打断"
                     if audio:
                         relative = f"{self.job_id}/result_voice_{identifier}.wav"

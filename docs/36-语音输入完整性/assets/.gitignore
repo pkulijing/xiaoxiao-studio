@@ -1,0 +1,5 @@
+*
+!.gitignore
+!verification.json
+!production-verification.json
+!real-verification.json

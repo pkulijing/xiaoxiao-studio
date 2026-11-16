@@ -54,6 +54,9 @@ export type Job = {
   live_video_model?: string;
   live_phase?: string;
   chat_phase?: string;
+  input_samples?: number;
+  audio_protocol?: number;
+  audio_stream?: string;
   voice_state?: "connected" | "paused" | "releasing" | "cold";
   persona?: string;
   voice_mode?: "reference" | "description";
@@ -103,7 +106,7 @@ export type ChatTurn = {
   id: string;
   user: string;
   reply: string;
-  status: "running" | "completed" | "interrupted" | "failed";
+  status: "waiting" | "running" | "completed" | "interrupted" | "failed";
   error: string | null;
   chunks: { index: number; file_id: string; seconds: number }[];
   first_text_seconds?: number;
