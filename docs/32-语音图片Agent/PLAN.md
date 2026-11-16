@@ -1,6 +1,6 @@
 # 语音图片 Agent · 计划
 
-> 状态：已确认，实施中。用户确认“OK，先写代码”，要求等第31轮测试结束、GPU资源释放后再做GPU测试；先完成实现和不占GPU的验证。
+> 状态：功能已实现并通过8189正式站验收；开发树Epic归属待作者确认。按用户要求先完成代码与CPU验证，待第31轮测试结束释放GPU后完成隔离验收；用户继续后，在原通话结束时发布并复验。
 > 工作树：`/home/jing/Developer/minimax/.worktrees/round32-voice-image-agent`
 > 分支：`round32-voice-image-agent`；起始基线：`84ff158`。
 > 第31轮正式验收后以FF接入`b688f9a`，沿用其语音续接；无需改写历史。

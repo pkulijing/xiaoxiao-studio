@@ -1,0 +1,104 @@
+{
+  "date": "2026-11-16",
+  "deployed_commit": "d7a3129",
+  "method": "独立Chrome，固定WAV注入MediaStream；真实网站/ASR/DeepSeek/Breeze/千问；非物理麦克风验收",
+  "job_id": "b47ac20a-c18c-420f-9946-f1d8b3c3abf7",
+  "job_status": "completed",
+  "prepare_seconds": 22.49119429383427,
+  "turns": [
+    {
+      "user": "你好，我叫小明。",
+      "status": "interrupted",
+      "first_audio_seconds": 1.827904937788844,
+      "asr_seconds": 0.890877490863204,
+      "heard_complete": false
+    },
+    {
+      "user": "请给我发一张你穿蓝毛衣的照片，保持你的长相。",
+      "status": "interrupted",
+      "first_audio_seconds": 0.8786311033181846,
+      "asr_seconds": 0.001625393982976675,
+      "heard_complete": false
+    },
+    {
+      "user": "照片还在生成时，再给我一张海边照片可以吗？",
+      "status": "interrupted",
+      "first_audio_seconds": 0.47929806588217616,
+      "asr_seconds": 0.0020688320510089397,
+      "heard_complete": false
+    },
+    {
+      "user": "去湖边散步应该准备什么？请说三句话。",
+      "status": "interrupted",
+      "first_audio_seconds": 0.5241330787539482,
+      "asr_seconds": 0.0017243148759007454,
+      "heard_complete": false
+    },
+    {
+      "user": "先停一下，你还记得我叫什么名字吗？",
+      "status": "completed",
+      "first_audio_seconds": 1.0393726099282503,
+      "asr_seconds": 0.001478307880461216,
+      "heard_complete": true
+    }
+  ],
+  "image_tasks": [
+    {
+      "id": "02eaad8e-c15d-4725-b64c-0bd47c99dd87",
+      "turn_id": "2c50b977-b56f-4a0b-9481-da978cee1bd5",
+      "prompt": "保持同一个人的长相、发型和五官特征不变，改为穿着舒适的蓝色毛衣，自然微笑，背景是温暖室内或街景，半身照，光线柔和",
+      "status": "completed",
+      "file_id": "92ccfc5e-d0e8-4703-b3b3-2b66538430c1",
+      "error": null,
+      "elapsed_seconds": 35.48989108297974
+    }
+  ],
+  "gpu_peak_MiB": 23362,
+  "min_free_MiB": 688,
+  "same_turn_scheduled_gaps_over20ms": [],
+  "download": {
+    "bytes": 1377075,
+    "sha256": "1d2c4948af3f613ced4f60470aeaec5c1cc79e18da1ab0308ded2c411e6bc211",
+    "matches": true
+  },
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "page_errors": [],
+  "history_after_reload": true,
+  "data_preservation": {
+    "jobs": {
+      "before": 479,
+      "after": 480,
+      "missing_or_changed": 0
+    },
+    "files": {
+      "before": 980,
+      "after": 987,
+      "missing_or_changed": 0
+    },
+    "refs": {
+      "before": 1080,
+      "after": 1087,
+      "missing_or_changed": 0
+    },
+    "sessions": {
+      "before": 59,
+      "after": 60,
+      "missing_or_changed": 0
+    },
+    "settings": {
+      "before": 1,
+      "after": 1,
+      "missing_or_changed": 0
+    },
+    "transcripts": {
+      "before": 15,
+      "after": 15,
+      "missing_or_changed": 0
+    }
+  },
+  "cleanup": "正式库作业completed、活动任务0，自有GPU进程退出；原ComfyUI保留568MiB",
+  "harness_note": "浏览器等待脚本的异步predicate未作为最终完成证据；挂断后独立读取正式数据库，确认同一作业completed且无活动任务。"
+}
