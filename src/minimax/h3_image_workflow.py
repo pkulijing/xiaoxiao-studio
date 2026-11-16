@@ -1,5 +1,6 @@
 """H3-Image 原生六步文生图／参考图编辑，默认使用本地提示词扩写。"""
 
+import json
 import math
 import re
 from dataclasses import dataclass
@@ -17,6 +18,29 @@ class H3ImageWorkflow:
     seed: int = 42
     filename_prefix: str = "image/H3_Image"
     enhance: bool = True
+
+    @staticmethod
+    def expanded_caption(record: dict) -> str:
+        """校验原生扩写结果；JsonExtractString 对无效输入会静默返回空串。"""
+        message = "H3 提示词扩写未返回有效描述，本次未认定为有效成图；请更换 Seed 后重试"
+        try:
+            texts = record["outputs"]["14"]["text"]
+        except (KeyError, TypeError) as exc:
+            raise ValueError(message) from exc
+        if not isinstance(texts, list) or len(texts) != 1 or not isinstance(texts[0], str):
+            raise ValueError(message)
+        # 与原生节点一致，取文本中的首个有效JSON对象，兼容Markdown代码围栏。
+        decoder = json.JSONDecoder()
+        for match in re.finditer(r"\{", texts[0]):
+            try:
+                value, _ = decoder.raw_decode(texts[0], match.start())
+            except json.JSONDecodeError:
+                continue
+            caption = value.get("expanded_caption")
+            if isinstance(caption, str) and caption.strip():
+                return caption.strip()
+            break
+        raise ValueError(message)
 
     @staticmethod
     def _path(value: str, *, image: bool = False) -> bool:

@@ -952,6 +952,12 @@ class MobileService:
                     job["error"] += f"；部分结果无法读取：{exc}"
             elif status.get("completed"):
                 try:
+                    if job["workflow"] == "h3_image" or (
+                        job["workflow"] == "i2i" and job.get("edit_model") == "h3_image"
+                    ):
+                        from minimax.h3_image_workflow import H3ImageWorkflow
+
+                        H3ImageWorkflow.expanded_caption(record)
                     self._collect_outputs(job, record)
                 except (ValueError, OSError) as exc:
                     job.update(status="failed", error=f"生成结果无法读取：{exc}")

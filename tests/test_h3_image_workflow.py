@@ -91,3 +91,27 @@ def test_mobile_entrypoints_use_real_h3_builder_without_changing_qwen_default():
     assert edit["10"]["inputs"]["image"] == "b.png"
     with pytest.raises(ValueError, match="图片编辑"):
         builder.build("i2v", edit_model="h3_image", prompt="猫", prefix="mobile/x")
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        " ",
+        "{}",
+        '{"expanded_caption":null}',
+        '{"expanded_caption":123}',
+        '{"expanded_caption":" "}',
+        "not json",
+    ],
+)
+def test_missing_or_empty_expansion_is_not_a_valid_caption(text):
+    with pytest.raises(ValueError, match="扩写"):
+        H3ImageWorkflow.expanded_caption({"outputs": {"14": {"text": [text]}}})
+
+
+def test_native_caption_extraction_accepts_nonempty_json_inside_code_fences():
+    record = {
+        "outputs": {"14": {"text": ['```json\n{"expanded_caption":" A blue sweater. "}\n```']}}
+    }
+    assert H3ImageWorkflow.expanded_caption(record) == "A blue sweater."
