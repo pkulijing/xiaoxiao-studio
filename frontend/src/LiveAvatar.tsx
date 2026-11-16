@@ -1,5 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
-import { type ImageFile, type Job, request } from "./api";
+import { AudioPlayer } from "./AudioPlayer";
+import { type ImageFile, isAudio, type Job, request } from "./api";
+import { ChatVoiceReference } from "./ChatVoiceReference";
 import { type JobPayload, readStored } from "./storage";
 
 type Capabilities = {
@@ -8,28 +10,41 @@ type Capabilities = {
   llm_available: boolean;
   llm_reason?: string;
 };
-type Draft = { prompt: string; instruct: string; source: "text" | "llm"; language: string };
+type Draft = {
+  prompt: string;
+  instruct: string;
+  source: "text" | "llm";
+  language: string;
+  mode: "reference" | "description";
+  reference: ImageFile | null;
+  referenceText: string;
+  referenceInstruct: string;
+};
 
 export function LiveAvatarComposer({
   disabled,
   image,
   imageInput,
   onSubmit,
+  csrf = null,
 }: {
   disabled: boolean;
   image: ImageFile | null;
   imageInput: ReactNode;
   onSubmit: (payload: Omit<JobPayload, "id">) => Promise<void>;
+  csrf?: string | null;
 }) {
-  const [draft, setDraft] = useState<Draft>(
-    () =>
-      readStored<Draft>("live-avatar-draft") ?? {
-        prompt: "",
-        instruct: "成年女性，温柔清晰，语速中等，自然聊天，句间短暂停顿。",
-        source: "text",
-        language: "Chinese",
-      },
-  );
+  const [draft, setDraft] = useState<Draft>(() => ({
+    prompt: "",
+    instruct: "成年女性，温柔清晰，语速中等，自然聊天，句间短暂停顿。",
+    source: "text",
+    language: "Chinese",
+    mode: "description",
+    reference: null,
+    referenceText: "",
+    referenceInstruct: "",
+    ...readStored<Draft>("live-avatar-draft"),
+  }));
   const [capabilities, setCapabilities] = useState<Capabilities | null>(null);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -51,12 +66,22 @@ export function LiveAvatarComposer({
       /* 保存失败不阻止本次口播。 */
     }
   }, [draft]);
+  const patch = (value: Partial<Draft>) => setDraft((old) => ({ ...old, ...value }));
+  const referenceOK =
+    draft.reference &&
+    isAudio(draft.reference) &&
+    !draft.reference.deleted &&
+    typeof draft.reference.duration === "number" &&
+    draft.reference.duration >= 0.3 &&
+    draft.reference.duration <= 30 &&
+    draft.referenceText.trim();
+  const instruct = draft.mode === "reference" ? draft.referenceInstruct : draft.instruct;
   const ready =
     capabilities?.available &&
     image &&
     !image.deleted &&
     draft.prompt.trim() &&
-    draft.instruct.trim() &&
+    (draft.mode === "reference" ? referenceOK : instruct.trim()) &&
     (draft.source === "text" || capabilities.llm_available);
   return (
     <section aria-label="持续口播设置">
@@ -88,13 +113,51 @@ export function LiveAvatarComposer({
         onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
         placeholder="写下想说的话，可以超过单段15秒；使用自然标点分句。"
       />
-      <label htmlFor="live-voice">口播音色描述</label>
+      <label htmlFor="live-voice-mode">口播声音来源</label>
+      <select
+        id="live-voice-mode"
+        value={draft.mode}
+        disabled={disabled}
+        onChange={(event) =>
+          patch({ mode: event.target.value === "reference" ? "reference" : "description" })
+        }
+      >
+        <option value="reference">参考音频克隆</option>
+        <option value="description">文字设计音色</option>
+      </select>
+      {draft.mode === "reference" && (
+        <ChatVoiceReference
+          csrf={csrf}
+          idPrefix="live"
+          referenceLabel="口播参考音"
+          reference={draft.reference}
+          text={draft.referenceText}
+          disabled={disabled}
+          onSelect={(reference) =>
+            setDraft((old) => ({
+              ...old,
+              reference,
+              referenceText: old.reference?.id === reference?.id ? old.referenceText : "",
+            }))
+          }
+          onText={(referenceText) => patch({ referenceText })}
+        />
+      )}
+      <label htmlFor="live-voice">
+        {draft.mode === "reference" ? "口播表达补充（可选）" : "口播音色描述"}
+      </label>
       <textarea
         id="live-voice"
-        value={draft.instruct}
+        value={instruct}
         maxLength={1000}
         disabled={disabled}
-        onChange={(event) => setDraft({ ...draft, instruct: event.target.value })}
+        onChange={(event) =>
+          patch(
+            draft.mode === "reference"
+              ? { referenceInstruct: event.target.value }
+              : { instruct: event.target.value },
+          )
+        }
       />
       <label htmlFor="live-language">口播语言</label>
       <select
@@ -107,7 +170,10 @@ export function LiveAvatarComposer({
         <option value="English">English</option>
       </select>
       <p className="hint">
-        首句的声音用于后续句子参考。首次加载和预热可能需要数十秒；开始后先缓冲约6秒。持续速度与接缝表现仍需结合素材检查。
+        {draft.mode === "reference"
+          ? "整段口播使用选定的声音参考。"
+          : "首句的声音用于后续句子参考。"}
+        首次加载和预热可能需要数十秒；开始后先缓冲约6秒。持续速度与接缝表现仍需结合素材检查。
       </p>
       {draft.source === "llm" && (
         <p className="hint">主题会发送到服务端配置的LLM服务；人物图片和本地音频不随主题发送。</p>
@@ -126,13 +192,15 @@ export function LiveAvatarComposer({
               workflow: "live_avatar",
               audio_model: "breeze2",
               prompt: draft.prompt,
-              instruct: draft.instruct,
+              instruct,
+              voice_mode: draft.mode,
+              reference_text: draft.mode === "reference" ? draft.referenceText : "",
               language: draft.language,
               live_source: draft.source,
               aspect: "square",
               seed: 42,
               target_id: image.id,
-              reference_id: null,
+              reference_id: draft.mode === "reference" ? (draft.reference?.id ?? null) : null,
               fast: false,
             });
         }}
@@ -227,6 +295,7 @@ export function LiveAvatarPlayer({
     loading: "准备会话",
     loading_video: "加载人物模型",
     loading_voice: "加载声音模型",
+    preparing_reference: "准备声音参考",
     speech: "生成本句声音",
     video: "生成本句画面",
     generating: "生成中，片段陆续到达",
@@ -243,6 +312,25 @@ export function LiveAvatarPlayer({
         声音：{job.audio_model === "breeze2" ? "Breeze TTS 2" : "Ming 3.0 · 早期验证"} ·
         画面：SoulX-FlashHead Lite
       </p>
+      {!chat && (
+        <details>
+          <summary>本次口播声音</summary>
+          <p>声音来源：{job.voice_mode === "reference" ? "参考音频克隆" : "文字设计音色"}</p>
+          {job.voice_mode === "reference" ? (
+            <>
+              <p>{job.inputs.find((file) => file.id === job.reference_id)?.name ?? "声音参考"}</p>
+              {job.reference_id &&
+                job.inputs.some((file) => file.id === job.reference_id && !file.deleted) && (
+                  <AudioPlayer id={job.reference_id} label="本次口播参考音试听" />
+                )}
+              <p>参考音实际文字：{job.reference_text}</p>
+              {job.instruct && <p>口播表达补充：{job.instruct}</p>}
+            </>
+          ) : (
+            <p>{job.instruct ?? "历史音色描述未记录"}</p>
+          )}
+        </details>
+      )}
       <p>
         {phase[job.live_phase ?? ""] ?? "持续口播"} · 已完成 {chunks.length} 段 /{" "}
         {(job.seconds ?? 0).toFixed(1)} 秒

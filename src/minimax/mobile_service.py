@@ -655,7 +655,7 @@ class MobileService:
             mode = None
             if workflow in {"voice_chat", "avatar_chat", "live_avatar"}:
                 if workflow == "live_avatar":
-                    mode = "description"
+                    mode = payload.get("voice_mode") or "description"
                 elif workflow == "avatar_chat":
                     mode = payload.get("voice_mode") or (
                         "reference" if payload.get("reference_id") else "description"
@@ -663,7 +663,11 @@ class MobileService:
                 else:
                     mode = payload.get("voice_mode", "description")
                 instruct = payload.get("instruct", "")
-                if workflow == "avatar_chat" and mode == "reference" and instruct is None:
+                if (
+                    workflow in {"avatar_chat", "live_avatar"}
+                    and mode == "reference"
+                    and instruct is None
+                ):
                     instruct = ""
                 if (
                     not isinstance(mode, str)

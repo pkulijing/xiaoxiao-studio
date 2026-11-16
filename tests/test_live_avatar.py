@@ -4,6 +4,7 @@ from uuid import uuid4
 import pytest
 
 from minimax.mobile_service import MobileService
+from tests.test_audio_reference_http import recording
 from tests.test_mobile_service import image_bytes
 from tests.test_mobile_service import setup as setup
 
@@ -18,6 +19,7 @@ def live(setup, monkeypatch):
             pass
 
         def run(self, job, image, folder, emit, check):
+            self.received = job
             entered.set()
             assert proceed.wait(3)
             check()
@@ -153,3 +155,84 @@ def test_failure_keeps_completed_chunks(live):
     result = service.get_job(job["id"])
     assert result["status"] == "failed" and len(result["live_chunks"]) == 2
     assert len(result["outputs"]) == 2
+
+
+def test_reference_voice_is_persisted_protected_and_passed_to_runner(live):
+    service, payload, entered, proceed = live
+    reference = service.upload(recording(), "voice.wav")
+    body = {
+        **payload,
+        "voice_mode": "reference",
+        "reference_id": reference["id"],
+        "reference_text": "  这是准确参考文字。  ",
+        "instruct": "",
+    }
+    job = service.submit(body)
+    assert entered.wait(2)
+    assert job["voice_mode"] == "reference" and job["instruct"] == ""
+    assert job["reference_text"] == "这是准确参考文字。"
+    assert {f["id"] for f in job["inputs"]} == {payload["target_id"], reference["id"]}
+    assert service.live_avatar.runner.received["_reference_path"] == str(
+        service.file_path(reference["id"])
+    )
+    assert "_reference_path" not in service.get_job(job["id"])
+    assert not service.delete_assets([reference["id"]])["results"][0]["deleted"]
+    assert service.submit(body)["id"] == job["id"]
+    proceed.set()
+    service.live_avatar.wait()
+    assert service.get_job(job["id"])["status"] == "completed"
+
+
+@pytest.mark.parametrize(
+    "change",
+    [
+        {"voice_mode": "invalid"},
+        {"reference_id": None},
+        {"reference_text": ""},
+        {"reference_text": None},
+        {"reference_text": "字" * 1001},
+        {"instruct": "字" * 1001},
+    ],
+)
+def test_invalid_reference_contract_is_rejected(live, change):
+    service, payload, entered, _ = live
+    reference = service.upload(recording(), "voice.wav")
+    body = {
+        **payload,
+        "voice_mode": "reference",
+        "reference_id": reference["id"],
+        "reference_text": "参考文字",
+        "instruct": "",
+    }
+    with pytest.raises((ValueError, KeyError)):
+        service.submit({**body, **change})
+    assert not entered.is_set() and not service.list_jobs()
+
+
+@pytest.mark.parametrize(
+    "kind", ["image", "deleted", "missing", "long", "short", "unknown-duration"]
+)
+def test_unusable_voice_reference_is_rejected(live, kind):
+    service, payload, entered, _ = live
+    reference = service.upload(recording(), "voice.wav")
+    if kind == "image":
+        reference = service._file(payload["target_id"])
+    elif kind == "deleted":
+        service.delete_assets([reference["id"]])
+    elif kind == "missing":
+        service.file_path(reference["id"]).unlink()
+    else:
+        duration = {"long": 31, "short": 0.2, "unknown-duration": None}[kind]
+        service.db.execute("UPDATE files SET duration=? WHERE id=?", (duration, reference["id"]))
+        service.db.commit()
+    with pytest.raises((ValueError, KeyError)):
+        service.submit(
+            {
+                **payload,
+                "voice_mode": "reference",
+                "reference_id": reference["id"],
+                "reference_text": "参考文字",
+                "instruct": "",
+            }
+        )
+    assert not entered.is_set() and not service.list_jobs()

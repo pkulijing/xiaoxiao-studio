@@ -7,6 +7,7 @@ import { type ImageFile, isAudio, request } from "./api";
 export function ChatVoiceReference({
   csrf,
   idPrefix = "chat",
+  referenceLabel = "聊天参考音",
   reference,
   text,
   disabled,
@@ -15,6 +16,7 @@ export function ChatVoiceReference({
 }: {
   csrf: string | null;
   idPrefix?: string;
+  referenceLabel?: string;
   reference: ImageFile | null;
   text: string;
   disabled: boolean;
@@ -93,7 +95,7 @@ export function ChatVoiceReference({
     }
   }
   return (
-    <section aria-label="聊天参考音">
+    <section aria-label={referenceLabel}>
       <label htmlFor={`${idPrefix}-reference-upload`}>上传声音参考</label>
       <input
         id={`${idPrefix}-reference-upload`}
@@ -106,22 +108,23 @@ export function ChatVoiceReference({
         }}
       />
       <button type="button" disabled={disabled || uploading} onClick={() => setPicker(true)}>
-        从资产库选择聊天参考音
+        从资产库选择{referenceLabel}
       </button>
       <button type="button" disabled={disabled || uploading} onClick={() => setMaker(true)}>
-        制作聊天参考音
+        制作{referenceLabel}
       </button>
       <p className="hint">
-        可直接选择已有录音或生成语音。推荐5–30秒，最长30秒；较长的本地音视频请先用“制作聊天参考音”截取。
+        可直接选择已有录音或生成语音。推荐5–30秒，最长30秒；较长的本地音视频请先用“制作
+        {referenceLabel}”截取。
       </p>
       {reference && (
         <>
           <p>{reference.name}</p>
           {!reference.deleted && isAudio(reference) && (
-            <AudioPlayer id={reference.id} label="聊天参考音试听" />
+            <AudioPlayer id={reference.id} label={`${referenceLabel}试听`} />
           )}
           <button type="button" disabled={disabled || uploading} onClick={() => onSelect(null)}>
-            移除聊天参考音
+            移除{referenceLabel}
           </button>
         </>
       )}

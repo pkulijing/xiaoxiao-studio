@@ -908,6 +908,7 @@ export default function App() {
                 />
               ) : workflow === "live_avatar" ? (
                 <LiveAvatarComposer
+                  csrf={csrf}
                   disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                   image={target}
                   imageInput={imageInput(

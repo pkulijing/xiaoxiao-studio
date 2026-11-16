@@ -90,6 +90,12 @@ class LiveAvatarRunner:
         with self.lock:
             self.closing = False
             self.workers = []
+        reference = None
+        if job.get("voice_mode") == "reference":
+            emit({"event": "phase", "phase": "preparing_reference"})
+            reference = folder / "voice-reference-input.wav"
+            AudioMedia.prepare(Path(job["_reference_path"]), reference, max_duration=30)
+            check()
         picture = folder / "portrait.png"
         with Image.open(image) as source:
             ImageOps.pad(
@@ -110,6 +116,8 @@ class LiveAvatarRunner:
                         "action": "init",
                         "output": str(folder),
                         "instruct": job["instruct"],
+                        "reference": str(reference) if reference else None,
+                        "reference_text": job.get("reference_text", "") if reference else "",
                         "language": job["language"],
                         "fast_options": {
                             "fast_backbone_decode": True,

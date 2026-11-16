@@ -94,12 +94,34 @@ class LiveAvatar:
                 pass
             prompt, instruct = payload.get("prompt"), payload.get("instruct")
             source = payload.get("live_source", "text")
+            mode = payload.get("voice_mode") or "description"
+            if mode not in {"description", "reference"}:
+                raise ValueError("请选择参考音频或文字设计音色")
+            if instruct is None and mode == "reference":
+                instruct = ""
             if payload.get("audio_model") not in (None, "breeze2"):
                 raise ValueError("持续口播使用Breeze TTS 2，请刷新页面后重试")
             if not isinstance(prompt, str) or not 1 <= len(prompt.strip()) <= 8000:
                 raise ValueError("请填写1–8000字口播正文或主题")
-            if not isinstance(instruct, str) or not 1 <= len(instruct.strip()) <= 1000:
+            if (
+                not isinstance(instruct, str)
+                or len(instruct.strip()) > 1000
+                or (mode == "description" and not instruct.strip())
+            ):
                 raise ValueError("请填写1–1000字音色描述")
+            reference, reference_text = None, payload.get("reference_text", "")
+            if mode == "reference":
+                reference = service._file(payload.get("reference_id"))
+                if not reference["media_type"].startswith("audio/"):
+                    raise ValueError("请选择音频作为口播声音参考")
+                service.file_path(reference["id"])
+                if reference.get("duration") is None or not 0.3 <= reference["duration"] <= 30:
+                    raise ValueError("口播参考音须为0.3–30秒；较长素材请先制作参考音")
+                if (
+                    not isinstance(reference_text, str)
+                    or not 1 <= len(reference_text.strip()) <= 1000
+                ):
+                    raise ValueError("请识别或填写1–1000字参考音实际文字")
             if source not in {"text", "llm"} or payload.get("language", "Chinese") not in {
                 "Chinese",
                 "English",
@@ -126,6 +148,9 @@ class LiveAvatar:
                 "workflow": "live_avatar",
                 "prompt": prompt.strip(),
                 "instruct": instruct.strip(),
+                "voice_mode": mode,
+                "reference_id": reference["id"] if reference else None,
+                "reference_text": reference_text.strip() if reference else "",
                 "language": payload.get("language", "Chinese"),
                 "live_source": source,
                 "audio_model": "breeze2",
@@ -149,6 +174,10 @@ class LiveAvatar:
                 (job_id, json.dumps(job, ensure_ascii=False), "queued"),
             )
             service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, picture["id"], "inputs"))
+            if reference:
+                service.db.execute(
+                    "INSERT INTO refs VALUES(?,?,?)", (job_id, reference["id"], "inputs")
+                )
             service.db.commit()
             self.thread = threading.Thread(
                 target=self._generate, args=(job_id, image), name="live-avatar"
@@ -259,7 +288,14 @@ class LiveAvatar:
                             job["live_phase"] = "generating"
                         service._save(job)
 
-                self.runner.run(job, image, folder, emit, check)
+                with service.lock:
+                    native_job = service.get_job(job_id)
+                    if native_job.get("voice_mode") == "reference":
+                        native_job = {
+                            **native_job,
+                            "_reference_path": str(service.file_path(native_job["reference_id"])),
+                        }
+                self.runner.run(native_job, image, folder, emit, check)
                 check()
                 with service.lock:
                     job = service.get_job(job_id)

@@ -171,6 +171,36 @@ def test_live_avatar_default_voice_mode_still_yields_paused_runtime(live):
         proceed.set()
 
 
+@pytest.mark.parametrize("instruct", ["", None])
+def test_live_reference_with_optional_expression_yields_paused_runtime(live, instruct):
+    service, payload, entered, proceed = live
+    manager = VoiceCalls(service, runner_factory=lambda _: Runner())
+    service.voice_calls = manager
+    call, lease = manager.connect({"type": "start", "id": str(uuid4()), "instruct": "女声"})
+    until(call, "phase")
+    call.detach(lease)
+    audio = io.BytesIO()
+    with wave.open(audio, "wb") as output:
+        output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+        output.writeframes(b"\x20\x01" * 24000)
+    reference = service.upload(audio.getvalue(), "voice.wav")
+    try:
+        job = service.submit(
+            {
+                **payload,
+                "voice_mode": "reference",
+                "instruct": instruct,
+                "reference_id": reference["id"],
+                "reference_text": "准确参考文字",
+            }
+        )
+        assert entered.wait(2)
+        assert job["voice_mode"] == "reference" and job["instruct"] == ""
+        assert not call.thread.is_alive()
+    finally:
+        proceed.set()
+
+
 def test_avatar_reference_default_remains_valid_during_hot_reclaim(chat):
     service, payload, _, _, _ = chat
     manager = VoiceCalls(service, runner_factory=lambda _: Runner())
