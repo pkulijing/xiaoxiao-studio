@@ -1,0 +1,42 @@
+{
+  "method": "正式8189网站：语音入口，真实MediaStream注入固定WAV，经Qwen3-ASR、DeepSeek、Breeze、WebAudio；第二轮网站文字补充",
+  "errors": [],
+  "id": "51de22ad-c5f7-47b7-9088-d038f67f6254",
+  "turns": [
+    {
+      "user": "你好，我叫小明。",
+      "reply": "你好小明，很高兴认识你！",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 666,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 154
+        }
+      ]
+    },
+    {
+      "user": "我叫什么名字？只说名字。",
+      "reply": "小明。",
+      "status": "completed",
+      "heard": true,
+      "usage": [
+        {
+          "prompt_tokens": 684,
+          "prompt_cache_hit_tokens": 512,
+          "prompt_cache_miss_tokens": 172
+        }
+      ]
+    }
+  ],
+  "limit": 10000,
+  "start": 0,
+  "cacheDisplay": "缓存命中：1024 token；未命中：326 token（2 次请求）。",
+  "layout": {
+    "width": 390,
+    "scroll": 390
+  },
+  "persisted": true,
+  "success": true
+}
