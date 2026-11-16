@@ -1,0 +1,36 @@
+{
+  "implementation_commit": "1af2d0a",
+  "service": "minimax-mobile.service",
+  "port": 8189,
+  "method": "正式站实际入口；固定WAV注入MediaStream，真实ASR、LLM、TTS与WebAudio；另由真实历史卡片试听及点击下载。",
+  "job_status": "completed",
+  "turns": [
+    {
+      "user": "你好，我叫小明。",
+      "reply": "你好小明，很高兴认识你。今天过得怎么样？",
+      "status": "completed",
+      "asr_seconds": 0.7191603747196496,
+      "first_chunk_seconds": 1.5666282367892563
+    },
+    {
+      "user": "你还记得我叫什么名字吗？",
+      "reply": "当然记得呀，你叫小明。怎么啦，突然考我一下？",
+      "status": "completed",
+      "asr_seconds": 1.0901146493852139,
+      "first_chunk_seconds": 1.5119994850829244
+    }
+  ],
+  "playback_gaps_over20ms": [],
+  "layout": {
+    "scroll": 390,
+    "width": 390
+  },
+  "page_errors": [],
+  "history": {
+    "job": "befbfb98-12cd-48c3-9f83-7b09bba9955c",
+    "played_seconds": 0.113092,
+    "download_bytes": 161324,
+    "sha256": "cace8b8a4c6aa15668a60bac192dec1f116eef86e6c3cbb43739cfd060cf8e9f",
+    "reloaded_players": 2
+  }
+}
