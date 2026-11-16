@@ -1,0 +1,40 @@
+{
+  "method": "隔离网站实际入口；固定WAV注入MediaStream，真实Qwen ASR、DeepSeek、Breeze与WebAudio，未验证物理麦克风或扬声器声学输出。",
+  "status": "completed",
+  "turns": [
+    {
+      "user": "你好，我叫小明。",
+      "reply": "你好小明，认识你很高兴。有什么事想和我聊聊吗？",
+      "status": "completed",
+      "asr_seconds": 0.9657275290228426,
+      "first_chunk_seconds": 2.1220078617334366
+    },
+    {
+      "user": "你还记得我叫什么名字吗？",
+      "reply": "当然记得，你叫小明呀。刚才咱们才互相认识，不会忘的。",
+      "status": "completed",
+      "asr_seconds": 1.0637055672705173,
+      "first_chunk_seconds": 1.8857810790650547
+    },
+    {
+      "user": "我周末想去湖边散步，你有什么建议？",
+      "reply": "去湖边散步挺好的，记得穿双舒服的鞋。傍晚去还能顺便看看日落，很惬意。",
+      "status": "interrupted",
+      "asr_seconds": 1.2405087798833847,
+      "first_chunk_seconds": 2.1249889791943133
+    },
+    {
+      "user": "那我应该带些什么？",
+      "reply": "去湖边散步挺惬意的，建议选傍晚去，人少风景也美。带瓶水、防晒和件外套就够了。",
+      "status": "completed",
+      "asr_seconds": 0.8700109738856554,
+      "first_chunk_seconds": 1.6731884349137545
+    }
+  ],
+  "playback_gaps_over20ms": [],
+  "layout": {
+    "scroll": 390,
+    "width": 390
+  },
+  "page_errors": []
+}

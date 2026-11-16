@@ -1,0 +1,81 @@
+{
+  "source": {
+    "repo": "https://github.com/remominor/breeze-tts-api",
+    "sha": "22ab8c6586b8b9891d52c5bb724888e9669dbe64",
+    "files": {
+      "continuation_streaming.py": {
+        "upstream_path": "models/continuation_streaming.py",
+        "sha256": "312bf388c3a9c8af98be16b8c71bd427f1b376c54c21be7184db74e714907ce5"
+      },
+      "templates.py": {
+        "upstream_path": "breeze_infer/templates.py",
+        "sha256": "bd32276c74c79993ea7155f8f32661575609bdf3bf42a830e986be631dd2f468"
+      },
+      "LICENSE": {
+        "upstream_path": "LICENSE",
+        "sha256": "c8858a5a76440bbca484e134cf7df46385d090dd18b2c58e650f939258802e5b"
+      }
+    }
+  },
+  "runtime": "official Breeze checkout daa6cb2efe5471f09369229f322d20bb956cb3c3; existing weights, no install",
+  "result": "three segments completed with retained state",
+  "metrics": [
+    {
+      "mode": "independent",
+      "segments": [
+        {
+          "text": "今天的天气很舒服，",
+          "ttfa_seconds": 0.1447864631190896,
+          "compute_seconds": 0.6711838669143617,
+          "audio_seconds": 1.68,
+          "cache_length": null
+        },
+        {
+          "text": "我们可以沿着湖边慢慢走。",
+          "ttfa_seconds": 0.057049582712352276,
+          "compute_seconds": 0.6604647398926318,
+          "audio_seconds": 1.92,
+          "cache_length": null
+        },
+        {
+          "text": "走累了就找个安静的地方，喝杯热茶。",
+          "ttfa_seconds": 0.056327241007238626,
+          "compute_seconds": 0.8409369108267128,
+          "audio_seconds": 2.48,
+          "cache_length": null
+        }
+      ]
+    },
+    {
+      "mode": "continuation",
+      "segments": [
+        {
+          "text": "今天的天气很舒服，",
+          "ttfa_seconds": 0.06208974728360772,
+          "compute_seconds": 0.5807407973334193,
+          "audio_seconds": 1.68,
+          "cache_length": 76
+        },
+        {
+          "text": "我们可以沿着湖边慢慢走。",
+          "ttfa_seconds": 0.061597321182489395,
+          "compute_seconds": 0.9448657492175698,
+          "audio_seconds": 2.8,
+          "cache_length": 120
+        },
+        {
+          "text": "走累了就找个安静的地方，喝杯热茶。",
+          "ttfa_seconds": 0.05910798395052552,
+          "compute_seconds": 0.9666950721293688,
+          "audio_seconds": 2.88,
+          "cache_length": 172
+        }
+      ]
+    }
+  ],
+  "transcripts": {
+    "independent": "今天的天气很舒服，我们可以沿着湖边慢慢走。走累了就找个安静的地方，喝杯热茶。",
+    "continuation": "今天的天气很舒服，我们可以沿着湖边慢慢走。走累了，就找个安静的地方，喝杯热茶。"
+  },
+  "limits": "单组兼容性验证，不代表多口音或主观自然度普遍保证；两模式首段有预热顺序差异，不用于宣称续接首音更快。"
+}

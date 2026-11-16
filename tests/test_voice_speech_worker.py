@@ -108,3 +108,35 @@ def test_codec_limit_is_error_instead_of_complete_output(engine):
     engine.runtime.iter_audio_chunks = chunks
     with pytest.raises(ValueError, match="解码上限"):
         engine.run(request(engine), lambda _: pytest.fail("must reject incomplete chunk"))
+
+
+def test_worker_continues_without_rebuilding_reference_and_reset_releases_state(engine):
+    prepared, seen, closed = [], [], []
+    engine.prepare_inputs = lambda *a, **kw: (
+        prepared.append(True) or {"input_ids": np.zeros((1, 74))}
+    )
+
+    class Continuation:
+        state = None
+        turn = None
+
+        def continuing(self, turn):
+            return self.state is not None and self.turn == turn
+
+        def stream(self, turn, text, inputs, seed):
+            seen.append((turn, text, inputs))
+            self.turn, self.state = turn, SimpleNamespace(cache_length=120)
+            yield SimpleNamespace(audio=np.ones(240, dtype=np.float32), codec_frames=1)
+
+        def close(self):
+            closed.append(self.state)
+            self.state = None
+
+    engine.continuation = Continuation()
+    events = []
+    for text in ["今天的天气很不错，", "我们一起出去走走吧。"]:
+        engine.run({**request(engine), "turn_id": "one", "text": text}, events.append)
+    assert len(prepared) == 1 and seen[1][2] is None
+    assert [e["event"] for e in events] == ["audio", "speech", "audio", "speech"]
+    engine.run({"action": "reset"}, events.append)
+    assert closed and engine.continuation.state is None and events[-1] == {"event": "reset"}

@@ -11,10 +11,19 @@ from contextlib import closing, nullcontext
 from pathlib import Path
 
 from live_avatar_worker import BreezeEngine
+from voice_continuation import BreezeContinuation
 
 
 class StreamingBreezeEngine(BreezeEngine):
+    def reset(self):
+        if continuation := getattr(self, "continuation", None):
+            continuation.close()
+
     def run(self, request, emit):
+        if request.get("action") == "reset":
+            self.reset()
+            emit({"event": "reset"})
+            return
         if request.get("action") != "speak":
             raise ValueError("不支持的语音操作")
         text = request["text"]
@@ -25,6 +34,12 @@ class StreamingBreezeEngine(BreezeEngine):
             "cancel-"
         ):
             raise ValueError("取消标记路径无效")
+        turn = request.get("turn_id")
+        if turn is not None and (not isinstance(turn, str) or not 1 <= len(turn) <= 128):
+            raise ValueError("续接回答编号无效")
+        if turn is not None and not getattr(self, "continuation", None):
+            self.continuation = BreezeContinuation(self.runtime)
+        continuing = turn is not None and self.continuation.continuing(turn)
         seed, started = 42 + self.index, time.perf_counter()
         self.index += 1
         native = {"id": f"voice-{self.index:04}", "text": text, "speaker": "S0"}
@@ -36,29 +51,37 @@ class StreamingBreezeEngine(BreezeEngine):
                 native["instruction"] = self.instruct
         cfg = 4.0 if native.get("instruction") else 1.0
         template_name = self.select_template(native)
-        self.set_seeds(seed)
-        inputs = self.prepare_inputs(
-            self.tokenizer,
-            self.audio_tokenizer,
-            self.model,
-            [native],
-            self.get_template(template_name),
-            guidance_scale=cfg,
-            guidance_scale_ref=None,
-            guidance_scale_ins=None,
-        )
-        prefill = max(
-            value.shape[1]
-            for key, value in inputs.items()
-            if key in {"input_ids", "cfg_negative_prompt_ids"} and value is not None
-        )
+        inputs = None
+        if continuing:
+            prefill = self.continuation.state.cache_length
+        else:
+            self.set_seeds(seed)
+            inputs = self.prepare_inputs(
+                self.tokenizer,
+                self.audio_tokenizer,
+                self.model,
+                [native],
+                self.get_template(template_name),
+                guidance_scale=cfg,
+                guidance_scale_ref=None,
+                guidance_scale_ins=None,
+            )
+            prefill = max(
+                value.shape[1]
+                for key, value in inputs.items()
+                if key in {"input_ids", "cfg_negative_prompt_ids"} and value is not None
+            )
         capacity = min(
             self.runtime.config.max_new_tokens, self.runtime.config.max_seq_len - prefill - 1
         )
-        if capacity < 512:
+        if capacity < 512 and not continuing:
             raise ValueError("声音参考或文字超出实时上下文，请缩短参考音、准确文字或表达补充")
-        # HTTP原生端点只交付PCM，未保留项目容量耗尽拒绝与设计声音的跨轮参考。
-        # 复用原生生成器和现有初始化，仅补此会话状态与JSONL传输。
+        # 预热仍走原生单段；正式回答复用已验证的原样上游续接生成器。
+        chunks_source = (
+            self.continuation.stream(turn, text, inputs, seed)
+            if turn is not None
+            else self.runtime.iter_audio_chunks(inputs, request_id=native["id"], seed=seed)
+        )
         designed = self.output / "voice-reference-designed.wav" if self.reference is None else None
         output = (
             self.sf.SoundFile(
@@ -76,9 +99,7 @@ class StreamingBreezeEngine(BreezeEngine):
         try:
             with (
                 output as stream,
-                closing(
-                    self.runtime.iter_audio_chunks(inputs, request_id=native["id"], seed=seed)
-                ) as chunks,
+                closing(chunks_source) as chunks,
             ):
                 for chunk in chunks:
                     if cancel.exists():
@@ -89,7 +110,7 @@ class StreamingBreezeEngine(BreezeEngine):
                     if first is None:
                         first = time.perf_counter() - started
                     codec_frames += chunk.codec_frames
-                    if codec_frames >= capacity:
+                    if codec_frames >= capacity and turn is None:
                         raise ValueError("语音达到实时解码上限，请缩短参考音或问题后重试")
                     audio = self.np.asarray(chunk.audio, dtype=self.np.float32)
                     if stream is not None:
@@ -121,7 +142,12 @@ class StreamingBreezeEngine(BreezeEngine):
                     "prefill_tokens": prefill,
                 }
             )
+        except BaseException:
+            self.reset()
+            raise
         finally:
+            if cancelled:
+                self.reset()
             if designed and self.reference != designed:
                 designed.unlink(missing_ok=True)
 
@@ -163,6 +189,8 @@ def main():
             traceback.print_exc(file=sys.stderr)
             emit({"event": "error", "message": str(error)[:500]})
             break
+    if engine is not None:
+        engine.reset()
     protocol.close()
 
 

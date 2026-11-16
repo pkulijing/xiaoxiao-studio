@@ -181,7 +181,7 @@ class VoiceCallRunner:
         finally:
             path.unlink(missing_ok=True)
 
-    def _speak(self, text, emit, check, alive):
+    def _speak(self, text, emit, check, alive, *, turn_id=None):
         cancel_path = self.folder / f"cancel-{uuid4().hex}"
         cancelled = None
         samples = 0
@@ -198,7 +198,13 @@ class VoiceCallRunner:
 
         try:
             for event in self.speech.events(
-                {"action": "speak", "text": text, "cancel_path": str(cancel_path)}, check=poll
+                {
+                    "action": "speak",
+                    "text": text,
+                    "cancel_path": str(cancel_path),
+                    **({"turn_id": turn_id} if turn_id is not None else {}),
+                },
+                check=poll,
             ):
                 poll()
                 if event["event"] != "audio" or cancelled is not None:
@@ -232,6 +238,7 @@ class VoiceCallRunner:
 
     def answer(self, messages, emit, check, alive):
         sequence = 0
+        turn_id = uuid4().hex
 
         def fragments():
             for fragment in self.text_source().chat(messages, persona=self.persona, check=check):
@@ -248,6 +255,8 @@ class VoiceCallRunner:
         try:
             for text in sentences(source, minimum=6, maximum=24, limit=240, clauses=True):
                 check()
-                self._speak(text, audio, check, alive)
+                self._speak(text, audio, check, alive, turn_id=turn_id)
         finally:
             source.close()
+            if not self.closing and not self.speech.closed:
+                list(self.speech.events({"action": "reset"}, check=alive))

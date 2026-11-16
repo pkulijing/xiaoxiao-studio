@@ -42,6 +42,8 @@ default = true
 
 [tool.ruff]
 line-length = 100
+extend-exclude = ["scripts/vendor"]
+force-exclude = true
 # 项目实际 Python 版本由 [project].requires-python 控制，target-version 由 ruff
 # 自动推断；如要显式 pin 取消下行注释。
 # target-version = "py311"

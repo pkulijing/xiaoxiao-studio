@@ -19,6 +19,8 @@ class Worker:
         check()
         if payload["action"] == "init":
             yield {"event": "initialized"}
+        elif payload["action"] == "reset":
+            yield {"event": "reset"}
         elif self.kind == "asr":
             yield {"event": "transcript", "text": "你好"}
         else:
@@ -68,6 +70,41 @@ def test_prepare_transcribe_answer_main_entry_reuses_workers(prepared):
     assert all(worker.closed for worker in workers.values())
 
 
+def test_answer_shares_continuation_id_and_resets_after_each_reply(prepared, monkeypatch):
+    runner, workers = prepared
+    monkeypatch.setattr(
+        runner,
+        "text_source",
+        lambda: SimpleNamespace(
+            chat=lambda *a, **kw: iter(["今天的天气很不错。", "我们去湖边走走吧。"])
+        ),
+    )
+    before = len(workers["speech"].requests)
+    for _ in range(2):
+        runner.answer([], lambda _: None, lambda: None, lambda: None)
+    requests = workers["speech"].requests[before:]
+    resets = [r for r in requests if r["action"] == "reset"]
+    spoken = [r for r in requests if r["action"] == "speak"]
+    assert len(resets) == 2
+    assert all(r.get("turn_id") for r in spoken)
+    assert spoken[0]["turn_id"] == spoken[1]["turn_id"]
+    assert spoken[1]["turn_id"] != spoken[2]["turn_id"]
+
+
+def test_failed_worker_keeps_original_error_without_resetting_closed_process(prepared):
+    runner, workers = prepared
+
+    def fail(payload, *, check):
+        assert payload["action"] == "speak", "closed worker must not receive reset"
+        workers["speech"].closed = True
+        raise RuntimeError("continuation context limit exceeded")
+        yield
+
+    workers["speech"].events = fail
+    with pytest.raises(RuntimeError, match="context limit"):
+        runner.answer([], lambda _: None, lambda: None, lambda: None)
+
+
 @pytest.mark.parametrize(
     "pcm", [b"", b"x", b"\0\0" * 4799, b"\0\0" * 320001], ids=["empty", "odd", "short", "long"]
 )
@@ -99,7 +136,8 @@ def test_cancel_drains_speech_and_keeps_worker_for_next_turn(prepared):
     assert workers["speech"].consumed == before + 2
     assert not workers["speech"].closed
     assert len([event for event in events if event["event"] == "audio"]) == 1
-    assert Path(workers["speech"].requests[-1]["cancel_path"]).exists() is False
+    spoken = [r for r in workers["speech"].requests if r["action"] == "speak"]
+    assert Path(spoken[-1]["cancel_path"]).exists() is False
     runner.answer(
         [{"role": "user", "content": "二"}], lambda event: None, lambda: None, lambda: None
     )

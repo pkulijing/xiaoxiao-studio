@@ -1,0 +1,20 @@
+{
+  "repo": "https://github.com/remominor/breeze-tts-api",
+  "sha": "22ab8c6586b8b9891d52c5bb724888e9669dbe64",
+  "files": {
+    "continuation_streaming.py": {
+      "upstream_path": "models/continuation_streaming.py",
+      "sha256": "312bf388c3a9c8af98be16b8c71bd427f1b376c54c21be7184db74e714907ce5"
+    },
+    "templates.py": {
+      "upstream_path": "breeze_infer/templates.py",
+      "sha256": "bd32276c74c79993ea7155f8f32661575609bdf3bf42a830e986be631dd2f468"
+    },
+    "LICENSE": {
+      "upstream_path": "LICENSE",
+      "sha256": "09e8a9bcec8067104652c168685ab0931e7868f9c8284b66f5ae6edae5f1130b",
+      "upstream_sha256": "c8858a5a76440bbca484e134cf7df46385d090dd18b2c58e650f939258802e5b",
+      "local_change": "Final newline normalized by the repository end-of-file hook; license text unchanged."
+    }
+  }
+}
