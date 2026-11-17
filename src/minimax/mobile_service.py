@@ -193,10 +193,12 @@ class MobileService:
         self.db.close()
 
     def _file(self, file_id):
-        row = self.db.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
-        if row is None:
-            raise KeyError("找不到图片")
-        return dict(row)
+        # 下载端点也会单独读取名称，须和后台命名／资源查询共用连接锁。
+        with self.lock:
+            row = self.db.execute("SELECT * FROM files WHERE id=?", (file_id,)).fetchone()
+            if row is None:
+                raise KeyError("找不到图片")
+            return dict(row)
 
     def _public_file(self, row):
         value = {
