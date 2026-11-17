@@ -15,3 +15,5 @@
 同一重档、模型与五个角度复审修复及相邻装配，全部clean，无高置信遗留。真实网站复测复用、编辑、切页和刷新后草稿保留，390像素无横向溢出。
 
 初始基线上全量后端1194 passed、1 skipped，skip为既有工作流无CLIPLoader时的不适用分支；全量前端207 passed，ruff、Biome、typecheck、build通过。真实网站三个音乐任务及媒体验证见 [网站验收](assets/网站验收.json)。
+
+无冲突rebase整合第39轮后，`range-diff`显示音乐补丁等价，全量后端1249 passed、1既有skip，前端209 passed，ruff、Biome、typecheck及build通过。没有以新规则或删减检查范围放行自身。
