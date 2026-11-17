@@ -30,7 +30,6 @@ class MobileWorkflows:
         target: str | None = None,
         reference: str | None = None,
         fast: bool = True,
-        enhance: bool | None = None,
         edit_model: str = "qwen",
         seconds: int = 5,
         target_size: tuple[int, int] | None = None,
@@ -100,7 +99,6 @@ class MobileWorkflows:
             width, height = self.ASPECTS[aspect]
             return H3ImageWorkflow(
                 self.repo_root,
-                enhance=enhance,
                 prompt=prompt,
                 width=width,
                 height=height,
@@ -141,7 +139,6 @@ class MobileWorkflows:
                         self._validate_image_path(reference)
                     return H3ImageWorkflow(
                         self.repo_root,
-                        enhance=enhance,
                         image=target,
                         reference=reference,
                         prompt=prompt,

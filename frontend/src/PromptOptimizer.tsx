@@ -26,7 +26,7 @@ export type OptimizationParameters = {
   signature?: string;
   voice_mode?: string;
 };
-export type OptimizationResult = { text: string; model: string; disable_native_expansion: boolean };
+export type OptimizationResult = { text: string; model: string };
 type Props = {
   id: string;
   label: string;
@@ -39,7 +39,6 @@ type Props = {
   images?: ImageFile[];
   contextKey?: string;
   disabled?: boolean;
-  onApplied?: (result: OptimizationResult) => (() => void) | undefined;
 };
 
 export function PromptOptimizer({
@@ -54,7 +53,6 @@ export function PromptOptimizer({
   images = [],
   contextKey = "",
   disabled = false,
-  onApplied,
 }: Props) {
   const [mode, setMode] = useState("preserve");
   const context = JSON.stringify({
@@ -74,13 +72,11 @@ export function PromptOptimizer({
   const [candidate, setCandidate] = useState<{
     text: string;
     snapshot: string;
-    result: OptimizationResult;
   } | null>(null);
   const [undo, setUndo] = useState<{
     original: string;
     applied: string;
     context: string;
-    effect?: () => void;
   } | null>(null);
 
   useEffect(() => {
@@ -130,7 +126,7 @@ export function PromptOptimizer({
       if (!current()) return;
       if (typeof result?.text !== "string" || !result.text.trim())
         throw new Error("优化结果为空，请重试");
-      setCandidate({ text: result.text, snapshot, result });
+      setCandidate({ text: result.text, snapshot });
     } catch (error) {
       if (current()) setError(error instanceof Error ? error.message : "Prompt 优化失败，原文保留");
     } finally {
@@ -219,15 +215,10 @@ export function PromptOptimizer({
             disabled={disabled || !fresh || !validCandidate}
             onClick={() => {
               if (!fresh || !validCandidate) return;
-              const effect = onApplied?.({ ...candidate.result, text: candidate.text });
-              setUndo({ original: value, applied: candidate.text, context, effect });
+              setUndo({ original: value, applied: candidate.text, context });
               onChange(candidate.text);
               setCandidate(null);
-              setNotice(
-                candidate.result.disable_native_expansion
-                  ? "已采用；H3 原生扩写已关闭，避免重复扩写。"
-                  : "已采用，可继续编辑或提交生成。",
-              );
+              setNotice("已采用，可继续编辑或提交生成。");
             }}
           >
             采用
@@ -244,7 +235,6 @@ export function PromptOptimizer({
           onClick={() => {
             if (!restorable) return;
             onChange(undo.original);
-            undo.effect?.();
             setUndo(null);
             setNotice("已恢复原文。");
           }}

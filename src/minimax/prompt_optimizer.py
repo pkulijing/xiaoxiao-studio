@@ -382,7 +382,6 @@ class PromptOptimizer:
             return {
                 "text": "\n".join(line.strip() for line in lines),
                 "model": llm.model,
-                "disable_native_expansion": h3,
             }
         finally:
             self.slots.release()

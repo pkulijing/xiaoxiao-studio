@@ -51,14 +51,13 @@ def test_h3_invalid_optional_reference_is_rejected_before_submit(setup):
     assert fake.sent == []
 
 
-def complete_h3(config, fake, service, job, expansion='{"expanded_caption":"A red fox."}'):
+def complete_h3(config, fake, service, job):
     folder = config.comfy_dir / "output" / "minimax-mobile" / job["id"]
     folder.mkdir(parents=True, exist_ok=True)
     (folder / "result_00001_.png").write_bytes(image_bytes())
     fake.records[job["id"]] = {
         "status": {"completed": True, "status_str": "success"},
         "outputs": {
-            "14": {"text": [expansion]},
             "8": {
                 "images": [
                     {
@@ -73,23 +72,6 @@ def complete_h3(config, fake, service, job, expansion='{"expanded_caption":"A re
     fake.queue["queue_pending"] = []
     service.refresh()
     return service.get_job(job["id"])
-
-
-@pytest.mark.parametrize("expansion", ["", "{}", '{"expanded_caption":""}'])
-@pytest.mark.parametrize("workflow", ["h3_image", "i2i"])
-def test_empty_expansion_does_not_become_a_completed_website_image(setup, expansion, workflow):
-    config, fake, service = setup
-    options = {}
-    if workflow == "i2i":
-        options = {
-            "edit_model": "h3_image",
-            "target_id": service.upload(image_bytes(), "a.png")["id"],
-        }
-    job = service.submit(job_payload(workflow=workflow, enhance=True, **options))
-    result = complete_h3(config, fake, service, job, expansion=expansion)
-    assert result["status"] == "failed"
-    assert "扩写" in result["error"]
-    assert result["outputs"] == []
 
 
 @pytest.mark.parametrize("workflow,second", [("h3_image", False), ("i2i", False), ("i2i", True)])

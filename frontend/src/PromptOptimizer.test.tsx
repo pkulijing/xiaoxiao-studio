@@ -24,7 +24,7 @@ it("rejects candidate edits beyond the field limit or changing storyboard count"
   fireEvent.change(preview, { target: { value: "字".repeat(2001) } });
   expect(screen.getByRole("button", { name: "采用" })).toBeDisabled();
   view.unmount();
-  mockApi({ text: "挥手。\n点头。", disable_native_expansion: false });
+  mockApi({ text: "挥手。\n点头。" });
   render(
     <PromptOptimizer
       id="story"
@@ -43,7 +43,7 @@ it("rejects candidate edits beyond the field limit or changing storyboard count"
   expect(change).not.toHaveBeenCalled();
 });
 
-function mockApi(result: unknown = { text: "优化后的狐狸", disable_native_expansion: false }) {
+function mockApi(result: unknown = { text: "优化后的狐狸" }) {
   const fetcher = vi.fn(async (url: string, _options?: RequestInit) => ({
     ok: true,
     json: async () =>

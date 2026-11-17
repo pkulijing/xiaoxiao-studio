@@ -85,9 +85,9 @@ it("H3文生图可从图片页提交且不携带旧的参考图", async () => {
     const call = api.mock.calls.find(
       ([url, options]) => url === "/api/jobs" && options?.method === "POST",
     );
+    expect(JSON.parse(String(call?.[1]?.body))).not.toHaveProperty("enhance");
     expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
       workflow: "h3_image",
-      enhance: false,
       target_id: null,
       reference_id: null,
     });
@@ -141,7 +141,6 @@ it("H3编辑保留草稿模型、提交可选参考且不套用千问快速档",
     expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
       workflow: "i2i",
       edit_model: "h3_image",
-      enhance: true,
       target_id: "a",
       reference_id: "b",
       fast: false,
@@ -1541,7 +1540,7 @@ it("批量删除区分已清完和运行中待清理作业，清除成功输出�
   expect(screen.getByRole("img", { name: "身份参考" })).toHaveAttribute("src", "/api/files/input");
 });
 
-it("H3原生扩写开关恢复草稿并随模式使用对应默认", async () => {
+it("旧H3草稿不再恢复原生扩写且保留统一优化入口", async () => {
   mockApi();
   localStorage.setItem(
     "studio-draft",
@@ -1555,18 +1554,14 @@ it("H3原生扩写开关恢复草稿并随模式使用对应默认", async () =>
       seconds: 2,
     }),
   );
-  const first = render(<App />);
-  await userEvent.click(await screen.findByText("高级设置"));
-  expect(screen.getByLabelText("提示词扩写")).toBeChecked();
-  await userEvent.click(screen.getByLabelText("提示词扩写"));
-  await waitFor(() =>
-    expect(JSON.parse(localStorage.getItem("studio-draft") ?? "{}").enhance).toBe(false),
-  );
-  first.unmount();
   render(<App />);
   await userEvent.click(await screen.findByText("高级设置"));
-  expect(screen.getByLabelText("提示词扩写")).not.toBeChecked();
+  expect(screen.queryByLabelText("提示词扩写")).not.toBeInTheDocument();
+  expect(screen.getByRole("button", { name: "优化画面描述 Prompt" })).toBeInTheDocument();
+  await waitFor(() =>
+    expect(JSON.parse(localStorage.getItem("studio-draft") ?? "{}")).not.toHaveProperty("enhance"),
+  );
   await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
   await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "h3_image");
-  expect(screen.getByLabelText("提示词扩写")).toBeChecked();
+  expect(screen.queryByLabelText("提示词扩写")).not.toBeInTheDocument();
 });

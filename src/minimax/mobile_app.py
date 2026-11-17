@@ -43,7 +43,6 @@ class JobRequest(BaseModel):
     instruct: str = Field(default="", max_length=2000)
     reference_text: str = Field(default="", max_length=8000)
     conversion_mode: str = "preserve"
-    enhance: bool | None = Field(default=None, strict=True)
     fast: bool = True
     edit_model: Literal["qwen", "moss", "h3_image"] = "qwen"
     seconds: int = Field(default=5, ge=2, le=8, strict=True)

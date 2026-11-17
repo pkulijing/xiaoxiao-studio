@@ -198,7 +198,8 @@ def test_reference_order_and_no_service_lock_during_network(setup):
             task="edit", model="h3_image", text="图1换上图2的外套", image_ids=[a["id"], b["id"]]
         )
     )
-    assert result["disable_native_expansion"] is True
+    assert result["text"]
+    assert "disable_native_expansion" not in result
     content = llm.calls[0][-1]["content"]
     assert [part["text"] for part in content if part["type"] == "text"][-2:] == [
         "图1：主图",

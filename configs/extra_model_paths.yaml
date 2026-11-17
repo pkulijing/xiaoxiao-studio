@@ -53,11 +53,10 @@ moss_image:
   text_encoders: text_encoders
   vae: vae
 
-# H3-Image 复用上面的 H3 文本编码器，新增图像主干、专用 VAE 与轻量扩写器。
+# H3-Image 复用上面的 H3 文本编码器，新增图像主干与专用 VAE。
 minimax_h3_image:
   base_path: /home/jing/Developer/minimax/models/MiniMax-H3-Image
   diffusion_models: diffusion_models
-  text_encoders: text_encoders
   vae: vae
 
 # ACE-Step XL-SFT 使用本轮确认的官方BF16主干，复用现有ComfyUI。
