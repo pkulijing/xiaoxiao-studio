@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
-import { type ImageFile, type Job, request } from "./api";
+import type { ImageFile, Job } from "./api";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
+import { UploadStatus } from "./UploadStatus";
 
 export function CharacterImage({
   csrf,
@@ -17,13 +19,22 @@ export function CharacterImage({
 }) {
   const [picker, setPicker] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
   const [error, setError] = useState("");
   const upload = useRef<AbortController | null>(null);
   const latest = useRef({ disabled, onSelect, onBusy });
   latest.current = { disabled, onSelect, onBusy };
-  useEffect(() => () => upload.current?.abort(), []);
+  useEffect(
+    () => () => {
+      const current = upload.current;
+      upload.current = null;
+      current?.abort();
+      if (current) latest.current.onBusy(false);
+    },
+    [],
+  );
   async function choose(file: File | undefined) {
-    if (!file || disabled || uploading) return;
+    if (!file || disabled || upload.current) return;
     if (file.size > 20 * 1024 * 1024 || !/\.(png|jpe?g|webp)$/i.test(file.name)) {
       setError("请选择20 MiB以内的PNG、JPG或WebP图片。");
       return;
@@ -31,22 +42,29 @@ export function CharacterImage({
     const abort = new AbortController();
     upload.current = abort;
     setUploading(true);
+    setUploadProgress(initialUploadProgress);
     onBusy(true);
     setError("");
     try {
       const data = new FormData();
       data.append("file", file);
-      const result = await request<ImageFile>("/files", csrf, {
-        method: "POST",
-        body: data,
-        signal: abort.signal,
+      const result = await uploadMedia("/files", data, csrf, abort.signal, (progress) => {
+        if (upload.current === abort) setUploadProgress(progress);
       });
-      if (!abort.signal.aborted && !latest.current.disabled) latest.current.onSelect(result);
+      if (upload.current === abort && !abort.signal.aborted && !latest.current.disabled)
+        latest.current.onSelect(result);
     } catch (reason) {
-      if (!abort.signal.aborted)
-        setError(reason instanceof Error ? reason.message : "图片上传失败");
+      if (upload.current === abort)
+        setError(
+          abort.signal.aborted
+            ? "上传已取消，可以重新选择文件。"
+            : reason instanceof Error
+              ? reason.message
+              : "上传失败",
+        );
     } finally {
-      if (!abort.signal.aborted) {
+      if (upload.current === abort) {
+        upload.current = null;
         setUploading(false);
         latest.current.onBusy(false);
       }
@@ -83,7 +101,14 @@ export function CharacterImage({
           </button>
         </>
       )}
-      {uploading && <output>正在上传角色图…</output>}
+      {uploading && (
+        <>
+          <UploadStatus progress={uploadProgress} label="角色初始图" />
+          <button type="button" onClick={() => upload.current?.abort()}>
+            取消上传
+          </button>
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
       <p className="hint">
         每次从这张初始图编辑，尽量保持同一人物。你可以说“发一张穿蓝毛衣的照片”；生成期间继续聊天，完成后图片会出现在下方。

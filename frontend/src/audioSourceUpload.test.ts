@@ -36,17 +36,17 @@ it("开发验收的大音频上传保留开发来源", async () => {
   FakeXHR.latest.onload?.();
   await expect(promise).resolves.toMatchObject({ id: "long" });
 });
-it("上传原文件到独立入口，保留 CSRF、进度以及弱网超时", async () => {
+it("上传原文件到独立入口，保留 CSRF、进度且不限制上传总时长", async () => {
   const progress = vi.fn();
   const file = new File(["audio"], "long.mp3");
   const promise = uploadAudioSource(file, "csrf", new AbortController().signal, progress);
   const xhr = FakeXHR.latest;
   expect(xhr.open).toHaveBeenCalledWith("POST", "/api/audio/source");
   expect(xhr.setRequestHeader).toHaveBeenCalledWith("X-CSRF-Token", "csrf");
-  expect(xhr.timeout).toBe(30 * 60_000);
+  expect(xhr.timeout).toBe(0);
   expect((xhr.send.mock.calls[0][0] as FormData).get("file")).toBe(file);
   xhr.upload.onprogress?.({ lengthComputable: true, loaded: 50, total: 100 } as ProgressEvent);
-  expect(progress).toHaveBeenCalledWith(50);
+  expect(progress).toHaveBeenCalledWith({ phase: "upload", percent: 50 });
   xhr.onload?.();
   await expect(promise).resolves.toMatchObject({ id: "long", duration: 600 });
 });

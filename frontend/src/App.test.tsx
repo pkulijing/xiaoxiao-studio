@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
+import { TestUploadXHR } from "./testUploadXHR";
 
 it("音乐入口提交后展示音频和参数，并可回填音乐表单", async () => {
   const api = mockApi();
@@ -878,21 +879,15 @@ it("替换图片时在选图处显示上传状态，失败后保留旧图并展�
   expect(screen.getByAltText("底图")).toHaveAttribute("src", "/api/files/old");
   expect(input).toBeEnabled();
 });
-it("上传超时终止等待，并允许重新选图", async () => {
+it("慢上传不设置60秒取消，展示真实进度和服务器处理，支持取消后重选", async () => {
   const api = mockApi();
   const fallback = api.getMockImplementation();
-  let expire: (() => void) | undefined;
-  const schedule = window.setTimeout.bind(window);
-  vi.spyOn(window, "setTimeout").mockImplementation((handler, delay, ...args) => {
-    if (delay === 60_000) expire = handler as () => void;
-    return schedule(handler, delay, ...args);
-  });
+  const timer = vi.spyOn(window, "setTimeout");
+  let finish: ((response: Response) => void) | undefined;
   api.mockImplementation(async (url, options) => {
     if (url === "/api/files" && options?.method === "POST")
-      return new Promise<Response>((_, reject) => {
-        options.signal?.addEventListener("abort", () =>
-          reject(new DOMException("aborted", "AbortError")),
-        );
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
       });
     if (fallback) return fallback(url, options);
     throw new Error("缺少 mock");
@@ -901,10 +896,25 @@ it("上传超时终止等待，并允许重新选图", async () => {
   await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
   const input = screen.getByLabelText(/底图/, { selector: "input" });
   await userEvent.upload(input, new File(["a"], "a.jpg", { type: "image/jpeg" }));
-  expect(expire).toBeDefined();
-  await act(async () => expire?.());
-  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("上传超时");
+  expect(timer.mock.calls.some(([, delay]) => delay === 60_000)).toBe(false);
+  const old = TestUploadXHR.latest;
+  act(() =>
+    old.upload.onprogress?.({ lengthComputable: true, loaded: 37, total: 100 } as ProgressEvent),
+  );
+  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("37%");
+  expect(screen.getByRole("progressbar", { name: "底图上传进度" })).toHaveAttribute("value", "37");
+  act(() => old.upload.onload?.());
+  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("服务器处理中");
+  expect(screen.queryByAltText("底图")).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "取消上传" }));
   expect(input).toBeEnabled();
+  expect(screen.getByRole("status", { name: "底图上传状态" })).toHaveTextContent("已取消");
+  await act(async () => finish?.(Response.json({ id: "stale" })));
+  expect(screen.queryByAltText("底图")).not.toBeInTheDocument();
+  await userEvent.upload(input, new File(["b"], "b.jpg", { type: "image/jpeg" }));
+  expect(screen.getByRole("button", { name: "取消上传" })).toBeInTheDocument();
+  await act(async () => finish?.(Response.json({ id: "new", name: "new.png" })));
+  expect(screen.getByAltText("底图")).toHaveAttribute("src", "/api/files/new");
 });
 it("HEIC 明确报错且不向电脑上传", async () => {
   const api = mockApi();
@@ -1564,4 +1574,31 @@ it("旧H3草稿不再恢复原生扩写且保留统一优化入口", async () =>
   await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
   await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "h3_image");
   expect(screen.queryByLabelText("提示词扩写")).not.toBeInTheDocument();
+});
+
+it("离开上传页面会中止请求，迟到响应不写入素材", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  let signal: AbortSignal | null | undefined;
+  let finish: ((response: Response) => void) | undefined;
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/files" && options?.method === "POST") {
+      signal = options.signal;
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    }
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+  await userEvent.upload(
+    screen.getByLabelText(/底图/, { selector: "input" }),
+    new File(["a"], "a.jpg", { type: "image/jpeg" }),
+  );
+  await userEvent.click(screen.getByRole("button", { name: "资产库" }));
+  expect(signal?.aborted).toBe(true);
+  await act(async () => finish?.(Response.json({ id: "late" })));
+  expect(JSON.parse(localStorage.getItem("studio-selection") ?? "{}").target?.id).not.toBe("late");
 });

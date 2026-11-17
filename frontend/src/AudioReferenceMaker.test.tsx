@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-libra
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
 import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
+import { TestUploadXHR } from "./testUploadXHR";
 
 vi.mock("./localAudioClip", () => ({
   extractLocalAudioClip: vi.fn(),
@@ -225,4 +226,40 @@ it("本地提取取消与空输出都不会上传原始长文件", async () => {
   fireEvent.click(screen.getByRole("button", { name: "截取并使用" }));
   expect(await screen.findByRole("alert")).toHaveTextContent("结果为空");
   expect(fetch).not.toHaveBeenCalled();
+});
+
+it("短片段上传不设置3分钟截止，展示进度并可取消", async () => {
+  const timer = vi.spyOn(window, "setTimeout");
+  let finish: ((response: Response) => void) | undefined;
+  vi.spyOn(globalThis, "fetch").mockImplementation(
+    () =>
+      new Promise<Response>((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const { onSelect } = setup();
+  fireEvent.change(screen.getByLabelText("选择音频或视频"), {
+    target: { files: [new File(["wav"], "source.wav")] },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "截取并使用" }));
+  await waitFor(() => expect(finish).toBeDefined());
+  expect(timer.mock.calls.some(([, delay]) => delay === 180_000)).toBe(false);
+  act(() =>
+    TestUploadXHR.latest.upload.onprogress?.({
+      lengthComputable: true,
+      loaded: 52,
+      total: 100,
+    } as ProgressEvent),
+  );
+  expect(screen.getByRole("progressbar", { name: "短片段上传进度" })).toHaveAttribute(
+    "value",
+    "52",
+  );
+  act(() => TestUploadXHR.latest.upload.onload?.());
+  expect(screen.getByRole("status", { name: "短片段上传状态" })).toHaveTextContent("服务器处理中");
+  expect(onSelect).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: "取消本次处理" }));
+  await act(async () => finish?.(Response.json(asset)));
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(screen.getByRole("button", { name: "截取并使用" })).toBeEnabled();
 });

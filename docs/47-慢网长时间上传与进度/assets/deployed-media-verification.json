@@ -1,0 +1,59 @@
+{
+  "verified_at": "2026-11-17T08:43:47.941Z",
+  "site": "http://127.0.0.1:8189",
+  "static_source": "deployed",
+  "records": [
+    {
+      "selector": "#target",
+      "endpoint": "/api/files",
+      "status": 200,
+      "file_id": "128429ce-b2a1-4df2-a7dc-737bf7ea8249",
+      "origin": "development",
+      "media_type": "video/mp4",
+      "duration": 2
+    },
+    {
+      "selector": "#audio-source",
+      "endpoint": "/api/audio/source",
+      "status": 200,
+      "file_id": "e9e87e01-57d5-4128-b278-7eb9dd871c7f",
+      "origin": "development",
+      "media_type": "audio/wav",
+      "duration": 6
+    },
+    {
+      "selector": "#audio-reference",
+      "endpoint": "/api/files",
+      "status": 200,
+      "file_id": "6ea5fda4-69b4-403d-852e-962fb95b281c",
+      "origin": "development",
+      "media_type": "audio/wav",
+      "duration": 6
+    },
+    {
+      "endpoint": "/api/audio/reference",
+      "status": 200,
+      "file_id": "ce6aab58-57ba-44d1-bb23-e452f6baa95e",
+      "origin": "development",
+      "duration": 5.94
+    },
+    {
+      "selector": "#lip-sync-image",
+      "endpoint": "/api/files",
+      "status": 200,
+      "file_id": "90d3947c-ff16-4af5-909e-d17cf68bd89e",
+      "origin": "development",
+      "media_type": "image/png",
+      "duration": null
+    },
+    {
+      "selector": "#lip-sync-audio",
+      "endpoint": "/api/audio/source",
+      "status": 200,
+      "file_id": "6a662f43-1f32-4993-903f-01e8a5787bed",
+      "origin": "development",
+      "media_type": "audio/wav",
+      "duration": 6
+    }
+  ]
+}

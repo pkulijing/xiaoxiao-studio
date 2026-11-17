@@ -1,9 +1,10 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
 import type { ImageFile } from "./api";
 import { LipSyncComposer } from "./LipSyncComposer";
+import { TestUploadXHR } from "./testUploadXHR";
 
 const image: ImageFile = {
   id: "portrait",
@@ -277,4 +278,46 @@ it("保存的 H3 不可用时不静默切换到 SoulX", async () => {
   expect(await screen.findByText("H3 节点未注册")).toBeInTheDocument();
   expect(screen.getByLabelText("视频模型")).toHaveValue("h3");
   expect(screen.getByRole("button", { name: "生成对口型视频" })).toBeDisabled();
+});
+
+it.each(["人物图片", "源语音"])("%s 上传显示进度，卸载中断请求且迟到结果不回填", async (label) => {
+  const fallback = vi.mocked(fetch).getMockImplementation();
+  let signal: AbortSignal | null | undefined;
+  let finish: ((response: Response) => void) | undefined;
+  vi.mocked(fetch).mockImplementation(async (url, options) => {
+    if (options?.method === "POST") {
+      signal = options.signal;
+      return new Promise<Response>((resolve) => {
+        finish = resolve;
+      });
+    }
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  const { unmount, onImageChange, onAudioChange } = setup();
+  const file =
+    label === "人物图片"
+      ? new File(["png"], "p.png", { type: "image/png" })
+      : new File(["wav"], "s.wav", { type: "audio/wav" });
+  fireEvent.change(screen.getByLabelText(label, { selector: "input" }), {
+    target: { files: [file] },
+  });
+  await waitFor(() => expect(finish).toBeDefined());
+  act(() =>
+    TestUploadXHR.latest.upload.onprogress?.({
+      lengthComputable: true,
+      loaded: 43,
+      total: 100,
+    } as ProgressEvent),
+  );
+  expect(screen.getByRole("progressbar", { name: `${label}上传进度` })).toHaveAttribute(
+    "value",
+    "43",
+  );
+  unmount();
+  expect(signal?.aborted).toBe(true);
+  finish?.(Response.json(label === "人物图片" ? image : audio));
+  await Promise.resolve();
+  expect(onImageChange).not.toHaveBeenCalled();
+  expect(onAudioChange).not.toHaveBeenCalled();
 });

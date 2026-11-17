@@ -3,8 +3,10 @@ import { Assets } from "./Assets";
 import { AudioPlayer } from "./AudioPlayer";
 import { type ImageFile, isAudio, type LipSyncModel, request } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
+import { UploadStatus } from "./UploadStatus";
 
 export function LipSyncComposer({
   csrf,
@@ -69,7 +71,8 @@ export function LipSyncComposer({
       : "";
   const [picker, setPicker] = useState<"image" | "audio" | null>(null);
   const [working, setWorking] = useState(false);
-  const [progress, setProgress] = useState<number | null>(null);
+  const [progress, setProgress] = useState<UploadProgress>(initialUploadProgress);
+  const [uploadKind, setUploadKind] = useState<"image" | "audio">("image");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const controller = useRef<AbortController | null>(null);
@@ -80,6 +83,8 @@ export function LipSyncComposer({
     return () => {
       alive.current = false;
       controller.current?.abort();
+      controller.current = null;
+      locked.current = false;
     };
   }, []);
   const durationError =
@@ -117,7 +122,8 @@ export function LipSyncComposer({
     }
     locked.current = true;
     setWorking(true);
-    setProgress(null);
+    setProgress(initialUploadProgress);
+    setUploadKind(kind);
     const abort = new AbortController();
     controller.current = abort;
     try {
@@ -135,19 +141,17 @@ export function LipSyncComposer({
       const result =
         kind === "audio"
           ? await uploadAudioSource(file, csrf, abort.signal, (value) => {
-              if (alive.current) setProgress(value);
+              if (alive.current && controller.current === abort) setProgress(value);
             })
-          : await request<ImageFile>("/files", csrf, {
-              method: "POST",
-              body: form,
-              signal: abort.signal,
+          : await uploadMedia("/files", form, csrf, abort.signal, (value) => {
+              if (alive.current && controller.current === abort) setProgress(value);
             });
-      if (!alive.current || abort.signal.aborted) return;
+      if (!alive.current || controller.current !== abort || abort.signal.aborted) return;
       if (kind === "audio") onAudioChange(result);
       else onImageChange(result);
       onChanged();
     } catch (e) {
-      if (alive.current)
+      if (alive.current && controller.current === abort)
         setError(
           abort.signal.aborted
             ? "上传已取消，可以重新选择。"
@@ -330,16 +334,15 @@ export function LipSyncComposer({
       {durationError && <p role="alert">{durationError}</p>}
       {seedError && <p role="alert">{seedError}</p>}
       {working && controller.current && (
-        <output>
-          {progress === null
-            ? "正在处理…"
-            : progress < 100
-              ? `上传语音：${progress}%`
-              : "上传完成，正在校验语音…"}
+        <div>
+          <UploadStatus
+            progress={progress}
+            label={uploadKind === "image" ? "人物图片" : "源语音"}
+          />
           <button type="button" onClick={() => controller.current?.abort()}>
             取消操作
           </button>
-        </output>
+        </div>
       )}
       <button
         className="primary generate"

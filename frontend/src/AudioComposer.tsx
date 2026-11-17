@@ -4,8 +4,10 @@ import { AudioPlayer } from "./AudioPlayer";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
 import { type AudioModel, type ImageFile, isAudio, request } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
+import { UploadStatus } from "./UploadStatus";
 
 type Draft = {
   workflow: "tts" | "voice_convert";
@@ -68,7 +70,7 @@ export function AudioComposer({
   const [loading, setLoading] = useState(true);
   const [retry, setRetry] = useState(0);
   const [uploading, setUploading] = useState(false);
-  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
   const [uploadKind, setUploadKind] = useState<"source" | "reference">("source");
   const [transcriptRetry, setTranscriptRetry] = useState(0);
   const [transcript, setTranscript] = useState<{
@@ -80,14 +82,14 @@ export function AudioComposer({
   const [picker, setPicker] = useState<"source" | "reference" | null>(null);
   const controller = useRef<AbortController | null>(null);
   const alive = useRef(false);
-  const uploadTimer = useRef<number | undefined>(undefined);
   const locked = useRef(false);
   useEffect(() => {
     alive.current = true;
     return () => {
       alive.current = false;
       controller.current?.abort();
-      window.clearTimeout(uploadTimer.current);
+      controller.current = null;
+      locked.current = false;
     };
   }, []);
   useEffect(() => {
@@ -244,14 +246,11 @@ export function AudioComposer({
     }
     locked.current = true;
     setUploadKind(kind);
-    setUploadProgress(null);
+    setUploadProgress(initialUploadProgress);
     setUploading(true);
     setError("");
     const abort = new AbortController();
     controller.current = abort;
-    const timeout =
-      kind === "reference" ? window.setTimeout(() => abort.abort(), 60_000) : undefined;
-    uploadTimer.current = timeout;
     try {
       const body = new FormData();
       body.append("file", file);
@@ -260,10 +259,8 @@ export function AudioComposer({
           ? await uploadAudioSource(file, csrf, abort.signal, (percent) => {
               if (alive.current && controller.current === abort) setUploadProgress(percent);
             })
-          : await request<ImageFile>("/files", csrf, {
-              method: "POST",
-              body,
-              signal: abort.signal,
+          : await uploadMedia("/files", body, csrf, abort.signal, (progress) => {
+              if (alive.current && controller.current === abort) setUploadProgress(progress);
             });
       if (alive.current && controller.current === abort && !abort.signal.aborted) {
         patch({ [kind]: result });
@@ -279,7 +276,6 @@ export function AudioComposer({
               : "上传失败",
         );
     } finally {
-      window.clearTimeout(timeout);
       if (controller.current === abort) {
         controller.current = null;
         locked.current = false;
@@ -552,17 +548,10 @@ export function AudioComposer({
           </p>
           {uploading && (
             <div>
-              <output>
-                {uploadKind === "source" ? "上传原录音" : "上传目标参考音"}：
-                {uploadProgress === null
-                  ? "正在连接…"
-                  : uploadProgress < 100
-                    ? `${uploadProgress}%`
-                    : "100%，服务器正在校验音频…"}
-              </output>
-              {uploadKind === "source" && (
-                <p className="hint">弱网可继续等待；上传完成后还需检查格式和时长。</p>
-              )}
+              <UploadStatus
+                progress={uploadProgress}
+                label={uploadKind === "source" ? "原录音" : "目标参考音"}
+              />
               <button type="button" onClick={() => controller.current?.abort()}>
                 取消上传
               </button>

@@ -1,0 +1,428 @@
+{
+  "verified_at": "2026-11-17T08:33:33.680Z",
+  "site": "http://127.0.0.1:8189",
+  "static_source": "worktree artifact override",
+  "sample_bytes": 1229883,
+  "upload_bytes_per_second": 16384,
+  "requests": [
+    {
+      "url": "/api/files",
+      "start": 1794904337859,
+      "progress": [
+        {
+          "elapsed_ms": 145,
+          "loaded": 16384,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 1048,
+          "loaded": 32768,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 2152,
+          "loaded": 49152,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 3155,
+          "loaded": 65536,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 4158,
+          "loaded": 81920,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 5160,
+          "loaded": 98304,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 6162,
+          "loaded": 114688,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 7164,
+          "loaded": 131072,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 8166,
+          "loaded": 147456,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 9168,
+          "loaded": 163840,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 10170,
+          "loaded": 180224,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 11172,
+          "loaded": 196608,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 12174,
+          "loaded": 212992,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 13076,
+          "loaded": 229376,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 14078,
+          "loaded": 245760,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 15080,
+          "loaded": 262144,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 16083,
+          "loaded": 278528,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 17085,
+          "loaded": 294912,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 18087,
+          "loaded": 311296,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 19089,
+          "loaded": 327680,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 20091,
+          "loaded": 344064,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 21193,
+          "loaded": 360448,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 22195,
+          "loaded": 376832,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 23197,
+          "loaded": 393216,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 24200,
+          "loaded": 409600,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 25202,
+          "loaded": 425984,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 26104,
+          "loaded": 442368,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 27105,
+          "loaded": 458752,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 28108,
+          "loaded": 475136,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 29110,
+          "loaded": 491520,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 30111,
+          "loaded": 507904,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 31113,
+          "loaded": 524288,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 32116,
+          "loaded": 540672,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 33118,
+          "loaded": 557056,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 34120,
+          "loaded": 573440,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 35122,
+          "loaded": 589824,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 36124,
+          "loaded": 606208,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 37126,
+          "loaded": 622592,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 38128,
+          "loaded": 638976,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 39130,
+          "loaded": 655360,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 40133,
+          "loaded": 671744,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 41135,
+          "loaded": 688128,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 42137,
+          "loaded": 704512,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 43139,
+          "loaded": 720896,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 44141,
+          "loaded": 737280,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 45143,
+          "loaded": 753664,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 46145,
+          "loaded": 770048,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 47147,
+          "loaded": 786432,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 48150,
+          "loaded": 802816,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 49152,
+          "loaded": 819200,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 50154,
+          "loaded": 835584,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 51157,
+          "loaded": 851968,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 52060,
+          "loaded": 868352,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 53062,
+          "loaded": 884736,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 54064,
+          "loaded": 901120,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 55066,
+          "loaded": 917504,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 56069,
+          "loaded": 933888,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 57171,
+          "loaded": 950272,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 58173,
+          "loaded": 966656,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 59175,
+          "loaded": 983040,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 60178,
+          "loaded": 999424,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 61180,
+          "loaded": 1015808,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 62182,
+          "loaded": 1032192,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 63184,
+          "loaded": 1048576,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 64186,
+          "loaded": 1064960,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 65088,
+          "loaded": 1081344,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 66089,
+          "loaded": 1097728,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 67091,
+          "loaded": 1114112,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 68094,
+          "loaded": 1130496,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 69096,
+          "loaded": 1146880,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 70100,
+          "loaded": 1163264,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 71100,
+          "loaded": 1179648,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 72102,
+          "loaded": 1196032,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 73104,
+          "loaded": 1212416,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 74105,
+          "loaded": 1228800,
+          "total": 1230066
+        },
+        {
+          "elapsed_ms": 75208,
+          "loaded": 1230066,
+          "total": 1230066
+        }
+      ],
+      "transferred_ms": 75208,
+      "finished_ms": 75243,
+      "status": 200,
+      "file_id": "5adac97a-9f14-4968-9f02-4868e1e53da5",
+      "origin": "development"
+    },
+    {
+      "url": "/api/files",
+      "start": 1794904413341,
+      "progress": [
+        {
+          "elapsed_ms": 145,
+          "loaded": 16384,
+          "total": 1230066
+        }
+      ],
+      "aborted": true
+    },
+    {
+      "url": "/api/files",
+      "start": 1794904413541,
+      "progress": [
+        {
+          "elapsed_ms": 39,
+          "loaded": 12603,
+          "total": 12603
+        }
+      ],
+      "transferred_ms": 39,
+      "finished_ms": 40,
+      "status": 200,
+      "file_id": "daec6809-3ecf-4f9e-95bd-e3db92b585a4",
+      "origin": "development"
+    }
+  ]
+}

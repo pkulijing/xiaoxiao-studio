@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { pauseAudioPlayers } from "./AudioPlayer";
-import { type ImageFile, request } from "./api";
+import type { ImageFile } from "./api";
 import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
+import { UploadStatus } from "./UploadStatus";
 
 const reading =
   "今天忙完以后，我想出去走走。你要不要一起？如果下雨，我们就在家喝杯热茶，聊聊最近发生的事情。";
@@ -25,6 +27,7 @@ export function AudioReferenceMaker({
   const [uploading, setUploading] = useState(false);
   const [phase, setPhase] = useState<"local" | "upload" | "full" | "">("");
   const [clipProgress, setClipProgress] = useState(0);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
   const [recording, setRecording] = useState(false);
   const [requesting, setRequesting] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -34,7 +37,6 @@ export function AudioReferenceMaker({
   const capture = useRef<MediaStream | null>(null);
   const recorder = useRef<MediaRecorder | null>(null);
   const ticker = useRef<number | undefined>(undefined);
-  const uploadTimer = useRef<number | undefined>(undefined);
   const abort = useRef<AbortController | null>(null);
   const preview = useRef<HTMLMediaElement | null>(null);
   const recorded = useRef(false);
@@ -55,7 +57,6 @@ export function AudioReferenceMaker({
   function cancelUpload() {
     generation.current++;
     abort.current?.abort();
-    window.clearTimeout(uploadTimer.current);
     setUploading(false);
   }
   function choose(file: File | undefined, seconds: number | null = null) {
@@ -87,7 +88,6 @@ export function AudioReferenceMaker({
       generation.current++;
       captureGeneration.current++;
       abort.current?.abort();
-      window.clearTimeout(uploadTimer.current);
       releaseCapture();
       document.body.style.overflow = overflow;
       previous?.focus();
@@ -230,8 +230,7 @@ export function AudioReferenceMaker({
     setClipProgress(0);
     pauseAudioPlayers();
     preview.current?.pause();
-    const timeout = window.setTimeout(() => controller.abort(), 180_000);
-    uploadTimer.current = timeout;
+    setUploadProgress(initialUploadProgress);
     try {
       const clip =
         fullFile || !needsExtraction
@@ -252,23 +251,26 @@ export function AudioReferenceMaker({
       body.append("file", clip);
       body.append("start", String(fullFile ? start : 0));
       body.append("end", String(fullFile ? end : length));
-      const result = await request<ImageFile>("/audio/reference", csrf, {
-        method: "POST",
+      const result = await uploadMedia(
+        "/audio/reference",
         body,
-        signal: controller.signal,
-      });
+        csrf,
+        controller.signal,
+        (progress) => {
+          if (alive.current && generation.current === version) setUploadProgress(progress);
+        },
+      );
       if (alive.current && generation.current === version) onSelect(result);
     } catch (e) {
       if (alive.current && generation.current === version)
         setError(
           controller.signal.aborted
-            ? "处理超时，请缩短源文件或重试。"
+            ? "本次处理已取消，可以重试。"
             : e instanceof Error
               ? e.message
               : "参考音制作失败",
         );
     } finally {
-      window.clearTimeout(timeout);
       if (alive.current && generation.current === version) setUploading(false);
     }
   }
@@ -292,7 +294,7 @@ export function AudioReferenceMaker({
         className="assets-dialog reference-maker"
         onCancel={(event) => {
           event.preventDefault();
-          onClose();
+          close();
         }}
       >
         <div className="assets-heading">
@@ -490,6 +492,9 @@ export function AudioReferenceMaker({
               这是主动选择的备用方式，会发送整个源文件，弱网可能很慢；整段上传最大 200 MiB。
             </p>
           </>
+        )}
+        {uploading && phase !== "local" && (
+          <UploadStatus progress={uploadProgress} label={phase === "full" ? "原文件" : "短片段"} />
         )}
         {uploading && (
           <button type="button" onClick={cancelUpload}>

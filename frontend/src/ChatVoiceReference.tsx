@@ -3,6 +3,8 @@ import { Assets } from "./Assets";
 import { AudioPlayer } from "./AudioPlayer";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
 import { type ImageFile, isAudio, request } from "./api";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
+import { UploadStatus } from "./UploadStatus";
 
 export function ChatVoiceReference({
   csrf,
@@ -26,6 +28,7 @@ export function ChatVoiceReference({
   const [picker, setPicker] = useState(false);
   const [maker, setMaker] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -39,7 +42,14 @@ export function ChatVoiceReference({
     typeof reference.duration === "number" &&
     reference.duration >= 0.3 &&
     reference.duration <= 30;
-  useEffect(() => () => upload.current?.abort(), []);
+  useEffect(
+    () => () => {
+      const current = upload.current;
+      upload.current = null;
+      current?.abort();
+    },
+    [],
+  );
   useEffect(() => {
     void retry;
     const abort = new AbortController();
@@ -69,7 +79,7 @@ export function ChatVoiceReference({
   }, [reference, durationOK, csrf, retry]);
 
   async function choose(file: File | undefined) {
-    if (!file || uploading || disabled) return;
+    if (!file || upload.current || disabled) return;
     if (!/\.(wav|mp3|flac)$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
       setError("请选择20 MiB以内的 WAV、MP3 或 FLAC；视频或长素材可用制作参考音。");
       return;
@@ -77,21 +87,29 @@ export function ChatVoiceReference({
     const abort = new AbortController();
     upload.current = abort;
     setUploading(true);
+    setUploadProgress(initialUploadProgress);
     setError("");
     try {
       const form = new FormData();
       form.append("file", file);
-      const result = await request<ImageFile>("/files", csrf, {
-        method: "POST",
-        body: form,
-        signal: abort.signal,
+      const result = await uploadMedia("/files", form, csrf, abort.signal, (progress) => {
+        if (upload.current === abort) setUploadProgress(progress);
       });
-      if (!abort.signal.aborted) latest.current.onSelect(result);
+      if (upload.current === abort && !abort.signal.aborted) latest.current.onSelect(result);
     } catch (reason) {
-      if (!abort.signal.aborted)
-        setError(reason instanceof Error ? reason.message : "参考音上传失败");
+      if (upload.current === abort)
+        setError(
+          abort.signal.aborted
+            ? "上传已取消，可以重新选择文件。"
+            : reason instanceof Error
+              ? reason.message
+              : "上传失败",
+        );
     } finally {
-      if (!abort.signal.aborted) setUploading(false);
+      if (upload.current === abort) {
+        upload.current = null;
+        setUploading(false);
+      }
     }
   }
   return (
@@ -141,7 +159,14 @@ export function ChatVoiceReference({
         placeholder="选择素材后自动识别，可按录音校正。用于本地声音克隆，不作为人物设定。"
       />
       {loading && <output>正在识别参考音，您也可以手工填写。</output>}
-      {uploading && <output>正在上传声音参考…</output>}
+      {uploading && (
+        <>
+          <UploadStatus progress={uploadProgress} label="声音参考" />
+          <button type="button" onClick={() => upload.current?.abort()}>
+            取消上传
+          </button>
+        </>
+      )}
       {error && <p role="alert">{error}</p>}
       {reference && durationOK && !text.trim() && !loading && (
         <button type="button" disabled={disabled} onClick={() => setRetry((value) => value + 1)}>

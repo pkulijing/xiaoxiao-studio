@@ -24,6 +24,7 @@ import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { MusicComposer } from "./MusicComposer";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { OriginOptions, OriginProvider, useOriginScope } from "./OriginScope";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { QuarkLibrary } from "./QuarkLibrary";
@@ -34,6 +35,7 @@ import {
   readSelection,
   readStored,
 } from "./storage";
+import { UploadStatus } from "./UploadStatus";
 import { useStudioJobs } from "./useStudioJobs";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
@@ -177,7 +179,26 @@ function Studio() {
   const [busy, setBusy] = useState(false);
   const busyRef = useRef(false);
   const [uploading, setUploading] = useState<string | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
+  const uploadController = useRef<AbortController | null>(null);
+  useEffect(
+    () => () => {
+      uploadController.current?.abort();
+      uploadController.current = null;
+    },
+    [],
+  );
   const [uploadFeedback, setUploadFeedback] = useState<{ kind: string; text: string } | null>(null);
+  useEffect(() => {
+    void view;
+    void domain;
+    void workflow;
+    void session?.authenticated;
+    uploadController.current?.abort();
+    uploadController.current = null;
+    setUploading(null);
+    setUploadFeedback(null);
+  }, [view, domain, workflow, session?.authenticated]);
   const [message, setMessage] = useState("");
   const [notice, setNotice] = useState("");
   const [deletionResults, setDeletionResults] = useState<
@@ -454,7 +475,7 @@ function Studio() {
     setNotice("任务已提交，锁屏或关闭页面后可回来查看。");
   }
   async function upload(file: File | undefined, kind: "target" | "reference") {
-    if (!file || uploading || busyRef.current || pendingRef.current) return;
+    if (!file || uploadController.current || busyRef.current || pendingRef.current) return;
     const video = kind === "target" && workflow === "video_head_swap";
     const report = (text: string) => {
       setMessage(text);
@@ -481,7 +502,8 @@ function Studio() {
     setUploadFeedback(null);
     setMessage("");
     const controller = new AbortController();
-    const timeout = window.setTimeout(() => controller.abort(), 60_000);
+    uploadController.current = controller;
+    setUploadProgress(initialUploadProgress);
     try {
       const body = new FormData();
       const extensions: Record<string, string> = {
@@ -495,11 +517,10 @@ function Studio() {
           file.name.match(/\.(jpe?g|png|webp)$/i)?.[1]?.toLowerCase() ??
           "jpg");
       body.append("file", file, `upload.${extension}`);
-      const image = await request<ImageFile>("/files", csrf, {
-        method: "POST",
-        body,
-        signal: controller.signal,
+      const image = await uploadMedia("/files", body, csrf, controller.signal, (progress) => {
+        if (uploadController.current === controller) setUploadProgress(progress);
       });
+      if (uploadController.current !== controller || controller.signal.aborted) return;
       if (video) setVideoTarget(image);
       else if (kind === "target") setTarget(image);
       else {
@@ -509,10 +530,13 @@ function Studio() {
       setUploadFeedback({ kind, text: "上传完成" });
       filesChanged();
     } catch (e) {
-      report(controller.signal.aborted ? "上传超时，请检查手机与电脑的连接后重试。" : errorText(e));
+      if (uploadController.current === controller)
+        report(controller.signal.aborted ? "上传已取消，可以重新选择文件上传。" : errorText(e));
     } finally {
-      window.clearTimeout(timeout);
-      setUploading(null);
+      if (uploadController.current === controller) {
+        uploadController.current = null;
+        setUploading(null);
+      }
     }
   }
   function clearInput(kind: "target" | "reference") {
@@ -592,10 +616,19 @@ function Studio() {
             e.target.value = "";
           }}
         />
-        {(uploading === kind || uploadFeedback?.kind === kind) && (
-          <output className="hint" aria-label={`${title}上传状态`}>
-            {uploading === kind ? "正在上传，请稍候…" : uploadFeedback?.text}
-          </output>
+        {uploading === kind ? (
+          <>
+            <UploadStatus progress={uploadProgress} label={title} />
+            <button type="button" onClick={() => uploadController.current?.abort()}>
+              取消上传
+            </button>
+          </>
+        ) : (
+          uploadFeedback?.kind === kind && (
+            <output className="hint" aria-label={`${title}上传状态`}>
+              {uploadFeedback.text}
+            </output>
+          )
         )}
         <button
           type="button"

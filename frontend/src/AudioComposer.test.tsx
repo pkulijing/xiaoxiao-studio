@@ -5,6 +5,7 @@ import { AudioComposer } from "./AudioComposer";
 import type { AudioModel } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
 import type { JobPayload } from "./storage";
+import { TestUploadXHR } from "./testUploadXHR";
 
 vi.mock("./audioSourceUpload");
 
@@ -36,7 +37,7 @@ beforeEach(() => {
   localStorage.clear();
   vi.mocked(uploadAudioSource).mockReset();
   vi.mocked(uploadAudioSource).mockImplementation(async (file, _csrf, signal, progress) => {
-    progress(50);
+    progress({ phase: "upload", percent: 50 });
     const body = new FormData();
     body.append("file", file);
     const response = await fetch("/api/audio/source", { method: "POST", body, signal });
@@ -277,7 +278,7 @@ it("长录音上传显示进度和取消，取消后可以重新上传", async (
   await screen.findByLabelText("声音描述");
   await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
   vi.mocked(uploadAudioSource).mockImplementation((_file, _csrf, signal, progress) => {
-    progress(37);
+    progress({ phase: "upload", percent: 37 });
     return new Promise((_resolve, reject) =>
       signal.addEventListener("abort", () => reject(new DOMException("取消", "AbortError"))),
     );
@@ -285,7 +286,7 @@ it("长录音上传显示进度和取消，取消后可以重新上传", async (
   fireEvent.change(screen.getByLabelText("原录音", { selector: "input" }), {
     target: { files: [new File(["wav"], "long.wav")] },
   });
-  await screen.findByText(/上传原录音：37%/);
+  await screen.findByText(/正在上传原录音：37%/);
   await userEvent.click(screen.getByRole("button", { name: "取消上传" }));
   await screen.findByText("上传已取消，可以重新选择文件上传。");
   expect(screen.getByLabelText("原录音", { selector: "input" })).toBeEnabled();
@@ -397,4 +398,34 @@ it("参考音大小仍限制 20 MiB，不走长源入口", async () => {
   await screen.findByText("目标参考音不能超过 20 MiB。");
   expect(uploadAudioSource).not.toHaveBeenCalled();
   expect(fetch.mock.calls.some(([url]) => url === "/api/files")).toBe(false);
+});
+
+it("目标参考音使用统一上传进度，等待服务器响应期间允许取消", async () => {
+  const { fetch } = setup();
+  await screen.findByLabelText("声音描述");
+  await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
+  const fallback = fetch.getMockImplementation();
+  const timer = vi.spyOn(window, "setTimeout");
+  fetch.mockImplementation(async (url, options) => {
+    if (url === "/api/files" && options?.method === "POST") return new Promise<Response>(() => {});
+    if (fallback) return fallback(url, options);
+    throw new Error("缺少 mock");
+  });
+  fireEvent.change(screen.getByLabelText("目标参考音", { selector: "input" }), {
+    target: { files: [new File(["wav"], "target.wav")] },
+  });
+  act(() =>
+    TestUploadXHR.latest.upload.onprogress?.({
+      lengthComputable: true,
+      loaded: 72,
+      total: 100,
+    } as ProgressEvent),
+  );
+  expect(screen.getByRole("progressbar", { name: "目标参考音上传进度" })).toHaveAttribute(
+    "value",
+    "72",
+  );
+  expect(timer.mock.calls.some(([, delay]) => delay === 60_000)).toBe(false);
+  await userEvent.click(screen.getByRole("button", { name: "取消上传" }));
+  expect(screen.getByLabelText("目标参考音", { selector: "input" })).toBeEnabled();
 });

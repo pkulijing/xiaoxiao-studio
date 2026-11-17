@@ -3,8 +3,10 @@ import { type ImageFile, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LiveAvatarPlayer } from "./LiveAvatar";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
+import { UploadStatus } from "./UploadStatus";
 
 const phases: Record<string, string> = {
   preparing: "准备会话",
@@ -208,6 +210,8 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const control = useRef<AbortController | null>(null);
   const captureVersion = useRef(0);
+  const uploadControl = useRef<AbortController | null>(null);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const turn = job.chat_turns?.at(-1);
   const playingTurn = replay ? job.chat_turns?.find((item) => item.id === replay) : turn;
   const active = ["running", "queued", "submitting"].includes(job.status);
@@ -250,6 +254,8 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
       alive.current = false;
       captureVersion.current += 1;
       abort.abort();
+      uploadControl.current?.abort();
+      uploadControl.current = null;
       clearTimeout(pollTimer);
       if (timer.current) clearTimeout(timer.current);
       const current = recorder.current;
@@ -264,6 +270,7 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
 
   useEffect(() => {
     if (active) return;
+    uploadControl.current?.abort();
     captureVersion.current += 1;
     if (timer.current) clearTimeout(timer.current);
     if (recorder.current) {
@@ -318,29 +325,45 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
   }
 
   async function transcribe(file: File) {
-    if (busy || !ready) return;
+    if (busy || uploadControl.current || !ready) return;
+    const abort = new AbortController();
+    uploadControl.current = abort;
+    setUploadProgress(initialUploadProgress);
     setBusy(true);
     setError("");
     try {
       if (file.size > 10 * 1024 * 1024) throw new Error("请使用10 MiB以内的短录音");
       const form = new FormData();
       form.append("file", file);
-      const source = await request<ImageFile>("/audio/source", csrf, {
-        method: "POST",
-        body: form,
-        signal: control.current?.signal,
+      const source = await uploadMedia("/audio/source", form, csrf, abort.signal, (progress) => {
+        if (alive.current && uploadControl.current === abort) setUploadProgress(progress);
       });
+      if (abort.signal.aborted || uploadControl.current !== abort) return;
       if (!source.duration || source.duration > 20) throw new Error("请使用0.3～20秒的短录音");
       const result = await request<{ text: string }>(`/files/${source.id}/transcript`, csrf, {
         method: "POST",
-        signal: control.current?.signal,
+        signal: abort.signal,
       });
       if (result.text.length > 500) throw new Error("识别文字超过500字，请缩短录音");
-      if (alive.current) setText(result.text);
+      if (alive.current && uploadControl.current === abort && !abort.signal.aborted)
+        setText(result.text);
     } catch (reason) {
-      if (alive.current) setError(reason instanceof Error ? reason.message : "识别失败");
+      if (alive.current && uploadControl.current === abort)
+        setError(
+          abort.signal.aborted
+            ? "上传已取消，可以重新选择录音。"
+            : reason instanceof Error
+              ? reason.message
+              : "识别失败",
+        );
     } finally {
-      if (alive.current) setBusy(false);
+      if (uploadControl.current === abort) {
+        uploadControl.current = null;
+        if (alive.current) {
+          setBusy(false);
+          setUploadProgress(null);
+        }
+      }
     }
   }
 
@@ -581,7 +604,15 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
               if (file) void transcribe(file);
             }}
           />
-          {busy && <output>正在提交或识别…</output>}
+          {uploadProgress && (
+            <>
+              <UploadStatus progress={uploadProgress} label="短录音" />
+              <button type="button" onClick={() => uploadControl.current?.abort()}>
+                取消上传
+              </button>
+            </>
+          )}
+          {busy && !uploadProgress && <output>正在提交或识别…</output>}
         </>
       )}
       {(error || job.error) && <p role="alert">{error || job.error}</p>}
