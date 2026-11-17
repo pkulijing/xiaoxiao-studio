@@ -1,5 +1,7 @@
 # MiniMax H3 Playground
 
+网站的任务历史、资源库和素材选择默认显示 **我的**；可切换 **开发测试** 或 **全部**，查看开发验收生成的图片、语音和视频。列表中的批量分类操作可以把误归类项移回“我的”或移到“开发测试”，实际文件与任务记录继续保留。旧记录仅根据明确的开发报告归类，无法确认的记录暂时保留在“我的”。
+
 网站各功能页下方现在按当前功能显示历史工作，分页和条数也随功能切换；语音制作中的“文字生成语音”“声音转换”与“语音通话”分别查看。主导航 **全部工作** 可统一查看所有历史，各功能历史区也有快捷入口，继续支持下载、结果复用、继续对话和清理。已有记录保留，无需迁移。
 
 网站新增 **参考资料**：通过夸克官方 CLI 授权账号、查看分享目录、选择转存、浏览转存目录并下载教程与工作流，来源和下载结果可回看。已用像素幻想Lab公开的 H3 数字人资料完成网站真实流程验收，保存扩写规则与工作流 JSON。安装配置、授权和操作见[夸克网盘使用说明](docs/45-夸克网盘参考资料/使用说明.md)。
@@ -78,6 +80,31 @@ minimax/
 ├── tests/
 └── third_party/      # ComfyUI 等外部应用，不入 git
 ```
+
+## 历史开发产物归类
+
+网站升级完成来源字段迁移后，可在项目目录运行下面的维护命令；将数据库、文档目录及报告路径替换为已核实的实际地址。预览不修改数据库，报告文件必须尚不存在。
+
+```bash
+uv run python -m minimax.origin_history --database /path/to/mobile.sqlite3 --docs /path/to/docs --report /path/to/origin-report.json
+```
+
+默认报告仅列出 `candidates`、`missing_jobs` 和 `errors`，`changes` 为空。报告里出现任务 ID 不代表它由开发新建：需结合对应 SUMMARY 或提交记录确认用途，排除只读历史快照和用户原有任务。审定后用 `--confirm-job` 指定任务生成一份新的可执行清单；可重复此参数确认多条任务，重复 `--docs` 扫描其他工作树记录，用 `--exclude-round` 排除轮次。
+
+```bash
+uv run python -m minimax.origin_history --database /path/to/mobile.sqlite3 --docs /path/to/docs --report /path/to/reviewed-origins.json --confirm-job VERIFIED_JOB_ID
+```
+
+检查新清单的 `changes` 和 `shared_files` 后，用同一报告执行或撤销：
+
+```bash
+uv run python -m minimax.origin_history --database /path/to/mobile.sqlite3 --report /path/to/reviewed-origins.json --apply
+uv run python -m minimax.origin_history --database /path/to/mobile.sqlite3 --report /path/to/reviewed-origins.json --undo
+```
+
+工具只读取编号开发目录 `assets/` 中的 JSON 报告，匹配明确任务标识和完整任务对象；不会仅凭素材 `file_id` 或参考输入归类。仅调整这些任务及其独占生成产物，跨分类共享素材保留。清单绑定数据库路径、证据摘要和素材引用；执行时证据或引用发生变化就整批拒绝，重新预览后处理。执行可重复；撤销使用保全清单并重新核对引用，不依赖已清理的来源工作树。来源值相同的后续人工操作无法仅凭当前来源区分，撤销前应核对清单范围。
+
+开发脚本验收使用 `X-MiniMax-Origin: development`，浏览器验收按 [开发规范](AGENTS.md) 开启当前标签页的开发模式。仅切换“开发测试”列表不会改变新任务用途。
 
 ## 本机存储布局
 

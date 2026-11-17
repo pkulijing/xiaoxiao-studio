@@ -1,4 +1,4 @@
-import { ApiError, type ImageFile } from "./api";
+import { ApiError, type ImageFile, submissionOrigin } from "./api";
 
 /** XHR preserves upload progress without buffering a long source in browser memory. */
 export function uploadAudioSource(
@@ -26,6 +26,8 @@ export function uploadAudioSource(
     xhr.open("POST", "/api/audio/source");
     // Same-origin XHR sends the session cookie by default.
     if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
+    if (submissionOrigin() === "development")
+      xhr.setRequestHeader("X-MiniMax-Origin", "development");
     xhr.timeout = 30 * 60_000;
     xhr.upload.onprogress = (event) => {
       if (event.lengthComputable && event.total > 0)

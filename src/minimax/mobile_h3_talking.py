@@ -1,6 +1,5 @@
 """主站 H3 口播的准备和收尾；生成交由既有 ComfyUI 持久任务机制。"""
 
-import json
 import math
 import secrets
 import subprocess
@@ -104,10 +103,7 @@ class MobileH3Talking:
                 "graph": {},
                 "prepared_h3": True,
             }
-            service.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (job_id, json.dumps(job, ensure_ascii=False), job["status"]),
-            )
+            service.origins.insert_job(job)
             for file_id in (picture_id, audio_id):
                 service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
             service.db.commit()

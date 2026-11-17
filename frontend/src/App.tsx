@@ -10,8 +10,12 @@ import {
   isAudio,
   type Job,
   type JobDeleteResult,
+  type Origin,
+  type OriginFilter,
+  type OriginResult,
   request,
   type Session,
+  submissionOrigin,
   type Workflow,
 } from "./api";
 import { createJobId } from "./id";
@@ -20,6 +24,7 @@ import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { MusicComposer } from "./MusicComposer";
+import { OriginOptions, OriginProvider, useOriginScope } from "./OriginScope";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { QuarkLibrary } from "./QuarkLibrary";
 import {
@@ -85,6 +90,16 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
 export default function App() {
+  return (
+    <OriginProvider>
+      <Studio />
+    </OriginProvider>
+  );
+}
+
+function Studio() {
+  const { origin, setOrigin } = useOriginScope();
+  const [originResults, setOriginResults] = useState<OriginResult[]>([]);
   const [session, setSession] = useState<Session | null>(null);
   const [password, setPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -146,6 +161,10 @@ export default function App() {
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
+  useEffect(() => {
+    void origin;
+    setLinkedJob(null);
+  }, [origin]);
   const audioWorkflowChanged = useCallback(
     (next: "tts" | "voice_convert") => {
       if (next !== audioWorkflow) setLinkedJob(null);
@@ -204,6 +223,7 @@ export default function App() {
     filesChanged,
     view === "studio" || view === "jobs",
     historyWorkflow,
+    origin,
   );
   const jobs = (linkedJob ? [history.latestJob(linkedJob.id) ?? linkedJob] : history.jobs).filter(
     (job) => !job.hidden && !history.isHidden(job.id),
@@ -213,8 +233,9 @@ export default function App() {
     void view;
     void linkedJob;
     void historyWorkflow;
+    void origin;
     setSelectedJobs([]);
-  }, [history.page, view, linkedJob, historyWorkflow]);
+  }, [history.page, view, linkedJob, historyWorkflow, origin]);
   useEffect(() => {
     const visible = new Set(linkedJob ? [linkedJob.id] : history.jobs.map((job) => job.id));
     setSelectedJobs((old) => {
@@ -275,6 +296,23 @@ export default function App() {
       history.refresh();
     }
   };
+  async function moveJobs(next: Origin) {
+    if (!selectedJobs.length) return;
+    await action(async () => {
+      const result = await request<{ results: OriginResult[] }>("/origins", csrf, {
+        method: "POST",
+        body: JSON.stringify({ kind: "jobs", ids: selectedJobs, origin: next }),
+      });
+      setOriginResults(result.results);
+      const changed = result.results
+        .filter((item) => item.status === "changed")
+        .map((item) => item.id);
+      setSelectedJobs((old) => old.filter((id) => !changed.includes(id)));
+      if (linkedJob && changed.includes(linkedJob.id)) setLinkedJob(null);
+      history.showLatest();
+      filesChanged();
+    });
+  }
   useEffect(() => {
     localStorage.setItem(
       "studio-draft",
@@ -725,6 +763,35 @@ export default function App() {
               参考资料
             </button>
           </nav>
+          {submissionOrigin() === "development" && (
+            <output className="notice">
+              开发测试模式：本页提交和上传会归入开发测试。
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.removeItem("minimax.origin");
+                  window.location.reload();
+                }}
+              >
+                退出开发测试模式
+              </button>
+            </output>
+          )}
+          {view !== "references" && view !== "assets" && (
+            <label htmlFor="task-origin">
+              任务范围
+              <select
+                id="task-origin"
+                value={origin}
+                onChange={(event) => {
+                  setOrigin(event.target.value as OriginFilter);
+                  setLinkedJob(null);
+                }}
+              >
+                <OriginOptions />
+              </select>
+            </label>
+          )}
           {view === "references" && <QuarkLibrary csrf={csrf} />}
           {view === "assets" && (
             <Assets
@@ -1344,6 +1411,20 @@ export default function App() {
               <div className="batch-actions">
                 <button
                   type="button"
+                  disabled={busy || history.loading || !selectedJobs.length}
+                  onClick={() => void moveJobs("development")}
+                >
+                  移到开发测试
+                </button>
+                <button
+                  type="button"
+                  disabled={busy || history.loading || !selectedJobs.length}
+                  onClick={() => void moveJobs("user")}
+                >
+                  移到我的任务
+                </button>
+                <button
+                  type="button"
                   disabled={busy || history.loading || !jobs.length}
                   onClick={() => setSelectedJobs(jobs.map((job) => job.id))}
                 >
@@ -1365,6 +1446,20 @@ export default function App() {
                   删除所选作业（{selectedJobs.length}）
                 </button>
               </div>
+              {originResults.length > 0 && (
+                <section className="notice" aria-label="任务分类结果">
+                  <ul>
+                    {originResults.map((item) => (
+                      <li key={item.id}>
+                        {item.id}：
+                        {item.status === "changed"
+                          ? "分类已更新"
+                          : `未更新 · ${item.error || "请重试"}`}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
               {jobResults.length > 0 && (
                 <section className="notice" aria-label="作业删除结果">
                   <ul>
@@ -1408,6 +1503,9 @@ export default function App() {
               ) : (
                 jobs.map((job) => (
                   <article className="panel job" key={job.id}>
+                    <p className="eyebrow">
+                      {job.origin === "development" ? "开发测试" : "我的任务"}
+                    </p>
                     <label className="check" htmlFor={`select-job-${job.id}`}>
                       <input
                         id={`select-job-${job.id}`}

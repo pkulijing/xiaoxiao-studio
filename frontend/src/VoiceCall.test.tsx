@@ -79,6 +79,7 @@ class Socket {
 beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
+  sessionStorage.clear();
   Socket.instances = [];
   vi.stubGlobal("WebSocket", Socket);
   vi.stubGlobal("AudioContext", vi.fn());
@@ -88,7 +89,22 @@ beforeEach(() => {
     value: { getUserMedia: vi.fn() },
   });
 });
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
+
+it("开发模式的新通话首帧携带来源", async () => {
+  sessionStorage.setItem("minimax.origin", "development");
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  act(() => Socket.instances[0].open());
+  expect(JSON.parse(Socket.instances[0].send.mock.calls[0][0])).toMatchObject({
+    type: "start",
+    origin: "development",
+  });
+});
 
 it("页面卸载仅detach并关闭采音，显式挂断仍发送end", async () => {
   const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);

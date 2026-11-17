@@ -1,6 +1,5 @@
 """持久化持续口播会话；本地进程不在网站重启后盲目重放。"""
 
-import json
 import math
 import shutil
 import tempfile
@@ -169,10 +168,7 @@ class LiveAvatar:
                 "stop_requested": False,
                 "graph": {},
             }
-            service.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (job_id, json.dumps(job, ensure_ascii=False), "queued"),
-            )
+            service.origins.insert_job(job)
             service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, picture["id"], "inputs"))
             if reference:
                 service.db.execute(
@@ -193,7 +189,9 @@ class LiveAvatar:
     def register(self, job, relative, seconds=None):
         service = self.service
         path = service._path({"kind": "output", "path": relative})
-        file = service._register("output", relative, 0, 0, "video/mp4")
+        file = service._register(
+            "output", relative, 0, 0, "video/mp4", origin=service.origins.job_origin(job["id"])
+        )
         service.db.execute(
             "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
         )

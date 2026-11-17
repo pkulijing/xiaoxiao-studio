@@ -23,6 +23,34 @@ const page = (assets = [asset], total = assets.length) => ({
   page_size: 24,
 });
 afterEach(() => vi.restoreAllMocks());
+it("默认只看我的资源，切换开发测试后可批量归类音频", async () => {
+  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+  const voice = {
+    ...asset,
+    id: "voice",
+    name: "样例.wav",
+    media_type: "audio/wav",
+    can_delete: true,
+  };
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/origins")
+      return Response.json({ results: [{ id: "voice", status: "changed" }] });
+    return Response.json(page(String(url).includes("origin=development") ? [voice as Asset] : []));
+  });
+  const view = render(<Assets csrf="csrf" />);
+  expect(screen.getByLabelText("资源范围")).toHaveValue("user");
+  await userEvent.selectOptions(screen.getByLabelText("资源范围"), "development");
+  await userEvent.click(await screen.findByRole("checkbox", { name: "勾选 样例.wav" }));
+  await userEvent.click(screen.getByRole("button", { name: "移到我的资源" }));
+  await waitFor(() => expect(api.mock.calls.some(([url]) => url === "/api/origins")).toBe(true));
+  const change = api.mock.calls.find(([url]) => url === "/api/origins");
+  expect(JSON.parse(String(change?.[1]?.body))).toEqual({
+    kind: "files",
+    ids: ["voice"],
+    origin: "user",
+  });
+  view.unmount();
+});
 it("图片选择仅查询图片并通过带 CSRF 的校验返回原图", async () => {
   const api = vi
     .spyOn(globalThis, "fetch")
@@ -204,7 +232,7 @@ it("批量图片删除逐项处理并保留失败选择供重试", async () => {
     JSON.parse(String(api.mock.calls.find(([url]) => url === "/api/assets/delete")?.[1]?.body)),
   ).toEqual({ ids: ["original", "second"] });
 });
-it("图片删除逐项失败不清除图片，翻页和筛选清空选择且视频不参与", async () => {
+it("图片删除逐项失败不清除图片，翻页和筛选清空选择且视频不参与图片删除", async () => {
   const image = { ...asset, can_delete: true };
   const video = { ...image, id: "video", name: "视频.mp4", media_type: "video/mp4" as const };
   vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
@@ -218,7 +246,7 @@ it("图片删除逐项失败不清除图片，翻页和筛选清空选择且视�
   const changed = vi.fn();
   render(<Assets csrf="csrf" onChanged={changed} />);
   await userEvent.click(await screen.findByRole("checkbox", { name: "勾选 原图.png" }));
-  expect(screen.queryByRole("checkbox", { name: "勾选 视频.mp4" })).not.toBeInTheDocument();
+  expect(screen.getByRole("checkbox", { name: "勾选 视频.mp4" })).not.toBeChecked();
   await userEvent.click(screen.getByRole("button", { name: "清理 原图.png" }));
   await screen.findByText("任务仍在使用");
   expect(changed).not.toHaveBeenCalled();

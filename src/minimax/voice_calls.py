@@ -1,7 +1,6 @@
 """单连接语音通话：持续收音、自动轮次、可取消回答与可听上下文。"""
 
 import base64
-import json
 import queue
 import tempfile
 import threading
@@ -144,10 +143,7 @@ class VoiceCalls(VoiceRecovery):
                 "error": None,
                 "graph": {},
             }
-            service.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (identifier, json.dumps(job, ensure_ascii=False), "running"),
-            )
+            service.origins.insert_job(job)
             if reference:
                 service.db.execute(
                     "INSERT INTO refs VALUES(?,?,?)", (identifier, reference["id"], "inputs")

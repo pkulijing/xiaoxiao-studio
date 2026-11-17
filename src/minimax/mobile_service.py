@@ -33,6 +33,7 @@ from minimax.long_video import LongVideo
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
+from minimax.origins import Origins
 from minimax.prompt_optimizer import PromptOptimizer
 from minimax.quark_drive import QuarkCLI, QuarkLibrary
 from minimax.result_names import ResultNames
@@ -141,6 +142,7 @@ class MobileService:
         for name in ("sample_rate", "channels"):
             if name not in columns:
                 self.db.execute(f"ALTER TABLE files ADD COLUMN {name} INTEGER")
+        self.origins = Origins(self)
         job_columns = {row["name"] for row in self.db.execute("PRAGMA table_info(jobs)")}
         if "status" not in job_columns:
             self.db.execute("ALTER TABLE jobs ADD COLUMN status TEXT")
@@ -209,6 +211,7 @@ class MobileService:
                 "duration",
                 "sample_rate",
                 "channels",
+                "origin",
             )
         }
         with self.lock:
@@ -258,10 +261,11 @@ class MobileService:
         sample_rate=None,
         channels=None,
         display_name=None,
+        origin=None,
     ):
         file_id = str(uuid4())
         self.db.execute(
-            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height,media_type,duration,sample_rate,channels) VALUES(?,?,?,?,?,?,?,?,?,?)",
+            "INSERT OR IGNORE INTO files(id,kind,path,name,width,height,media_type,duration,sample_rate,channels,origin) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
             (
                 file_id,
                 kind,
@@ -273,6 +277,7 @@ class MobileService:
                 duration,
                 sample_rate,
                 channels,
+                self.origins.validate(origin or self.origins.current()),
             ),
         )
         self.db.commit()
@@ -423,10 +428,13 @@ class MobileService:
                 HeadSwapMedia.inspect(path)
             return self._public_file(row)
 
-    def unused_uploads(self):
+    def unused_uploads(self, origin="user"):
+        self.origins.validate(origin, allow_all=True)
         with self.lock:
             rows = self.db.execute(
                 "SELECT * FROM files WHERE kind='input' AND deleted=0"
+                + (" AND origin=?" if origin != "all" else ""),
+                (origin,) if origin != "all" else (),
             ).fetchall()
             return [self._public_file(dict(row)) for row in rows if not self._other_refs(row["id"])]
 
@@ -455,11 +463,12 @@ class MobileService:
     def get_job(self, job_id):
         with self.lock:
             row = self.db.execute(
-                "SELECT body,hidden,delete_outputs_pending FROM jobs WHERE id=?", (job_id,)
+                "SELECT body,hidden,delete_outputs_pending,origin FROM jobs WHERE id=?", (job_id,)
             ).fetchone()
             if row is None:
                 raise KeyError("找不到任务")
             job = json.loads(row["body"])
+            job["origin"] = row["origin"]
             if job.get("workflow") == "i2i":
                 job.setdefault("edit_model", "qwen")
             job["hidden"] = bool(row["hidden"])
@@ -481,13 +490,15 @@ class MobileService:
                 for row in self.db.execute("SELECT id FROM jobs WHERE hidden=0 ORDER BY rowid DESC")
             ]
 
-    def active_jobs(self, *, visible_only=False):
+    def active_jobs(self, *, visible_only=False, origin="all"):
+        self.origins.validate(origin, allow_all=True)
         with self.lock:
             rows = self.db.execute(
                 "SELECT id FROM jobs WHERE status IN (?,?,?,?)"
                 + (" AND hidden=0" if visible_only else "")
+                + (" AND origin=?" if origin != "all" else "")
                 + " ORDER BY rowid DESC",
-                tuple(sorted(self.ACTIVE)),
+                (*sorted(self.ACTIVE), *((origin,) if origin != "all" else ())),
             ).fetchall()
             return [self.get_job(row["id"]) for row in rows]
 
@@ -499,7 +510,8 @@ class MobileService:
             raise ValueError("每页数量必须在 1 到 100 之间")
         return min(page, max(1, (total + page_size - 1) // page_size))
 
-    def jobs_page(self, page=1, page_size=12, snapshot=None, *, workflow=None):
+    def jobs_page(self, page=1, page_size=12, snapshot=None, *, workflow=None, origin="user"):
+        self.origins.validate(origin, allow_all=True)
         if workflow is not None and (
             not isinstance(workflow, str) or workflow not in self.WORKFLOWS
         ):
@@ -513,6 +525,9 @@ class MobileService:
             if workflow is not None:
                 clauses.append("json_extract(body, '$.workflow')=?")
                 values.append(workflow)
+            if origin != "all":
+                clauses.append("origin=?")
+                values.append(origin)
             where = " AND ".join(clauses)
             total = self.db.execute(f"SELECT COUNT(*) FROM jobs WHERE {where}", values).fetchone()[
                 0
@@ -530,9 +545,15 @@ class MobileService:
                 "snapshot": snapshot,
             }
 
-    def assets_page(self, page=1, page_size=24, query="", media_type=None, source=None):
+    def assets_page(
+        self, page=1, page_size=24, query="", media_type=None, source=None, origin="user"
+    ):
+        self.origins.validate(origin, allow_all=True)
         with self.lock:
             clauses, values = ["deleted=0"], []
+            if origin != "all":
+                clauses.append("origin=?")
+                values.append(origin)
             if media_type:
                 if media_type not in {"image", "video", "audio"}:
                     raise ValueError("媒体类型无效")
@@ -568,8 +589,10 @@ class MobileService:
                     ref["job"]
                     for ref in self.db.execute(
                         "SELECT DISTINCT job FROM refs JOIN jobs ON jobs.id=refs.job "
-                        "WHERE file=? AND jobs.hidden=0 ORDER BY job",
-                        (row["id"],),
+                        "WHERE file=? AND jobs.hidden=0"
+                        + (" AND jobs.origin=?" if origin != "all" else "")
+                        + " ORDER BY job",
+                        (row["id"], origin) if origin != "all" else (row["id"],),
                     )
                 ]
                 reason = None
@@ -939,10 +962,7 @@ class MobileService:
                 job["source_duration"] = source_duration
             if workflow == "video_head_swap":
                 job["prepared_video"] = f"minimax-mobile/{job_id}/source.mp4"
-            self.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (job_id, json.dumps(job, ensure_ascii=False), job["status"]),
-            )
+            self.origins.insert_job(job)
             for file_id in set(input_ids):
                 self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
             self.db.commit()
@@ -1206,7 +1226,9 @@ class MobileService:
         media_type = {".wav": "audio/wav", ".flac": "audio/flac", ".mp3": "audio/mpeg"}.get(
             path.suffix, "video/mp4" if video else "image/png"
         )
-        file = self._register("output", relative, 0, 0, media_type)
+        file = self._register(
+            "output", relative, 0, 0, media_type, origin=self.origins.job_origin(job["id"])
+        )
         self.db.execute(
             "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
         )

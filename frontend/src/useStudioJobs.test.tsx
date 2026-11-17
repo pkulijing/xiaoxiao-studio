@@ -19,6 +19,68 @@ const job = (status: Job["status"]): Job => ({
   outputs: [],
 });
 
+it("切换来源会清空历史快照与活动缓存，迟到旧响应不会混入", async () => {
+  let finishOld: (response: Response) => void = () => {};
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const path = new URL(String(url), "http://test");
+    if (path.pathname === "/api/jobs/active") return Response.json({ jobs: [] });
+    if (path.searchParams.get("page") === "2")
+      return new Promise<Response>((resolve) => {
+        finishOld = resolve;
+      });
+    const origin = path.searchParams.get("origin") ?? "user";
+    return Response.json({
+      jobs: [{ ...job("completed"), id: origin, origin }],
+      total: 20,
+      page: 1,
+      snapshot: 4,
+    });
+  });
+  const { result, rerender } = renderHook(
+    ({ origin }: { origin: "user" | "development" }) =>
+      useStudioJobs(true, null, vi.fn(), vi.fn(), true, null, origin),
+    { initialProps: { origin: "user" as "user" | "development" } },
+  );
+  await waitFor(() => expect(result.current.jobs[0]?.id).toBe("user"));
+  act(() => result.current.setPage(2));
+  await waitFor(() =>
+    expect(api.mock.calls.some(([url]) => String(url).includes("page=2"))).toBe(true),
+  );
+  rerender({ origin: "development" });
+  await waitFor(() => expect(result.current.jobs[0]?.id).toBe("development"));
+  expect(result.current.page).toBe(1);
+  expect(result.current.latestJob("user")).toBeUndefined();
+  await act(async () =>
+    finishOld(
+      Response.json({
+        jobs: [{ ...job("completed"), id: "old" }],
+        total: 20,
+        page: 2,
+        snapshot: 4,
+      }),
+    ),
+  );
+  expect(result.current.jobs[0]?.id).toBe("development");
+  expect(
+    api.mock.calls.some(([url]) => String(url).includes("/jobs/active?origin=development")),
+  ).toBe(true);
+});
+
+it("我的任务不吸收开发任务的轮询缓存或更新提示", async () => {
+  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    Response.json(
+      String(url).includes("/active")
+        ? { jobs: [{ ...job("running"), origin: "development" }] }
+        : { jobs: [], total: 0, page: 1, snapshot: 1 },
+    ),
+  );
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.loading).toBe(false));
+  expect(result.current.jobs).toEqual([]);
+  expect(result.current.latestJob("tracked")).toBeUndefined();
+  expect(result.current.hasNew).toBe(false);
+});
+
 it("按功能分页，切换范围重置快照且迟到响应不能覆盖新范围", async () => {
   let finishOld: (response: Response) => void = () => {};
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {

@@ -179,14 +179,18 @@ class ResultNames:
             for row in rows:
                 self.ensure(dict(row))
 
-    def status(self):
+    def status(self, origin="all"):
+        self.service.origins.validate(origin, allow_all=True)
         with self.service.lock:
             counts = {"total": 0, "titled": 0, "pending": 0, "fallback": 0, "without_prompt": 0}
             for row in self.service.db.execute(
                 "SELECT titles.state, COUNT(*) AS count FROM result_names AS names "
                 "JOIN files ON files.id=names.file_id "
                 "LEFT JOIN result_titles AS titles ON titles.id=names.title_key "
-                "WHERE files.deleted=0 GROUP BY titles.state"
+                "WHERE files.deleted=0"
+                + (" AND files.origin=?" if origin != "all" else "")
+                + " GROUP BY titles.state",
+                (origin,) if origin != "all" else (),
             ):
                 count = row["count"]
                 counts["total"] += count
@@ -204,17 +208,21 @@ class ResultNames:
             available = False
         return {**counts, "available": available}
 
-    def retry(self):
-        if not self.status()["available"]:
+    def retry(self, origin="all"):
+        self.service.origins.validate(origin, allow_all=True)
+        if not self.status(origin)["available"]:
             raise ValueError("请先配置服务端LLM，现有功能名称可正常使用")
         with self.service.lock:
             self.service.db.execute(
                 "UPDATE result_titles SET state='pending' WHERE state='fallback' AND id IN "
-                "(SELECT title_key FROM result_names JOIN files ON file_id=files.id WHERE deleted=0)"
+                "(SELECT title_key FROM result_names JOIN files ON file_id=files.id WHERE deleted=0"
+                + (" AND files.origin=?" if origin != "all" else "")
+                + ")",
+                (origin,) if origin != "all" else (),
             )
             self.service.db.commit()
         self.wake.set()
-        return self.status()
+        return self.status(origin)
 
     def process_one(self):
         service = self.service

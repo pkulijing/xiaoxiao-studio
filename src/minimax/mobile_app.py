@@ -69,6 +69,11 @@ class DeleteRequest(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=100)
 
 
+class OriginChangeRequest(DeleteRequest):
+    kind: Literal["jobs", "files"]
+    origin: Literal["user", "development"]
+
+
 class ChatTurnRequest(BaseModel):
     id: str
     text: str = Field(min_length=1, max_length=500)
@@ -117,12 +122,12 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     register_quark_routes(app, service)
 
     @app.get("/api/result-names")
-    def result_names():
-        return service.result_names.status()
+    def result_names(origin: Literal["user", "development", "all"] = "user"):
+        return service.result_names.status(origin)
 
     @app.post("/api/result-names/retry")
-    def retry_result_names():
-        return service.result_names.retry()
+    def retry_result_names(origin: Literal["user", "development", "all"] = "user"):
+        return service.result_names.retry(origin)
 
     @app.get("/api/music/capabilities")
     def music_capabilities():
@@ -227,7 +232,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         request._body = bytes(body)
             return await call_next(request)
 
-        result = await response()
+        purpose = request.headers.get("x-minimax-origin", "user")
+        if purpose not in {"user", "development"}:
+            return JSONResponse({"detail": "任务用途无效"}, status_code=422)
+        with service.origins.using(purpose):
+            result = await response()
         if upload_too_large:
             result = JSONResponse({"detail": "上传或请求内容过大"}, status_code=413)
         result.headers["Cache-Control"] = "no-store"
@@ -317,16 +326,21 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         page_size: int = Query(12, ge=1, le=100),
         snapshot: int | None = Query(None, ge=0, le=2**63 - 1),
         workflow: str | None = Query(None, min_length=1, max_length=32),
+        origin: Literal["user", "development", "all"] = "user",
     ):
         if workflow is not None and workflow not in service.WORKFLOWS:
             raise HTTPException(status_code=422, detail="不支持的任务类型")
-        result = service.jobs_page(page, page_size, snapshot, workflow=workflow)
+        result = service.jobs_page(page, page_size, snapshot, workflow=workflow, origin=origin)
         result["jobs"] = [public_job(job) for job in result["jobs"]]
         return result
 
     @app.get("/api/jobs/active")
-    def active_jobs():
-        return {"jobs": [public_job(job) for job in service.active_jobs(visible_only=True)]}
+    def active_jobs(origin: Literal["user", "development", "all"] = "user"):
+        return {
+            "jobs": [
+                public_job(job) for job in service.active_jobs(visible_only=True, origin=origin)
+            ]
+        }
 
     @app.get("/api/jobs/{job_id}")
     def get_job(job_id: str):
@@ -343,6 +357,10 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     def delete_job(job_id: str):
         return service.delete_jobs([job_id])["results"][0]
 
+    @app.post("/api/origins")
+    def change_origins(body: OriginChangeRequest):
+        return service.origins.change(body.kind, body.ids, body.origin)
+
     @app.post("/api/assets/delete")
     def delete_assets(body: DeleteRequest):
         return service.delete_assets(body.ids)
@@ -354,8 +372,9 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         query: str = Query("", max_length=255),
         media_type: Literal["image", "video", "audio"] | None = None,
         source: Literal["input", "output"] | None = None,
+        origin: Literal["user", "development", "all"] = "user",
     ):
-        return service.assets_page(page, page_size, query, media_type, source)
+        return service.assets_page(page, page_size, query, media_type, source, origin)
 
     @app.get("/api/audio/models")
     def audio_models():
@@ -385,8 +404,8 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
             file.file.close()
 
     @app.get("/api/files")
-    def unused_uploads():
-        return {"files": service.unused_uploads()}
+    def unused_uploads(origin: Literal["user", "development", "all"] = "user"):
+        return {"files": service.unused_uploads(origin=origin)}
 
     @app.get("/api/files/{file_id}")
     def file(file_id: str, download: bool = False):

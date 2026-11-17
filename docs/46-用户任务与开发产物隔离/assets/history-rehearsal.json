@@ -1,0 +1,27 @@
+{
+  "database": "read-only backup of production",
+  "real_database_modified": false,
+  "confirmed_tasks": 39,
+  "changes": {
+    "jobs": 39,
+    "files": 213
+  },
+  "apply": {
+    "changed": 252,
+    "unchanged": 0,
+    "undo": false
+  },
+  "repeat": {
+    "changed": 0,
+    "unchanged": 252,
+    "undo": false
+  },
+  "undo": {
+    "changed": 252,
+    "unchanged": 0,
+    "undo": true
+  },
+  "full_database_hashes_restored": true,
+  "tables_checked": 12,
+  "shared_files_preserved": 0
+}

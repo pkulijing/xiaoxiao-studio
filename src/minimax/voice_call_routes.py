@@ -101,7 +101,8 @@ def register_voice_call_routes(app, service):
                         and existing.get("workflow") == "voice_chat"
                     ):
                         payload["type"] = "resume"
-            call, lease = await asyncio.to_thread(service.voice_calls.connect, payload)
+            with service.origins.using(payload.get("origin", "user")):
+                call, lease = await asyncio.to_thread(service.voice_calls.connect, payload)
             state = await asyncio.to_thread(call.configure_audio, stream, lease=lease)
             await send({"type": "input_state", "stream": stream, **state})
 

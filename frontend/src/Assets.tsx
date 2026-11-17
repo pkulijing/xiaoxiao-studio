@@ -1,7 +1,16 @@
 import { useEffect, useId, useRef, useState } from "react";
-import { type DeleteResult, type ImageFile, isAudio, request } from "./api";
+import {
+  type DeleteResult,
+  type ImageFile,
+  isAudio,
+  type Origin,
+  type OriginFilter,
+  type OriginResult,
+  request,
+} from "./api";
 import "./assets.css";
 import { AudioPlayer } from "./AudioPlayer";
+import { OriginOptions, useOriginScope } from "./OriginScope";
 import { ResultNaming } from "./ResultNaming";
 
 export type Asset = ImageFile & {
@@ -32,6 +41,8 @@ export function Assets({
   selectionType = "image",
 }: Props) {
   const selecting = Boolean(onSelect);
+  const { origin, setOrigin } = useOriginScope();
+  const [originResults, setOriginResults] = useState<OriginResult[]>([]);
   const [page, setPage] = useState(1);
   const [query, setQuery] = useState("");
   const [mediaType, setMediaType] = useState("");
@@ -50,14 +61,21 @@ export function Assets({
   const close = useRef(onClose);
   close.current = onClose;
   const id = useId();
+  const deletableSelected = selected.filter((id) =>
+    data?.assets.some(
+      (asset) =>
+        asset.id === id && asset.can_delete && !isAudio(asset) && asset.media_type !== "video/mp4",
+    ),
+  );
 
   useEffect(() => {
     void page;
     void query;
     void source;
     void mediaType;
+    void origin;
     setSelected([]);
-  }, [page, query, source, mediaType]);
+  }, [page, query, source, mediaType, origin]);
   useEffect(() => {
     const visible = new Set(data?.assets.map((asset) => asset.id) ?? []);
     setSelected((old) => {
@@ -122,6 +140,7 @@ export function Assets({
     setLoading(true);
     setLoadError("");
     const params = new URLSearchParams({ page: String(page), page_size: "24" });
+    params.set("origin", origin);
     if (query.trim()) params.set("query", query.trim());
     if (selecting || mediaType) params.set("media_type", selecting ? selectionType : mediaType);
     if (source) params.set("source", source);
@@ -148,7 +167,31 @@ export function Assets({
       current = false;
       controller.abort();
     };
-  }, [page, query, source, mediaType, selecting, selectionType, revision, refresh]);
+  }, [page, query, source, mediaType, selecting, selectionType, revision, refresh, origin]);
+
+  async function moveSelected(next: Origin) {
+    if (busy || !selected.length) return;
+    setBusy(true);
+    setActionError("");
+    try {
+      const result = await request<{ results: OriginResult[] }>("/origins", csrf, {
+        method: "POST",
+        body: JSON.stringify({ kind: "files", ids: selected, origin: next }),
+      });
+      onChanged?.();
+      if (!alive.current) return;
+      setOriginResults(result.results);
+      const moved = new Set(
+        result.results.filter((item) => item.status === "changed").map((item) => item.id),
+      );
+      setSelected((old) => old.filter((item) => !moved.has(item)));
+      setRefresh((value) => value + 1);
+    } catch (error) {
+      if (alive.current) setActionError(error instanceof Error ? error.message : "分类失败");
+    } finally {
+      if (alive.current) setBusy(false);
+    }
+  }
 
   async function select(asset: Asset) {
     if (
@@ -220,8 +263,8 @@ export function Assets({
   async function removeSelected() {
     if (
       busy ||
-      !selected.length ||
-      !window.confirm(`删除所选 ${selected.length} 张图片的电脑副本？此操作不可撤销。`)
+      !deletableSelected.length ||
+      !window.confirm(`删除所选 ${deletableSelected.length} 张图片的电脑副本？此操作不可撤销。`)
     )
       return;
     setBusy(true);
@@ -229,7 +272,7 @@ export function Assets({
     try {
       const result = await request<{ results: DeleteResult[] }>("/assets/delete", csrf, {
         method: "POST",
-        body: JSON.stringify({ ids: selected }),
+        body: JSON.stringify({ ids: deletableSelected }),
       });
       const successes = new Set(
         result.results.filter((item) => item.deleted).map((item) => item.id),
@@ -289,6 +332,19 @@ export function Assets({
         />
       )}
       <div className="assets-filters">
+        <label htmlFor={`${id}-origin`}>
+          资源范围
+          <select
+            id={`${id}-origin`}
+            value={origin}
+            onChange={(event) => {
+              setOrigin(event.target.value as OriginFilter);
+              setPage(1);
+            }}
+          >
+            <OriginOptions />
+          </select>
+        </label>
         <label htmlFor={`${id}-query`}>
           搜索文件名
           <input
@@ -341,6 +397,17 @@ export function Assets({
         <div className="batch-actions">
           <button
             type="button"
+            disabled={busy || loading || !data?.assets.length}
+            onClick={() =>
+              setSelected(
+                data?.assets.filter((asset) => !asset.deleted).map((asset) => asset.id) ?? [],
+              )
+            }
+          >
+            全选当前页资源
+          </button>
+          <button
+            type="button"
             disabled={busy || loading}
             onClick={() =>
               setSelected(
@@ -363,13 +430,39 @@ export function Assets({
           </button>
           <button
             type="button"
-            className="danger"
             disabled={busy || loading || !selected.length}
+            onClick={() => void moveSelected("development")}
+          >
+            移到开发测试
+          </button>
+          <button
+            type="button"
+            disabled={busy || loading || !selected.length}
+            onClick={() => void moveSelected("user")}
+          >
+            移到我的资源
+          </button>
+          <button
+            type="button"
+            className="danger"
+            disabled={busy || loading || !deletableSelected.length}
             onClick={() => void removeSelected()}
           >
-            删除所选图片（{selected.length}）
+            删除所选图片（{deletableSelected.length}）
           </button>
         </div>
+      )}
+      {originResults.length > 0 && (
+        <section className="notice" aria-label="资源分类结果">
+          <ul>
+            {originResults.map((item) => (
+              <li key={item.id}>
+                {item.id}：
+                {item.status === "changed" ? "分类已更新" : `未更新 · ${item.error || "请重试"}`}
+              </li>
+            ))}
+          </ul>
+        </section>
       )}
       {results.length > 0 && (
         <section className="notice" aria-label="图片删除结果">
@@ -408,13 +501,13 @@ export function Assets({
               const available = asset.available && !asset.deleted;
               return (
                 <article className="asset-card" key={asset.id}>
-                  {!selecting && !isAudio(asset) && asset.media_type !== "video/mp4" && (
+                  {!selecting && (
                     <label className="check" htmlFor={`${id}-${asset.id}`}>
                       <input
                         id={`${id}-${asset.id}`}
                         type="checkbox"
                         aria-label={`勾选 ${asset.name}`}
-                        disabled={busy || !asset.can_delete || asset.deleted}
+                        disabled={busy || asset.deleted}
                         checked={selected.includes(asset.id)}
                         onChange={(event) =>
                           setSelected((old) =>
@@ -424,7 +517,7 @@ export function Assets({
                           )
                         }
                       />
-                      选择图片
+                      选择资源
                     </label>
                   )}
                   {available ? (
@@ -454,6 +547,7 @@ export function Assets({
                   )}
                   <h3>{asset.name}</h3>
                   <p>
+                    {asset.origin === "development" ? "开发测试 · " : "我的 · "}
                     {asset.source === "input" ? "上传" : "生成"}
                     {!isAudio(asset) && ` · ${asset.width} × ${asset.height}`}
                     {asset.duration != null ? ` · ${asset.duration} 秒` : ""}

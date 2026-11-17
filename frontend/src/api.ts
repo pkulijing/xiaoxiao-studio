@@ -1,3 +1,10 @@
+export type Origin = "user" | "development";
+export type OriginFilter = Origin | "all";
+export type OriginResult = { id: string; status: "changed" | "failed"; error?: string | null };
+export function submissionOrigin(): Origin {
+  return sessionStorage.getItem("minimax.origin") === "development" ? "development" : "user";
+}
+
 export type Workflow =
   | "moss"
   | "h3_image"
@@ -15,6 +22,7 @@ export type Workflow =
   | "voice_convert";
 export type EditModel = "qwen" | "moss" | "h3_image";
 export type ImageFile = {
+  origin?: Origin;
   id: string;
   name: string;
   name_pending?: boolean;
@@ -27,6 +35,7 @@ export type ImageFile = {
   channels?: number | null;
 };
 export type Job = {
+  origin?: Origin;
   progress?: {
     phase: string;
     value: number | null;
@@ -147,6 +156,7 @@ export async function request<T>(
   options: RequestInit = {},
 ): Promise<T> {
   const headers = new Headers(options.headers);
+  if (submissionOrigin() === "development") headers.set("X-MiniMax-Origin", "development");
   if (token) headers.set("X-CSRF-Token", token);
   if (typeof options.body === "string") headers.set("Content-Type", "application/json");
   const response = await fetch(`/api${path}`, { ...options, headers, credentials: "same-origin" });

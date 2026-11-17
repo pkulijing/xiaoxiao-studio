@@ -1,6 +1,5 @@
 """单活动数字人聊天会话；模型跨轮驻留，轮次与结果持久化。"""
 
-import json
 import math
 import shutil
 import tempfile
@@ -167,10 +166,7 @@ class AvatarChat:
                 "error": None,
                 "graph": {},
             }
-            service.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (job_id, json.dumps(job, ensure_ascii=False), "running"),
-            )
+            service.origins.insert_job(job)
             service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, picture["id"], "inputs"))
             if reference:
                 service.db.execute(

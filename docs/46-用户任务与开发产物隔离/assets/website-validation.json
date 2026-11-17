@@ -1,0 +1,49 @@
+{
+  "url": "http://127.0.0.1:8196",
+  "server": "real FastAPI with production frontend build; FakeComfy; isolated temporary SQLite and media fixtures",
+  "production_database_modified": false,
+  "model_inference": false,
+  "fixtures": {
+    "origins": [
+      "user",
+      "development"
+    ],
+    "media": [
+      "image/png",
+      "audio/wav",
+      "video/mp4"
+    ],
+    "jobs_per_origin": 3,
+    "assets_per_origin": 3
+  },
+  "checks": {
+    "default_user_jobs": 3,
+    "development_jobs": 3,
+    "all_jobs": 6,
+    "default_user_assets": 3,
+    "development_assets": 3,
+    "all_assets": 6,
+    "all_audio_assets": 2,
+    "task_move_to_user_and_back": true,
+    "image_picker_user": 1,
+    "image_picker_development": 1,
+    "development_mode_default": "development",
+    "development_banner": true,
+    "development_mode_exit": true,
+    "out_of_viewport_elements": 0,
+    "script_errors": 0
+  },
+  "browser": {
+    "requested_mobile_width": 390,
+    "effective_css_width": 312,
+    "device_pixel_ratio": 1.25,
+    "screenshot_limitation": "Browser zoom produces cropped screenshots; layout bounds and interactions were independently verified."
+  },
+  "console_limitations": [
+    "Existing missing favicon 404",
+    "Invalid fixture audio/video deliberately not used for playback validation"
+  ],
+  "coverage_limitations": [
+    "This feature does not modify inference or codecs; real model generation and audio/video playback were not repeated."
+  ]
+}

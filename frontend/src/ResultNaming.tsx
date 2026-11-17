@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { request } from "./api";
+import { useOriginScope } from "./OriginScope";
 
 type NamingStatus = {
   total: number;
@@ -19,7 +20,10 @@ export function ResultNaming({
   onChanged: () => void;
   revision?: number;
 }) {
-  const [status, setStatus] = useState<NamingStatus | null>(null);
+  const { origin } = useOriginScope();
+  const [value, setStatus] = useState<NamingStatus | null>(null);
+  const [statusOrigin, setStatusOrigin] = useState(origin);
+  const status = statusOrigin === origin ? value : null;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [loadError, setLoadError] = useState("");
@@ -28,20 +32,35 @@ export function ResultNaming({
   const changed = useRef(onChanged);
   const previous = useRef("");
   const version = useRef(0);
+  const scope = useRef(origin);
+  const query = origin === "user" ? "" : `?origin=${origin}`;
   changed.current = onChanged;
 
-  const apply = useCallback((value: NamingStatus) => {
-    if (typeof value.total !== "number" || typeof value.pending !== "number") {
-      throw new Error("结果命名状态暂不可用");
-    }
-    const signature = JSON.stringify(value);
-    if (previous.current && signature !== previous.current) changed.current();
-    previous.current = signature;
-    setStatus(value);
-  }, []);
+  const apply = useCallback(
+    (value: NamingStatus) => {
+      if (typeof value.total !== "number" || typeof value.pending !== "number") {
+        throw new Error("结果命名状态暂不可用");
+      }
+      const signature = JSON.stringify(value);
+      if (previous.current && signature !== previous.current) changed.current();
+      previous.current = signature;
+      setStatus(value);
+      setStatusOrigin(origin);
+    },
+    [origin],
+  );
 
   useEffect(() => {
     void revision;
+    if (scope.current !== origin) {
+      scope.current = origin;
+      previous.current = "";
+      setStatus(null);
+      setError("");
+      setLoadError("");
+    }
+    // 替换控制器会取消旧补名请求，同时结束它持有的忙碌状态。
+    setBusy(false);
     alive.current = true;
     const abort = new AbortController();
     controller.current = abort;
@@ -50,7 +69,9 @@ export function ResultNaming({
     async function load() {
       const token = ++version.current;
       try {
-        const value = await request<NamingStatus>("/result-names", null, { signal: abort.signal });
+        const value = await request<NamingStatus>(`/result-names${query}`, null, {
+          signal: abort.signal,
+        });
         if (current && token === version.current) {
           apply(value);
           setLoadError("");
@@ -68,26 +89,28 @@ export function ResultNaming({
       abort.abort();
       clearTimeout(timer);
     };
-  }, [revision, apply]);
+  }, [revision, apply, origin, query]);
 
   async function retry() {
     if (busy) return;
     const token = ++version.current;
     setBusy(true);
     setError("");
+    const abort = controller.current;
     try {
-      const value = await request<NamingStatus>("/result-names/retry", csrf, {
+      const value = await request<NamingStatus>(`/result-names/retry${query}`, csrf, {
         method: "POST",
-        signal: controller.current?.signal,
+        signal: abort?.signal,
       });
-      if (alive.current && token === version.current) {
+      if (alive.current && controller.current === abort && token === version.current) {
         apply(value);
         changed.current();
       }
     } catch (cause) {
-      if (alive.current) setError(cause instanceof Error ? cause.message : "补名暂不可用");
+      if (alive.current && controller.current === abort)
+        setError(cause instanceof Error ? cause.message : "补名暂不可用");
     } finally {
-      if (alive.current) setBusy(false);
+      if (alive.current && controller.current === abort) setBusy(false);
     }
   }
 

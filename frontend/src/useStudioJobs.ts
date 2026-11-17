@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type Job, request, type Workflow } from "./api";
+import { ApiError, type Job, type OriginFilter, request, type Workflow } from "./api";
 
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 type HistoryPage = { jobs: Job[]; total: number; page: number; snapshot: number };
@@ -11,11 +11,13 @@ export function useStudioJobs(
   onFilesChanged: () => void,
   historyEnabled: boolean,
   workflow: Workflow | null = null,
+  origin: OriginFilter = "user",
 ) {
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [paging, setPaging] = useState({ workflow, page: 1 });
-  const page = paging.workflow === workflow ? paging.page : 1;
-  const setPage = useCallback((page: number) => setPaging({ workflow, page }), [workflow]);
+  const scope = `${workflow ?? "all"}:${origin}`;
+  const [paging, setPaging] = useState({ scope, page: 1 });
+  const page = paging.scope === scope ? paging.page : 1;
+  const setPage = useCallback((page: number) => setPaging({ scope, page }), [scope]);
   const [loadedWorkflow, setLoadedWorkflow] = useState<Workflow | null | undefined>(undefined);
   const [total, setTotal] = useState(0);
   const [revision, setRevision] = useState(0);
@@ -26,6 +28,10 @@ export function useStudioJobs(
   const snapshotWorkflow = useRef(workflow);
   const currentWorkflow = useRef(workflow);
   currentWorkflow.current = workflow;
+  const currentOrigin = useRef(origin);
+  currentOrigin.current = origin;
+  const snapshotOrigin = useRef(origin);
+  const [loadedOrigin, setLoadedOrigin] = useState<OriginFilter | undefined>(undefined);
   const tracked = useRef(new Set<string>());
   const updates = useRef(new Map<string, Job>());
   const hidden = useRef(new Set<string>());
@@ -34,6 +40,8 @@ export function useStudioJobs(
   callbacks.current = { pendingId, onConfirmed, onFilesChanged };
 
   const rememberJob = useCallback((job: Job) => {
+    if (currentOrigin.current !== "all" && (job.origin ?? "user") !== currentOrigin.current)
+      return job;
     // 文件删除不可逆；迟到的历史、补查或提交响应不能恢复预览。
     job = {
       ...job,
@@ -87,7 +95,13 @@ export function useStudioJobs(
       setJobs((old) =>
         old
           .map((item) => (item.id === current.id ? current : item))
-          .filter((item) => !item.hidden && !hidden.current.has(item.id)),
+          .filter(
+            (item) =>
+              !item.hidden &&
+              !hidden.current.has(item.id) &&
+              (currentOrigin.current === "all" ||
+                (item.origin ?? "user") === currentOrigin.current),
+          ),
       );
     },
     [rememberJob],
@@ -124,12 +138,19 @@ export function useStudioJobs(
 
   useEffect(() => {
     void revision;
-    if (snapshotWorkflow.current !== workflow) {
+    if (snapshotWorkflow.current !== workflow || snapshotOrigin.current !== origin) {
+      if (snapshotOrigin.current !== origin) {
+        tracked.current.clear();
+        updates.current.clear();
+        setJobs([]);
+      }
       snapshot.current = null;
       snapshotWorkflow.current = workflow;
+      snapshotOrigin.current = origin;
       setHasNew(false);
       setLoadedWorkflow(undefined);
-      setPaging({ workflow, page: 1 });
+      setLoadedOrigin(undefined);
+      setPaging({ scope, page: 1 });
     }
     if (!authenticated || !historyEnabled) return;
     const controller = new AbortController();
@@ -138,8 +159,12 @@ export function useStudioJobs(
     setError("");
     const params = new URLSearchParams({ page: String(page), page_size: "12" });
     if (workflow) params.set("workflow", workflow);
+    if (origin !== "user") params.set("origin", origin);
     if (snapshot.current != null) params.set("snapshot", String(snapshot.current));
-    const path = page === 1 && snapshot.current == null && !workflow ? "/jobs" : `/jobs?${params}`;
+    const path =
+      page === 1 && snapshot.current == null && !workflow && origin === "user"
+        ? "/jobs"
+        : `/jobs?${params}`;
     void request<HistoryPage>(path, null, { signal: controller.signal })
       .then((result) => {
         if (!live) return;
@@ -150,8 +175,15 @@ export function useStudioJobs(
           return;
         }
         setTotal(result.total);
-        setJobs(result.jobs.map(rememberJob).filter((item) => !item.hidden));
+        setJobs(
+          result.jobs
+            .map(rememberJob)
+            .filter(
+              (item) => !item.hidden && (origin === "all" || (item.origin ?? "user") === origin),
+            ),
+        );
         setLoadedWorkflow(workflow);
+        setLoadedOrigin(origin);
       })
       .catch((cause) => {
         if (live) setError(cause instanceof Error ? cause.message : "历史加载失败");
@@ -163,7 +195,17 @@ export function useStudioJobs(
       live = false;
       controller.abort();
     };
-  }, [authenticated, historyEnabled, page, revision, rememberJob, workflow, setPage]);
+  }, [
+    authenticated,
+    historyEnabled,
+    page,
+    revision,
+    rememberJob,
+    workflow,
+    setPage,
+    origin,
+    scope,
+  ]);
 
   useEffect(() => {
     if (!authenticated) {
@@ -184,11 +226,16 @@ export function useStudioJobs(
       controller = new AbortController();
       const signal = controller.signal;
       try {
-        const result = await request<{ jobs: Job[] }>("/jobs/active", null, { signal });
+        const result = await request<{ jobs: Job[] }>(
+          origin === "user" ? "/jobs/active" : `/jobs/active?origin=${origin}`,
+          null,
+          { signal },
+        );
         if (!live || signal.aborted) return;
         setError("");
         const active = new Set(result.jobs.map((job) => job.id));
         for (const job of result.jobs) {
+          if (origin !== "all" && (job.origin ?? "user") !== origin) continue;
           if (hidden.current.has(job.id) || job.hidden) continue;
           if (
             !updates.current.has(job.id) &&
@@ -244,13 +291,13 @@ export function useStudioJobs(
       window.clearInterval(liveTimer);
       document.removeEventListener("visibilitychange", visibility);
     };
-  }, [authenticated, updateJob]);
+  }, [authenticated, updateJob, origin]);
 
   return {
-    jobs: loadedWorkflow === workflow ? jobs : [],
+    jobs: loadedWorkflow === workflow && loadedOrigin === origin ? jobs : [],
     page,
     setPage,
-    total: loadedWorkflow === workflow ? total : 0,
+    total: loadedWorkflow === workflow && loadedOrigin === origin ? total : 0,
     loading,
     error,
     hasNew,

@@ -6,12 +6,14 @@ import type { Job, Workflow } from "./api";
 
 beforeEach(() => {
   localStorage.clear();
+  sessionStorage.clear();
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
   vi.spyOn(window, "scrollTo").mockImplementation(() => {});
 });
 afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
+  sessionStorage.clear();
 });
 
 function mockHistory() {
@@ -55,6 +57,70 @@ function mockHistory() {
     return Response.json({ detail: "not found" }, { status: 404 });
   });
 }
+
+it("网站默认我的任务，来源切换同步到素材入口并能批量纠正任务分类", async () => {
+  const api = mockHistory();
+  const fallback = api.getMockImplementation();
+  let moved = false;
+  api.mockImplementation(async (url, options) => {
+    const path = new URL(String(url), "http://test");
+    if (path.pathname === "/api/origins") {
+      moved = true;
+      return Response.json({ results: [{ id: "sample", status: "changed" }] });
+    }
+    if (path.pathname === "/api/assets")
+      return Response.json({ assets: [], total: 0, page: 1, page_size: 24 });
+    if (path.pathname === "/api/jobs") {
+      const origin = path.searchParams.get("origin") ?? "user";
+      const jobs =
+        origin === "development" && !moved
+          ? [
+              {
+                id: "sample",
+                origin: "development",
+                workflow: "moss",
+                status: "completed",
+                prompt: "开发样例",
+                seed: 1,
+                created_at: "2026-11-17",
+                inputs: [],
+                outputs: [],
+                error: null,
+              },
+            ]
+          : [];
+      return Response.json({ jobs, total: jobs.length, page: 1, snapshot: 2 });
+    }
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  render(<App />);
+  const scope = await screen.findByLabelText("任务范围");
+  expect(scope).toHaveValue("user");
+  expect(screen.queryByText("开发样例")).not.toBeInTheDocument();
+  await userEvent.selectOptions(scope, "development");
+  await userEvent.click(await screen.findByRole("checkbox", { name: "勾选作业 sample" }));
+  await userEvent.click(screen.getByRole("button", { name: "移到我的任务" }));
+  await screen.findByText("sample：分类已更新");
+  const change = api.mock.calls.find(([url]) => url === "/api/origins");
+  expect(JSON.parse(String(change?.[1]?.body))).toEqual({
+    kind: "jobs",
+    ids: ["sample"],
+    origin: "user",
+  });
+  await userEvent.click(screen.getByRole("button", { name: "资产库" }));
+  expect(await screen.findByLabelText("资源范围")).toHaveValue("development");
+});
+
+it("开发验收模式显著提示且默认看开发测试", async () => {
+  const api = mockHistory();
+  sessionStorage.setItem("minimax.origin", "development");
+  render(<App />);
+  expect(await screen.findByText(/开发测试模式：/)).toBeVisible();
+  expect(screen.getByLabelText("任务范围")).toHaveValue("development");
+  await waitFor(() =>
+    expect(api.mock.calls.some(([url]) => String(url).includes("origin=development"))).toBe(true),
+  );
+});
 
 it("各功能只展示自己的历史，全部工作汇总所有功能并清除跨范围勾选", async () => {
   const api = mockHistory();

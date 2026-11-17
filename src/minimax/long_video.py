@@ -1,6 +1,5 @@
 """持久化分镜任务；单段计算复用既有 ComfyUI 原生 H3 图。"""
 
-import json
 import re
 import secrets
 import subprocess
@@ -88,10 +87,7 @@ class LongVideo:
                 "error": None,
                 "graph": {},
             }
-            service.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (job_id, json.dumps(job, ensure_ascii=False), "submitting"),
-            )
+            service.origins.insert_job(job)
             service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, picture["id"], "inputs"))
             service.db.commit()
             return self.start(job)
@@ -193,7 +189,9 @@ class LongVideo:
     def register(self, job, relative, seconds=None):
         service = self.service
         path = service._path({"kind": "output", "path": relative})
-        file = service._register("output", relative, 0, 0, "video/mp4")
+        file = service._register(
+            "output", relative, 0, 0, "video/mp4", origin=service.origins.job_origin(job["id"])
+        )
         service.db.execute(
             "INSERT OR IGNORE INTO refs VALUES(?,?,?)", (job["id"], file["id"], "outputs")
         )

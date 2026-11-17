@@ -1,6 +1,5 @@
 """主站本地对口型任务，复用隔离 worker 并持久化主站媒体归属。"""
 
-import json
 import math
 import shutil
 import tempfile
@@ -134,10 +133,7 @@ class MobileLipSync:
                 "outputs": [],
                 "graph": {},
             }
-            service.db.execute(
-                "INSERT INTO jobs(id,body,status) VALUES(?,?,?)",
-                (job_id, json.dumps(job, ensure_ascii=False), job["status"]),
-            )
+            service.origins.insert_job(job)
             for file_id in (picture_id, audio_id):
                 service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
             service.db.commit()

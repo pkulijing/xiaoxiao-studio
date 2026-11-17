@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./AudioPlayer";
-import { ApiError, type ImageFile, isAudio, type Job, request } from "./api";
+import { ApiError, type ImageFile, isAudio, type Job, request, submissionOrigin } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LlmUsageDetails } from "./LlmUsage";
@@ -345,6 +345,7 @@ export function VoiceCall({
                 }
               : {
                   type: "start",
+                  origin: submissionOrigin(),
                   audio_protocol: 2,
                   audio_stream: upload.stream,
                   id: identifier,

@@ -20,7 +20,22 @@ class FakeXHR {
   }
 }
 beforeEach(() => vi.stubGlobal("XMLHttpRequest", FakeXHR));
-afterEach(() => vi.unstubAllGlobals());
+afterEach(() => {
+  vi.unstubAllGlobals();
+  sessionStorage.clear();
+});
+it("开发验收的大音频上传保留开发来源", async () => {
+  sessionStorage.setItem("minimax.origin", "development");
+  const promise = uploadAudioSource(
+    new File([], "sample.wav"),
+    "csrf",
+    new AbortController().signal,
+    vi.fn(),
+  );
+  expect(FakeXHR.latest.setRequestHeader).toHaveBeenCalledWith("X-MiniMax-Origin", "development");
+  FakeXHR.latest.onload?.();
+  await expect(promise).resolves.toMatchObject({ id: "long" });
+});
 it("上传原文件到独立入口，保留 CSRF、进度以及弱网超时", async () => {
   const progress = vi.fn();
   const file = new File(["audio"], "long.mp3");
