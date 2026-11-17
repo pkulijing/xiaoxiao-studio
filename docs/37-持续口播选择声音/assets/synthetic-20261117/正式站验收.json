@@ -1,0 +1,58 @@
+{
+  "id": "27836d2f-4112-444e-aaea-6206c9c0694a",
+  "workflow": "live_avatar",
+  "prompt": "这是一段使用全新合成人像和合成参考声音的正式站验收口播。现在可以直接选择已有声音，生成多句话并连续播放。",
+  "voice_mode": "reference",
+  "target_id": "c3ac93ff-6e95-4f9b-aaf4-6556cd419c1e",
+  "reference_id": "0656c713-a07b-4e08-a0d5-f6b4b8137207",
+  "reference_text": "你好，我是用于功能验收的虚构数字人。接下来会使用同一个合成声音完成持续口播测试。",
+  "instruct": "",
+  "status": "completed",
+  "live_phase": "completed",
+  "audio_model": "breeze2",
+  "live_video_model": "soulx_lite",
+  "sentence_count": 2,
+  "seconds": 8.72,
+  "first_chunk_seconds": 61.70290450984612,
+  "elapsed_seconds": 66.29179429309443,
+  "live_chunks": [
+    {
+      "index": 0,
+      "file_id": "12b74dc1-4701-4316-a295-79fa833b16c2",
+      "seconds": 2.88,
+      "ready_after_seconds": 61.70290450984612,
+      "compute_seconds": 21.602643858175725,
+      "export_seconds": 0.2956250752322376
+    },
+    {
+      "index": 1,
+      "file_id": "362d9f9e-1436-4416-9814-48d29f7e53b3",
+      "seconds": 2.88,
+      "ready_after_seconds": 64.1959339492023,
+      "compute_seconds": 0.7504313550889492,
+      "export_seconds": 0.24052928620949388
+    },
+    {
+      "index": 2,
+      "file_id": "2ee7b80a-f967-49c0-8d01-03ef72300db3",
+      "seconds": 2.88,
+      "ready_after_seconds": 65.17805188382044,
+      "compute_seconds": 0.749392184894532,
+      "export_seconds": 0.23224662290886045
+    },
+    {
+      "index": 3,
+      "file_id": "058006d1-fadb-4261-acb4-15020d33468f",
+      "seconds": 0.08,
+      "ready_after_seconds": 65.58592419791967,
+      "compute_seconds": 0.22307235840708017,
+      "export_seconds": 0.14794127689674497
+    }
+  ],
+  "final_id": "cd85aeff-8e6a-4b50-9413-5d225e3325a6",
+  "error": null,
+  "website": "http://localhost:8189/",
+  "synthetic_inputs_only": true,
+  "playback_completed": true,
+  "playback_waits": 0
+}
