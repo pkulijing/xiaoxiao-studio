@@ -1,0 +1,73 @@
+{
+  "website_ready": true,
+  "working_directory": "/home/jing/Developer/minimax",
+  "temporary_override_removed": true,
+  "database_identical_before_after": true,
+  "tables": {
+    "files": {
+      "rows": 1203,
+      "sha256": "043e91dcc923e7889f411f8f02731ddae8e039b48f482867e2d7655535f4c21a"
+    },
+    "jobs": {
+      "rows": 527,
+      "sha256": "5c482b525e6711cc90c100b7e27e908ed63702b6a9d1db8c77cb049eca306d66"
+    },
+    "refs": {
+      "rows": 1329,
+      "sha256": "a067ad97eceba3dbd5b687ad3fe122498440e4b860ee66384543db009a806669"
+    },
+    "result_name_counters": {
+      "rows": 17,
+      "sha256": "efb72aeedfbf157e4b85533632ee6e4f79a8fd128d45a2557b2cfeb44a39ae10"
+    },
+    "result_names": {
+      "rows": 288,
+      "sha256": "25e58370586fb59c91e43ef4a447b76cd810c71ad5d0953d9cb0e91e22268032"
+    },
+    "result_titles": {
+      "rows": 249,
+      "sha256": "224c9aa4e5ed6a2c67c70c281c0ff1375e5721fe924783f9d75b390dc6420ef6"
+    },
+    "sessions": {
+      "rows": 86,
+      "sha256": "5f80f432fbc479ac6711f8f58515852fa6307e35c595abcacee18117fb46d0cf"
+    },
+    "settings": {
+      "rows": 1,
+      "sha256": "36e8cb06fe04257c6ee4c5c9a52ba8ffaaa3462285c9e838a4fc5689cd3df0a6"
+    },
+    "transcripts": {
+      "rows": 17,
+      "sha256": "8a3e7fa69dcb53a6777f9bc7fd422040f971e824c28e750f0a9f8980bdcb860d"
+    },
+    "voice_input_packets": {
+      "rows": 6054,
+      "sha256": "ecf8963ec92177a1436133f2285a04e2a0e299446e3b57f578d7f24bc2f0f431"
+    },
+    "voice_input_streams": {
+      "rows": 4,
+      "sha256": "e90a5a76e91bd0cea806b34e818cd950cfa73ecf17ac41a7b6ba8451d1086216"
+    },
+    "voice_input_totals": {
+      "rows": 4,
+      "sha256": "212cecd5b651b60521df032d8ff861c67cd1b61215088a62d67685ba567ef492"
+    }
+  },
+  "website_verification": {
+    "name": "图片_MOSS生图_雨夜咖啡馆霓虹倒影_133.png",
+    "download_name": "图片_MOSS生图_雨夜咖啡馆霓虹倒影_133.png",
+    "download_bytes": 994218,
+    "sha256": "ecf477132d41aaa55ae157a88bd0ad1bd1f17a68889b87bdbe327e63812e8636",
+    "range_status": 206,
+    "refresh_name_stable": true,
+    "status": {
+      "total": 288,
+      "titled": 271,
+      "pending": 0,
+      "fallback": 0,
+      "without_prompt": 17,
+      "available": true
+    },
+    "script_errors": []
+  }
+}

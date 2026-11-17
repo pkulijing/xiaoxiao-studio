@@ -24,9 +24,13 @@
 
 ## 部署与归档状态
 
-已将现有 `minimax-mobile.service` 通过独立临时 `round41.conf` 切到本轮工作树，正式网站已可使用命名功能；继续复用原数据库、口令、端口和唯一 ComfyUI 实例。临时 override 位于 `/run/user/1000/systemd/user/minimax-mobile.service.d/round41.conf`，未覆盖其他配置。
+功能与设计归档已快进合入本地 `master`，补丁核对等价，无历史改写。第41轮归入「本地推理链路」，开发树已根据 Epic 结构完整重建。
 
-主工作树原有 `models/.gitignore` 修改和 `.codex-attachments/` 保留原样。开发树归属已建议加入「本地推理链路」，等待作者确认；本轮代码仍在独立分支，尚未合入主分支。主线合入后需撤销本轮临时 override 并切回主 checkout，再验证网站名称稳定。
+现有 `minimax-mobile.service` 已从主 checkout 启动，已移除本轮临时 `round41.conf`，其他服务配置保持原样。继续复用原数据库、口令、端口和唯一 ComfyUI 实例，切换前后12张表的行数与完整内容指纹一致。
+
+主目录网站重新登录后，资产搜索、实际下载名称、文件内容 SHA-256、Range 206 和刷新稳定性通过。收尾验收时共288个结果、271个内容标题、17个无文字结果，待处理与失败均为0，见 [主目录部署验收](assets/main-deployment.json)。
+
+主工作树原有 `models/.gitignore` 修改和 `.codex-attachments/` 保留原样。仓库没有配置远端，未执行推送。
 
 ## 局限与后续
 
