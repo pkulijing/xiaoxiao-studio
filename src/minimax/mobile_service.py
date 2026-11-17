@@ -84,6 +84,23 @@ class MobileGateway:
 class MobileService:
     MAX_AUDIO_SOURCE_BYTES = 200 * 1024 * 1024
 
+    WORKFLOWS = {
+        "moss",
+        "h3_image",
+        "qwen",
+        "i2i",
+        "i2v",
+        "video_head_swap",
+        "tts",
+        "voice_convert",
+        "voice_chat",
+        "avatar_chat",
+        "live_avatar",
+        "long_video",
+        "lip_sync",
+        "music",
+    }
+
     ACTIVE = {"submitting", "queued", "running", "unknown"}
 
     def __init__(self, config: MobileConfig, gateway=None):
@@ -477,19 +494,28 @@ class MobileService:
             raise ValueError("每页数量必须在 1 到 100 之间")
         return min(page, max(1, (total + page_size - 1) // page_size))
 
-    def jobs_page(self, page=1, page_size=12, snapshot=None):
+    def jobs_page(self, page=1, page_size=12, snapshot=None, *, workflow=None):
+        if workflow is not None and (
+            not isinstance(workflow, str) or workflow not in self.WORKFLOWS
+        ):
+            raise ValueError("不支持的任务类型")
         with self.lock:
             if snapshot is None:
                 snapshot = self.db.execute("SELECT COALESCE(MAX(rowid),0) FROM jobs").fetchone()[0]
             if not isinstance(snapshot, int) or not 0 <= snapshot <= 2**63 - 1:
                 raise ValueError("历史快照无效")
-            total = self.db.execute(
-                "SELECT COUNT(*) FROM jobs WHERE hidden=0 AND rowid<=?", (snapshot,)
-            ).fetchone()[0]
+            clauses, values = ["hidden=0", "rowid<=?"], [snapshot]
+            if workflow is not None:
+                clauses.append("json_extract(body, '$.workflow')=?")
+                values.append(workflow)
+            where = " AND ".join(clauses)
+            total = self.db.execute(f"SELECT COUNT(*) FROM jobs WHERE {where}", values).fetchone()[
+                0
+            ]
             page = self._page(total, page, page_size)
             rows = self.db.execute(
-                "SELECT id FROM jobs WHERE hidden=0 AND rowid<=? ORDER BY rowid DESC LIMIT ? OFFSET ?",
-                (snapshot, page_size, (page - 1) * page_size),
+                f"SELECT id FROM jobs WHERE {where} ORDER BY rowid DESC LIMIT ? OFFSET ?",
+                (*values, page_size, (page - 1) * page_size),
             ).fetchall()
             return {
                 "jobs": [self.get_job(row["id"]) for row in rows],
@@ -607,23 +633,7 @@ class MobileService:
             if not isinstance(payload.get("id"), str) or str(UUID(payload["id"])) != payload["id"]:
                 raise ValueError("任务ID格式无效")
             workflow = payload.get("workflow")
-            allowed = {
-                "moss",
-                "h3_image",
-                "qwen",
-                "i2i",
-                "i2v",
-                "video_head_swap",
-                "tts",
-                "voice_convert",
-                "voice_chat",
-                "avatar_chat",
-                "live_avatar",
-                "long_video",
-                "lip_sync",
-                "music",
-            }
-            if not isinstance(workflow, str) or workflow not in allowed:
+            if not isinstance(workflow, str) or workflow not in self.WORKFLOWS:
                 raise ValueError("不支持的任务类型")
             image_workflows = {"moss", "h3_image", "qwen", "i2i", "i2v", "video_head_swap"}
             if workflow in image_workflows:

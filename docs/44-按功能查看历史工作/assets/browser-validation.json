@@ -1,0 +1,92 @@
+{
+  "environment": "isolated temporary SQLite, real FastAPI and production build",
+  "viewports": [
+    "1440x1000",
+    "390x844"
+  ],
+  "totalJobs": 22,
+  "voiceChatJobs": 15,
+  "checks": [
+    "feature filters",
+    "voice composition subfunctions",
+    "filtered pagination 12+3",
+    "all-work pagination 12+10",
+    "continue conversation navigation without starting microphone",
+    "mobile navigation and no horizontal overflow"
+  ],
+  "pageErrors": [],
+  "responses": [
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=moss",
+      "total": 2,
+      "page": 1,
+      "count": 2
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=i2i",
+      "total": 1,
+      "page": 1,
+      "count": 1
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=tts",
+      "total": 2,
+      "page": 1,
+      "count": 2
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=voice_convert",
+      "total": 1,
+      "page": 1,
+      "count": 1
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=voice_chat",
+      "total": 15,
+      "page": 1,
+      "count": 12
+    },
+    {
+      "url": "/api/jobs?page=2&page_size=12&workflow=voice_chat&snapshot=22",
+      "total": 15,
+      "page": 2,
+      "count": 3
+    },
+    {
+      "url": "/api/jobs",
+      "total": 22,
+      "page": 1,
+      "count": 12
+    },
+    {
+      "url": "/api/jobs?page=2&page_size=12&snapshot=22",
+      "total": 22,
+      "page": 2,
+      "count": 10
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&snapshot=22",
+      "total": 22,
+      "page": 1,
+      "count": 12
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=voice_chat",
+      "total": 15,
+      "page": 1,
+      "count": 12
+    },
+    {
+      "url": "/api/jobs?page=1&page_size=12&workflow=voice_chat&snapshot=22",
+      "total": 15,
+      "page": 1,
+      "count": 12
+    },
+    {
+      "url": "/api/jobs",
+      "total": 22,
+      "page": 1,
+      "count": 12
+    }
+  ]
+}

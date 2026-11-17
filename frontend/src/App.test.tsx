@@ -276,7 +276,7 @@ it("长视频优先展示完整合并成片并标注总时长", async () => {
     duration: 10,
   };
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs" && !options?.method)
+    if (String(url).split("?")[0] === "/api/jobs" && !options?.method)
       return historyResponse({
         jobs: [
           {
@@ -624,7 +624,8 @@ it("会话过期的 401 会显示登录入口", async () => {
   const api = mockApi();
   const fallback = api.getMockImplementation();
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs") return Response.json({ detail: "请重新登录" }, { status: 401 });
+    if (String(url).split("?")[0] === "/api/jobs")
+      return Response.json({ detail: "请重新登录" }, { status: 401 });
     if (fallback) return fallback(url, options);
     throw new Error("缺少 mock");
   });
@@ -683,7 +684,7 @@ it("按 ID 确认原任务后解除待核对状态且不重复提交", async () 
         created_at: "2026-11-03T10:00:00Z",
         error: null,
       });
-    if (url === "/api/jobs")
+    if (String(url).split("?")[0] === "/api/jobs")
       return historyResponse({
         jobs: [
           {
@@ -733,7 +734,7 @@ it("刷新恢复作品，提供下载，删除前确认且显示逐项失败", a
   const api = mockApi();
   const fallback = api.getMockImplementation();
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs") return historyResponse({ jobs: [job] });
+    if (String(url).split("?")[0] === "/api/jobs") return historyResponse({ jobs: [job] });
     if (url === "/api/jobs/job/files")
       return Response.json({
         deleted: false,
@@ -956,7 +957,9 @@ it("提交中连续点击只发一次请求，卸载清理轮询和正在进行�
       }),
     ),
   );
-  const query = api.mock.calls.find(([url, options]) => url === "/api/jobs" && !options?.method);
+  const query = api.mock.calls.find(
+    ([url, options]) => String(url).split("?")[0] === "/api/jobs" && !options?.method,
+  );
   view.unmount();
   expect(clear).toHaveBeenCalled();
   expect(query?.[1]?.signal?.aborted).toBe(true);
@@ -1082,7 +1085,7 @@ it("图片编辑历史显示 MOSS 引擎，旧历史缺少引擎时显示千问"
   const api = mockApi();
   const fallback = api.getMockImplementation();
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs" && !options?.method)
+    if (String(url).split("?")[0] === "/api/jobs" && !options?.method)
       return historyResponse({
         jobs: [
           {
@@ -1201,7 +1204,7 @@ it("视频内联播放下载且不能复用，所有图片结果提供编辑和�
     duration: 8,
   };
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/jobs")
+    if (String(url).split("?")[0] === "/api/jobs")
       return historyResponse({
         jobs: [
           {

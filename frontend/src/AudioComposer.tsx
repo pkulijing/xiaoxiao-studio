@@ -44,18 +44,23 @@ export function AudioComposer({
   onSubmit,
   onChanged,
   revision,
+  onWorkflowChange,
 }: {
   csrf: string | null;
   disabled: boolean;
   onSubmit: (payload: Omit<JobPayload, "id">) => Promise<void>;
   onChanged: () => void;
   revision: number;
+  onWorkflowChange?: (workflow: "tts" | "voice_convert") => void;
 }) {
   const [draft, setDraft] = useState<Draft>(() => ({
     ...initial,
     ...readStored<Draft>("studio-audio-draft"),
   }));
   const draftRef = useRef(draft);
+  useEffect(() => {
+    onWorkflowChange?.(draft.workflow);
+  }, [draft.workflow, onWorkflowChange]);
   draftRef.current = draft;
   const [models, setModels] = useState<AudioModel[]>([]);
   const [error, setError] = useState("");

@@ -100,6 +100,43 @@ def test_history_snapshot_pagination_and_active_queries(setup, monkeypatch):
     assert service.submit(job_payload())["status"] == "queued"
 
 
+def test_history_workflow_filter_precedes_pagination_and_keeps_snapshot(setup):
+    _, _, service = setup
+    ids = []
+    for index in range(30):
+        workflow = "voice_chat" if index % 2 else "tts"
+        identifier = f"history-{index}"
+        service.db.execute(
+            "INSERT INTO jobs(id,body,status,hidden) VALUES (?,?,?,?)",
+            (
+                identifier,
+                json.dumps({"id": identifier, "workflow": workflow, "status": "completed"}),
+                "completed",
+                index == 1,
+            ),
+        )
+        if workflow == "voice_chat" and index != 1:
+            ids.append(identifier)
+    service.db.commit()
+    first = service.jobs_page(workflow="voice_chat")
+    assert first["total"] == 14
+    assert [job["id"] for job in first["jobs"]] == ids[::-1][:12]
+    # 旧记录仅在 JSON 正文中保存 workflow，筛选无需迁移历史。
+    new = service.submit(job_payload())
+    new["workflow"] = "voice_chat"
+    new["status"] = "completed"
+    service._save(new)
+    second = service.jobs_page(page=2, snapshot=first["snapshot"], workflow="voice_chat")
+    assert second["total"] == 14
+    assert [job["id"] for job in second["jobs"]] == ids[::-1][12:]
+    assert service.jobs_page(workflow="voice_chat")["total"] == 15
+    assert service.jobs_page()["total"] == 30
+    assert service.jobs_page(workflow="music")["jobs"] == []
+    assert service.jobs_page(page=99, workflow="tts")["page"] == 2
+    with pytest.raises(ValueError, match="任务类型"):
+        service.jobs_page(workflow="invalid")
+
+
 def test_legacy_status_migration_is_indexed_and_idempotent(setup):
     config, fake, service = setup
     service.close()
@@ -167,6 +204,9 @@ def test_paginated_api_validation_and_single_job(setup):
             service._save(job)
         response = client.get("/api/jobs").json()
         assert response["total"] == 13 and len(response["jobs"]) == 12
+        filtered = client.get("/api/jobs?workflow=moss").json()
+        assert filtered["total"] == 13 and len(filtered["jobs"]) == 12
+        assert client.get("/api/jobs?workflow=voice_chat").json()["total"] == 0
         assert "graph" not in response["jobs"][0]
         assert client.get("/api/jobs/active").json() == {"jobs": []}
         assert client.get(f"/api/jobs/{job['id']}").json()["status"] == "completed"
@@ -176,6 +216,8 @@ def test_paginated_api_validation_and_single_job(setup):
             "/api/jobs?page=0",
             "/api/jobs?page_size=101",
             "/api/jobs?snapshot=-1",
+            "/api/jobs?workflow=invalid",
+            "/api/jobs?workflow=",
             "/api/assets?media_type=anything",
             "/api/assets?source=anything",
         ):

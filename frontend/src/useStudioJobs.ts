@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type Job, request } from "./api";
+import { ApiError, type Job, request, type Workflow } from "./api";
 
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 type HistoryPage = { jobs: Job[]; total: number; page: number; snapshot: number };
@@ -10,15 +10,22 @@ export function useStudioJobs(
   onConfirmed: (id: string) => void,
   onFilesChanged: () => void,
   historyEnabled: boolean,
+  workflow: Workflow | null = null,
 ) {
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [page, setPage] = useState(1);
+  const [paging, setPaging] = useState({ workflow, page: 1 });
+  const page = paging.workflow === workflow ? paging.page : 1;
+  const setPage = useCallback((page: number) => setPaging({ workflow, page }), [workflow]);
+  const [loadedWorkflow, setLoadedWorkflow] = useState<Workflow | null | undefined>(undefined);
   const [total, setTotal] = useState(0);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [hasNew, setHasNew] = useState(false);
   const snapshot = useRef<number | null>(null);
+  const snapshotWorkflow = useRef(workflow);
+  const currentWorkflow = useRef(workflow);
+  currentWorkflow.current = workflow;
   const tracked = useRef(new Set<string>());
   const updates = useRef(new Map<string, Job>());
   const hidden = useRef(new Set<string>());
@@ -113,18 +120,26 @@ export function useStudioJobs(
     setHasNew(false);
     setPage(1);
     refresh();
-  }, [refresh]);
+  }, [refresh, setPage]);
 
   useEffect(() => {
     void revision;
+    if (snapshotWorkflow.current !== workflow) {
+      snapshot.current = null;
+      snapshotWorkflow.current = workflow;
+      setHasNew(false);
+      setLoadedWorkflow(undefined);
+      setPaging({ workflow, page: 1 });
+    }
     if (!authenticated || !historyEnabled) return;
     const controller = new AbortController();
     let live = true;
     setLoading(true);
     setError("");
     const params = new URLSearchParams({ page: String(page), page_size: "12" });
+    if (workflow) params.set("workflow", workflow);
     if (snapshot.current != null) params.set("snapshot", String(snapshot.current));
-    const path = page === 1 && snapshot.current == null ? "/jobs" : `/jobs?${params}`;
+    const path = page === 1 && snapshot.current == null && !workflow ? "/jobs" : `/jobs?${params}`;
     void request<HistoryPage>(path, null, { signal: controller.signal })
       .then((result) => {
         if (!live) return;
@@ -136,6 +151,7 @@ export function useStudioJobs(
         }
         setTotal(result.total);
         setJobs(result.jobs.map(rememberJob).filter((item) => !item.hidden));
+        setLoadedWorkflow(workflow);
       })
       .catch((cause) => {
         if (live) setError(cause instanceof Error ? cause.message : "历史加载失败");
@@ -147,7 +163,7 @@ export function useStudioJobs(
       live = false;
       controller.abort();
     };
-  }, [authenticated, historyEnabled, page, revision, rememberJob]);
+  }, [authenticated, historyEnabled, page, revision, rememberJob, workflow, setPage]);
 
   useEffect(() => {
     if (!authenticated) {
@@ -174,7 +190,11 @@ export function useStudioJobs(
         const active = new Set(result.jobs.map((job) => job.id));
         for (const job of result.jobs) {
           if (hidden.current.has(job.id) || job.hidden) continue;
-          if (!updates.current.has(job.id)) setHasNew(true);
+          if (
+            !updates.current.has(job.id) &&
+            (!currentWorkflow.current || currentWorkflow.current === job.workflow)
+          )
+            setHasNew(true);
           updateJob(job);
           if (callbacks.current.pendingId === job.id) callbacks.current.onConfirmed(job.id);
         }
@@ -227,10 +247,10 @@ export function useStudioJobs(
   }, [authenticated, updateJob]);
 
   return {
-    jobs,
+    jobs: loadedWorkflow === workflow ? jobs : [],
     page,
     setPage,
-    total,
+    total: loadedWorkflow === workflow ? total : 0,
     loading,
     error,
     hasNew,

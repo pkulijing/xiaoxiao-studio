@@ -135,7 +135,13 @@ export default function App() {
     localStorage.setItem("studio-domain", domain);
   }, [domain]);
   const [audioView, setAudioView] = useState<"compose" | "call">("compose");
-  const [view, setView] = useState<"studio" | "assets">("studio");
+  const [audioWorkflow, setAudioWorkflow] = useState<"tts" | "voice_convert">(() =>
+    readStored<{ workflow?: "tts" | "voice_convert" }>("studio-audio-draft")?.workflow ===
+    "voice_convert"
+      ? "voice_convert"
+      : "tts",
+  );
+  const [view, setView] = useState<"studio" | "assets" | "jobs">("studio");
   useEffect(() => {
     void view;
     void domain;
@@ -144,6 +150,13 @@ export default function App() {
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
+  const audioWorkflowChanged = useCallback(
+    (next: "tts" | "voice_convert") => {
+      if (next !== audioWorkflow) setLinkedJob(null);
+      setAudioWorkflow(next);
+    },
+    [audioWorkflow],
+  );
   const voiceJobId = useRef<string | null>(null);
   const [voiceResumeId, setVoiceResumeId] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -177,12 +190,24 @@ export default function App() {
     },
     [savePending],
   );
+  const historyWorkflow =
+    view === "jobs"
+      ? null
+      : domain === "audio"
+        ? audioView === "call"
+          ? "voice_chat"
+          : audioWorkflow
+        : domain === "music"
+          ? "music"
+          : workflow;
+  const historyLabel = historyWorkflow ? `${workflowNames[historyWorkflow]}的历史工作` : "全部工作";
   const history = useStudioJobs(
     Boolean(session?.authenticated),
     pendingSubmission?.id ?? null,
     confirmed,
     filesChanged,
-    view === "studio",
+    view !== "assets",
+    historyWorkflow,
   );
   const jobs = (linkedJob ? [history.latestJob(linkedJob.id) ?? linkedJob] : history.jobs).filter(
     (job) => !job.hidden && !history.isHidden(job.id),
@@ -191,8 +216,9 @@ export default function App() {
     void history.page;
     void view;
     void linkedJob;
+    void historyWorkflow;
     setSelectedJobs([]);
-  }, [history.page, view, linkedJob]);
+  }, [history.page, view, linkedJob, historyWorkflow]);
   useEffect(() => {
     const visible = new Set(linkedJob ? [linkedJob.id] : history.jobs.map((job) => job.id));
     setSelectedJobs((old) => {
@@ -678,6 +704,7 @@ export default function App() {
                 type="button"
                 aria-pressed={view === "studio" && domain === kind}
                 onClick={() => {
+                  setLinkedJob(null);
                   setView("studio");
                   setDomain(kind);
                   if (kind !== "audio" && kind !== "music" && kind !== domain)
@@ -693,6 +720,17 @@ export default function App() {
                       : "语音"}
               </button>
             ))}
+            <button
+              type="button"
+              aria-pressed={view === "jobs"}
+              onClick={() => {
+                setLinkedJob(null);
+                setView("jobs");
+                history.showLatest();
+              }}
+            >
+              全部工作
+            </button>
             <button
               type="button"
               aria-pressed={view === "assets"}
@@ -721,7 +759,8 @@ export default function App() {
                   if (job.workflow === "h3_image") setH3T2iEnhance(job.enhance ?? true);
                   if (job.workflow === "i2i" && job.edit_model === "h3_image")
                     setH3EditEnhance(job.enhance ?? true);
-                  if (job.workflow === "voice_chat") setAudioView("call");
+                  if (["voice_chat", "tts", "voice_convert"].includes(job.workflow))
+                    setAudioView(job.workflow === "voice_chat" ? "call" : "compose");
                   setView("studio");
                   setDomain(
                     job.workflow === "music"
@@ -750,8 +789,8 @@ export default function App() {
               }
             />
           )}
-          <div hidden={view !== "studio"}>
-            {pendingSubmission && (
+          <div hidden={view === "assets"}>
+            {view === "studio" && pendingSubmission && (
               <section className="notice" aria-label="待确认提交">
                 <strong>上次任务提交尚未确认</strong>
                 <p>
@@ -781,14 +820,20 @@ export default function App() {
                 <button
                   type="button"
                   aria-pressed={audioView === "compose"}
-                  onClick={() => setAudioView("compose")}
+                  onClick={() => {
+                    setLinkedJob(null);
+                    setAudioView("compose");
+                  }}
                 >
                   语音制作
                 </button>
                 <button
                   type="button"
                   aria-pressed={audioView === "call"}
-                  onClick={() => setAudioView("call")}
+                  onClick={() => {
+                    setLinkedJob(null);
+                    setAudioView("call");
+                  }}
                 >
                   语音通话
                 </button>
@@ -812,6 +857,7 @@ export default function App() {
             )}
             {domain === "audio" && view === "studio" && audioView === "compose" && (
               <AudioComposer
+                onWorkflowChange={audioWorkflowChanged}
                 csrf={csrf}
                 disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                 revision={assetRevision}
@@ -844,7 +890,7 @@ export default function App() {
               />
             )}
             <section
-              hidden={domain === "audio" || domain === "music"}
+              hidden={view !== "studio" || domain === "audio" || domain === "music"}
               className="panel composer"
               aria-label="创建作品"
             >
@@ -879,7 +925,10 @@ export default function App() {
                       type="button"
                       aria-pressed={workflow === kind}
                       disabled={busy || Boolean(uploading)}
-                      onClick={() => setWorkflow(kind)}
+                      onClick={() => {
+                        setLinkedJob(null);
+                        setWorkflow(kind);
+                      }}
                     >
                       {workflowNames[kind]}
                     </button>
@@ -1244,10 +1293,10 @@ export default function App() {
                 </form>
               )}
             </section>
-            <section className="history" id="history">
+            <section className="history" id="history" aria-label={historyLabel}>
               <div className="section-heading">
                 <h2>
-                  最近作品 <span>{history.total.toString().padStart(2, "0")}</span>
+                  {historyLabel} <span>{history.total.toString().padStart(2, "0")}</span>
                 </h2>
                 <button
                   type="button"
@@ -1261,6 +1310,19 @@ export default function App() {
                   刷新最新记录
                 </button>
               </div>
+              {view !== "jobs" && (
+                <button
+                  type="button"
+                  className="quiet"
+                  onClick={() => {
+                    setLinkedJob(null);
+                    setView("jobs");
+                    history.showLatest();
+                  }}
+                >
+                  查看全部工作 →
+                </button>
+              )}
               {history.error && (
                 <p role="alert">
                   {history.error}{" "}
@@ -1331,7 +1393,7 @@ export default function App() {
               {!jobs.length && !history.loading ? (
                 <div className="empty">
                   <span>✧</span>
-                  <p>第一张作品，从一个想法开始。</p>
+                  <p>{historyWorkflow ? "这个功能还没有历史工作。" : "还没有历史工作。"}</p>
                   <small>任务会保存在电脑上，随时回来继续。</small>
                 </div>
               ) : (
@@ -1544,6 +1606,8 @@ export default function App() {
                                     { method: "POST" },
                                   );
                                   setVideoTarget(video);
+                                  setLinkedJob(null);
+                                  setView("studio");
                                   setWorkflow("video_head_swap");
                                   setDomain("video");
                                   setPrompt("");
@@ -1562,6 +1626,8 @@ export default function App() {
                               disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                               onClick={() => {
                                 setLipAudio(file);
+                                setLinkedJob(null);
+                                setView("studio");
                                 setWorkflow("lip_sync");
                                 setDomain("video");
                                 setNotice("已选为源语音，请选择人物图片。");
@@ -1594,6 +1660,8 @@ export default function App() {
                                       { method: "POST" },
                                     );
                                     setTarget(image);
+                                    setLinkedJob(null);
+                                    setView("studio");
                                     setWorkflow(kind);
                                     setDomain(
                                       kind === "i2v" || kind === "lip_sync" ? "video" : "image",

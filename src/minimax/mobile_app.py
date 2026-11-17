@@ -7,7 +7,7 @@ from contextlib import asynccontextmanager, suppress
 from typing import Literal
 from urllib.parse import urlsplit
 
-from fastapi import FastAPI, Query, Request, UploadFile
+from fastapi import FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
@@ -313,8 +313,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         page: int = Query(1, ge=1),
         page_size: int = Query(12, ge=1, le=100),
         snapshot: int | None = Query(None, ge=0, le=2**63 - 1),
+        workflow: str | None = Query(None, min_length=1, max_length=32),
     ):
-        result = service.jobs_page(page, page_size, snapshot)
+        if workflow is not None and workflow not in service.WORKFLOWS:
+            raise HTTPException(status_code=422, detail="不支持的任务类型")
+        result = service.jobs_page(page, page_size, snapshot, workflow=workflow)
         result["jobs"] = [public_job(job) for job in result["jobs"]]
         return result
 

@@ -1,6 +1,6 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, expect, it, vi } from "vitest";
-import type { Job } from "./api";
+import type { Job, Workflow } from "./api";
 import { useStudioJobs } from "./useStudioJobs";
 
 afterEach(() => {
@@ -17,6 +17,82 @@ const job = (status: Job["status"]): Job => ({
   error: null,
   inputs: [],
   outputs: [],
+});
+
+it("按功能分页，切换范围重置快照且迟到响应不能覆盖新范围", async () => {
+  let finishOld: (response: Response) => void = () => {};
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    const path = String(url);
+    if (path === "/api/jobs/active") return Response.json({ jobs: [] });
+    const params = new URL(path, "http://test").searchParams;
+    const workflow = params.get("workflow");
+    if (params.get("page") === "2")
+      return new Promise<Response>((resolve) => {
+        finishOld = resolve;
+      });
+    return Response.json({
+      jobs: [{ ...job("completed"), id: workflow ?? "all", workflow: workflow ?? "moss" }],
+      total: workflow === "moss" ? 20 : 1,
+      page: 1,
+      snapshot: 40,
+    });
+  });
+  const confirmed = vi.fn();
+  const changed = vi.fn();
+  const { result, rerender } = renderHook(
+    ({ workflow }: { workflow: Workflow | null }) =>
+      useStudioJobs(true, null, confirmed, changed, true, workflow),
+    { initialProps: { workflow: "moss" as Workflow | null } },
+  );
+  await waitFor(() => expect(result.current.jobs[0]?.id).toBe("moss"));
+  act(() => result.current.setPage(2));
+  await waitFor(() =>
+    expect(
+      fetch.mock.calls.some(
+        ([url]) => String(url).includes("page=2") && String(url).includes("snapshot=40"),
+      ),
+    ).toBe(true),
+  );
+  rerender({ workflow: "voice_chat" });
+  await waitFor(() => expect(result.current.jobs[0]?.id).toBe("voice_chat"));
+  expect(result.current.page).toBe(1);
+  expect(result.current.total).toBe(1);
+  const voicePath = fetch.mock.calls
+    .map(([url]) => String(url))
+    .find((url) => url.includes("workflow=voice_chat"));
+  expect(voicePath).not.toContain("snapshot=");
+  await act(async () => {
+    finishOld(Response.json({ jobs: [job("completed")], total: 20, page: 2, snapshot: 40 }));
+  });
+  expect(result.current.jobs[0]?.id).toBe("voice_chat");
+  rerender({ workflow: null });
+  await waitFor(() => expect(result.current.jobs[0]?.id).toBe("all"));
+});
+
+it("筛选历史时仍跟踪其他功能的活动任务和待确认提交，不串入卡片或更新提示", async () => {
+  const active = { ...job("running"), id: "other" };
+  const confirmed = vi.fn();
+  const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    Response.json(
+      url === "/api/jobs/active"
+        ? { jobs: [active] }
+        : {
+            jobs: [{ ...job("completed"), id: "voice", workflow: "voice_chat" }],
+            total: 1,
+            page: 1,
+            snapshot: 2,
+          },
+    ),
+  );
+  const { result } = renderHook(() =>
+    useStudioJobs(true, "other", confirmed, vi.fn(), true, "voice_chat"),
+  );
+  await waitFor(() => expect(result.current.jobs[0]?.id).toBe("voice"));
+  expect(confirmed).toHaveBeenCalledWith("other");
+  expect(result.current.latestJob("other")?.status).toBe("running");
+  expect(result.current.jobs).toHaveLength(1);
+  expect(result.current.hasNew).toBe(false);
+  expect(fetch.mock.calls.some(([url]) => url === "/api/jobs/active")).toBe(true);
 });
 
 it("生成结束后继续补查待命名结果，内容标题完成后停止补查", async () => {

@@ -160,13 +160,17 @@ it("删除非当前历史页关联作业的输出后清除缓存预览与复用�
   await userEvent.click(await screen.findByRole("checkbox", { name: "勾选 历史图片.png" }));
   await userEvent.click(screen.getByRole("button", { name: "删除所选图片（1）" }));
   await screen.findByText("没有符合条件的资产");
-  await userEvent.click(screen.getByRole("button", { name: "图片" }));
   expect(screen.queryByRole("img", { name: "旧页作品" })).not.toBeInTheDocument();
   expect(screen.queryByRole("link", { name: "下载图片 ↓" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "用于图片编辑 →" })).not.toBeInTheDocument();
   expect(screen.getByText(/部分作品图片或视频已删除/)).toBeInTheDocument();
   expect(screen.getByText("旧页作品")).toBeInTheDocument();
-  expect(screen.getByRole("checkbox", { name: "勾选作业 old-job" })).toBeInTheDocument();
+  expect(
+    screen.getByRole("checkbox", { name: "勾选作业 old-job", hidden: true }),
+  ).toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "图片" }));
+  expect(screen.queryByText("旧页作品")).not.toBeInTheDocument();
+  await screen.findByText("这个功能还没有历史工作。");
 });
 it("批量删除尚未返回就离开资产页，迟到成功仍清除表单引用", async () => {
   localStorage.setItem("studio-selection", JSON.stringify({ target: image, reference: null }));
