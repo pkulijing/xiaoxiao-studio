@@ -1,0 +1,52 @@
+{
+  "site": "http://localhost:8189/",
+  "source": "master",
+  "readOnlyValidation": true,
+  "total": 250,
+  "counts": {
+    "moss": 144,
+    "h3_image": 9,
+    "qwen": 9,
+    "i2i": 24,
+    "i2v": 7,
+    "video_head_swap": 0,
+    "lip_sync": 15,
+    "long_video": 2,
+    "live_avatar": 1,
+    "avatar_chat": 1,
+    "voice_chat": 9,
+    "tts": 17,
+    "voice_convert": 4,
+    "music": 8
+  },
+  "allPage1Count": 12,
+  "allPage2Count": 12,
+  "checks": [
+    "real login",
+    "all workflow API filters and count sum",
+    "unknown workflow 422",
+    "tts/voice_convert/voice_chat UI navigation",
+    "all-work entry and stable pagination",
+    "390px navigation with no horizontal overflow"
+  ],
+  "pageErrors": [],
+  "restartVerification": {
+    "allTablesUnchanged": true,
+    "tableCount": 12,
+    "tableRowCounts": {
+      "files": 1229,
+      "jobs": 541,
+      "refs": 1356,
+      "result_name_counters": 18,
+      "result_names": 308,
+      "result_titles": 265,
+      "sessions": 101,
+      "settings": 1,
+      "transcripts": 18,
+      "voice_input_packets": 6054,
+      "voice_input_streams": 4,
+      "voice_input_totals": 4
+    },
+    "backupDirectory": ".mobile-data/backups/round44-feature-history-20261117/"
+  }
+}
