@@ -12,7 +12,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
-from openrouter_watch import CatalogueClient, Model, Monitor
+from openrouter_watch import CatalogueClient, Model, Monitor, group_models
 from openrouter_watch.errors import WatchError
 from openrouter_watch.state_store import StateStore
 
@@ -62,6 +62,8 @@ class ModelServices:
             "reports": [],
             "free_candidates": [],
             "stealth_candidates": [],
+            "free_groups": {"language": [], "vision": []},
+            "stealth_groups": {"language": [], "vision": []},
             "events": [],
         }
         self._trials = []
@@ -76,7 +78,7 @@ class ModelServices:
         checked = datetime.fromisoformat(snapshot["checked_at"])
         if checked.utcoffset() is None:
             raise ValueError("目录缓存时间无效")
-        reports = []
+        reports, models = [], []
         for identifier, record in snapshot["models"].items():
             model = Model.from_dict(record["model"])
             if model.id != identifier or type(record["present"]) is not bool:
@@ -86,6 +88,7 @@ class ModelServices:
             if not first <= last <= checked:
                 raise ValueError("目录缓存时间无效")
             if record["present"]:
+                models.append(model)
                 reports.append(
                     {
                         **model.to_report(),
@@ -98,11 +101,23 @@ class ModelServices:
         reports.sort(key=lambda model: model["id"])
         free = [model for model in reports if model["free_candidate"]]
         stealth = [model for model in reports if model["stealth_status"] == "candidate"]
+        by_id = {report["id"]: report for report in reports}
+
+        def groups(predicate):
+            return {
+                key: [by_id[model.id] for model in items]
+                for key, items in group_models(
+                    [model for model in models if predicate(model)]
+                ).items()
+            }
+
         return {
             "checked_at": snapshot["checked_at"],
             "reports": reports,
             "free_candidates": free,
             "stealth_candidates": stealth,
+            "free_groups": groups(lambda model: model.free_candidate),
+            "stealth_groups": groups(lambda model: model.stealth_status == "candidate"),
             "counts": {"total": len(reports), "free": len(free), "stealth": len(stealth)},
             "events": [],
         }
@@ -304,11 +319,13 @@ class ModelServices:
             self._schedule_thread.join(1)
         self.wait_for_refresh(1)
 
-    def _selected_model(self, identifier):
+    def _selected_model(self, identifier, group=None):
         if identifier == FREE_MODEL:
+            if group == "language":
+                raise ValueError("免费自动路由属于视觉基础配置，纯语言可留空沿用")
             return None
         if not isinstance(identifier, str):
-            raise ValueError("请选择目录中已确认的免费文本模型")
+            raise ValueError("请选择目录中已确认的免费聊天模型")
         with self._lock:
             selected = next(
                 (
@@ -318,36 +335,54 @@ class ModelServices:
                 ),
                 None,
             )
-        if (
-            selected is None
-            or "text" not in selected["architecture"]["input_modalities"]
-            or "text" not in selected["architecture"]["output_modalities"]
-        ):
-            raise ValueError("请选择目录中已确认的免费文本模型")
+        if selected is None or selected.get("capability_group") not in {"language", "vision"}:
+            raise ValueError("请选择目录中已确认的免费聊天模型")
+        if group is not None and selected["capability_group"] != group:
+            label = "视觉多模态" if group == "vision" else "纯语言"
+            raise ValueError(f"请选择已确认的免费{label}模型")
         return selected
 
     def save_settings(self, body):
-        if not isinstance(body, dict) or body.keys() - {"api_key", "provider", "policy", "model"}:
+        if not isinstance(body, dict) or body.keys() - {
+            "api_key",
+            "provider",
+            "policy",
+            "model",
+            "vision_model",
+            "language_model",
+        }:
             raise ValueError("模型设置字段无效")
-        if any(not isinstance(value, str) for value in body.values()):
+        if any(
+            not isinstance(value, str) and not (key == "language_model" and value is None)
+            for key, value in body.items()
+        ):
             raise ValueError("模型设置字段须为文字")
         current = self.settings.public()
-        model = body.get(
-            "model", current["model"] if current["provider"] == "openrouter" else FREE_MODEL
-        )
         provider = body.get("provider", current["provider"])
         if provider not in {"openrouter", "legacy"}:
             raise ValueError("渠道无效")
-        selected = self._selected_model(model) if provider == "openrouter" else None
+        visual = body.get("vision_model", current["vision_model"])
+        language = body.get("language_model", current["language_model"])
+        if "model" in body:
+            if body.keys() & {"vision_model", "language_model"}:
+                raise ValueError("单模型与分类模型设置不能同时提交")
+            selected = self._selected_model(body["model"])
+            if selected and selected["capability_group"] == "language":
+                language = body["model"]
+            else:
+                visual, language = body["model"], None
+        if provider == "openrouter":
+            self._selected_model(visual, "vision")
+            if language:
+                self._selected_model(language, "language")
         return self.settings.save(
             api_key=body.get("api_key", ""),
             provider=provider,
             policy=body.get(
                 "policy", "free_first" if current["policy"] == "legacy" else current["policy"]
             ),
-            model=model,
-            vision=model == FREE_MODEL
-            or bool(selected and "image" in selected["architecture"]["input_modalities"]),
+            vision_model=visual,
+            language_model=language,
         )
 
     def check_connection(self):
@@ -383,7 +418,7 @@ class ModelServices:
     def _usage(source):
         raw = getattr(source, "last_usage", None) or {}
         usage = {}
-        for key in ("model", "provider", "requested_model", "policy"):
+        for key in ("model", "provider", "requested_model", "policy", "route"):
             value = raw.get(key)
             usage[key] = value[:200] if isinstance(value, str) else None
         for key in (
@@ -403,15 +438,17 @@ class ModelServices:
         usage["fallback"] = raw.get("fallback") if type(raw.get("fallback")) is bool else None
         return usage
 
-    def try_model(self, prompt, *, model=None):
+    def try_model(self, prompt, *, model=None, route="language"):
         if (
             not isinstance(prompt, str)
             or not 1 <= len(prompt.strip()) <= 2000
             or len(prompt) > 2000
         ):
             raise ValueError("试用文字须为 1–2000 字")
+        if not isinstance(route, str) or route not in {"language", "vision"}:
+            raise ValueError("试用用途须为 language 或 vision")
         if model is not None:
-            selected = self._selected_model(model)
+            self._selected_model(model, route)
         if self._stop.is_set():
             raise ValueError("模型服务正在关闭")
         if not self._trial_lock.acquire(blocking=False):
@@ -420,6 +457,7 @@ class ModelServices:
         trial = {
             "id": uuid.uuid4().hex,
             "origin": origin,
+            "route": route,
             "prompt": prompt.strip(),
             "text": "",
             "status": "failed",
@@ -430,19 +468,13 @@ class ModelServices:
         source = None
         chunks = []
         try:
-            values = self.settings.values()
+            values = {**self.settings.values(), "_LLM_ROUTE": route}
             if model is not None:
-                values.update(
-                    {
-                        "LIVE_LLM_PROVIDER": "openrouter",
-                        "OPENROUTER_MODEL": model,
-                        "OPENROUTER_MODEL_VISION": "true"
-                        if model == FREE_MODEL
-                        or selected
-                        and "image" in selected["architecture"]["input_modalities"]
-                        else "false",
-                    }
-                )
+                values["LIVE_LLM_PROVIDER"] = "openrouter"
+                if route == "vision":
+                    values["OPENROUTER_VISION_MODEL"] = model
+                else:
+                    values["OPENROUTER_LANGUAGE_MODEL"] = model
             source = self.llm_factory(values)
             deadline = self.monotonic() + 60
 

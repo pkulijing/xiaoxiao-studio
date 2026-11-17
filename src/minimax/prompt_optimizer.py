@@ -204,11 +204,14 @@ class PromptOptimizer:
 
     def capabilities(self):
         try:
-            llm = self.llm_factory(self.values())
+            values = self.values()
+            llm = self.llm_factory(values)
+            visual = self.llm_factory({**values, "_LLM_ROUTE": "vision"})
             return {
                 "available": llm.available,
-                "vision_available": llm.vision_available,
+                "vision_available": visual.available and visual.vision_available,
                 "model": llm.model,
+                "vision_model": visual.model,
                 "reason": None if llm.available else "尚未配置服务端 LLM 地址、模型和密钥",
             }
         except (ValueError, OSError):
@@ -271,7 +274,9 @@ class PromptOptimizer:
         if not self.slots.acquire(blocking=False):
             raise ValueError("Prompt 优化繁忙，请稍后重试")
         try:
-            llm = self.llm_factory(self.values())
+            llm = self.llm_factory(
+                {**self.values(), "_LLM_ROUTE": "vision" if request.image_ids else "language"}
+            )
             if not llm.available:
                 raise ValueError("请先配置服务端 LLM 地址、模型和密钥")
             if request.image_ids and not llm.vision_available:

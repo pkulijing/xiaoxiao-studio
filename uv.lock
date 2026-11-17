@@ -435,7 +435,7 @@ requires-dist = [
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "modelscope", specifier = ">=1.39.1" },
     { name = "openai", specifier = ">=2,<3" },
-    { name = "openrouter-watch", path = "vendor/wheels/openrouter_watch-0.1.0-py3-none-any.whl" },
+    { name = "openrouter-watch", path = "vendor/wheels/openrouter_watch-0.2.0-py3-none-any.whl" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "python-multipart", specifier = ">=0.0.33" },
@@ -588,14 +588,14 @@ wheels = [
 
 [[package]]
 name = "openrouter-watch"
-version = "0.1.0"
-source = { path = "vendor/wheels/openrouter_watch-0.1.0-py3-none-any.whl" }
+version = "0.2.0"
+source = { path = "vendor/wheels/openrouter_watch-0.2.0-py3-none-any.whl" }
 dependencies = [
     { name = "filelock" },
     { name = "httpx" },
 ]
 wheels = [
-    { filename = "openrouter_watch-0.1.0-py3-none-any.whl", hash = "sha256:1876585369087b6f82c4f0598f08704f473948070d6445f871dee599c9bb8f06" },
+    { filename = "openrouter_watch-0.2.0-py3-none-any.whl", hash = "sha256:4fb3ad1e20e9399c42867ad73ac0c419753ded15f835da3411531a8bc2623d64" },
 ]
 
 [package.metadata]

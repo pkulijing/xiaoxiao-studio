@@ -42,7 +42,7 @@ url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple"
 default = true
 
 [tool.uv.sources]
-openrouter-watch = { path = "vendor/wheels/openrouter_watch-0.1.0-py3-none-any.whl" }
+openrouter-watch = { path = "vendor/wheels/openrouter_watch-0.2.0-py3-none-any.whl" }
 
 [tool.ruff]
 line-length = 100

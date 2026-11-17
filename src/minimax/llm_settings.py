@@ -7,7 +7,7 @@ from pathlib import Path
 from dotenv import dotenv_values, set_key
 from filelock import FileLock
 
-from minimax.llm_policy import FREE_MODEL, MODEL_ID, PAID_MODEL, resolve_llm
+from minimax.llm_policy import FREE_MODEL, PAID_MODEL, openrouter_models, resolve_llm
 from minimax.repo_paths import main_checkout
 
 
@@ -18,6 +18,8 @@ class LlmSettings:
         "OPENROUTER_MODEL",
         "OPENROUTER_POLICY",
         "OPENROUTER_MODEL_VISION",
+        "OPENROUTER_VISION_MODEL",
+        "OPENROUTER_LANGUAGE_MODEL",
     }
 
     def __init__(self, root, *, main_root=None):
@@ -40,6 +42,8 @@ class LlmSettings:
         values = self.values()
         resolved = resolve_llm(values)
         return {
+            **openrouter_models(values),
+            "language_effective_model": resolved["model"],
             "provider": resolved["provider"],
             "model": resolved["model"],
             "policy": resolved["policy"],
@@ -60,13 +64,23 @@ class LlmSettings:
         api_key="",
         provider="openrouter",
         policy="free_first",
-        model=FREE_MODEL,
+        model=None,
         vision=False,
+        vision_model=None,
+        language_model=None,
     ):
         if provider not in {"openrouter", "legacy"} or policy not in {"free_first", "free_only"}:
             raise ValueError("渠道或策略无效")
-        if not isinstance(model, str) or not MODEL_ID.fullmatch(model):
-            raise ValueError("模型 ID 无效")
+        if vision_model is None:
+            # 兼容旧的单模型调用；新网站始终提交两个明确的配置槽位。
+            model = model or FREE_MODEL
+            old_visual = vision or model in {FREE_MODEL, PAID_MODEL}
+            vision_model = model if old_visual else FREE_MODEL
+            if language_model is None and not old_visual:
+                language_model = model
+        models = openrouter_models(
+            {"OPENROUTER_VISION_MODEL": vision_model, "OPENROUTER_LANGUAGE_MODEL": language_model}
+        )
         if (
             not isinstance(api_key, str)
             or len(api_key) > 1024
@@ -83,8 +97,8 @@ class LlmSettings:
         updates = {
             "LIVE_LLM_PROVIDER": provider,
             "OPENROUTER_POLICY": policy,
-            "OPENROUTER_MODEL": model,
-            "OPENROUTER_MODEL_VISION": "true" if vision else "false",
+            "OPENROUTER_VISION_MODEL": models["vision_model"],
+            "OPENROUTER_LANGUAGE_MODEL": models["language_model"] or "",
         }
         if api_key:
             updates["OPENROUTER_API_KEY"] = api_key

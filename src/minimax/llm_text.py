@@ -21,6 +21,7 @@ class LlmTextSource:
         policy = resolve_llm(values)
         self.url, self.model, self.key = policy["url"], policy["model"], policy["key"]
         self.provider, self.policy = policy["provider"], policy["policy"]
+        self.route = policy["route"]
         self.fallback, self.vision = policy["fallback"], policy["vision"]
         self.context_limit = context_limit(values)
         self.extra = policy["extra"]
@@ -118,6 +119,19 @@ class LlmTextSource:
     ):
         if not self.available:
             raise ValueError("请先在模型服务页面配置 LLM 密钥和渠道")
+        if (
+            self.provider == "openrouter"
+            and not self.vision
+            and any(
+                isinstance(message.get("content"), list)
+                and any(
+                    isinstance(part, dict) and part.get("type") == "image_url"
+                    for part in message["content"]
+                )
+                for message in messages
+            )
+        ):
+            raise ValueError("带图片请求须使用视觉多模态配置")
         spent, attempted = 0, []
         model, extra = self.model, dict(self.extra)
         routed = self.provider == "openrouter"
@@ -255,6 +269,7 @@ class LlmTextSource:
                 provider=provider,
                 requested_model=self.model,
                 policy=self.policy,
+                route=self.route,
                 fallback=actual == PAID_MODEL and self.model != PAID_MODEL,
                 completion_tokens=getattr(usage, "completion_tokens", None),
                 cost_usd=cost,

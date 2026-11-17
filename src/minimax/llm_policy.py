@@ -9,7 +9,24 @@ PAID_MODEL = "deepseek/deepseek-v4.1-flash-1017"
 MODEL_ID = re.compile(r"^[A-Za-z0-9_~./:-]{1,200}$")
 
 
-def resolve_llm(values):
+def openrouter_models(values):
+    old = values.get("OPENROUTER_MODEL") or FREE_MODEL
+    old_vision = old in {FREE_MODEL, PAID_MODEL} or values.get("OPENROUTER_MODEL_VISION") == "true"
+    visual = values.get("OPENROUTER_VISION_MODEL", old if old_vision else FREE_MODEL)
+    language = values.get("OPENROUTER_LANGUAGE_MODEL", None if old_vision else old)
+    if language == "":
+        language = None
+    if not isinstance(visual, str) or not MODEL_ID.fullmatch(visual):
+        raise ValueError("视觉多模态模型为必选项，模型 ID 无效")
+    if language is not None and (not isinstance(language, str) or not MODEL_ID.fullmatch(language)):
+        raise ValueError("纯语言模型 ID 无效")
+    return {"vision_model": visual, "language_model": language}
+
+
+def resolve_llm(values, *, route=None):
+    route = route if route is not None else values.get("_LLM_ROUTE", "language")
+    if not isinstance(route, str) or route not in {"language", "vision"}:
+        raise ValueError("LLM 用途须为 language 或 vision")
     provider = values.get("LIVE_LLM_PROVIDER") or (
         "openrouter"
         if values.get("OPENROUTER_API_KEY") or not values.get("LIVE_LLM_BASE_URL")
@@ -36,13 +53,17 @@ def resolve_llm(values):
             "fallback": None,
             "policy": "legacy",
             "vision": None,
+            "route": route,
         }
     policy = values.get("OPENROUTER_POLICY") or "free_first"
     if policy not in {"free_first", "free_only"}:
         raise ValueError("OpenRouter 策略须为 free_first 或 free_only")
-    model = values.get("OPENROUTER_MODEL") or FREE_MODEL
-    if not isinstance(model, str) or not MODEL_ID.fullmatch(model):
-        raise ValueError("OpenRouter 模型 ID 无效")
+    models = openrouter_models(values)
+    model = (
+        models["vision_model"]
+        if route == "vision"
+        else models["language_model"] or models["vision_model"]
+    )
     extra = {
         key: value
         for key, value in extra.items()
@@ -63,7 +84,6 @@ def resolve_llm(values):
     fallback = PAID_MODEL if policy == "free_first" and model != PAID_MODEL else None
     if fallback:
         extra["models"] = [fallback]
-    vision = values.get("OPENROUTER_MODEL_VISION")
     return {
         "provider": provider,
         "url": OPENROUTER_URL,
@@ -72,5 +92,6 @@ def resolve_llm(values):
         "extra": extra,
         "fallback": fallback,
         "policy": policy,
-        "vision": model in {FREE_MODEL, PAID_MODEL} or vision == "true",
+        "vision": model == models["vision_model"],
+        "route": route,
     }

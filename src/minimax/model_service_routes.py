@@ -36,8 +36,11 @@ def register_model_service_routes(app, service):
     @app.post("/api/model-services/try")
     async def trial(request: Request):
         value = await body(request)
-        if value.keys() - {"prompt", "model"}:
+        if value.keys() - {"prompt", "model", "route"}:
             raise ValueError("试用字段无效")
         return await run_in_threadpool(
-            models.try_model, value.get("prompt"), model=value.get("model")
+            models.try_model,
+            value.get("prompt"),
+            model=value.get("model"),
+            route=value.get("route", "language"),
         )

@@ -11,7 +11,11 @@ type Settings = {
   legacy_available: boolean;
   vision: boolean | null;
   paid_model: string;
+  vision_model: string;
+  language_model: string | null;
+  language_effective_model: string;
 };
+type CapabilityGroup = "language" | "vision";
 type Model = {
   id: string;
   name?: string | null;
@@ -27,11 +31,14 @@ type Model = {
   created?: number | null;
   first_seen?: string | null;
   last_seen?: string | null;
+  capability_group: CapabilityGroup | null;
 };
 type Catalogue = {
   reports?: Model[];
   free_candidates: Model[];
   stealth_candidates: Model[];
+  free_groups: Record<CapabilityGroup, Model[]>;
+  stealth_groups: Record<CapabilityGroup, Model[]>;
   events: { kind?: string; type?: string; model_id: string; before?: unknown; after?: unknown }[];
   counts: { total: number; free: number; stealth: number };
   checked_at: string | null;
@@ -58,9 +65,15 @@ type Trial = {
   error: string | null;
   created_at: string;
   usage: Usage | null;
+  route?: CapabilityGroup;
 };
 type Snapshot = { settings: Settings; catalogue: Catalogue; trials: Trial[] };
-type Draft = { provider: Settings["provider"]; policy: "free_first" | "free_only"; model: string };
+type Draft = {
+  provider: Settings["provider"];
+  policy: "free_first" | "free_only";
+  vision_model: string;
+  language_model: string;
+};
 const FREE = "openrouter/free";
 const eventNames: Record<string, string> = {
   added: "新上架",
@@ -74,12 +87,6 @@ function date(value?: string | number | null) {
   if (!value) return "未知";
   const parsed = new Date(typeof value === "number" ? value * 1000 : value);
   return Number.isNaN(parsed.getTime()) ? "未知" : parsed.toLocaleString("zh-CN");
-}
-function textModel(model: Model) {
-  return (
-    model.architecture?.input_modalities?.includes("text") &&
-    model.architecture?.output_modalities?.includes("text")
-  );
 }
 function price(value: unknown) {
   if (
@@ -96,7 +103,8 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
   const [draft, setDraft] = useState<Draft>({
     provider: "openrouter",
     policy: "free_first",
-    model: FREE,
+    vision_model: FREE,
+    language_model: "",
   });
   const [key, setKey] = useState("");
   const [error, setError] = useState("");
@@ -110,6 +118,8 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
   const [search, setSearch] = useState("");
   const [prompt, setPrompt] = useState("");
   const [trialModel, setTrialModel] = useState("");
+  const [trialRoute, setTrialRoute] = useState<CapabilityGroup>("language");
+  const [group, setGroup] = useState<CapabilityGroup>("vision");
   const [loadVersion, setLoadVersion] = useState(0);
   const controllers = useRef(new Set<AbortController>());
   const alive = useRef(false);
@@ -133,7 +143,8 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
               value.settings.provider === "legacy" && !value.settings.key_configured
                 ? "openrouter"
                 : value.settings.provider,
-            model: value.settings.provider === "openrouter" ? value.settings.model : FREE,
+            vision_model: value.settings.vision_model || FREE,
+            language_model: value.settings.language_model || "",
             policy: value.settings.policy === "free_only" ? "free_only" : "free_first",
           });
         setError("");
@@ -218,7 +229,8 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
         setDraft((old) => ({
           ...old,
           provider: value.settings.provider,
-          model: value.settings.provider === "openrouter" ? value.settings.model : old.model,
+          vision_model: value.settings.vision_model || old.vision_model,
+          language_model: value.settings.language_model || "",
           policy: value.settings.policy === "free_only" ? "free_only" : "free_first",
         }));
       setNotice("已保存，新请求将使用当前设置。");
@@ -263,6 +275,7 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
     try {
       const value = await post<Trial>("try", {
         prompt,
+        route: trialRoute,
         ...(trialModel ? { model: trialModel } : {}),
       });
       if (alive.current)
@@ -285,7 +298,7 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
   }
 
   const settings = snapshot?.settings;
-  const candidates = catalogue?.free_candidates.filter(textModel) ?? [];
+  const candidates = catalogue?.free_candidates.filter((model) => model.capability_group) ?? [];
   const reports = catalogue?.reports ?? [
     ...new Map(
       [...(catalogue?.free_candidates ?? []), ...(catalogue?.stealth_candidates ?? [])].map(
@@ -295,6 +308,7 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
   ];
   const models = reports.filter(
     (model) =>
+      model.capability_group === group &&
       (!freeOnly || model.free_candidate) &&
       (!stealthOnly || model.stealth_status === "candidate") &&
       `${model.id} ${model.name ?? ""}`.toLowerCase().includes(search.toLowerCase()),
@@ -303,13 +317,18 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
     settings &&
     (draft.provider !== settings.provider ||
       (draft.provider === "openrouter" &&
-        (draft.model !== settings.model || draft.policy !== settings.policy)) ||
+        (draft.vision_model !== settings.vision_model ||
+          draft.language_model !== (settings.language_model || "") ||
+          draft.policy !== settings.policy)) ||
       key.length > 0);
   const configured =
     settings?.provider === "legacy" ? settings.legacy_available : settings?.key_configured;
   const options = [...new Map(candidates.map((model) => [model.id, model])).values()].filter(
     (model) => model.id !== FREE,
   );
+  const visionOptions = options.filter((model) => model.capability_group === "vision");
+  const languageOptions = options.filter((model) => model.capability_group === "language");
+  const trialOptions = trialRoute === "vision" ? visionOptions : languageOptions;
 
   return (
     <div className="model-services">
@@ -330,7 +349,21 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
             <strong>
               当前生效：{settings.provider === "openrouter" ? "OpenRouter" : "原 LLM 服务"}
             </strong>
-            <code>{settings.model || "未配置模型"}</code>
+            {settings.provider === "openrouter" ? (
+              <>
+                <span>
+                  视觉与带图 Prompt 优化：<code>{settings.vision_model}</code>
+                </span>
+                <span>
+                  文字请求：<code>{settings.language_effective_model}</code>
+                </span>
+                {!settings.language_model && (
+                  <small>纯语言未独立配置，文字请求沿用视觉模型。</small>
+                )}
+              </>
+            ) : (
+              <code>{settings.model || "未配置模型"}</code>
+            )}
             <span>{settings.key_configured ? "Key 已配置" : "OpenRouter Key 尚未配置"}</span>
             <span>
               {settings.provider === "legacy"
@@ -397,23 +430,45 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
             <option value="free_first">免费优先，失败回退付费 DeepSeek</option>
             <option value="free_only">仅免费，失败时直接报错</option>
           </select>
-          <label htmlFor="openrouter-model">OpenRouter 主模型</label>
+          <label htmlFor="openrouter-vision-model">视觉多模态模型（必选）</label>
           <select
-            id="openrouter-model"
+            id="openrouter-vision-model"
+            required
             disabled={draft.provider !== "openrouter"}
-            value={draft.model}
-            onChange={(event) => edit({ model: event.target.value })}
+            value={draft.vision_model}
+            onChange={(event) => edit({ vision_model: event.target.value })}
           >
             <option value={FREE}>免费自动路由（openrouter/free）</option>
-            {draft.model !== FREE && !options.some((model) => model.id === draft.model) && (
-              <option value={draft.model}>{draft.model}（已保存选择）</option>
-            )}
-            {options.map((model) => (
+            {draft.vision_model !== FREE &&
+              !visionOptions.some((model) => model.id === draft.vision_model) && (
+                <option value={draft.vision_model}>{draft.vision_model}（已保存选择）</option>
+              )}
+            {visionOptions.map((model) => (
               <option key={model.id} value={model.id}>
                 {model.name || model.id}
               </option>
             ))}
           </select>
+          <small>用于带参考图的 Prompt 优化；免费自动路由会按请求的图像能力筛选。</small>
+          <label htmlFor="openrouter-language-model">纯语言模型（可选）</label>
+          <select
+            id="openrouter-language-model"
+            disabled={draft.provider !== "openrouter"}
+            value={draft.language_model}
+            onChange={(event) => edit({ language_model: event.target.value })}
+          >
+            <option value="">沿用视觉模型</option>
+            {draft.language_model &&
+              !languageOptions.some((model) => model.id === draft.language_model) && (
+                <option value={draft.language_model}>{draft.language_model}（已保存选择）</option>
+              )}
+            {languageOptions.map((model) => (
+              <option key={model.id} value={model.id}>
+                {model.name || model.id}
+              </option>
+            ))}
+          </select>
+          <small>用于聊天、语音、口播、结果命名及不带图片的 Prompt 优化。留空沿用视觉模型。</small>
           {draft.provider === "openrouter" && draft.policy === "free_first" && (
             <small>
               免费请求失败时可能产生 DeepSeek 费用。当前回退：{settings?.paid_model || "DeepSeek"}。
@@ -454,10 +509,23 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
               </button>
             </div>
             <p className="model-muted">
+              可选免费聊天模型：视觉多模态 {catalogue.free_groups?.vision.length ?? 0} · 纯语言{" "}
+              {catalogue.free_groups?.language.length ?? 0}。生成类与未知模态不列入这两类。
+            </p>
+            <p className="model-muted">
               最近成功：{date(catalogue.checked_at)}
               {catalogue.stale ? " · 缓存已过期，保留上次成功结果" : ""}
             </p>
             {catalogue.error && <p role="alert">{catalogue.error}</p>}
+            <label htmlFor="model-capability-group">模型类别</label>
+            <select
+              id="model-capability-group"
+              value={group}
+              onChange={(event) => setGroup(event.target.value as CapabilityGroup)}
+            >
+              <option value="vision">视觉多模态</option>
+              <option value="language">纯语言</option>
+            </select>
             <div className="model-toolbar model-filters">
               <label>
                 <input
@@ -553,21 +621,27 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
                       <p key={reason}>{reason}</p>
                     ))}
                   </details>
-                  {model.free_candidate && textModel(model) && (
+                  {model.free_candidate && model.capability_group && (
                     <div className="model-toolbar">
                       <button
                         type="button"
                         onClick={() => {
-                          edit({ provider: "openrouter", model: model.id });
+                          edit({
+                            provider: "openrouter",
+                            ...(model.capability_group === "vision"
+                              ? { vision_model: model.id }
+                              : { language_model: model.id }),
+                          });
                           setNotice("已选择候选，请保存后应用。");
                         }}
                       >
-                        选择为主模型
+                        {model.capability_group === "vision" ? "选作视觉模型" : "选作纯语言模型"}
                       </button>
                       <button
                         type="button"
                         onClick={() => {
                           setTrialModel(model.id);
+                          setTrialRoute(model.capability_group as CapabilityGroup);
                           document.getElementById("model-trial-prompt")?.focus();
                         }}
                       >
@@ -605,12 +679,27 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
       <section className="panel">
         <h2>模型试用</h2>
         <p>使用已保存的 Key 与回退策略。试用独立保存，不加入作品历史。</p>
+        <p className="model-muted">
+          此处仅发送文本，可测试两类配置的文字回复；看图能力请在带参考图的 Prompt 优化中验证。
+        </p>
         <form
           onSubmit={(event) => {
             event.preventDefault();
             void tryModel();
           }}
         >
+          <label htmlFor="model-trial-route">试用配置</label>
+          <select
+            id="model-trial-route"
+            value={trialRoute}
+            onChange={(event) => {
+              setTrialRoute(event.target.value as CapabilityGroup);
+              setTrialModel("");
+            }}
+          >
+            <option value="language">文字请求配置</option>
+            <option value="vision">视觉多模态配置</option>
+          </select>
           <label htmlFor="model-trial-model">试用模型</label>
           <select
             id="model-trial-model"
@@ -618,8 +707,8 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
             onChange={(event) => setTrialModel(event.target.value)}
           >
             <option value="">当前已保存策略</option>
-            <option value={FREE}>免费自动路由</option>
-            {options.map((model) => (
+            {trialRoute === "vision" && <option value={FREE}>免费自动路由</option>}
+            {trialOptions.map((model) => (
               <option key={model.id} value={model.id}>
                 {model.name || model.id}
               </option>
@@ -656,6 +745,9 @@ export function ModelServices({ csrf }: { csrf: string | null }) {
               <small>
                 {date(trial.created_at)} ·{" "}
                 {trial.origin === "development" ? "开发测试" : "我的试用"}
+                {trial.route
+                  ? ` · ${trial.route === "vision" ? "视觉配置（文本试用）" : "文字配置"}`
+                  : ""}
               </small>
               <p className="model-muted">{trial.prompt}</p>
               {trial.text && <pre className="model-response">{trial.text}</pre>}

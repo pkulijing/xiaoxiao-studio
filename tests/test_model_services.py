@@ -339,3 +339,51 @@ def test_partial_trial_error_preserves_text_without_replaying(setup):
     result = setup.create(llm_factory=Source).try_model("hello")
     assert result["status"] == "failed" and result["text"] == "已收到片段"
     assert "test-private-key" not in json.dumps(result)
+
+
+def test_catalogue_groups_and_settings_enforce_vision_required_language_optional(setup):
+    audio = raw_model("vendor/audio")
+    audio["architecture"]["output_modalities"] = ["audio", "text"]
+    setup.payload["data"].extend([raw_model("vendor/eyes", vision=True), audio])
+    service = setup.create()
+    report = refresh(service)
+    assert [m["id"] for m in report["free_groups"]["language"]] == ["vendor/free"]
+    assert [m["id"] for m in report["free_groups"]["vision"]] == ["vendor/eyes"]
+    for body in (
+        {"vision_model": "vendor/free"},
+        {"vision_model": ""},
+        {"vision_model": "vendor/eyes", "language_model": "vendor/eyes"},
+        {"vision_model": "vendor/audio"},
+    ):
+        with pytest.raises(ValueError):
+            service.save_settings(body)
+    result = service.save_settings({"vision_model": "vendor/eyes", "language_model": "vendor/free"})
+    assert result["vision_model"] == "vendor/eyes" and result["model"] == "vendor/free"
+    result = service.save_settings({"vision_model": "vendor/eyes", "language_model": ""})
+    assert result["language_model"] is None and result["model"] == "vendor/eyes"
+
+
+def test_trial_chooses_configured_role_and_enforces_explicit_candidate_group(setup):
+    from minimax.llm_policy import resolve_llm
+
+    setup.payload["data"].append(raw_model("vendor/eyes", vision=True))
+    chosen = []
+
+    class Source:
+        def __init__(self, values):
+            self.resolved = resolve_llm(values)
+            chosen.append((self.resolved["route"], self.resolved["model"]))
+            self.last_usage = {"model": self.resolved["model"]}
+
+        def _stream(self, *args, **kwargs):
+            yield "测试"
+
+    service = setup.create(llm_factory=Source)
+    refresh(service)
+    service.save_settings({"vision_model": "vendor/eyes", "language_model": "vendor/free"})
+    assert service.try_model("hello", route="vision")["route"] == "vision"
+    service.try_model("hello", route="language")
+    assert chosen == [("vision", "vendor/eyes"), ("language", "vendor/free")]
+    for route, model in (("vision", "vendor/free"), ("language", "vendor/eyes"), ("invalid", None)):
+        with pytest.raises(ValueError):
+            service.try_model("hello", route=route, model=model)

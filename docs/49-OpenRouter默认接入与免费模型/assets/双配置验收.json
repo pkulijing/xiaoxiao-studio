@@ -1,0 +1,22 @@
+{
+  "scope": "隔离网站实际入口，development模式",
+  "catalogue": "真实OpenRouter公开目录",
+  "language_candidates": 6,
+  "vision_candidates_including_router": 9,
+  "excluded": "音频生成、图像生成、模态未知",
+  "saved_vision": "inclusionai/ling-3.2-flash:free",
+  "saved_language": "baidu/ernie-5.5-flash-preview:free",
+  "trials": {
+    "transport": "本地OpenAI SDK MockTransport，非真实推理",
+    "language_route": "ERNIE",
+    "vision_route": "Ling",
+    "origin": "development"
+  },
+  "inheritance": "清空纯语言后继承Ling，刷新持久化通过",
+  "language_trial_excludes_vision_router": true,
+  "mobile": {
+    "viewport_width": 390,
+    "document_scroll_width": 375
+  },
+  "pending": "用户Key与真实文本、JSON、视觉和付费回退验收"
+}
