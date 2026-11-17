@@ -795,3 +795,6 @@ footer button {
 .voice-image-card p {
   overflow-wrap: anywhere;
 }
+.music-lyrics {
+  white-space: pre-wrap;
+}

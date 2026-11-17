@@ -12,6 +12,13 @@ export type JobPayload = {
   reference_id: string | null;
   fast: boolean;
   audio_model?: string;
+  music_mode?: "song" | "instrumental";
+  music_seconds?: number;
+  lyrics?: string;
+  bpm?: number;
+  music_language?: string;
+  music_key?: string;
+  music_timesignature?: string;
   lip_sync_model?: "soulx" | "h3";
   segments?: { prompt: string; seconds: number }[];
   continuity?: "tail" | "reference";

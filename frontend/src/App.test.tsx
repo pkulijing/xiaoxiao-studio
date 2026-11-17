@@ -3,6 +3,64 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import App from "./App";
 
+it("音乐入口提交后展示音频和参数，并可回填音乐表单", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  let created: Job | null = null;
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/music/capabilities") return Response.json({ available: true });
+    if (url === "/api/jobs" && options?.method === "POST") {
+      created = {
+        ...JSON.parse(String(options.body)),
+        status: "completed",
+        inputs: [],
+        outputs: [
+          {
+            id: "music-output",
+            name: "song.wav",
+            media_type: "audio/wav",
+            deleted: false,
+            width: 0,
+            height: 0,
+          },
+        ],
+        music_model: "ACE-Step 1.5 XL-SFT",
+        music_precision: "BF16",
+        created_at: "2026-11-17",
+        error: null,
+      } as Job;
+      return Response.json(created);
+    }
+    if (created && (url === "/api/jobs" || String(url).startsWith("/api/jobs?")))
+      return historyResponse({ jobs: [created] });
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "音乐" }));
+  const submit = await screen.findByRole("button", { name: "生成音乐" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  fireEvent.change(screen.getByLabelText("音乐风格"), { target: { value: "piano pop" } });
+  await userEvent.click(submit);
+  expect(await screen.findByRole("link", { name: "下载音频 ↓" })).toHaveAttribute(
+    "href",
+    "/api/files/music-output?download=true",
+  );
+  const sent = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+    workflow: "music",
+    music_seconds: 60,
+  });
+  fireEvent.change(screen.getByLabelText("音乐风格"), { target: { value: "changed" } });
+  await userEvent.click(screen.getByRole("button", { name: "复用音乐参数" }));
+  expect(screen.getByLabelText("音乐风格")).toHaveValue("piano pop");
+  fireEvent.change(screen.getByLabelText("音乐风格"), { target: { value: "edited piano" } });
+  await userEvent.click(screen.getByRole("button", { name: "视频" }));
+  await userEvent.click(screen.getByRole("button", { name: "音乐" }));
+  expect(screen.getByLabelText("音乐风格")).toHaveValue("edited piano");
+});
+
 it("H3文生图可从图片页提交且不携带旧的参考图", async () => {
   const api = mockApi();
   const fallback = api.getMockImplementation();

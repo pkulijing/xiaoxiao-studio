@@ -31,7 +31,7 @@ class JobRequest(BaseModel):
     workflow: str
     prompt: str = Field(default="", max_length=8000)
     aspect: str = "square"
-    seed: int | None = Field(default=None, ge=0, le=4294967295)
+    seed: int | None = Field(default=None, ge=0, le=4294967295, strict=True)
     target_id: str | None = None
     reference_id: str | None = None
     audio_model: str | None = None
@@ -50,6 +50,13 @@ class JobRequest(BaseModel):
     live_source: Literal["text", "llm"] = "text"
     persona: str | None = Field(default=None, max_length=4000)
     voice_mode: Literal["description", "reference"] | None = None
+    music_mode: Literal["song", "instrumental"] = "song"
+    music_seconds: int = Field(default=60, ge=30, le=180, strict=True)
+    lyrics: str = Field(default="", max_length=6000)
+    bpm: int = Field(default=120, ge=10, le=300, strict=True)
+    music_language: Literal["zh", "en", "yue", "ja", "ko", "unknown"] = "zh"
+    music_key: str = Field(default="C major", max_length=16)
+    music_timesignature: Literal["2", "3", "4", "6"] = "4"
 
 
 class LongVideoAction(BaseModel):
@@ -104,6 +111,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
+
+    @app.get("/api/music/capabilities")
+    def music_capabilities():
+        return service.music_capabilities()
+
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)
     register_voice_call_routes(app, service)

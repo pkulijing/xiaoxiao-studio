@@ -11,6 +11,7 @@ export type Workflow =
   | "avatar_chat"
   | "voice_chat"
   | "tts"
+  | "music"
   | "voice_convert";
 export type EditModel = "qwen" | "moss" | "h3_image";
 export type ImageFile = {
@@ -51,6 +52,15 @@ export type Job = {
   revision?: number;
   live_source?: "text" | "llm";
   audio_model?: string;
+  music_model?: string;
+  music_precision?: string;
+  music_mode?: "song" | "instrumental";
+  music_seconds?: number;
+  lyrics?: string;
+  bpm?: number;
+  music_language?: string;
+  music_key?: string;
+  music_timesignature?: string;
   live_video_model?: string;
   live_phase?: string;
   chat_phase?: string;

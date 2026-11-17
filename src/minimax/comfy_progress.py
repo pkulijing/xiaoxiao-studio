@@ -130,6 +130,10 @@ class ComfyProgress:
 
     @staticmethod
     def _phase(class_type):
+        if class_type == "TextEncodeAceStepAudio1.5":
+            return "music_planning"
+        if class_type == "MinimaxSaveAudio":
+            return "saving"
         if "Sampler" in class_type and class_type not in {"KSamplerSelect"}:
             return "sampling"
         if "Decode" in class_type:

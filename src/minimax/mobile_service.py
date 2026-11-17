@@ -605,6 +605,7 @@ class MobileService:
                 "live_avatar",
                 "long_video",
                 "lip_sync",
+                "music",
             }
             if not isinstance(workflow, str) or workflow not in allowed:
                 raise ValueError("不支持的任务类型")
@@ -622,6 +623,10 @@ class MobileService:
                 if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
                     raise ValueError("seed 必须在 0 到 4294967295 之间")
             prompt = payload.get("prompt", "")
+            if workflow == "music":
+                from minimax.music_workflow import MusicWorkflow
+
+                MusicWorkflow.options(payload)
             if workflow != "long_video" and (
                 not isinstance(prompt, str)
                 or len(prompt) > 8000
@@ -683,7 +688,25 @@ class MobileService:
 
         self.voice_calls.yield_for_task(validate)
 
+    def music_capabilities(self):
+        from minimax.music_workflow import music_capabilities
+
+        try:
+            return music_capabilities(lambda: self.gateway.request("GET", "/object_info"))
+        except httpx.HTTPError:
+            return {
+                "model": "ACE-Step 1.5 XL-SFT",
+                "precision": "BF16",
+                "available": False,
+                "reason": "无法连接音乐生成后端，请稍后重试",
+            }
+
     def submit(self, payload):
+        music_options = {}
+        if payload.get("workflow") == "music":
+            from minimax.music_workflow import MusicWorkflow
+
+            music_options = MusicWorkflow.options(payload)
         if payload.get("workflow") == "avatar_chat":
             return self.avatar_chat.start(payload)
         edit_model = payload.get("edit_model", "qwen")
@@ -720,6 +743,10 @@ class MobileService:
                 return self.get_job(job_id)
             except KeyError:
                 pass
+            if payload.get("workflow") == "music":
+                capability = self.music_capabilities()
+                if not capability["available"]:
+                    raise ValueError(capability["reason"])
             if self.avatar_chat.busy:
                 raise ValueError("数字人对话占用显卡，请先结束会话")
             if self.voice_calls.busy:
@@ -841,6 +868,7 @@ class MobileService:
                     seconds=payload.get("seconds", 5),
                     target_size=target_size,
                     **audio_options,
+                    **music_options,
                     prefix=f"minimax-mobile/{job_id}/result",
                 )
             )
@@ -875,6 +903,8 @@ class MobileService:
                     target_id=payload.get("target_id"),
                     reference_id=payload.get("reference_id"),
                 )
+            if workflow == "music":
+                job.update(music_options, music_model="ACE-Step 1.5 XL-SFT", music_precision="BF16")
             if source_duration is not None:
                 job["source_duration"] = source_duration
             if workflow == "video_head_swap":
@@ -1120,7 +1150,7 @@ class MobileService:
         directory = self._path({"kind": "output", "path": job["id"]})
         suffixes = (
             (("wav", "flac", "mp3", "png") if job.get("image_agent") else ("wav", "flac", "mp3"))
-            if job["workflow"] in {"tts", "voice_convert", "voice_chat"}
+            if job["workflow"] in {"tts", "voice_convert", "voice_chat", "music"}
             else (
                 ("mp4",)
                 if job["workflow"]
@@ -1142,7 +1172,9 @@ class MobileService:
         agent_image = (
             job["workflow"] == "voice_chat" and job.get("image_agent") and path.suffix == ".png"
         )
-        audio = job["workflow"] in {"tts", "voice_convert", "voice_chat"} and not agent_image
+        audio = (
+            job["workflow"] in {"tts", "voice_convert", "voice_chat", "music"} and not agent_image
+        )
         if path.suffix not in (
             {".wav", ".flac", ".mp3"} if audio else ({".mp4"} if video else {".png"})
         ):
@@ -1178,6 +1210,7 @@ class MobileService:
             from minimax.audio_media import AudioMedia
 
             conversion = job["workflow"] == "voice_convert"
+            music = job["workflow"] == "music"
             expected_duration = job.get("source_duration")
             if conversion and expected_duration is None and job.get("target_id"):
                 expected_duration = AudioMedia.inspect(
@@ -1185,9 +1218,13 @@ class MobileService:
                 ).duration
             info = AudioMedia.validate_output(
                 path,
-                max_duration=600.1 if conversion else 180,
-                expected_duration=expected_duration if conversion else None,
+                max_duration=600.1 if conversion else 180.1,
+                expected_duration=job["music_seconds"]
+                if music
+                else (expected_duration if conversion else None),
             )
+            if music and (info.sample_rate, info.channels) != (48000, 2):
+                raise ValueError("音乐输出必须为48kHz立体声")
             self.db.execute(
                 "UPDATE files SET duration=?,sample_rate=?,channels=? WHERE id=?",
                 (info.duration, info.sample_rate, info.channels, file["id"]),

@@ -19,6 +19,7 @@ import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
+import { MusicComposer } from "./MusicComposer";
 import {
   type ComposerDraft,
   type PendingSubmission,
@@ -54,6 +55,7 @@ const workflowNames: Record<Workflow, string> = {
   voice_chat: "语音通话",
   tts: "文字生成语音",
   voice_convert: "声音转换",
+  music: "音乐生成",
 };
 const submitNames: Record<Workflow, string> = {
   moss: "开始生成",
@@ -69,6 +71,7 @@ const submitNames: Record<Workflow, string> = {
   voice_chat: "开始语音通话",
   tts: "生成语音",
   voice_convert: "开始声音转换",
+  music: "生成音乐",
 };
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 const editModelNames: Record<EditModel, string> = {
@@ -112,9 +115,11 @@ export default function App() {
   const [lipAudio, setLipAudio] = useState<ImageFile | null>(
     () => readSelection().lipAudio ?? null,
   );
-  const [domain, setDomain] = useState<"image" | "video" | "audio">(() => {
+  const [musicReuse, setMusicReuse] = useState<Job | null>(null);
+  const [domain, setDomain] = useState<"image" | "video" | "audio" | "music">(() => {
     const saved = localStorage.getItem("studio-domain");
-    if (saved === "image" || saved === "video" || saved === "audio") return saved;
+    if (saved === "image" || saved === "video" || saved === "audio" || saved === "music")
+      return saved;
     return [
       "i2v",
       "video_head_swap",
@@ -390,7 +395,7 @@ export default function App() {
       job = confirmed;
     }
     savePending(null);
-    if (!["moss", "h3_image", "tts", "voice_convert"].includes(pending.payload.workflow)) {
+    if (!["moss", "h3_image", "tts", "voice_convert", "music"].includes(pending.payload.workflow)) {
       if (pending.payload.workflow === "video_head_swap")
         setVideoTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       else setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
@@ -667,7 +672,7 @@ export default function App() {
             </p>
           </div>
           <nav className="tabs" aria-label="画室导航">
-            {(["image", "video", "audio"] as const).map((kind) => (
+            {(["image", "video", "audio", "music"] as const).map((kind) => (
               <button
                 key={kind}
                 type="button"
@@ -675,11 +680,17 @@ export default function App() {
                 onClick={() => {
                   setView("studio");
                   setDomain(kind);
-                  if (kind !== "audio" && kind !== domain)
+                  if (kind !== "audio" && kind !== "music" && kind !== domain)
                     setWorkflow(kind === "image" ? "moss" : "i2v");
                 }}
               >
-                {kind === "image" ? "图片" : kind === "video" ? "视频" : "语音"}
+                {kind === "image"
+                  ? "图片"
+                  : kind === "video"
+                    ? "视频"
+                    : kind === "music"
+                      ? "音乐"
+                      : "语音"}
               </button>
             ))}
             <button
@@ -713,20 +724,22 @@ export default function App() {
                   if (job.workflow === "voice_chat") setAudioView("call");
                   setView("studio");
                   setDomain(
-                    job.workflow === "tts" ||
-                      job.workflow === "voice_convert" ||
-                      job.workflow === "voice_chat"
-                      ? "audio"
-                      : [
-                            "i2v",
-                            "video_head_swap",
-                            "lip_sync",
-                            "long_video",
-                            "live_avatar",
-                            "avatar_chat",
-                          ].includes(job.workflow)
-                        ? "video"
-                        : "image",
+                    job.workflow === "music"
+                      ? "music"
+                      : job.workflow === "tts" ||
+                          job.workflow === "voice_convert" ||
+                          job.workflow === "voice_chat"
+                        ? "audio"
+                        : [
+                              "i2v",
+                              "video_head_swap",
+                              "lip_sync",
+                              "long_video",
+                              "live_avatar",
+                              "avatar_chat",
+                            ].includes(job.workflow)
+                          ? "video"
+                          : "image",
                   );
                   window.setTimeout(
                     () =>
@@ -814,7 +827,27 @@ export default function App() {
                 }
               />
             )}
-            <section hidden={domain === "audio"} className="panel composer" aria-label="创建作品">
+            {domain === "music" && view === "studio" && (
+              <MusicComposer
+                disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                reuse={musicReuse}
+                onReuseApplied={() => setMusicReuse(null)}
+                onSubmit={(payload) =>
+                  action(async () => {
+                    if (pendingRef.current) return;
+                    const id = createJobId();
+                    const pending = { id, payload: { ...payload, id } };
+                    savePending(pending);
+                    await sendPending(pending, true);
+                  })
+                }
+              />
+            )}
+            <section
+              hidden={domain === "audio" || domain === "music"}
+              className="panel composer"
+              aria-label="创建作品"
+            >
               <div className="tabs">
                 {(Object.keys(workflowNames) as Workflow[])
                   .filter((kind) =>
@@ -837,6 +870,7 @@ export default function App() {
                           "tts",
                           "voice_convert",
                           "voice_chat",
+                          "music",
                         ].includes(kind),
                   )
                   .map((kind) => (
@@ -1590,6 +1624,34 @@ export default function App() {
                     )}
                     <JobProgress job={job} />
                     {job.prompt && <p className="job-prompt">{job.prompt}</p>}
+                    {job.workflow === "music" && (
+                      <>
+                        <p className="hint">
+                          {job.music_model} · {job.music_precision} ·{" "}
+                          {job.music_mode === "instrumental" ? "纯音乐" : "歌曲"} ·{" "}
+                          {job.music_seconds}秒 · {job.bpm} BPM · {job.music_key} ·{" "}
+                          {job.music_timesignature === "6" ? "6/8" : `${job.music_timesignature}/4`}
+                        </p>
+                        {job.lyrics && (
+                          <details>
+                            <summary>查看歌词</summary>
+                            <p className="music-lyrics">{job.lyrics}</p>
+                          </details>
+                        )}
+                        <button
+                          type="button"
+                          className="quiet"
+                          onClick={() => {
+                            setMusicReuse({ ...job });
+                            setDomain("music");
+                            setView("studio");
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                        >
+                          复用音乐参数
+                        </button>
+                      </>
+                    )}
                     {job.error && <p className="error-text">{job.error}</p>}
                     <div className="job-meta">
                       <button

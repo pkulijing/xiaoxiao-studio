@@ -59,3 +59,10 @@ minimax_h3_image:
   diffusion_models: diffusion_models
   text_encoders: text_encoders
   vae: vae
+
+# ACE-Step XL-SFT 使用本轮确认的官方BF16主干，复用现有ComfyUI。
+ace_step_music:
+  base_path: /home/jing/Developer/minimax/models/ACE-Step-1.5/split_files
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae

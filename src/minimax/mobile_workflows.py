@@ -41,9 +41,31 @@ class MobileWorkflows:
         instruct: str = "",
         reference_text: str = "",
         conversion_mode: str = "preserve",
+        music_mode: str = "song",
+        music_seconds: int = 60,
+        lyrics: str = "",
+        bpm: int = 120,
+        music_language: str = "zh",
+        music_key: str = "C major",
+        music_timesignature: str = "4",
         prefix: str,
     ) -> dict:
         self.validate_edit_model(workflow, edit_model)
+        if workflow == "music":
+            from minimax.music_workflow import MusicWorkflow
+
+            return MusicWorkflow().build(
+                prompt=prompt,
+                seed=seed,
+                prefix=prefix,
+                music_mode=music_mode,
+                music_seconds=music_seconds,
+                lyrics=lyrics,
+                bpm=bpm,
+                music_language=music_language,
+                music_key=music_key,
+                music_timesignature=music_timesignature,
+            )
         if workflow in {"tts", "voice_convert"}:
             from minimax.audio_workflow import AudioWorkflow
 

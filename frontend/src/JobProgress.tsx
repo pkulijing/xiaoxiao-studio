@@ -7,6 +7,7 @@ const phases: Record<string, string> = {
   processing: "正在处理",
   sampling: "采样",
   decoding: "视频／图片解码",
+  music_planning: "编排与音频编码",
   saving: "保存作品",
   finalizing: "成片整理中",
 };
@@ -64,7 +65,9 @@ export function JobProgress({ job, now }: { job: Job; now?: number }) {
         : job.status === "unknown"
           ? "等待电脑确认任务状态，请勿重复创建。"
           : progress
-            ? (phases[progress.phase] ?? "正在处理")
+            ? progress.phase === "decoding" && job.workflow === "music"
+              ? "音频解码"
+              : (phases[progress.phase] ?? "正在处理")
             : "正在生成，可以放心离开页面。";
   const showCount = percent !== undefined && job.status === "running";
   const created = Date.parse(job.created_at);
