@@ -1,0 +1,31 @@
+{
+  "commit": "693a4760f62b7771df13b3e5ab028f207031323d",
+  "website_ready": true,
+  "working_directory": "/home/jing/Developer/minimax",
+  "managed_service": true,
+  "old_manual_pid": 4180567,
+  "old_manual_process_exited": true,
+  "business_tables_equal": true,
+  "business_tables": {
+    "jobs": {
+      "rows": 541,
+      "sha256": "998a4d6aa459ab7a4e0b4ecd99520be181c6676dfa2be294601e48b88d192693"
+    },
+    "files": {
+      "rows": 1231,
+      "sha256": "783e555532f9eb6490c817451eddeb1fd70f9911d8f1e17fd922595099cf6a60"
+    },
+    "refs": {
+      "rows": 1356,
+      "sha256": "32bfcd67fc07c97ca69851dd732189b6f83cdb1b2349d01a71b722996b631015"
+    }
+  },
+  "quark_snapshot_equal": true,
+  "quark_files": 2,
+  "capabilities": {
+    "available": true,
+    "vision_available": true,
+    "model": "deepseek-flash",
+    "reason": null
+  }
+}

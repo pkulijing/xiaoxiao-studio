@@ -25,37 +25,46 @@ graph TD
   classDef epic fill:#f8f9fa,stroke:#adb5bd,color:#495057,font-weight:bold,font-size:15px
 
   ROOT["minimax"]:::epic
-  ROOT --> epic0["图像创作"]:::epic
-  epic0 --> epic1["生图与图片编辑"]:::epic
-  epic1 --> epic2
-  epic1 --> epic3
-  epic0 --> epic4
-  ROOT --> epic5["视频创作"]:::epic
-  epic5 --> epic6["视频生成与长视频"]:::epic
-  epic6 --> epic7
-  epic6 --> epic8
-  epic5 --> epic9
-  epic5 --> epic10["对口型与持续口播"]:::epic
-  epic10 --> epic11
-  epic10 --> epic12
-  epic10 --> epic13
-  ROOT --> epic14["语音与交互"]:::epic
-  epic14 --> epic15
-  epic14 --> epic16
-  epic14 --> epic17["实时语音交互"]:::epic
-  epic17 --> epic18
-  epic17 --> epic19
-  epic17 --> epic20
-  ROOT --> epic21
-  ROOT --> epic22["网站与工程"]:::epic
-  epic22 --> epic23
-  epic22 --> epic24["历史与资产管理"]:::epic
-  epic24 --> epic25
-  epic24 --> epic26
-  epic22 --> epic27
-  epic22 --> epic28
+  E0["图像创作"]:::epic
+  E1["生图与图片编辑"]:::epic
+  E5["视频创作"]:::epic
+  E6["视频生成与长视频"]:::epic
+  E10["对口型与持续口播"]:::epic
+  E14["语音与交互"]:::epic
+  E17["实时语音交互"]:::epic
+  E22["网站与工程"]:::epic
+  E24["历史与资产管理"]:::epic
+  ROOT --> E0
+  E0 --> E1
+  E1 --> E2
+  E1 --> E3
+  E0 --> E4
+  ROOT --> E5
+  E5 --> E6
+  E6 --> E7
+  E6 --> E8
+  E5 --> E9
+  E5 --> E10
+  E10 --> E11
+  E10 --> E12
+  E10 --> E13
+  ROOT --> E14
+  E14 --> E15
+  E14 --> E16
+  E14 --> E17
+  E17 --> E18
+  E17 --> E19
+  E17 --> E20
+  ROOT --> E21
+  ROOT --> E22
+  E22 --> E23
+  E22 --> E24
+  E24 --> E25
+  E24 --> E26
+  E22 --> E27
+  E22 --> E28
 
-  subgraph epic2["✅ 生图与编辑工作流"]
+  subgraph E2["✅ 生图与编辑工作流"]
     direction TB
     N2["🌱 2 · 生图工作流调研与跑通"]:::genesis
     N4["🐛 4 · 默认千问编辑工作流提速"]:::bugfix
@@ -64,7 +73,7 @@ graph TD
     N4 ~~~ N27
   end
 
-  subgraph epic3["✅ 模型对照与接线复核"]
+  subgraph E3["✅ 模型对照与接线复核"]
     direction TB
     N6["🔬 6 · MOSS 本地指令遵循对照"]:::research
     N33["🔬 33 · H3 官方图像模型对照"]:::research
@@ -73,14 +82,14 @@ graph TD
     N33 ~~~ N35
   end
 
-  subgraph epic4["✅ 人像一致性与图片换脸"]
+  subgraph E4["✅ 人像一致性与图片换脸"]
     direction TB
     N3["✨ 3 · 人像一致性生图"]:::feature
     N5["✨ 5 · 换脸与换头双工作流"]:::feature
     N3 ~~~ N5
   end
 
-  subgraph epic7["✅ 本地视频推理与图像串联"]
+  subgraph E7["✅ 本地视频推理与图像串联"]
     direction TB
     N0["🌱 0 · 跑通首个视频生成"]:::genesis
     N1["✨ 1 · ComfyUI 界面跑通生成与超分"]:::feature
@@ -89,21 +98,21 @@ graph TD
     N1 ~~~ N7
   end
 
-  subgraph epic8["✅ 网站视频生成与分段续接"]
+  subgraph E8["✅ 网站视频生成与分段续接"]
     direction TB
     N10["✨ 10 · 网站图生图与图生视频"]:::feature
     N25["✨ 25 · H3 分段长视频"]:::feature
     N10 ~~~ N25
   end
 
-  subgraph epic9["✅ 视频换头"]
+  subgraph E9["✅ 视频换头"]
     direction TB
     N15["✨ 15 · 网站视频换头"]:::feature
     N16["🐛 16 · 视频换头免填文字"]:::bugfix
     N15 ~~~ N16
   end
 
-  subgraph epic11["✅ 人像对口型与画幅"]
+  subgraph E11["✅ 人像对口型与画幅"]
     direction TB
     N19["✨ 19 · 人物图片语音对口型"]:::feature
     N20["✨ 20 · 主站整合语音生视频"]:::feature
@@ -112,21 +121,21 @@ graph TD
     N20 ~~~ N21
   end
 
-  subgraph epic12["✅ 口播模型对照与切换"]
+  subgraph E12["✅ 口播模型对照与切换"]
     direction TB
     N22["🔬 22 · H3 音频驱动与 SoulX 对照"]:::research
     N23["✨ 23 · 主站口播双模型切换"]:::feature
     N22 ~~~ N23
   end
 
-  subgraph epic13["✅ 持续口播与音色"]
+  subgraph E13["✅ 持续口播与音色"]
     direction TB
     N26["✨ 26 · 持续口播与实时数字人"]:::feature
     N37["🐛 37 · 持续口播选择声音"]:::bugfix
     N26 ~~~ N37
   end
 
-  subgraph epic15["✅ 语音生成与换声"]
+  subgraph E15["✅ 语音生成与换声"]
     direction TB
     N17["🌱 17 · 开源语音生成与换声"]:::genesis
     N18["✨ 18 · 长音频整段换声"]:::feature
@@ -135,47 +144,47 @@ graph TD
     N18 ~~~ N31
   end
 
-  subgraph epic16["✅ 数字人对话与角色设定"]
+  subgraph E16["✅ 数字人对话与角色设定"]
     direction TB
     N28["✨ 28 · 交互数字人对话"]:::feature
     N29["✨ 29 · 数字人音色素材与角色设定"]:::feature
     N28 ~~~ N29
   end
 
-  subgraph epic18["✅ 实时语音通话与生图 Agent"]
+  subgraph E18["✅ 实时语音通话与生图 Agent"]
     direction TB
     N30["✨ 30 · 实时语音通话"]:::feature
     N32["✨ 32 · 语音图片 Agent"]:::feature
     N30 ~~~ N32
   end
 
-  subgraph epic19["✅ 对话上下文与表达控制"]
+  subgraph E19["✅ 对话上下文与表达控制"]
     direction TB
     N38["🐛 38 · 对话前缀缓存"]:::bugfix
     N39["✨ 39 · 语音逐轮表达控制"]:::feature
     N38 ~~~ N39
   end
 
-  subgraph epic20["✅ 会话恢复与录音完整性"]
+  subgraph E20["✅ 会话恢复与录音完整性"]
     direction TB
     N34["✨ 34 · 语音会话恢复"]:::feature
     N36["🐛 36 · 语音输入完整性"]:::bugfix
     N34 ~~~ N36
   end
 
-  subgraph epic21["✅ 音乐创作"]
+  subgraph E21["✅ 音乐创作"]
     direction TB
     N40["🌱 40 · 本地音乐生成"]:::genesis
   end
 
-  subgraph epic23["✅ 网站入口与任务体验"]
+  subgraph E23["✅ 网站入口与任务体验"]
     direction TB
     N9["✨ 9 · 手机远程生图与换脸"]:::feature
     N24["✨ 24 · 网站任务进度展示"]:::feature
     N9 ~~~ N24
   end
 
-  subgraph epic25["✅ 资产复用与清理"]
+  subgraph E25["✅ 资产复用与清理"]
     direction TB
     N11["✨ 11 · 历史分页与统一资产库"]:::feature
     N12["✨ 12 · 作业与资产批量删除"]:::feature
@@ -184,19 +193,19 @@ graph TD
     N12 ~~~ N13
   end
 
-  subgraph epic26["✅ 历史浏览与结果命名"]
+  subgraph E26["✅ 历史浏览与结果命名"]
     direction TB
     N41["✨ 41 · 生成结果语义命名"]:::feature
     N44["✨ 44 · 按功能查看历史工作"]:::feature
     N41 ~~~ N44
   end
 
-  subgraph epic27["🔄 统一 Prompt 优化"]
+  subgraph E27["✅ 统一 Prompt 优化"]
     direction TB
     N42["✨ 42 · 统一 Prompt 优化"]:::feature
   end
 
-  subgraph epic28["✅ 运行环境与存储"]
+  subgraph E28["✅ 运行环境与存储"]
     direction TB
     N8["📦 8 · 模型与容器存储迁移"]:::infra
   end
@@ -249,7 +258,7 @@ graph TD
 | 39 | 语音逐轮表达控制 | ✨ 功能 | 对话上下文与表达控制 | 电话每轮独立设置语气，流式过滤非朗读描写，保留声音续接并在字幕和历史展示表达指令 |
 | 40 | 本地音乐生成 | 🌱 初建 | 音乐创作 | ACE-Step XL-SFT 接入网站音乐页，支持歌曲和纯音乐、30～180 秒、试听下载与参数复用，真实生成验收通过 |
 | 41 | 生成结果语义命名 | ✨ 功能 | 历史浏览与结果命名 | 统一新旧图片、视频、语音与音乐结果的内容短标题和下载名称，保留文件路径及引用，支持后台补名与重试 |
-| 42 | 统一 Prompt 优化 | ✨ 功能 | 统一 Prompt 优化 | 为各类生成与对话字段提供模型适配的优化、预览、采用与恢复入口，已有实现与验收记录，交付总结尚未归档 |
+| 42 | 统一 Prompt 优化 | ✨ 功能 | 统一 Prompt 优化 | 按任务、模型与参考图统一优化指令，预览后采用并可恢复，已整合主线正式发布 |
 | 44 | 按功能查看历史工作 | ✨ 功能 | 历史浏览与结果命名 | 功能页按任务类型筛选历史并独立分页，全部工作统一回看，保留跨功能活动跟踪和结果复用 |
 
 ## Epic 结构
@@ -368,10 +377,9 @@ graph TD
 
 #### 统一 Prompt 优化
 
-- 状态：进行中
+- 状态：已完成
 - 轮次：42
 
-第 42 轮已有实现与验收记录，PLAN.md 仍标记实施中且缺少 SUMMARY.md，暂按进行中列入，不据此补写历史交付结论。
 
 #### 运行环境与存储
 

@@ -1,0 +1,41 @@
+{
+  "website_ready": true,
+  "working_directory": "/home/jing/Developer/minimax",
+  "commit": "92d8c69057908bdd53723c733715719f4b8cfc7d",
+  "no_round42_override": true,
+  "business_tables_equal_before_after": true,
+  "before": {
+    "jobs": {
+      "rows": 541,
+      "sha256": "998a4d6aa459ab7a4e0b4ecd99520be181c6676dfa2be294601e48b88d192693"
+    },
+    "files": {
+      "rows": 1229,
+      "sha256": "2567d758de228db8f22f49602b2ecddac3868e43e2f6491c3648e243e39a411e"
+    },
+    "refs": {
+      "rows": 1356,
+      "sha256": "32bfcd67fc07c97ca69851dd732189b6f83cdb1b2349d01a71b722996b631015"
+    }
+  },
+  "after": {
+    "jobs": {
+      "rows": 541,
+      "sha256": "998a4d6aa459ab7a4e0b4ecd99520be181c6676dfa2be294601e48b88d192693"
+    },
+    "files": {
+      "rows": 1229,
+      "sha256": "2567d758de228db8f22f49602b2ecddac3868e43e2f6491c3648e243e39a411e"
+    },
+    "refs": {
+      "rows": 1356,
+      "sha256": "32bfcd67fc07c97ca69851dd732189b6f83cdb1b2349d01a71b722996b631015"
+    }
+  },
+  "capabilities": {
+    "available": true,
+    "vision_available": true,
+    "model": "deepseek-flash",
+    "reason": null
+  }
+}
