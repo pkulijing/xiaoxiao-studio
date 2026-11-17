@@ -1,0 +1,79 @@
+{
+  "id": "b3258d71-b790-46c9-a375-d1c2f70adae4",
+  "workflow": "live_avatar",
+  "prompt": "今天我们使用一张全新生成的虚构人物照片，验证持续口播的选定声音功能。参考音也由文字设计音色生成，整个测试没有使用真实用户的照片或录音。现在继续第二段内容，检查连续生成和播放时是否始终沿用选中的同一份声音参考。",
+  "voice_mode": "reference",
+  "target_id": "005ae211-75d1-493d-899b-047228bf284f",
+  "reference_id": "62e289ad-ff56-46bb-b3c2-3ffa5a4e8ddd",
+  "reference_text": "你好，我是用于功能验收的虚构数字人。接下来会使用同一个合成声音完成持续口播测试。",
+  "instruct": "",
+  "status": "completed",
+  "live_phase": "completed",
+  "audio_model": "breeze2",
+  "live_video_model": "soulx_lite",
+  "sentence_count": 3,
+  "seconds": 18.8,
+  "first_chunk_seconds": 50.48286077892408,
+  "elapsed_seconds": 61.451609572861344,
+  "live_chunks": [
+    {
+      "index": 0,
+      "file_id": "7562596b-f2be-482a-b589-7fb0b003738d",
+      "seconds": 2.88,
+      "ready_after_seconds": 50.48286077892408,
+      "compute_seconds": 21.622926818672568,
+      "export_seconds": 0.2508556554093957
+    },
+    {
+      "index": 1,
+      "file_id": "451f025a-ef4f-44be-bbf3-78f4d0a53b33",
+      "seconds": 2.88,
+      "ready_after_seconds": 51.4649877496995,
+      "compute_seconds": 0.7511885473504663,
+      "export_seconds": 0.22947303485125303
+    },
+    {
+      "index": 2,
+      "file_id": "69a05706-ff0c-494d-b1a1-7d87ac24ccfb",
+      "seconds": 2.88,
+      "ready_after_seconds": 54.47716841194779,
+      "compute_seconds": 0.7477928269654512,
+      "export_seconds": 0.22182613098993897
+    },
+    {
+      "index": 3,
+      "file_id": "f11a7299-e1d1-4447-93b1-30856492af98",
+      "seconds": 2.88,
+      "ready_after_seconds": 57.9888023827225,
+      "compute_seconds": 0.7515128389932215,
+      "export_seconds": 0.21239642100408673
+    },
+    {
+      "index": 4,
+      "file_id": "a231a31c-2ce7-4447-a192-0858f5bdf0b0",
+      "seconds": 2.88,
+      "ready_after_seconds": 58.94972692290321,
+      "compute_seconds": 0.7494990201666951,
+      "export_seconds": 0.21120218420401216
+    },
+    {
+      "index": 5,
+      "file_id": "19ad6c38-4674-44af-8c3f-ee0f52fb5f89",
+      "seconds": 2.88,
+      "ready_after_seconds": 59.913010807707906,
+      "compute_seconds": 0.7480381717905402,
+      "export_seconds": 0.2149665099568665
+    },
+    {
+      "index": 6,
+      "file_id": "42373929-ff71-4ba0-b9ed-195d713f674b",
+      "seconds": 1.52,
+      "ready_after_seconds": 60.58291849400848,
+      "compute_seconds": 0.4864835790358484,
+      "export_seconds": 0.18448311695829034
+    }
+  ],
+  "final_id": "9916fc80-9682-4bcf-8712-594d65495e99",
+  "error": null,
+  "input_provenance": "Both picture and reference voice were newly synthesized for this verification."
+}

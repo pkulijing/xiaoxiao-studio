@@ -1,0 +1,19 @@
+{
+  "image": {
+    "source": "built-in image_gen, no input/reference images",
+    "prompt": "Use case: photorealistic-natural. Asset type: synthetic fixture portrait for testing a local talking-avatar application. Create a brand-new photograph of one entirely fictional adult woman, around 30 years old, facing straight toward the camera. Head-and-shoulders composition, full head and hair visible with some margin, centered single clearly visible face, eyes open, mouth gently closed, calm neutral expression, no hands in frame. Plain muted gray studio background, even soft frontal lighting, realistic skin texture, simple solid blue shirt, square composition. Do not use any reference image, do not depict a real person or recognizable celebrity. No writing, logos, captions or watermarks.",
+    "sha256": "872d2ab0c13efc81325b6c4e0d8c385ded622b8649e6c0049441e091ff1975e9",
+    "uploaded_file_id": "005ae211-75d1-493d-899b-047228bf284f"
+  },
+  "voice": {
+    "source": "Breeze TTS 2 text-only voice design",
+    "template": "tts_instruction",
+    "instruct": "成年女性，普通话，音色清晰自然，语气平和，语速适中。",
+    "text": "你好，我是用于功能验收的虚构数字人。接下来会使用同一个合成声音完成持续口播测试。",
+    "duration": 6.88,
+    "sha256": "a6676f430e6daaa746dc623af17c79ccec8bf601487915be1062d4fa59d0ed1a",
+    "uploaded_file_id": "62e289ad-ff56-46bb-b3c2-3ffa5a4e8ddd"
+  },
+  "job_id": "b3258d71-b790-46c9-a375-d1c2f70adae4",
+  "uses_private_photos_or_recordings": false
+}
