@@ -1,0 +1,9 @@
+{
+  "phase": "before_file_read_lock",
+  "requests": 48,
+  "workers": 8,
+  "statuses": {
+    "200": 16,
+    "206": 32
+  }
+}

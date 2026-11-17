@@ -1,0 +1,20 @@
+{
+  "phase": "after_file_read_lock",
+  "requests": 160,
+  "workers": 8,
+  "statuses": {
+    "200": 54,
+    "206": 106
+  },
+  "all_successful": true,
+  "jobs": {
+    "user": 224,
+    "development": 34,
+    "all": 258
+  },
+  "assets": {
+    "user": 341,
+    "development": 77,
+    "all": 418
+  }
+}

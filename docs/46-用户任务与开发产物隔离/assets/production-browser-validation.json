@@ -1,0 +1,32 @@
+{
+  "url": "http://127.0.0.1:8189",
+  "implementation_commit": "3d8faa3",
+  "media_fix_commit": "c69adab",
+  "defaults_to_user": true,
+  "jobs": {
+    "user": 224,
+    "development": 34,
+    "all": 258
+  },
+  "assets": {
+    "user": 341,
+    "development": 77,
+    "all": 418
+  },
+  "user_image_picker": 224,
+  "user_audio_assets": 106,
+  "mobile": {
+    "effective_css_width": 312,
+    "out_of_viewport_elements": 0
+  },
+  "http_errors": [],
+  "script_errors": [],
+  "checks": [
+    "real website main navigation",
+    "history source switching",
+    "resource source switching",
+    "image picker source filter",
+    "mobile controls and layout"
+  ],
+  "side_effects": "No generation, uploads or task reclassification during production browser validation."
+}

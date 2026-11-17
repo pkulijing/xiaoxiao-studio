@@ -1,0 +1,60 @@
+{
+  "commit": "3d8faa3",
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round46-task-origin-20261117",
+  "classification": {
+    "changed": 252,
+    "unchanged": 0,
+    "undo": false
+  },
+  "confirmed_jobs": 39,
+  "classified_files": 213,
+  "shared_files_preserved": 0,
+  "missing_evidence_ids": 38,
+  "evidence_errors": 0,
+  "all_original_data_preserved": true,
+  "tables_compared": 12,
+  "all_counts": {
+    "jobs": [
+      {
+        "origin": "development",
+        "count": 39
+      },
+      {
+        "origin": "user",
+        "count": 512
+      }
+    ],
+    "files": [
+      {
+        "origin": "development",
+        "count": 213
+      },
+      {
+        "origin": "user",
+        "count": 1066
+      }
+    ]
+  },
+  "visible_counts": {
+    "jobs": [
+      {
+        "origin": "development",
+        "count": 34
+      },
+      {
+        "origin": "user",
+        "count": 224
+      }
+    ],
+    "files": [
+      {
+        "origin": "development",
+        "count": 77
+      },
+      {
+        "origin": "user",
+        "count": 341
+      }
+    ]
+  }
+}

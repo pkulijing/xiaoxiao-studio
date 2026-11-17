@@ -1,0 +1,48 @@
+{
+  "url": "http://127.0.0.1:8189",
+  "jobs": {
+    "user": 224,
+    "development": 34,
+    "all": 258
+  },
+  "assets": {
+    "user": 341,
+    "development": 77,
+    "all": 418
+  },
+  "media": {
+    "image": 224,
+    "audio": 106,
+    "video": 11
+  },
+  "workflows": {
+    "avatar_chat": 0,
+    "h3_image": 12,
+    "i2i": 21,
+    "i2v": 5,
+    "lip_sync": 6,
+    "live_avatar": 0,
+    "long_video": 0,
+    "moss": 143,
+    "music": 4,
+    "qwen": 9,
+    "tts": 16,
+    "video_head_swap": 0,
+    "voice_chat": 4,
+    "voice_convert": 4
+  },
+  "checks": {
+    "default_user": true,
+    "scope_totals_consistent": true,
+    "page_snapshot_no_duplicates": true,
+    "workflow_totals_consistent": true,
+    "media_totals_consistent": true,
+    "invalid_origin_422": true,
+    "active_jobs": 0
+  },
+  "naming": {
+    "user": 239,
+    "development": 77,
+    "all": 316
+  }
+}
