@@ -1,0 +1,144 @@
+{
+  "implementation_commit": "4aac9c2",
+  "backup": ".mobile-data/backups/round49-split-20261117-213538/",
+  "checks": [
+    {
+      "name": "public_settings",
+      "vision_model": "openrouter/free",
+      "language_model": "cohere/north-mini-code:free",
+      "language_effective_model": "cohere/north-mini-code:free",
+      "provider": "openrouter",
+      "model": "cohere/north-mini-code:free",
+      "policy": "free_first",
+      "fallback": "deepseek/deepseek-v4.1-flash-1017",
+      "key_configured": true,
+      "legacy_available": true,
+      "vision": false,
+      "paid_model": "deepseek/deepseek-v4.1-flash-1017"
+    },
+    {
+      "name": "catalogue",
+      "free_groups": {
+        "language": 6,
+        "vision": 9
+      },
+      "stale": false
+    },
+    {
+      "name": "capabilities",
+      "available": true,
+      "vision_available": true,
+      "model": "cohere/north-mini-code:free",
+      "vision_model": "openrouter/free",
+      "reason": null
+    },
+    {
+      "name": "connection",
+      "available": true,
+      "error": null
+    },
+    {
+      "name": "language_trial",
+      "id": "2a2e0739821d4fae815877a30ef99734",
+      "origin": "development",
+      "route": "language",
+      "status": "completed",
+      "usage": {
+        "model": "cohere/north-mini-code:free",
+        "provider": "Cohere",
+        "requested_model": "cohere/north-mini-code:free",
+        "policy": "free_first",
+        "route": "language",
+        "cost_usd": 0,
+        "prompt_tokens": 25,
+        "completion_tokens": 47,
+        "elapsed_seconds": 5.076,
+        "prompt_cache_hit_tokens": null,
+        "prompt_cache_miss_tokens": null,
+        "fallback": false
+      },
+      "error": null
+    },
+    {
+      "name": "vision_trial",
+      "id": "bcfc2fbba6ca4caf9ee740f3917e1b2c",
+      "origin": "development",
+      "route": "vision",
+      "status": "completed",
+      "usage": {
+        "model": "nvidia/nemotron-3.5-lightning:free",
+        "provider": "Nvidia",
+        "requested_model": "openrouter/free",
+        "policy": "free_first",
+        "route": "vision",
+        "cost_usd": 0,
+        "prompt_tokens": 54,
+        "completion_tokens": 244,
+        "elapsed_seconds": 3.085,
+        "prompt_cache_hit_tokens": null,
+        "prompt_cache_miss_tokens": null,
+        "fallback": false
+      },
+      "error": null
+    },
+    {
+      "name": "language_json",
+      "status": "completed",
+      "text": "白色背景上有一个红色方块。",
+      "model": "deepseek/deepseek-v4.1-flash-1017",
+      "usage": {
+        "prompt_tokens": 337,
+        "prompt_cache_hit_tokens": null,
+        "prompt_cache_miss_tokens": null,
+        "model": "deepseek/deepseek-v4.1-flash-1017",
+        "provider": "DeepInfra",
+        "requested_model": "cohere/north-mini-code:free",
+        "policy": "free_first",
+        "route": "language",
+        "fallback": true,
+        "completion_tokens": 146,
+        "cost_usd": 7.595e-05,
+        "elapsed_seconds": 3.984,
+        "attempts": [
+          {
+            "prompt_tokens": 337,
+            "prompt_cache_hit_tokens": null,
+            "prompt_cache_miss_tokens": null,
+            "model": "deepseek/deepseek-v4.1-flash-1017",
+            "provider": "DeepInfra",
+            "requested_model": "cohere/north-mini-code:free",
+            "policy": "free_first",
+            "route": "language",
+            "fallback": true,
+            "completion_tokens": 146,
+            "cost_usd": 7.595e-05,
+            "elapsed_seconds": 3.984
+          }
+        ]
+      }
+    },
+    {
+      "name": "synthetic_image",
+      "id": "fbdfdfbe-d6c0-47e5-93af-ad4a596c1251",
+      "origin": "development"
+    },
+    {
+      "name": "visual_json",
+      "status": "failed",
+      "http_status": 409
+    },
+    {
+      "name": "remote_reachable",
+      "http_status": 200
+    },
+    {
+      "name": "visual_json_manual_retry",
+      "status": "completed",
+      "model": "dots-studio/dots-3-note-preview:free",
+      "route": "vision",
+      "text": "将图中的红色方块改为蓝色，其余部分保持不变。",
+      "cost_usd": 0,
+      "note": "首次409失败后独立发起一次人工验收重试；不宣称首试成功或自动重试恢复。"
+    }
+  ]
+}
