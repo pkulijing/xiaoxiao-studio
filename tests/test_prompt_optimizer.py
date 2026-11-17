@@ -52,7 +52,9 @@ def body(**changes):
     [
         ("image", "moss", 8000, {}),
         ("image", "h3_image", 8000, {}),
-        ("music", "ace_step", 2000, {"music_mode": "instrumental", "bpm": 100}),
+        ("music", "heartmula3", 2000, {"music_mode": "instrumental", "seconds": 60}),
+        ("music", "yue2", 2000, {"music_mode": "instrumental", "seconds": 60}),
+        ("music", "minimax3", 2000, {"music_mode": "instrumental", "seconds": 60}),
         ("voice_design", "ming3", 1000, {"voice_mode": "description"}),
         ("voice_expression", "breeze2", 1000, {"voice_mode": "reference"}),
         ("live_topic", "llm", 8000, {}),
@@ -65,6 +67,9 @@ def test_profiles_and_precise_length_limits(setup, task, model, limit, parameter
     request = OptimizationRequest(task=task, model=model, text="字" * limit, parameters=parameters)
     assert opt.optimize(request)["text"] == llm.result["text"]
     assert llm.calls
+    if task == "music":
+        assert f"目标模型：{model}" in llm.calls[0][0]["content"]
+        assert "ACE-Step" not in llm.calls[0][0]["content"]
     with pytest.raises(ValueError):
         opt.optimize(request.model_copy(update={"text": "字" * (limit + 1)}))
 
@@ -73,6 +78,7 @@ def test_profiles_and_precise_length_limits(setup, task, model, limit, parameter
     "task,model",
     [
         ("lyrics", "ace_step"),
+        ("music", "ace_step"),
         ("text", "breeze2"),
         ("image", "unknown"),
         ("lip_sync", "soulx"),
@@ -250,7 +256,8 @@ def test_invalid_output_is_not_success(setup, result):
     opt, llm = optimizer(setup[2])
     llm.result = result
     with pytest.raises(ValueError):
-        opt.optimize(OptimizationRequest(task="music", model="ace_step", text="轻快的钢琴"))
+        opt.optimize(OptimizationRequest(task="music", model="heartmula3", text="轻快的钢琴"))
+    assert llm.calls
 
 
 def test_storyboard_segments_are_structural_and_count_preserved(setup):

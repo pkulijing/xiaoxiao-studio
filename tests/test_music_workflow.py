@@ -11,17 +11,13 @@ def options(**updates):
     return {"prompt": "warm acoustic pop", "lyrics": "[Verse]\n晚风吹过街角", **updates}
 
 
-def test_song_uses_official_xl_sft_parameters_and_one_duration():
+def test_song_defaults_to_heart_with_native_time_limit():
     graph = MusicWorkflow().build(
         **options(music_seconds=180), seed=17, prefix="minimax-mobile/a/result"
     )
-    assert graph["model"]["inputs"]["unet_name"] == "acestep_v1.5_xl_sft_bf16.safetensors"
-    assert graph["text"]["inputs"]["type"] == "ace"
-    assert graph["encode"]["inputs"]["duration"] == 180
-    assert graph["latent"]["inputs"]["seconds"] == 180
-    assert graph["encode"]["inputs"]["seed"] == graph["sample"]["inputs"]["seed"] == 17
-    assert graph["sample"]["inputs"]["steps"] == 50
-    assert graph["sample"]["inputs"]["cfg"] == 7
+    assert graph["audio"]["class_type"] == "MinimaxHeartMuLa"
+    assert graph["audio"]["inputs"]["seconds"] == 180
+    assert graph["audio"]["inputs"]["seed"] == 17
     assert graph["save"]["class_type"] == "MinimaxSaveAudio"
     assert graph["save"]["inputs"]["filename_prefix"] == "minimax-mobile/a/result"
 
@@ -30,8 +26,7 @@ def test_instrumental_drops_lyrics_and_uses_native_marker():
     graph = MusicWorkflow().build(
         **options(music_mode="instrumental"), seed=1, prefix="safe/result"
     )
-    assert graph["encode"]["inputs"]["lyrics"] == "[Instrumental]"
-    assert graph["encode"]["inputs"]["language"] == "unknown"
+    assert graph["audio"]["inputs"]["lyrics"] == "[Instrumental]"
 
 
 @pytest.mark.parametrize(
@@ -76,16 +71,17 @@ def native_info():
         }
     }
     info["VAELoader"] = {"input": {"required": {"vae_name": [[MusicWorkflow.VAE]]}}}
+    info["MinimaxHeartMuLa"] = {"input": {"required": {"ready": [["verified"]]}}}
     return info
 
 
 def test_capabilities_require_nodes_and_model_visibility():
     info = native_info()
     assert music_capabilities(lambda: info)["available"]
-    del info["VAEDecodeAudio"]
+    del info["MinimaxHeartMuLa"]
     assert not music_capabilities(lambda: info)["available"]
     info = native_info()
-    info["UNETLoader"]["input"]["required"]["unet_name"] = [[]]
+    info["MinimaxHeartMuLa"]["input"]["required"]["ready"] = [[]]
     assert not music_capabilities(lambda: info)["available"]
     assert not music_capabilities(lambda: {})["available"]
     assert not music_capabilities(lambda: None)["available"]
@@ -97,4 +93,4 @@ def test_existing_workflow_facade_builds_music():
     graph = MobileWorkflows(Path("/unused")).build(
         "music", **options(), seed=3, prefix="safe/result"
     )
-    assert graph["sample"]["inputs"]["seed"] == 3
+    assert graph["audio"]["inputs"]["seed"] == 3

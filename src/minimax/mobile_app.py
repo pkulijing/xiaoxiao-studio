@@ -52,6 +52,8 @@ class JobRequest(BaseModel):
     persona: str | None = Field(default=None, max_length=4000)
     voice_mode: Literal["description", "reference"] | None = None
     music_mode: Literal["song", "instrumental"] = "song"
+    music_engine: Literal["ace", "minimax3", "yue2", "heartmula3"] = "heartmula3"
+    comparison_case: str | None = Field(default=None, max_length=100)
     music_seconds: int = Field(default=60, ge=30, le=180, strict=True)
     lyrics: str = Field(default="", max_length=6000)
     bpm: int = Field(default=120, ge=10, le=300, strict=True)
@@ -89,6 +91,10 @@ class LoginRequest(BaseModel):
 
 def create_app(config: MobileConfig, gateway=None, *, poll=True):
     service = MobileService(config, gateway)
+    from minimax.music_comparison import register_music_comparison_routes
+
+    # 路由仍受下方统一认证和CSRF中间件保护。
+    music_routes = register_music_comparison_routes
     stopped = threading.Event()
 
     @asynccontextmanager
@@ -120,6 +126,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
     register_quark_routes(app, service)
+    music_routes(app, service)
 
     @app.get("/api/result-names")
     def result_names(origin: Literal["user", "development", "all"] = "user"):
@@ -180,14 +187,28 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         async def response():
             if request.url.path.startswith("/api/"):
                 csrf = service.session(request.cookies.get("mobile_session"))
-                public = request.url.path in {"/api/session", "/api/login"}
+                if not csrf and service.music_reviews.allowed_guest(
+                    request.method, request.url.path
+                ):
+                    csrf = service.music_reviews.guest_session(
+                        request.cookies.get("music_review_invite")
+                    )
+                public = request.url.path in {
+                    "/api/session",
+                    "/api/login",
+                    "/api/music/comparison/blind/session",
+                    "/api/music/comparison/invite-login",
+                }
                 if not public and not csrf:
                     return JSONResponse({"detail": "请先登录"}, status_code=401)
                 if request.method not in {"GET", "HEAD", "OPTIONS"}:
                     origin = request.headers.get("origin")
                     if origin and urlsplit(origin).netloc != request.headers.get("host"):
                         return JSONResponse({"detail": "拒绝跨来源操作"}, status_code=403)
-                    if request.url.path != "/api/login" and (
+                    if request.url.path not in {
+                        "/api/login",
+                        "/api/music/comparison/invite-login",
+                    } and (
                         not csrf
                         or not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf)
                     ):

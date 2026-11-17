@@ -1,0 +1,16 @@
+{
+  "plan": {
+    "case": "heartmula-zh13",
+    "jobs": 12,
+    "files": 38,
+    "refs": 48,
+    "ratings": 12,
+    "fingerprint": "1f2e2ab0f63489111d6b8015b4662318b24f8eada699acb99846a6077007f98d",
+    "apply": false
+  },
+  "imported_jobs": 12,
+  "files": 38,
+  "renamed_download_count": 5,
+  "all_existing_rows_unchanged_except_name_counters": true,
+  "idempotent": true
+}

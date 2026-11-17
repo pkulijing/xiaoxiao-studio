@@ -1,0 +1,94 @@
+{
+  "date": "2026-11-17",
+  "basis": "同一公开中文案例，四套本地配置各3个seed；用户12条盲评，原始生成计时来自ComfyUI完成history",
+  "preferred_default": "heartmula3",
+  "reason": "人声、总体、乐器分离均分与YuE2持平；用户明确对低频敏感，HeartMuLa三条低频均4或5分。默认选择属于个人偏好取舍。",
+  "timing_limit": "耗时包含实际加载、推理与保存，各条缓存状态不同，不是统一冷启动基准。",
+  "duration_limit": "统一请求172秒，原生最长时长参数允许提前结束；均值不证明唱完整歌词或自然收尾。",
+  "models": {
+    "ace": {
+      "n": 3,
+      "ratings_n": 3,
+      "means": {
+        "clarity": 1,
+        "bass": 2.6667,
+        "treble": 3,
+        "separation": 3.3333,
+        "melody": 3.3333,
+        "overall": 1.6667
+      },
+      "bass_scores": [
+        3,
+        2,
+        3
+      ],
+      "mean_duration_s": 172.0,
+      "mean_execution_s": 38.1273,
+      "vocal_acceptable": 0,
+      "overall_4plus": 0
+    },
+    "minimax3": {
+      "n": 3,
+      "ratings_n": 3,
+      "means": {
+        "clarity": 3.6667,
+        "bass": 3,
+        "treble": 3.3333,
+        "separation": 3.6667,
+        "melody": 2.3333,
+        "overall": 2.6667
+      },
+      "bass_scores": [
+        3,
+        3,
+        3
+      ],
+      "mean_duration_s": 155.206,
+      "mean_execution_s": 114.8647,
+      "vocal_acceptable": 2,
+      "overall_4plus": 1
+    },
+    "yue2": {
+      "n": 3,
+      "ratings_n": 3,
+      "means": {
+        "clarity": 4.3333,
+        "bass": 3.3333,
+        "treble": 3.6667,
+        "separation": 4.3333,
+        "melody": 4.6667,
+        "overall": 4.3333
+      },
+      "bass_scores": [
+        4,
+        4,
+        2
+      ],
+      "mean_duration_s": 157.7867,
+      "mean_execution_s": 29.5497,
+      "vocal_acceptable": 3,
+      "overall_4plus": 3
+    },
+    "heartmula3": {
+      "n": 3,
+      "ratings_n": 3,
+      "means": {
+        "clarity": 4.3333,
+        "bass": 4.3333,
+        "treble": 3.3333,
+        "separation": 4.3333,
+        "melody": 4,
+        "overall": 4.3333
+      },
+      "bass_scores": [
+        4,
+        5,
+        4
+      ],
+      "mean_duration_s": 158.48,
+      "mean_execution_s": 93.3813,
+      "vocal_acceptable": 3,
+      "overall_4plus": 3
+    }
+  }
+}

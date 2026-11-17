@@ -130,7 +130,13 @@ class ComfyProgress:
 
     @staticmethod
     def _phase(class_type):
-        if class_type == "TextEncodeAceStepAudio1.5":
+        if class_type in {
+            "TextEncodeAceStepAudio1.5",
+            "MiniMaxMusic3TextEncode",
+            "YuE2GenerateABC",
+            "YuE2GenerateMusic",
+            "MinimaxHeartMuLa",
+        }:
             return "music_planning"
         if class_type == "MinimaxSaveAudio":
             return "saving"

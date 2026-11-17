@@ -68,6 +68,13 @@ class ResultNames:
             "avatar_chat": "SoulX数字人对话",
             "music": "ACE-Step音乐",
         }.get(workflow, "生成")
+        if workflow == "music":
+            label = {
+                "ace": "ACE-Step音乐",
+                "minimax3": "MiniMaxMusic3音乐",
+                "yue2": "YuE2音乐",
+                "heartmula3": "HeartMuLa音乐",
+            }.get(job.get("music_engine", "ace"), "音乐")
         if workflow == "i2i":
             label = {"moss": "MOSS编辑", "h3_image": "H3编辑", "qwen": "千问编辑"}.get(
                 job.get("edit_model", "qwen"), "图片编辑"

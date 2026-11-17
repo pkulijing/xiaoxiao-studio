@@ -21,6 +21,26 @@ export type Workflow =
   | "music"
   | "voice_convert";
 export type EditModel = "qwen" | "moss" | "h3_image";
+export type MusicEngine = "ace" | "minimax3" | "yue2" | "heartmula3";
+export type MusicModel = {
+  id: MusicEngine;
+  label: string;
+  available: boolean;
+  reason?: string;
+  precision?: string;
+  tier?: "default" | "alternative" | "research";
+};
+export type MusicAnalysis = {
+  integrated_lufs: number;
+  true_peak_dbtp: number;
+  loudness_range_lu: number;
+  gain_db: number;
+  sample_rate: number;
+  duration: number;
+  matched_id: string;
+  spectrum_id: string;
+  source_id: string;
+};
 export type ImageFile = {
   origin?: Origin;
   id: string;
@@ -62,6 +82,11 @@ export type Job = {
   live_source?: "text" | "llm";
   audio_model?: string;
   music_model?: string;
+  music_engine?: MusicEngine;
+  comparison_case?: string;
+  music_analysis?: MusicAnalysis;
+  music_source_id?: string;
+  music_rating?: Record<string, number>;
   music_precision?: string;
   music_mode?: "song" | "instrumental";
   music_seconds?: number;

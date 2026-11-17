@@ -44,7 +44,8 @@ if mode in {"timeout", "interrupt"}:
     subprocess.Popen([sys.executable, str(Path(__file__).with_name("child.py")), str(folder)])
     while True:
         time.sleep(0.05)
-values = array.array("h", (int(8000 * math.sin(2 * math.pi * 220 * n / 16000)) for n in range(8000)))
+frames = 2881280 if mode == "heart_limit" else 8000
+values = array.array("h", (int(8000 * math.sin(2 * math.pi * 220 * n / 16000)) for n in range(frames)))
 if mode == "silent":
     values = array.array("h", [0] * 8000)
 if sys.byteorder != "little":
@@ -147,6 +148,16 @@ def test_zero_exit_without_output_is_not_success(runtime):
         runner.run("stub", {"test_mode": "missing"}, folder, timeout=5)
     assert not (folder / "output.wav").exists()
     assert not running(int((folder / "worker.pid").read_text()))
+
+
+def test_heart_codec_frame_padding_is_valid_at_180_second_limit(runtime):
+    runner, folder, _, _ = runtime
+    config = json.loads(runner.runtime.read_text())
+    config["heartmula3"] = config["stub"]
+    runner.runtime.write_text(json.dumps(config))
+    output = runner.run("heartmula3", {"test_mode": "heart_limit"}, folder, timeout=10)
+    with wave.open(str(output)) as handle:
+        assert handle.getnframes() / handle.getframerate() == 180.08
 
 
 def test_relative_job_directory_survives_worker_cwd_change(runtime, monkeypatch):

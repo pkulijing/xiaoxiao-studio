@@ -763,6 +763,11 @@ class MobileService:
 
     def submit(self, payload):
         music_options = {}
+        comparison_reference = None
+        if payload.get("comparison_case"):
+            from minimax.music_comparison import MusicComparison
+
+            comparison_reference = MusicComparison(self).validate(payload)
         if payload.get("workflow") == "music":
             from minimax.music_workflow import MusicWorkflow
 
@@ -805,8 +810,16 @@ class MobileService:
                 pass
             if payload.get("workflow") == "music":
                 capability = self.music_capabilities()
-                if not capability["available"]:
-                    raise ValueError(capability["reason"])
+                capability = next(
+                    (
+                        item
+                        for item in capability.get("models", [])
+                        if item["id"] == music_options["music_engine"]
+                    ),
+                    {"available": False, "reason": capability.get("reason")},
+                )
+                if not capability.get("available"):
+                    raise ValueError(capability.get("reason") or "音乐模型运行环境或权重尚未准备")
             if self.avatar_chat.busy:
                 raise ValueError("数字人对话占用显卡，请先结束会话")
             if self.voice_calls.busy:
@@ -835,6 +848,8 @@ class MobileService:
             if isinstance(seed, bool) or not isinstance(seed, int) or not 0 <= seed <= 2**32 - 1:
                 raise ValueError("seed 必须在 0 到 4294967295 之间")
             input_ids = []
+            if comparison_reference:
+                input_ids.append(comparison_reference)
             paths = {}
             target_size = None
             if workflow in {"qwen", "i2i", "i2v", "video_head_swap"}:
@@ -959,7 +974,14 @@ class MobileService:
                     reference_id=payload.get("reference_id"),
                 )
             if workflow == "music":
-                job.update(music_options, music_model="ACE-Step 1.5 XL-SFT", music_precision="BF16")
+                from minimax.music_workflow import MUSIC_MODELS
+
+                spec = MUSIC_MODELS[music_options["music_engine"]]
+                job.update(
+                    music_options, music_model=spec["label"], music_precision=spec["precision"]
+                )
+                if payload.get("comparison_case"):
+                    job["comparison_case"] = payload["comparison_case"]
             if source_duration is not None:
                 job["source_duration"] = source_duration
             if workflow == "video_head_swap":
@@ -1267,11 +1289,17 @@ class MobileService:
                 path,
                 max_duration=600.1 if conversion else 180.1,
                 expected_duration=job["music_seconds"]
-                if music
+                if music and job.get("music_engine", "ace") == "ace"
                 else (expected_duration if conversion else None),
             )
-            if music and (info.sample_rate, info.channels) != (48000, 2):
-                raise ValueError("音乐输出必须为48kHz立体声")
+            if music:
+                from minimax.music_workflow import MUSIC_MODELS
+
+                expected_rate = MUSIC_MODELS[job.get("music_engine", "ace")]["sample_rate"]
+                if (info.sample_rate, info.channels) != (expected_rate, 2):
+                    raise ValueError(f"音乐输出必须为{expected_rate}Hz立体声")
+                if path.name.startswith("result_"):
+                    job.setdefault("music_source_id", file["id"])
             self.db.execute(
                 "UPDATE files SET duration=?,sample_rate=?,channels=? WHERE id=?",
                 (info.duration, info.sample_rate, info.channels, file["id"]),

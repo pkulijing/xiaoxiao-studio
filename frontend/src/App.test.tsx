@@ -9,7 +9,11 @@ it("音乐入口提交后展示音频和参数，并可回填音乐表单", asyn
   const fallback = api.getMockImplementation();
   let created: Job | null = null;
   api.mockImplementation(async (url, options) => {
-    if (url === "/api/music/capabilities") return Response.json({ available: true });
+    if (url === "/api/music/capabilities")
+      return Response.json({
+        available: true,
+        models: [{ id: "heartmula3", label: "HeartMuLa", available: true, tier: "default" }],
+      });
     if (url === "/api/jobs" && options?.method === "POST") {
       created = {
         ...JSON.parse(String(options.body)),
@@ -20,13 +24,14 @@ it("音乐入口提交后展示音频和参数，并可回填音乐表单", asyn
             id: "music-output",
             name: "song.wav",
             media_type: "audio/wav",
+            duration: 28.75,
             deleted: false,
             width: 0,
             height: 0,
           },
         ],
-        music_model: "ACE-Step 1.5 XL-SFT",
-        music_precision: "BF16",
+        music_model: "HeartMuLa 3B · happy-new-year",
+        music_precision: "BF16 / codec FP32",
         created_at: "2026-11-17",
         error: null,
       } as Job;
@@ -46,11 +51,13 @@ it("音乐入口提交后展示音频和参数，并可回填音乐表单", asyn
     "href",
     "/api/files/music-output?download=true",
   );
+  expect(screen.getByText("实际时长 28.8 秒")).toBeInTheDocument();
   const sent = api.mock.calls.find(
     ([url, options]) => url === "/api/jobs" && options?.method === "POST",
   );
   expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
     workflow: "music",
+    music_engine: "heartmula3",
     music_seconds: 60,
   });
   fireEvent.change(screen.getByLabelText("音乐风格"), { target: { value: "changed" } });

@@ -1,0 +1,777 @@
+{
+  "case": {
+    "id": "heartmula-zh13",
+    "prompt": "Walking, acoustic guitar, Strings, hope, hopeful",
+    "source_page": "https://heartmula.github.io/",
+    "source_audio": "https://heartmula.github.io/static/audios/suno45/chinese/13.mp3",
+    "suno_version": "v4.5",
+    "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+    "source_page_sha256": "18d121d7e734aa5429c6ef33b4cd6614ad66780e21ea5d3e393f6c08e36c1b2a",
+    "source_audio_sha256": "51f476fe7db4a310bae100d30fbe715343556a649d9cda1bd43e888e71dc4357",
+    "seeds": [
+      43,
+      44,
+      45
+    ],
+    "music_seconds": 172,
+    "unknown": [
+      "Suno内部提示与改写",
+      "高级设置",
+      "参考音频及编辑历史",
+      "样本筛选过程"
+    ]
+  },
+  "reference": {
+    "duration": 171.912,
+    "sample_rate": 48000,
+    "channels": 2,
+    "codec": "mp3",
+    "integrated_lufs": -14.84,
+    "true_peak_dbtp": -0.33,
+    "loudness_range_lu": 6.7,
+    "gain_db": -3.16
+  },
+  "jobs": [
+    {
+      "id": "1d353903-37bd-43ec-b8a3-9f8c7f893b90",
+      "engine": "ace",
+      "model": "ACE-Step 1.5 XL-SFT",
+      "precision": "BF16",
+      "seed": 43,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "d5c8d59f8e32b84f8caa9f6212878997d943da8670d43921d70b6d0ec7e8f302",
+      "execution_seconds": 49.554,
+      "pcm_limit_samples": 77,
+      "pcm_sample_count": 16512000,
+      "metrics": {
+        "duration": 172.0,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -11.89,
+        "true_peak_dbtp": 2.56,
+        "loudness_range_lu": 4.0,
+        "gain_db": -6.109999999999999
+      },
+      "native": {
+        "encode": {
+          "clip": [
+            "text",
+            0
+          ],
+          "seed": 43,
+          "bpm": 120,
+          "duration": 172.0,
+          "timesignature": "4",
+          "language": "zh",
+          "keyscale": "C major",
+          "generate_audio_codes": true,
+          "cfg_scale": 2.0,
+          "temperature": 0.85,
+          "top_p": 1.0,
+          "top_k": 0,
+          "min_p": 0.0
+        },
+        "sample": {
+          "model": [
+            "schedule",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 43,
+          "steps": 50,
+          "cfg": 7.0,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "a99949d3-2585-4670-aab0-5ef0b7f9767b",
+      "engine": "ace",
+      "model": "ACE-Step 1.5 XL-SFT",
+      "precision": "BF16",
+      "seed": 44,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "151bebcc55e116f6c2d54c03920dc7751e39614dc81d98b6c14fe7d0f433cae2",
+      "execution_seconds": 33.083,
+      "pcm_limit_samples": 184,
+      "pcm_sample_count": 16512000,
+      "metrics": {
+        "duration": 172.0,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -11.0,
+        "true_peak_dbtp": 0.72,
+        "loudness_range_lu": 6.9,
+        "gain_db": -7.0
+      },
+      "native": {
+        "encode": {
+          "clip": [
+            "text",
+            0
+          ],
+          "seed": 44,
+          "bpm": 120,
+          "duration": 172.0,
+          "timesignature": "4",
+          "language": "zh",
+          "keyscale": "C major",
+          "generate_audio_codes": true,
+          "cfg_scale": 2.0,
+          "temperature": 0.85,
+          "top_p": 1.0,
+          "top_k": 0,
+          "min_p": 0.0
+        },
+        "sample": {
+          "model": [
+            "schedule",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 44,
+          "steps": 50,
+          "cfg": 7.0,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "ed221a09-fa39-4f2a-9447-97b707c18a40",
+      "engine": "ace",
+      "model": "ACE-Step 1.5 XL-SFT",
+      "precision": "BF16",
+      "seed": 45,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "d0deb34cd8e33322fea7aea3f84b8f705634b7cb1ee0dc4aaee9c835f7c0a689",
+      "execution_seconds": 31.745,
+      "pcm_limit_samples": 42,
+      "pcm_sample_count": 16512000,
+      "metrics": {
+        "duration": 172.0,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -11.7,
+        "true_peak_dbtp": 0.99,
+        "loudness_range_lu": 4.9,
+        "gain_db": -6.300000000000001
+      },
+      "native": {
+        "encode": {
+          "clip": [
+            "text",
+            0
+          ],
+          "seed": 45,
+          "bpm": 120,
+          "duration": 172.0,
+          "timesignature": "4",
+          "language": "zh",
+          "keyscale": "C major",
+          "generate_audio_codes": true,
+          "cfg_scale": 2.0,
+          "temperature": 0.85,
+          "top_p": 1.0,
+          "top_k": 0,
+          "min_p": 0.0
+        },
+        "sample": {
+          "model": [
+            "schedule",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 45,
+          "steps": 50,
+          "cfg": 7.0,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "6582accc-54ad-4c35-ae16-627dd01d0afe",
+      "engine": "heartmula3",
+      "model": "HeartMuLa 3B · happy-new-year",
+      "precision": "BF16 / codec FP32",
+      "seed": 43,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "eafdaf6a0365a03df4c2c1bc803a0a17a4598f4d905001c8b298f348bf9bf0c8",
+      "execution_seconds": 107.169,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 16519680,
+      "metrics": {
+        "duration": 172.08,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -10.57,
+        "true_peak_dbtp": 1.02,
+        "loudness_range_lu": 3.3,
+        "gain_db": -7.43
+      },
+      "native": {
+        "audio": {
+          "seconds": 172,
+          "seed": 43,
+          "ready": "verified"
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "1a914406-a543-440f-9c93-b6a79195352e",
+      "engine": "heartmula3",
+      "model": "HeartMuLa 3B · happy-new-year",
+      "precision": "BF16 / codec FP32",
+      "seed": 44,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "618ba91938c4bf6f030000e2632e22fcfb011b1ca589f2ab8097c340645cbebb",
+      "execution_seconds": 84.667,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 14184960,
+      "metrics": {
+        "duration": 147.76,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -12.51,
+        "true_peak_dbtp": 0.19,
+        "loudness_range_lu": 4.9,
+        "gain_db": -5.49
+      },
+      "native": {
+        "audio": {
+          "seconds": 172,
+          "seed": 44,
+          "ready": "verified"
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "7008b329-5ed2-4fd9-95d7-d50af74e3ad0",
+      "engine": "heartmula3",
+      "model": "HeartMuLa 3B · happy-new-year",
+      "precision": "BF16 / codec FP32",
+      "seed": 45,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "35beffd917b1386b58174f5cdbc06732d81ab14dcd6dbb2b55b853ca45f876c5",
+      "execution_seconds": 88.308,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 14937600,
+      "metrics": {
+        "duration": 155.6,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -12.13,
+        "true_peak_dbtp": 0.6,
+        "loudness_range_lu": 8.6,
+        "gain_db": -5.869999999999999
+      },
+      "native": {
+        "audio": {
+          "seconds": 172,
+          "seed": 45,
+          "ready": "verified"
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "8fb508be-a03e-4ccf-a385-9812f3c2d86b",
+      "engine": "minimax3",
+      "model": "MiniMax Music 3",
+      "precision": "INT8",
+      "seed": 43,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "1d03a01cc7160103f99ac7b08867ff14ddc91105c06155647de0b98ab6db30eb",
+      "execution_seconds": 102.555,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 11708416,
+      "metrics": {
+        "duration": 132.748481,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -12.94,
+        "true_peak_dbtp": 0.3,
+        "loudness_range_lu": 9.1,
+        "gain_db": -5.0600000000000005
+      },
+      "native": {
+        "encode": {
+          "clip": [
+            "text",
+            0
+          ],
+          "seed": 43,
+          "max_duration": 172.0,
+          "cfg_scale": 1.7,
+          "top_k": 50
+        },
+        "sample": {
+          "model": [
+            "model",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 43,
+          "steps": 30,
+          "cfg": 1.7,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "92cec9c1-682f-4a8b-af01-8bbe64a3f2c3",
+      "engine": "minimax3",
+      "model": "MiniMax Music 3",
+      "precision": "INT8",
+      "seed": 44,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "e4f4699ae8415bbe78534acb0307a968fd4f2c25ed5386ed4a97c66086d57be9",
+      "execution_seconds": 126.074,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 14919680,
+      "metrics": {
+        "duration": 169.15737,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -14.12,
+        "true_peak_dbtp": -0.02,
+        "loudness_range_lu": 6.2,
+        "gain_db": -3.880000000000001
+      },
+      "native": {
+        "encode": {
+          "clip": [
+            "text",
+            0
+          ],
+          "seed": 44,
+          "max_duration": 172.0,
+          "cfg_scale": 1.7,
+          "top_k": 50
+        },
+        "sample": {
+          "model": [
+            "model",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 44,
+          "steps": 30,
+          "cfg": 1.7,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "867a1d16-4d2c-47f2-8a56-a7afd2d010e3",
+      "engine": "minimax3",
+      "model": "MiniMax Music 3",
+      "precision": "INT8",
+      "seed": 45,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "5b0cee15d2c41fc22708de2c2169280cdf7a65debf7a21575906e84f25dadcc0",
+      "execution_seconds": 115.965,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 14439424,
+      "metrics": {
+        "duration": 163.71229,
+        "sample_rate": 44100,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -13.63,
+        "true_peak_dbtp": 0.03,
+        "loudness_range_lu": 6.6,
+        "gain_db": -4.369999999999999
+      },
+      "native": {
+        "encode": {
+          "clip": [
+            "text",
+            0
+          ],
+          "seed": 45,
+          "max_duration": 172.0,
+          "cfg_scale": 1.7,
+          "top_k": 50
+        },
+        "sample": {
+          "model": [
+            "model",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 45,
+          "steps": 30,
+          "cfg": 1.7,
+          "sampler_name": "euler",
+          "scheduler": "simple",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "5518bfab-42a3-43f0-bbaa-a8fa283c8da9",
+      "engine": "yue2",
+      "model": "YuE2-3B",
+      "precision": "INT8",
+      "seed": 43,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "aa08963addd588210ea8d3a1bf44116bac787a9c5e8db3af52931c01e6ad1dde",
+      "execution_seconds": 34.569,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 16512000,
+      "metrics": {
+        "duration": 172.0,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -13.49,
+        "true_peak_dbtp": -0.2,
+        "loudness_range_lu": 6.7,
+        "gain_db": -4.51
+      },
+      "native": {
+        "abc": {
+          "clip": [
+            "checkpoint",
+            1
+          ],
+          "style": "Walking, acoustic guitar, Strings, hope, hopeful",
+          "seed": 43,
+          "mode": "full",
+          "max_abc_tokens": 8192,
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 30,
+          "repetition_penalty": 1.005,
+          "penalty_window": 100
+        },
+        "encode": {
+          "clip": [
+            "checkpoint",
+            1
+          ],
+          "style": "Walking, acoustic guitar, Strings, hope, hopeful",
+          "abc": [
+            "abc",
+            0
+          ],
+          "seed": 43,
+          "mode": "full",
+          "max_duration": 172.0,
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 100,
+          "repetition_penalty": 1.2,
+          "cfg_scale": 1.0
+        },
+        "sample": {
+          "model": [
+            "checkpoint",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 43,
+          "steps": 32,
+          "cfg": 1.0,
+          "sampler_name": "dpm_2",
+          "scheduler": "sgm_uniform",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "f15903d5-fd3e-430c-83eb-5ad1b513636e",
+      "engine": "yue2",
+      "model": "YuE2-3B",
+      "precision": "INT8",
+      "seed": 44,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "6074af9131df604a89d0f2da55564931f3be7fa30bbfb4fb1463ee7971552fd3",
+      "execution_seconds": 26.467,
+      "pcm_limit_samples": 0,
+      "pcm_sample_count": 13858560,
+      "metrics": {
+        "duration": 144.36,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -13.4,
+        "true_peak_dbtp": -0.44,
+        "loudness_range_lu": 9.6,
+        "gain_db": -4.6
+      },
+      "native": {
+        "abc": {
+          "clip": [
+            "checkpoint",
+            1
+          ],
+          "style": "Walking, acoustic guitar, Strings, hope, hopeful",
+          "seed": 44,
+          "mode": "full",
+          "max_abc_tokens": 8192,
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 30,
+          "repetition_penalty": 1.005,
+          "penalty_window": 100
+        },
+        "encode": {
+          "clip": [
+            "checkpoint",
+            1
+          ],
+          "style": "Walking, acoustic guitar, Strings, hope, hopeful",
+          "abc": [
+            "abc",
+            0
+          ],
+          "seed": 44,
+          "mode": "full",
+          "max_duration": 172.0,
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 100,
+          "repetition_penalty": 1.2,
+          "cfg_scale": 1.0
+        },
+        "sample": {
+          "model": [
+            "checkpoint",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 44,
+          "steps": 32,
+          "cfg": 1.0,
+          "sampler_name": "dpm_2",
+          "scheduler": "sgm_uniform",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    },
+    {
+      "id": "e95b9fe6-560a-490c-a67a-ad836cf833d1",
+      "engine": "yue2",
+      "model": "YuE2-3B",
+      "precision": "INT8",
+      "seed": 45,
+      "status": "completed",
+      "prompt_sha256": "cf8baafd5b35023f85dcc84eff7f47db1a0cba2e82ff9d8cab6dffc359704d9e",
+      "lyrics_sha256": "08bc509857aaf6906afbb239c2b99f9110335ea2bb6730ec1239176958a1ea09",
+      "source_sha256": "6ccd90aa0b63d5f171af8e28cbca83bf081ca68dbf3609e87885253c5ff82913",
+      "execution_seconds": 27.613,
+      "pcm_limit_samples": 2,
+      "pcm_sample_count": 15072000,
+      "metrics": {
+        "duration": 157.0,
+        "sample_rate": 48000,
+        "channels": 2,
+        "codec": "pcm_s16le",
+        "integrated_lufs": -12.94,
+        "true_peak_dbtp": 0.24,
+        "loudness_range_lu": 10.5,
+        "gain_db": -5.0600000000000005
+      },
+      "native": {
+        "abc": {
+          "clip": [
+            "checkpoint",
+            1
+          ],
+          "style": "Walking, acoustic guitar, Strings, hope, hopeful",
+          "seed": 45,
+          "mode": "full",
+          "max_abc_tokens": 8192,
+          "temperature": 0.7,
+          "top_p": 0.9,
+          "top_k": 30,
+          "repetition_penalty": 1.005,
+          "penalty_window": 100
+        },
+        "encode": {
+          "clip": [
+            "checkpoint",
+            1
+          ],
+          "style": "Walking, acoustic guitar, Strings, hope, hopeful",
+          "abc": [
+            "abc",
+            0
+          ],
+          "seed": 45,
+          "mode": "full",
+          "max_duration": 172.0,
+          "temperature": 1.0,
+          "top_p": 0.95,
+          "top_k": 100,
+          "repetition_penalty": 1.2,
+          "cfg_scale": 1.0
+        },
+        "sample": {
+          "model": [
+            "checkpoint",
+            0
+          ],
+          "positive": [
+            "encode",
+            0
+          ],
+          "negative": [
+            "negative",
+            0
+          ],
+          "latent_image": [
+            "latent",
+            0
+          ],
+          "seed": 45,
+          "steps": 32,
+          "cfg": 1.0,
+          "sampler_name": "dpm_2",
+          "scheduler": "sgm_uniform",
+          "denoise": 1.0
+        }
+      },
+      "rating": null
+    }
+  ]
+}

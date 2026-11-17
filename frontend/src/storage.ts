@@ -1,4 +1,4 @@
-import type { EditModel, ImageFile, Workflow } from "./api";
+import type { EditModel, ImageFile, MusicEngine, Workflow } from "./api";
 export type JobPayload = {
   id: string;
   workflow: Workflow;
@@ -12,6 +12,8 @@ export type JobPayload = {
   fast: boolean;
   audio_model?: string;
   music_mode?: "song" | "instrumental";
+  music_engine?: MusicEngine;
+  comparison_case?: string;
   music_seconds?: number;
   lyrics?: string;
   bpm?: number;

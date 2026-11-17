@@ -1,0 +1,136 @@
+{
+  "minimax3": [
+    {
+      "repo": "Comfy-Org/MiniMax-Music-3",
+      "source_file": "diffusion_models/minimax_music3_dit_int8_convrot.safetensors",
+      "local_path": "MiniMax-Music-3/diffusion_models/minimax_music3_dit_int8_convrot.safetensors",
+      "size": 2502161682,
+      "sha256": "d6b959633e69899f99f3a92d6741c0fe79f26958a30811e50e372ef978b24d5f",
+      "revision": "fbc3502b5d2ca0049348ee28b632f270b35e193a"
+    },
+    {
+      "repo": "Comfy-Org/MiniMax-Music-3",
+      "source_file": "text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+      "local_path": "MiniMax-Music-3/text_encoders/minimax_music3_text_encoder_pruned_int8_convrot.safetensors",
+      "size": 9196611886,
+      "sha256": "010b7416d2336a08c711bc22ee65849c9623069ddb7d89bec011a75699e52014",
+      "revision": "fbc3502b5d2ca0049348ee28b632f270b35e193a"
+    },
+    {
+      "repo": "Comfy-Org/MiniMax-Music-3",
+      "source_file": "vae/minimax_music3_dav.safetensors",
+      "local_path": "MiniMax-Music-3/vae/minimax_music3_dav.safetensors",
+      "size": 216696128,
+      "sha256": "2a32155b769be01445fcc2a8663b910fc9e1751e18dc1c3ec528064512d9ef0c",
+      "revision": "fbc3502b5d2ca0049348ee28b632f270b35e193a"
+    }
+  ],
+  "yue2": [
+    {
+      "repo": "Comfy-Org/YuE2",
+      "source_file": "checkpoints/yue2_3b_int8_convrot.safetensors",
+      "local_path": "YuE2/checkpoints/yue2_3b_int8_convrot.safetensors",
+      "size": 3960938800,
+      "sha256": "96fe199377309001ed8cd26a944baeee8cc31a20ba7c36d1d3c0a7e1f4149db6",
+      "revision": "8ccf24f3722edf5bffa0ef00fba4616c396fcb21"
+    }
+  ],
+  "heartmula3": [
+    {
+      "repo": "HeartMuLa/HeartMuLaGen",
+      "source_file": "gen_config.json",
+      "local_path": "HeartMuLa/gen_config.json",
+      "size": 101,
+      "sha256": "2fc578fc8d8445fa9d73d1925146d53d25b2e5f5d74b8a19aa5c000e37094f41",
+      "revision": "101d3e4751845ed6ae2573bafb582aa001f57473"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLaGen",
+      "source_file": "tokenizer.json",
+      "local_path": "HeartMuLa/tokenizer.json",
+      "size": 9085657,
+      "sha256": "79e3e522635f3171300913bb421464a87de6222182a0570b9b2ccba2a964b2b4",
+      "revision": "101d3e4751845ed6ae2573bafb582aa001f57473"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "source_file": "config.json",
+      "local_path": "HeartMuLa/HeartMuLa-oss-3B/config.json",
+      "size": 308,
+      "sha256": "a05bf0650f560d235fb3a0c109173d44eb3a9b6231fe599968e12706cd20edf4",
+      "revision": "b585b11b826b695c8643c9a38612706d573e07cc"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "source_file": "model.safetensors.index.json",
+      "local_path": "HeartMuLa/HeartMuLa-oss-3B/model.safetensors.index.json",
+      "size": 22579,
+      "sha256": "a96e28d71e3f767c94a7d25723f7ab77ce2abd06d5495315d9770be0e87e00ca",
+      "revision": "b585b11b826b695c8643c9a38612706d573e07cc"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "source_file": "model-00001-of-00004.safetensors",
+      "local_path": "HeartMuLa/HeartMuLa-oss-3B/model-00001-of-00004.safetensors",
+      "size": 4933188000,
+      "sha256": "4815367cdbddc0192abe3dbe81e2ae6a6e8978a39ad4dd1d26a20e445b3aeea6",
+      "revision": "b585b11b826b695c8643c9a38612706d573e07cc"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "source_file": "model-00002-of-00004.safetensors",
+      "local_path": "HeartMuLa/HeartMuLa-oss-3B/model-00002-of-00004.safetensors",
+      "size": 4932808592,
+      "sha256": "f079416ba4c0570231f7a2830a2e95033336a8b3528d1c033a07923a25f4b5d7",
+      "revision": "b585b11b826b695c8643c9a38612706d573e07cc"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "source_file": "model-00003-of-00004.safetensors",
+      "local_path": "HeartMuLa/HeartMuLa-oss-3B/model-00003-of-00004.safetensors",
+      "size": 4935901576,
+      "sha256": "b43cd60ff50033fa9a5e08c4eb26edff55d5e95e0a313592804ab026ed3b895d",
+      "revision": "b585b11b826b695c8643c9a38612706d573e07cc"
+    },
+    {
+      "repo": "HeartMuLa/HeartMuLa-oss-3B-happy-new-year",
+      "source_file": "model-00004-of-00004.safetensors",
+      "local_path": "HeartMuLa/HeartMuLa-oss-3B/model-00004-of-00004.safetensors",
+      "size": 950588000,
+      "sha256": "07c5f5820c0c00f0b8ad4544ed8a24ae1888f7d8c8a5d8bb3cdaba418a39cf2f",
+      "revision": "b585b11b826b695c8643c9a38612706d573e07cc"
+    },
+    {
+      "repo": "HeartMuLa/HeartCodec-oss-20260123",
+      "source_file": "config.json",
+      "local_path": "HeartMuLa/HeartCodec-oss/config.json",
+      "size": 981,
+      "sha256": "b55a505b4cf5cd22bba40aac0d9d5082d560c1c942fe17583aaa95f28e3c08cf",
+      "revision": "419f01c8bd4c1703f5a52ba01b477befcbfaeb0a"
+    },
+    {
+      "repo": "HeartMuLa/HeartCodec-oss-20260123",
+      "source_file": "model.safetensors.index.json",
+      "local_path": "HeartMuLa/HeartCodec-oss/model.safetensors.index.json",
+      "size": 83875,
+      "sha256": "d19153a142865e4a90508294f36c7ec5ab07d33bf0e8b01a0717c75b80ce6a63",
+      "revision": "419f01c8bd4c1703f5a52ba01b477befcbfaeb0a"
+    },
+    {
+      "repo": "HeartMuLa/HeartCodec-oss-20260123",
+      "source_file": "model-00001-of-00002.safetensors",
+      "local_path": "HeartMuLa/HeartCodec-oss/model-00001-of-00002.safetensors",
+      "size": 4930472472,
+      "sha256": "50d2c022468a0e127992d99e02117d2efbad2b10fddc8ceaf09550f154e185d4",
+      "revision": "419f01c8bd4c1703f5a52ba01b477befcbfaeb0a"
+    },
+    {
+      "repo": "HeartMuLa/HeartCodec-oss-20260123",
+      "source_file": "model-00002-of-00002.safetensors",
+      "local_path": "HeartMuLa/HeartCodec-oss/model-00002-of-00002.safetensors",
+      "size": 1707911436,
+      "sha256": "6f319d0f5b31858dfe98bd8fc89d3083cbfff74ac75a0531f1a7b86949197917",
+      "revision": "419f01c8bd4c1703f5a52ba01b477befcbfaeb0a"
+    }
+  ]
+}

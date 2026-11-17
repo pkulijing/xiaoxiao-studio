@@ -797,6 +797,36 @@ footer button {
 }
 .music-lyrics {
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.music-comparison {
+  margin: 1rem 0;
+  padding: 1rem 0;
+  border-block: 1px solid var(--border, #444);
+}
+.compare-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+  margin-block: 1rem;
+}
+.compare-card {
+  min-width: 0;
+  padding: 1rem;
+  border: 1px solid var(--border, #444);
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.music-comparison audio,
+.music-comparison img {
+  width: 100%;
+  max-width: 100%;
+}
+.compare-card button {
+  margin-block: 0.25rem;
+}
+fieldset {
+  min-width: 0;
 }
 /* Prompt 优化在原输入框旁预览，不改变生成操作。 */
 .prompt-optimizer {
@@ -833,4 +863,33 @@ footer button {
   width: 100%;
   height: 12px;
   accent-color: var(--accent);
+}
+
+.music-blind audio {
+  width: 100%;
+  min-width: 0;
+}
+.music-blind .compare-card,
+.review-summary {
+  min-width: 0;
+}
+.music-blind .compare-grid {
+  margin-top: 1.5rem;
+}
+.music-blind .compare-card form {
+  display: grid;
+  gap: 0.7rem;
+}
+.review-table {
+  width: 100%;
+  overflow-x: auto;
+}
+.review-table table {
+  border-collapse: collapse;
+}
+.review-table th,
+.review-table td {
+  padding: 0.5rem;
+  text-align: left;
+  white-space: nowrap;
 }

@@ -39,8 +39,8 @@ def test_music_facade_output_and_recovery(music):
     request = payload()
     job = service.submit(request)
     assert job["status"] == "queued"
-    assert job["music_model"] == "ACE-Step 1.5 XL-SFT"
-    assert job["music_precision"] == "BF16"
+    assert job["music_model"] == "HeartMuLa 3B · happy-new-year"
+    assert job["music_precision"] == "BF16 / codec FP32"
     assert job["music_seconds"] == 30
     assert job["lyrics"] == request["lyrics"]
     assert service.submit(request)["id"] == job["id"]
@@ -121,4 +121,45 @@ def test_instrumental_does_not_persist_hidden_lyrics(music):
     _, fake, service = music
     job = service.submit(payload(music_mode="instrumental"))
     assert job["lyrics"] == ""
-    assert fake.sent[-1]["prompt"]["encode"]["inputs"]["lyrics"] == "[Instrumental]"
+    assert fake.sent[-1]["prompt"]["audio"]["inputs"]["lyrics"] == "[Instrumental]"
+
+
+@pytest.mark.parametrize("rate,expected", [(44100, "completed"), (32000, "failed")])
+def test_minimax_uses_official_vocoder_rate_and_accepts_early_stop(
+    music, monkeypatch, rate, expected
+):
+    config, fake, service = music
+    monkeypatch.setattr(
+        service,
+        "music_capabilities",
+        lambda: {
+            "models": [{"id": "minimax3", "available": True}],
+        },
+    )
+    job = service.submit(payload(music_engine="minimax3"))
+    directory = config.comfy_dir / "output/minimax-mobile" / job["id"]
+    directory.mkdir()
+    with wave.open(str(directory / "result_00001_.wav"), "wb") as stream:
+        stream.setparams((2, 2, rate, 0, "NONE", "not compressed"))
+        stream.writeframes(b"\xe8\x03\xe8\x03" * (rate * 10))
+    fake.records[job["id"]] = {
+        "status": {"completed": True},
+        "outputs": {
+            "save": {
+                "audio": [
+                    {
+                        "type": "output",
+                        "subfolder": f"minimax-mobile/{job['id']}",
+                        "filename": "result_00001_.wav",
+                    },
+                ]
+            }
+        },
+    }
+    fake.queue["queue_pending"] = []
+    service.refresh()
+    done = service.get_job(job["id"])
+    assert done["status"] == expected, done.get("error")
+    if expected == "completed":
+        assert done["outputs"][0]["sample_rate"] == 44100
+        assert done["outputs"][0]["duration"] == 10

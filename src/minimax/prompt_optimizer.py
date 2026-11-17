@@ -95,12 +95,12 @@ PROFILES = {
         "这是音频驱动人像的表演补充，只描述动作、表情和镜头，不创作台词或更换声音。",
     ),
     "music": (
-        {"ace_step"},
+        {"heartmula3", "yue2", "minimax3"},
         2000,
         0,
         0,
         "音乐风格",
-        "ACE-Step 1.5 风格描述：曲风、乐器、演唱方式、氛围与段落；保留歌曲/纯音乐及音乐参数，不输出歌词。",
+        "音乐风格描述：忠实保留曲风、乐器、演唱方式、氛围、段落及排除要求；不要把原声或民谣擅自改成摇滚，不输出歌词。最长时长不是必达时长。",
     ),
     "voice_design": (
         {"ming3", "breeze2"},
@@ -143,7 +143,7 @@ TASK_PARAMETERS = {
     "long_video": {"seconds", "total_seconds", "continuity"},
     "storyboard": {"seconds", "total_seconds", "segment_count", "continuity"},
     "lip_sync": {"seconds"},
-    "music": {"music_mode", "seconds", "bpm", "language", "music_key", "signature"},
+    "music": {"music_mode", "seconds"},
     "voice_design": {"voice_mode", "language"},
     "voice_expression": {"voice_mode", "language"},
     "live_topic": {"language"},
@@ -215,6 +215,12 @@ class PromptOptimizer:
         if profile is None or request.model not in profile[0]:
             raise ValueError("当前字段或模型不支持 Prompt 优化")
         _, limit, minimum, maximum, label, rule = profile
+        if request.task == "music":
+            rule += {
+                "heartmula3": "用简洁风格标签表达，可用逗号分隔，保留用户明确的声部、节奏和情绪。",
+                "yue2": "描述曲风、声部、节奏与演唱，不生成ABC乐谱；符号规划由音乐模型节点完成。",
+                "minimax3": "用清楚的caption表达整体风格、人声和编曲，不擅自加入低保真、磁带或黑胶噪声。",
+            }[request.model]
         text = request.text.strip()
         segments = [line.strip() for line in text.splitlines() if line.strip()]
         if not text or (request.task != "storyboard" and len(text) > limit):

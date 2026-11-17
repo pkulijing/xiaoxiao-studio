@@ -69,7 +69,8 @@ class AudioRunner:
                     raise RuntimeError("语音模型没有生成输出文件")
                 AudioMedia.validate_output(
                     output,
-                    max_duration=600.1 if model == "meanvc2" else 180,
+                    # HeartCodec 的完整帧比目标长度最多多出约 80ms。
+                    max_duration={"meanvc2": 600.1, "heartmula3": 180.1}.get(model, 180),
                     expected_duration=source_duration,
                 )
                 return output

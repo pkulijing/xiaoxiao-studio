@@ -1,0 +1,161 @@
+{
+  "submitted": [],
+  "playback": {
+    "time": 0.21211,
+    "error": null,
+    "duration": 171.879979
+  },
+  "result_playback": [
+    {
+      "label": "原始样本 1d3539",
+      "duration": 172,
+      "time": 0.119352,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 1d3539",
+      "duration": 172,
+      "time": 0.105878,
+      "error": null
+    },
+    {
+      "label": "原始样本 a99949",
+      "duration": 172,
+      "time": 0.112796,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 a99949",
+      "duration": 172,
+      "time": 0.11459,
+      "error": null
+    },
+    {
+      "label": "原始样本 ed221a",
+      "duration": 172,
+      "time": 0.118046,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 ed221a",
+      "duration": 172,
+      "time": 0.121417,
+      "error": null
+    },
+    {
+      "label": "原始样本 8fb508",
+      "duration": 132.748481,
+      "time": 0.133059,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 8fb508",
+      "duration": 132.748481,
+      "time": 0.119253,
+      "error": null
+    },
+    {
+      "label": "原始样本 92cec9",
+      "duration": 169.15737,
+      "time": 0.123994,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 92cec9",
+      "duration": 169.15737,
+      "time": 0.124049,
+      "error": null
+    },
+    {
+      "label": "原始样本 867a1d",
+      "duration": 163.71229,
+      "time": 0.116647,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 867a1d",
+      "duration": 163.71229,
+      "time": 0.116533,
+      "error": null
+    },
+    {
+      "label": "原始样本 5518bf",
+      "duration": 172,
+      "time": 0.110739,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 5518bf",
+      "duration": 172,
+      "time": 0.113076,
+      "error": null
+    },
+    {
+      "label": "原始样本 f15903",
+      "duration": 144.36,
+      "time": 0.109784,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 f15903",
+      "duration": 144.36,
+      "time": 0.110675,
+      "error": null
+    },
+    {
+      "label": "原始样本 e95b9f",
+      "duration": 157,
+      "time": 0.112846,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 e95b9f",
+      "duration": 157,
+      "time": 0.109675,
+      "error": null
+    },
+    {
+      "label": "原始样本 6582ac",
+      "duration": 172.08,
+      "time": 0.113084,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 6582ac",
+      "duration": 172.08,
+      "time": 0.115174,
+      "error": null
+    },
+    {
+      "label": "原始样本 1a9144",
+      "duration": 147.76,
+      "time": 0.114715,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 1a9144",
+      "duration": 147.76,
+      "time": 0.109156,
+      "error": null
+    },
+    {
+      "label": "原始样本 7008b3",
+      "duration": 155.6,
+      "time": 0.111373,
+      "error": null
+    },
+    {
+      "label": "音量匹配样本 7008b3",
+      "duration": 155.6,
+      "time": 0.108815,
+      "error": null
+    }
+  ],
+  "mobile": {
+    "viewport": 390,
+    "content": 390
+  },
+  "browser_errors": [],
+  "source": "https://heartmula.github.io/",
+  "version": "v4.5"
+}

@@ -23,6 +23,7 @@ import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
+import { MusicBlindApp } from "./MusicBlind";
 import { MusicComposer } from "./MusicComposer";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { OriginOptions, OriginProvider, useOriginScope } from "./OriginScope";
@@ -92,6 +93,9 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
 export default function App() {
+  if (new URLSearchParams(window.location.search).get("music_blind") === "1") {
+    return <MusicBlindApp />;
+  }
   return (
     <OriginProvider>
       <Studio />
@@ -1684,7 +1688,12 @@ function Studio() {
                               <p className="hint">合并成片 · {job.seconds} 秒</p>
                             )}
                           {isAudio(file) ? (
-                            <AudioPlayer id={file.id} label="生成音频" />
+                            <>
+                              <AudioPlayer id={file.id} label="生成音频" />
+                              {job.workflow === "music" && file.duration != null && (
+                                <p className="hint">实际时长 {file.duration.toFixed(1)} 秒</p>
+                              )}
+                            </>
                           ) : file.media_type === "video/mp4" ? (
                             <>
                               {/* biome-ignore lint/a11y/useMediaCaption: 生成视频尚无可用的字幕转录，不能伪造字幕轨道。 */}
@@ -1840,9 +1849,10 @@ function Studio() {
                       <>
                         <p className="hint">
                           {job.music_model} · {job.music_precision} ·{" "}
-                          {job.music_mode === "instrumental" ? "纯音乐" : "歌曲"} ·{" "}
-                          {job.music_seconds}秒 · {job.bpm} BPM · {job.music_key} ·{" "}
-                          {job.music_timesignature === "6" ? "6/8" : `${job.music_timesignature}/4`}
+                          {job.music_mode === "instrumental" ? "纯音乐" : "歌曲"} · 最长
+                          {job.music_seconds}秒
+                          {(!job.music_engine || job.music_engine === "ace") &&
+                            ` · ${job.bpm} BPM · ${job.music_key} · ${job.music_timesignature === "6" ? "6/8" : `${job.music_timesignature}/4`}`}
                         </p>
                         {job.lyrics && (
                           <details>

@@ -65,3 +65,13 @@ ace_step_music:
   diffusion_models: diffusion_models
   text_encoders: text_encoders
   vae: vae
+
+minimax_music3:
+  base_path: /home/jing/Developer/minimax/models/MiniMax-Music-3
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  vae: vae
+
+yue2_music:
+  base_path: /home/jing/Developer/minimax/models/YuE2
+  checkpoints: checkpoints
