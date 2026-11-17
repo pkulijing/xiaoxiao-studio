@@ -1,0 +1,14 @@
+{
+  "prompt_model": "heartmula3",
+  "real_llm_candidate": true,
+  "adopt_and_restore": true,
+  "guest_without_site_password": true,
+  "sample_count": 12,
+  "baseline_ratings": 12,
+  "no_fake_reviews": true,
+  "guest_management_denied": true,
+  "revoked": true,
+  "mobile_no_overflow": true,
+  "reference_played": true,
+  "page_errors": []
+}

@@ -1,0 +1,68 @@
+1:  2028e6a ! 1:  5c1ae65 [round 48] feat(music): 合入多模型盲评并按听感收敛默认
+    @@ docs/DEVTREE.md: graph TD
+        end
+
+        subgraph E23["✅ 网站入口与任务体验"]
+    -     direction TB
+    -     N9["✨ 9 · 手机远程生图与换脸"]:::feature
+    -     N24["✨ 24 · 网站任务进度展示"]:::feature
+    -+    N47["🐛 47 · 慢网长时间上传与进度"]:::bugfix
+    -     N9 ~~~ N24
+    -+    N24 ~~~ N47
+    -   end
+    -
+    -   subgraph E25["✅ 资产复用与清理"]
+     @@ docs/DEVTREE.md: graph TD
+
+      ## 节点索引
+
+    --> 最后更新：2026-11-17 | 共 44 轮
+    +-> 最后更新：2026-11-17 | 共 45 轮
+     +> 最后更新：2026-11-17 | 共 47 轮
+
+      | # | 名称 | 类型 | 所属 Epic | 一句话描述 |
+    @@ docs/DEVTREE.md: graph TD
+     +| 43 | 音乐模型保真度对比 | 🔬 探索 | 音乐创作 | 同一公开案例的四模型生成、匿名试听、音量匹配和评分 |
+      | 44 | 按功能查看历史工作 | ✨ 功能 | 历史浏览与结果命名 | 功能页按任务类型筛选历史并独立分页，全部工作统一回看，保留跨功能活动跟踪和结果复用 |
+      | 46 | 用户任务与开发产物隔离 | ✨ 功能 | 历史浏览与结果命名 | 按用途隔离用户与开发任务及素材，默认展示我的资源，支持批量纠正与历史证据归类 |
+    -+| 47 | 慢网长时间上传与进度 | 🐛 修复 | 网站入口与任务体验 | 移除文件上传总时限，统一真实进度与服务器处理提示，支持取消重传并通过正式页面慢网验收 |
+    + | 47 | 慢网长时间上传与进度 | 🐛 修复 | 网站入口与任务体验 | 移除文件上传总时限，统一真实进度与服务器处理提示，支持取消重传并通过正式页面慢网验收 |
+     +| 48 | 音乐模型收敛与默认切换 | ✨ 功能 | 音乐创作 | HeartMuLa 默认、ACE 退役、案例迁移与邀请独立盲评 |
+
+      ## Epic 结构
+    @@ docs/DEVTREE.md: graph TD
+
+      ### 网站与工程
+
+    - #### 网站入口与任务体验
+    -
+    - - 状态：已完成
+    --- 轮次：9, 24
+    -+- 轮次：9, 24, 47
+    -
+    - #### 历史与资产管理
+    -
+
+      ## frontend/src/App.test.tsx ##
+     @@ frontend/src/App.test.tsx: it("音乐入口提交后展示音频和参数，并可回填音乐表单", asyn
+    @@ frontend/src/App.tsx: import { JobProgress } from "./JobProgress";
+      import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
+     +import { MusicBlindApp } from "./MusicBlind";
+      import { MusicComposer } from "./MusicComposer";
+    + import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
+      import { OriginOptions, OriginProvider, useOriginScope } from "./OriginScope";
+    - import { PromptOptimizer } from "./PromptOptimizer";
+     @@ frontend/src/App.tsx: function errorText(error: unknown) {
+        return error instanceof Error ? error.message : "操作失败，请重试";
+      }
+    @@ frontend/src/index.css: footer button {
+      /* Prompt 优化在原输入框旁预览，不改变生成操作。 */
+      .prompt-optimizer {
+     @@ frontend/src/index.css: footer button {
+    - .prompt-optimizer-preview button + button {
+    -   margin-left: 0.5rem;
+    +   height: 12px;
+    +   accent-color: var(--accent);
+      }
+     +
+     +.music-blind audio {

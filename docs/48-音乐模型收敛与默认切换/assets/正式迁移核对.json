@@ -1,0 +1,13 @@
+{
+  "imported_jobs": 12,
+  "files": 38,
+  "refs": 48,
+  "baseline_ratings": 12,
+  "source_job_bodies_preserved": true,
+  "all_existing_target_rows_unchanged_except_name_counters": true,
+  "media_sha256_unchanged": true,
+  "renamed_new_downloads": 5,
+  "idempotent": true,
+  "rollback_backup": "/home/jing/Developer/minimax/.mobile-data/backups/round48-20261117-175509",
+  "fingerprint": "1f2e2ab0f63489111d6b8015b4662318b24f8eada699acb99846a6077007f98d"
+}
