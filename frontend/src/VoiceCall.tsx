@@ -4,6 +4,7 @@ import { ApiError, type ImageFile, isAudio, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LlmUsageDetails } from "./LlmUsage";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { readStored } from "./storage";
 import { CharacterImage, VoiceImages } from "./VoiceImages";
 import { VoiceCapture } from "./voiceCapture";
@@ -555,6 +556,16 @@ export function VoiceCall({
           disabled={active}
           onChange={(event) => patch({ persona: event.target.value })}
         />
+        <PromptOptimizer
+          id="voice-persona"
+          label="通话人物设定"
+          value={draft.persona}
+          onChange={(persona) => patch({ persona })}
+          task="persona"
+          model="llm"
+          csrf={csrf}
+          disabled={active}
+        />
         <label htmlFor="voice-mode">通话声音来源</label>
         <select
           id="voice-mode"
@@ -605,6 +616,20 @@ export function VoiceCall({
           0.6B（中文、CPU），声音使用本地模型；人设、问题文字和字符预算内的对话发送至已配置的
           DeepSeek。 默认保留 10000 字符，超过后按整轮收缩；图片本身不发送。
         </p>
+        <PromptOptimizer
+          id="voice-instruct"
+          label="通话声音指令"
+          value={instruct}
+          onChange={(value) =>
+            patch(draft.mode === "reference" ? { referenceInstruct: value } : { instruct: value })
+          }
+          task={draft.mode === "reference" ? "voice_expression" : "voice_design"}
+          model="breeze2"
+          csrf={csrf}
+          disabled={active}
+          parameters={{ voice_mode: draft.mode }}
+          contextKey={draft.reference?.id}
+        />
       </details>
       <output className="voice-call-state">
         {muted ? "麦克风已静音" : (phaseNames[phase] ?? phase)}

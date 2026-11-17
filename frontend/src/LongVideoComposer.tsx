@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import type { ImageFile, Job } from "./api";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 
 type Draft = {
@@ -11,11 +12,13 @@ type Draft = {
 };
 
 export function LongVideoComposer({
+  csrf = null,
   disabled,
   image,
   imageInput,
   onSubmit,
 }: {
+  csrf?: string | null;
   disabled: boolean;
   image: ImageFile | null;
   imageInput: ReactNode;
@@ -59,6 +62,22 @@ export function LongVideoComposer({
         disabled={disabled}
         onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
         placeholder="描述人物动作、场景、镜头与声音；所有片段共用。"
+      />
+      <PromptOptimizer
+        id="long-prompt"
+        label="共用动作描述"
+        value={draft.prompt}
+        onChange={(prompt) => setDraft({ ...draft, prompt })}
+        task="long_video"
+        model="h3"
+        csrf={csrf}
+        disabled={disabled || !image || count > 30}
+        images={image ? [image] : []}
+        parameters={{
+          seconds: draft.seconds,
+          total_seconds: draft.duration,
+          continuity: draft.continuity,
+        }}
       />
       <label htmlFor="long-duration">目标时长</label>
       <select
@@ -104,6 +123,23 @@ export function LongVideoComposer({
           disabled={disabled}
           onChange={(event) => setDraft({ ...draft, storyboard: event.target.value })}
           placeholder={`每行一段，当前需要 ${count} 行；留空使用共用描述。`}
+        />
+        <PromptOptimizer
+          id="long-storyboard"
+          label="逐段分镜"
+          value={draft.storyboard}
+          onChange={(storyboard) => setDraft({ ...draft, storyboard })}
+          task="storyboard"
+          model="h3"
+          csrf={csrf}
+          disabled={disabled || !image || count > 30 || Boolean(error)}
+          images={image ? [image] : []}
+          parameters={{
+            seconds: draft.seconds,
+            total_seconds: draft.duration,
+            segment_count: count,
+            continuity: draft.continuity,
+          }}
         />
       </details>
       <p className="hint">

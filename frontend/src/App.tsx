@@ -20,6 +20,7 @@ import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { MusicComposer } from "./MusicComposer";
+import { PromptOptimizer } from "./PromptOptimizer";
 import {
   type ComposerDraft,
   type PendingSubmission,
@@ -312,6 +313,18 @@ export default function App() {
     h3EditEnhance,
   ]);
   const csrf = session?.csrf_token ?? null;
+  const h3ExpansionRevision = useRef(0);
+  const applyPromptOptimization = (result: { disable_native_expansion: boolean }) => {
+    if (!result.disable_native_expansion) return undefined;
+    const t2i = workflow === "h3_image";
+    const original = t2i ? h3T2iEnhance : h3EditEnhance;
+    const revision = h3ExpansionRevision.current;
+    const setEnhance = t2i ? setH3T2iEnhance : setH3EditEnhance;
+    setEnhance(false);
+    return () => {
+      if (revision === h3ExpansionRevision.current) setEnhance(original);
+    };
+  };
   useEffect(() => {
     const requireLogin = () => {
       setSession({ authenticated: false, csrf_token: null });
@@ -875,6 +888,7 @@ export default function App() {
             )}
             {domain === "music" && view === "studio" && (
               <MusicComposer
+                csrf={csrf}
                 disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                 reuse={musicReuse}
                 onReuseApplied={() => setMusicReuse(null)}
@@ -978,6 +992,7 @@ export default function App() {
                 />
               ) : workflow === "long_video" ? (
                 <LongVideoComposer
+                  csrf={csrf}
                   disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                   image={target}
                   imageInput={imageInput(
@@ -1089,6 +1104,18 @@ export default function App() {
                         }}
                         required
                       />
+                      <PromptOptimizer
+                        id="prompt"
+                        label="画面描述"
+                        value={prompt}
+                        onChange={setPrompt}
+                        task="image"
+                        model={workflow}
+                        csrf={csrf}
+                        parameters={{ aspect }}
+                        disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                        onApplied={applyPromptOptimization}
+                      />
                       <label htmlFor="aspect">画面比例</label>
                       <select
                         id="aspect"
@@ -1194,6 +1221,45 @@ export default function App() {
                         }
                       />
                       {workflow === "i2v" && (
+                        <PromptOptimizer
+                          id="prompt"
+                          label="视频描述"
+                          value={prompt}
+                          onChange={setPrompt}
+                          task="video"
+                          model="h3"
+                          csrf={csrf}
+                          parameters={{ seconds }}
+                          disabled={
+                            busy || Boolean(uploading) || Boolean(pendingSubmission) || !target
+                          }
+                          images={target ? [target] : []}
+                        />
+                      )}
+                      {workflow === "i2i" && (
+                        <PromptOptimizer
+                          id="prompt"
+                          label="编辑指令"
+                          value={prompt}
+                          onChange={setPrompt}
+                          task="edit"
+                          model={editModel}
+                          csrf={csrf}
+                          disabled={
+                            busy || Boolean(uploading) || Boolean(pendingSubmission) || !target
+                          }
+                          images={
+                            target
+                              ? [
+                                  target,
+                                  ...(editModel === "h3_image" && reference ? [reference] : []),
+                                ]
+                              : []
+                          }
+                          onApplied={applyPromptOptimization}
+                        />
+                      )}
+                      {workflow === "i2v" && (
                         <>
                           <label htmlFor="seconds">视频长度</label>
                           <select
@@ -1248,11 +1314,12 @@ export default function App() {
                             id="h3-enhance"
                             type="checkbox"
                             checked={workflow === "h3_image" ? h3T2iEnhance : h3EditEnhance}
-                            onChange={(event) =>
+                            onChange={(event) => {
+                              h3ExpansionRevision.current += 1;
                               workflow === "h3_image"
                                 ? setH3T2iEnhance(event.target.checked)
-                                : setH3EditEnhance(event.target.checked)
-                            }
+                                : setH3EditEnhance(event.target.checked);
+                            }}
                           />
                           提示词扩写
                         </label>

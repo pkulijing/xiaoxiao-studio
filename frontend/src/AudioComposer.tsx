@@ -4,6 +4,7 @@ import { AudioPlayer } from "./AudioPlayer";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
 import { type AudioModel, type ImageFile, isAudio, request } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 
 type Draft = {
@@ -478,6 +479,23 @@ export function AudioComposer({
                 }
               />
             </>
+          )}
+          {(caps?.voice_design || caps?.instruct) && (
+            <PromptOptimizer
+              id="audio-instruct"
+              label="声音指令"
+              value={draft.instruct}
+              onChange={(instruct) => patch({ instruct })}
+              task={draft.reference ? "voice_expression" : "voice_design"}
+              model={draft.model}
+              csrf={csrf}
+              disabled={disabled || uploading}
+              parameters={{
+                voice_mode: draft.reference ? "reference" : "description",
+                language: draft.language,
+              }}
+              contextKey={draft.reference?.id}
+            />
           )}
           <div className="uploads">
             {draft.workflow === "voice_convert" && input("source", "原录音")}

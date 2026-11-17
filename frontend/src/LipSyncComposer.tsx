@@ -3,6 +3,7 @@ import { Assets } from "./Assets";
 import { AudioPlayer } from "./AudioPlayer";
 import { type ImageFile, isAudio, type LipSyncModel, request } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 
 export function LipSyncComposer({
@@ -222,6 +223,19 @@ export function LipSyncComposer({
             disabled={disabled || working}
             placeholder="例如：讲解时自然抬手，镜头保持固定。留空则自然讲话。"
             onChange={(event) => setPrompt(event.target.value)}
+          />
+          <PromptOptimizer
+            id="lip-sync-prompt"
+            label="人像动作"
+            value={prompt}
+            onChange={setPrompt}
+            task="lip_sync"
+            model="h3"
+            csrf={csrf}
+            disabled={disabled || working || !image}
+            images={image ? [image] : []}
+            contextKey={audio?.id}
+            parameters={audio?.duration ? { seconds: Math.max(1, Math.ceil(audio.duration)) } : {}}
           />
         </>
       )}

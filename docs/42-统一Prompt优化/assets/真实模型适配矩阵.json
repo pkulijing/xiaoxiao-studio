@@ -1,0 +1,131 @@
+{
+  "source": "real configured DeepSeek API; only synthetic portrait/video frame and generated red color fixture",
+  "cases": [
+    {
+      "input": {
+        "task": "image",
+        "model": "moss",
+        "mode": "creative",
+        "text": "只有一只红色狐狸坐在森林里，无文字。",
+        "parameters": {
+          "aspect": "landscape"
+        }
+      },
+      "result": {
+        "text": "画面中只有一只红色狐狸，安静地坐在森林环境里，作为唯一主体。采用横向构图，狐狸居中或略偏离中心，周围为森林景物，整体风格自然写实，保持简洁安静的氛围。画面中不出现任何文字。",
+        "model": "deepseek-flash",
+        "disable_native_expansion": false
+      },
+      "passed": true,
+      "elapsed_seconds": 1.4
+    },
+    {
+      "input": {
+        "task": "edit",
+        "model": "qwen",
+        "text": "把上衣改成红色，保留人物、背景与构图。",
+        "image_ids": [
+          "portrait"
+        ]
+      },
+      "result": {
+        "text": "图1：将上衣改成红色，保留人物、背景与构图。",
+        "model": "deepseek-flash",
+        "disable_native_expansion": false
+      },
+      "passed": true,
+      "elapsed_seconds": 1.37
+    },
+    {
+      "input": {
+        "task": "edit",
+        "model": "moss",
+        "text": "把上衣改成红色，保留人物、背景与构图。",
+        "image_ids": [
+          "portrait"
+        ]
+      },
+      "result": {
+        "text": "图1：将上衣改为红色，保留人物、背景与构图不变。",
+        "model": "deepseek-flash",
+        "disable_native_expansion": false
+      },
+      "passed": true,
+      "elapsed_seconds": 1.35
+    },
+    {
+      "input": {
+        "task": "edit",
+        "model": "h3_image",
+        "text": "把图1人物的上衣颜色改为图2色块的红色。保留图1的人物身份、脸部、发型、表情、姿势、背景和构图。图2只提供颜色，不将图2的矩形色块或背景放进成片。保持衣服现有款式、领口、布料纹理、褶皱和光影，只改变衣服的主色，不改变皮肤、头发与嘴唇的颜色，不增加首饰、文字、标志或额外人物。画面比例由现有主图决定。请确保衣服边缘、头发与衣领的交界清楚自然。",
+        "image_ids": [
+          "portrait",
+          "color"
+        ]
+      },
+      "result": {
+        "text": "The woman in the blue top in <Picture 1> is <Subject 1>, and the red color block in <Picture 2> is <Subject 2>. The target image shows the upper garment of <Subject 1> recolored to the red of <Subject 2>, with the rest of the portrait unchanged. <Subject 1> is partially preserved; her identity, face, hair, expression, pose, background, composition, garment style, neckline, fabric texture, folds, and lighting remain, while only the garment's main color changes from blue to red, and her skin, hair, and lips keep their original colors. <Subject 2> is used only as a color reference and does not appear in the target image. The red applies to the garment fabric while preserving its existing folds and light and shadow; the garment edges and the boundary between hair and collar stay clear and natural, with no added jewelry, text, logos, or extra people.",
+        "model": "deepseek-flash",
+        "disable_native_expansion": true
+      },
+      "passed": true,
+      "elapsed_seconds": 2.27
+    },
+    {
+      "input": {
+        "task": "voice_design",
+        "model": "ming3",
+        "text": "成年男性，普通话，声音低沉，语速中等。",
+        "parameters": {
+          "voice_mode": "description",
+          "language": "Chinese"
+        }
+      },
+      "result": {
+        "text": "成年男性，普通话，声音低沉，语速中等。",
+        "model": "deepseek-flash",
+        "disable_native_expansion": false
+      },
+      "passed": true,
+      "elapsed_seconds": 0.64
+    },
+    {
+      "input": {
+        "task": "voice_expression",
+        "model": "breeze2",
+        "text": "轻声、语速稍慢，句间稍作停顿。",
+        "parameters": {
+          "voice_mode": "reference",
+          "language": "Chinese"
+        }
+      },
+      "result": {
+        "text": "轻声表达，语速稍慢，句间稍作停顿。使用已有参考声音，仅调整情绪、语速与停顿，不改变音色。",
+        "model": "deepseek-flash",
+        "disable_native_expansion": false
+      },
+      "passed": true,
+      "elapsed_seconds": 1.66
+    },
+    {
+      "input": {
+        "task": "lip_sync",
+        "model": "h3",
+        "text": "人物自然说话，轻轻点头，镜头固定。",
+        "image_ids": [
+          "portrait"
+        ],
+        "parameters": {
+          "seconds": 2
+        }
+      },
+      "result": {
+        "text": "The person speaks naturally, nodding slightly, with a fixed camera.",
+        "model": "deepseek-flash",
+        "disable_native_expansion": false
+      },
+      "passed": true,
+      "elapsed_seconds": 0.82
+    }
+  ]
+}

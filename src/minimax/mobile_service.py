@@ -33,6 +33,7 @@ from minimax.long_video import LongVideo
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
+from minimax.prompt_optimizer import PromptOptimizer
 from minimax.result_names import ResultNames
 from minimax.voice_calls import VoiceCalls
 
@@ -172,6 +173,7 @@ class MobileService:
         self.avatar_chat = AvatarChat(self)
         self.voice_calls = VoiceCalls(self)
         self.result_names = ResultNames(self)
+        self.prompt_optimizer = PromptOptimizer(self)
 
     def close(self):
         self.voice_calls.close()

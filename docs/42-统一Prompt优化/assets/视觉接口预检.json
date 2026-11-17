@@ -1,0 +1,9 @@
+{
+  "model": "deepseek-flash",
+  "fixture": "synthetic red-left blue-right, 320x160",
+  "no_user_assets_sent": true,
+  "finish_reason": "stop",
+  "result": { "left": "red", "right": "blue" },
+  "passed": true,
+  "elapsed_seconds": 0.77
+}

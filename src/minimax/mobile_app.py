@@ -18,6 +18,7 @@ from minimax.audio_reference import AudioReference
 from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.audio_source_routes import register_audio_source_routes
 from minimax.mobile_service import MobileConfig, MobileService
+from minimax.prompt_optimization_routes import register_prompt_optimization_routes
 from minimax.voice_call_routes import register_voice_call_routes
 
 
@@ -129,6 +130,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)
     register_voice_call_routes(app, service)
+    register_prompt_optimization_routes(app, service)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
     attempts = {}
 
@@ -211,7 +213,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                             config.max_bytes + 65536
                             if request.url.path == "/api/files"
                             else 300 * 1024
-                            if request.url.path == "/api/long-videos"
+                            if request.url.path in {"/api/long-videos", "/api/prompts/optimize"}
                             else 65536
                         )
                         body = bytearray()

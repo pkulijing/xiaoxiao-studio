@@ -2,6 +2,7 @@ import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./AudioPlayer";
 import { type ImageFile, isAudio, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 
 type Capabilities = {
@@ -113,6 +114,19 @@ export function LiveAvatarComposer({
         onChange={(event) => setDraft({ ...draft, prompt: event.target.value })}
         placeholder="写下想说的话，可以超过单段15秒；使用自然标点分句。"
       />
+      {draft.source === "llm" && (
+        <PromptOptimizer
+          id="live-prompt"
+          label="口播主题与要求"
+          value={draft.prompt}
+          onChange={(prompt) => patch({ prompt })}
+          task="live_topic"
+          model="llm"
+          csrf={csrf}
+          disabled={disabled}
+          parameters={{ language: draft.language }}
+        />
+      )}
       <label htmlFor="live-voice-mode">口播声音来源</label>
       <select
         id="live-voice-mode"
@@ -158,6 +172,20 @@ export function LiveAvatarComposer({
               : { instruct: event.target.value },
           )
         }
+      />
+      <PromptOptimizer
+        id="live-voice"
+        label="口播声音指令"
+        value={instruct}
+        onChange={(value) =>
+          patch(draft.mode === "reference" ? { referenceInstruct: value } : { instruct: value })
+        }
+        task={draft.mode === "reference" ? "voice_expression" : "voice_design"}
+        model="breeze2"
+        csrf={csrf}
+        disabled={disabled}
+        parameters={{ voice_mode: draft.mode, language: draft.language }}
+        contextKey={draft.reference?.id}
       />
       <label htmlFor="live-language">口播语言</label>
       <select

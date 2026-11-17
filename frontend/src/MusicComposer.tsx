@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { type Job, request } from "./api";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 
 type Draft = {
@@ -29,11 +30,13 @@ const initial: Draft = {
 };
 
 export function MusicComposer({
+  csrf = null,
   disabled,
   onSubmit,
   reuse,
   onReuseApplied,
 }: {
+  csrf?: string | null;
   disabled: boolean;
   onSubmit: (payload: JobPayload) => Promise<void>;
   reuse?: Job | null;
@@ -155,6 +158,25 @@ export function MusicComposer({
         <p className="hint">
           可描述曲风、乐器、人声、氛围和段落变化；英文风格描述也适用于中文歌曲。
         </p>
+        <PromptOptimizer
+          id="music-style"
+          label="音乐风格"
+          value={draft.prompt}
+          onChange={(prompt) => update({ prompt })}
+          task="music"
+          model="ace_step"
+          csrf={csrf}
+          disabled={disabled}
+          parameters={{
+            music_mode: draft.mode,
+            seconds: draft.seconds,
+            bpm: draft.bpm,
+            language: draft.language,
+            music_key: draft.key,
+            signature: draft.signature,
+          }}
+          contextKey={draft.lyrics}
+        />
         {draft.mode === "song" && (
           <>
             <label htmlFor="music-lyrics">歌词</label>

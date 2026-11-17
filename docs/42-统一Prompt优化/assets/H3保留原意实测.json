@@ -1,0 +1,28 @@
+{
+  "task": "h3_image_preserve",
+  "input": {
+    "task": "image",
+    "model": "h3_image",
+    "text": "一只红色狐狸坐在森林里，只有一只狐狸，无文字。",
+    "mode": "preserve",
+    "image_ids": [],
+    "parameters": {
+      "aspect": "landscape",
+      "seconds": null,
+      "total_seconds": null,
+      "segment_count": null,
+      "continuity": null,
+      "music_mode": null,
+      "bpm": null,
+      "language": null,
+      "music_key": null,
+      "signature": null,
+      "voice_mode": null
+    }
+  },
+  "result": {
+    "text": "A single red fox sitting in a forest, no text, landscape composition.",
+    "model": "deepseek-flash",
+    "disable_native_expansion": true
+  }
+}

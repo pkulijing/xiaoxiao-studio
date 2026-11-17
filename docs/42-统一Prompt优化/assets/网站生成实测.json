@@ -1,0 +1,291 @@
+{
+  "source": "real website UI optimization, adoption and generation; synthetic fixtures only",
+  "jobs": [
+    {
+      "id": "3c9bea06-2be3-415a-996c-ea4e283f0c0e",
+      "workflow": "moss",
+      "status": "completed",
+      "error": null,
+      "prompt": "画面描述：一只红色狐狸坐在森林中，画面中仅有一只狐狸。构图与风格：横版画面。",
+      "seconds": 5,
+      "outputs": [
+        {
+          "id": "f73a6b89-cb92-4012-8f13-55c25702abcb",
+          "name": "图片_MOSS生图_红狐独坐森林_135.png",
+          "width": 1024,
+          "height": 576,
+          "deleted": false,
+          "media_type": "image/png",
+          "duration": null,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "f73a6b89-cb92-4012-8f13-55c25702abcb",
+          "bytes": 1003807,
+          "sha256": "fbba989389778c554c488b6a3ca0bfeb04eeb61377dc8689930a851452c46af4",
+          "content_type": "image/png",
+          "download_name": "inline; filename*=utf-8''%E5%9B%BE%E7%89%87_MOSS%E7%94%9F%E5%9B%BE_%E7%BA%A2%E7%8B%90%E7%8B%AC%E5%9D%90%E6%A3%AE%E6%9E%97_135.png"
+        }
+      ]
+    },
+    {
+      "id": "cc7e1d1f-82df-4ab0-b60f-cb53e0d595b2",
+      "workflow": "h3_image",
+      "status": "completed",
+      "error": null,
+      "prompt": "A single red fox sits upright in a natural forest setting, its body fully visible and centered as the clear primary subject. The fox has vivid reddish-orange fur with a white chest and muzzle, dark lower legs, pointed ears, and a bushy tail curled around its seated haunches; its head is slightly turned toward the viewer with alert, forward-looking eyes. Around it, a believable woodland floor of earth, moss, scattered fallen leaves, and low ferns gives scale, while tall tree trunks with textured bark and soft green undergrowth recede into gently blurred depth behind it. Dappled daylight filters through the canopy, producing soft highlights on the fur and a subtle contact shadow beneath the fox, with a shallow depth of field separating the animal from the forest background. Photographic realism, natural color, calm alert mood, no text, labels, or other animals anywhere in the frame.",
+      "enhance": false,
+      "seconds": 5,
+      "outputs": [
+        {
+          "id": "49ef9404-68a9-4c00-a7f9-a47ad1d46791",
+          "name": "图片_H3生图_赤狐静坐林间_009.png",
+          "width": 2720,
+          "height": 1536,
+          "deleted": false,
+          "media_type": "image/png",
+          "duration": null,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "49ef9404-68a9-4c00-a7f9-a47ad1d46791",
+          "bytes": 6722288,
+          "sha256": "21f210902e2e1a2c521de6f7b934edb1c0b04c0a3eea9ad6faf851f8842042be",
+          "content_type": "image/png",
+          "download_name": "inline; filename*=utf-8''%E5%9B%BE%E7%89%87_H3%E7%94%9F%E5%9B%BE_%E8%B5%A4%E7%8B%90%E9%9D%99%E5%9D%90%E6%9E%97%E9%97%B4_009.png"
+        }
+      ]
+    },
+    {
+      "id": "fb42f719-aa63-42e7-944d-e259f9e723e3",
+      "workflow": "tts",
+      "status": "completed",
+      "error": null,
+      "prompt": "你好，欢迎来到小小画室。",
+      "instruct": "成年女性，普通话，音色清晰自然，语速中等。",
+      "seconds": 5,
+      "outputs": [
+        {
+          "id": "b7c874ae-5509-4084-88d4-1039832a1cef",
+          "name": "音频_Breeze2语音合成_小小画室欢迎你_012.wav",
+          "width": 0,
+          "height": 0,
+          "deleted": false,
+          "media_type": "audio/wav",
+          "duration": 2.0,
+          "sample_rate": 24000,
+          "channels": 1,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "b7c874ae-5509-4084-88d4-1039832a1cef",
+          "bytes": 96044,
+          "sha256": "e10c25ec90412a9856101f0c253c345291ac6a01ad56f1ad9f0c690f023b1e26",
+          "content_type": "audio/wav",
+          "download_name": "inline; filename*=utf-8''%E9%9F%B3%E9%A2%91_Breeze2%E8%AF%AD%E9%9F%B3%E5%90%88%E6%88%90_%E5%B0%8F%E5%B0%8F%E7%94%BB%E5%AE%A4%E6%AC%A2%E8%BF%8E%E4%BD%A0_012.wav"
+        }
+      ]
+    },
+    {
+      "id": "7591303a-154d-40b4-a0c9-b4aa126abc3f",
+      "workflow": "music",
+      "status": "completed",
+      "error": null,
+      "prompt": "舒缓轻柔的钢琴与弦乐纯音乐，30秒，BPM 100，C大调，4/4拍。",
+      "seconds": 5,
+      "music_seconds": 30,
+      "music_mode": "instrumental",
+      "outputs": [
+        {
+          "id": "6c951880-3187-4d01-9155-45edfbb072b2",
+          "name": "音频_ACE-Step音乐_舒缓钢琴弦乐30秒_008.wav",
+          "width": 0,
+          "height": 0,
+          "deleted": false,
+          "media_type": "audio/wav",
+          "duration": 30.0,
+          "sample_rate": 48000,
+          "channels": 2,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "6c951880-3187-4d01-9155-45edfbb072b2",
+          "bytes": 5760044,
+          "sha256": "e33f80addf2a33ae98dbe5c0cea243e99302674c2cf6cfa23c7cdc70b8f66012",
+          "content_type": "audio/wav",
+          "download_name": "inline; filename*=utf-8''%E9%9F%B3%E9%A2%91_ACE-Step%E9%9F%B3%E4%B9%90_%E8%88%92%E7%BC%93%E9%92%A2%E7%90%B4%E5%BC%A6%E4%B9%9030%E7%A7%92_008.wav"
+        }
+      ]
+    },
+    {
+      "id": "4692e140-17cf-4430-9a93-0703e494809e",
+      "workflow": "i2i",
+      "status": "completed",
+      "error": null,
+      "prompt": "The woman in the blue top in <Picture 1> is <Subject 1>. The red color block in <Picture 2> is <Subject 2>. The target image shows <Subject 1> wearing a top in the red color of <Subject 2>; the person's face, hair, pose, and the background remain unchanged. <Subject 1> is partially preserved; the identity, facial features, hair, expression, pose, framing, and the background stay the same, while the top color changes from blue to red. <Subject 2> supplies its red color to the top of <Subject 1>.",
+      "enhance": false,
+      "seconds": 5,
+      "outputs": [
+        {
+          "id": "803857d6-46da-4a27-b9b5-5c502e4abe43",
+          "name": "图片_H3编辑_图片人物上衣换红_003.png",
+          "width": 2048,
+          "height": 2048,
+          "deleted": false,
+          "media_type": "image/png",
+          "duration": null,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "803857d6-46da-4a27-b9b5-5c502e4abe43",
+          "bytes": 4397056,
+          "sha256": "b44303b81889cb33d9505f93e1fe752a8c7c3849eb62ec274d1f0304a537d839",
+          "content_type": "image/png",
+          "download_name": "inline; filename*=utf-8''%E5%9B%BE%E7%89%87_H3%E7%BC%96%E8%BE%91_%E5%9B%BE%E7%89%87%E4%BA%BA%E7%89%A9%E4%B8%8A%E8%A1%A3%E6%8D%A2%E7%BA%A2_003.png"
+        }
+      ]
+    },
+    {
+      "id": "5e841ec9-8950-41c0-9411-15456ec2e3ee",
+      "workflow": "i2v",
+      "status": "completed",
+      "error": null,
+      "prompt": "结合首帧中的人物，人物轻轻点头一次，镜头固定，不说话。",
+      "seconds": 2,
+      "outputs": [
+        {
+          "id": "322d76bc-fd7b-48d8-a751-ba9275db0713",
+          "name": "视频_H3图生视频_人物点头镜头固定_007.mp4",
+          "width": 512,
+          "height": 512,
+          "deleted": false,
+          "media_type": "video/mp4",
+          "duration": 2.0,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "322d76bc-fd7b-48d8-a751-ba9275db0713",
+          "bytes": 283117,
+          "sha256": "f0d37b4ac3fb76507344376b54d4e990d41482ff0ec48252886f06fed982709d",
+          "content_type": "video/mp4",
+          "download_name": "inline; filename*=utf-8''%E8%A7%86%E9%A2%91_H3%E5%9B%BE%E7%94%9F%E8%A7%86%E9%A2%91_%E4%BA%BA%E7%89%A9%E7%82%B9%E5%A4%B4%E9%95%9C%E5%A4%B4%E5%9B%BA%E5%AE%9A_007.mp4"
+        }
+      ]
+    },
+    {
+      "id": "f7e732de-e684-4055-a58b-5ebe25f78f79",
+      "workflow": "long_video",
+      "status": "completed",
+      "error": null,
+      "prompt": "人物轻轻点头一次。\n人物自然微笑。",
+      "seconds": 10,
+      "segments": [
+        {
+          "index": 0,
+          "prompt": "人物轻轻点头一次。",
+          "seconds": 5,
+          "status": "completed",
+          "attempt": 0,
+          "seed": 3798022628,
+          "backend_id": "9fa7b44b-a9b3-4722-baeb-6c1200f60379",
+          "video_path": "f7e732de-e684-4055-a58b-5ebe25f78f79/result_s0_a0_00001_.mp4",
+          "tail_path": "f7e732de-e684-4055-a58b-5ebe25f78f79/tail_s0_a0_00001_.png",
+          "file_id": "6f06da50-2c7f-4951-9c9f-2e23cc886ed4"
+        },
+        {
+          "index": 1,
+          "prompt": "人物自然微笑。",
+          "seconds": 5,
+          "status": "completed",
+          "attempt": 0,
+          "seed": 3798022629,
+          "backend_id": "b5a75d65-0d3e-44c5-b205-dcc0a9dbe27a",
+          "video_path": "f7e732de-e684-4055-a58b-5ebe25f78f79/result_s1_a0_00001_.mp4",
+          "tail_path": "f7e732de-e684-4055-a58b-5ebe25f78f79/tail_s1_a0_00001_.png",
+          "file_id": "2832d550-5859-4a43-bf99-e01262445f47"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "6f06da50-2c7f-4951-9c9f-2e23cc886ed4",
+          "name": "视频_H3长视频_人物轻点一次头_分段01_008.mp4",
+          "width": 512,
+          "height": 512,
+          "deleted": false,
+          "media_type": "video/mp4",
+          "duration": 5.0,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        },
+        {
+          "id": "2832d550-5859-4a43-bf99-e01262445f47",
+          "name": "视频_H3长视频_人物自然微笑_分段02_009.mp4",
+          "width": 512,
+          "height": 512,
+          "deleted": false,
+          "media_type": "video/mp4",
+          "duration": 5.0,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        },
+        {
+          "id": "74fb1739-761a-4fb5-87d1-895711f60e45",
+          "name": "视频_H3长视频_人物点头微笑_成片_010.mp4",
+          "width": 512,
+          "height": 512,
+          "deleted": false,
+          "media_type": "video/mp4",
+          "duration": 10.0,
+          "sample_rate": null,
+          "channels": null,
+          "name_pending": false
+        }
+      ],
+      "downloads": [
+        {
+          "id": "6f06da50-2c7f-4951-9c9f-2e23cc886ed4",
+          "bytes": 676450,
+          "sha256": "a6ea4f9b5616ebcb4c089b191f418abb82c9bf1e814fdf42a4d157f1b96d91a9",
+          "content_type": "video/mp4",
+          "download_name": "inline; filename*=utf-8''%E8%A7%86%E9%A2%91_H3%E9%95%BF%E8%A7%86%E9%A2%91_%E4%BA%BA%E7%89%A9%E8%BD%BB%E7%82%B9%E4%B8%80%E6%AC%A1%E5%A4%B4_%E5%88%86%E6%AE%B501_008.mp4"
+        },
+        {
+          "id": "2832d550-5859-4a43-bf99-e01262445f47",
+          "bytes": 684678,
+          "sha256": "c8c4b31d71a4a23e6ed5cc0711b09bd2d75609f3f9705e6fe1bcd6dfe71a0d35",
+          "content_type": "video/mp4",
+          "download_name": "inline; filename*=utf-8''%E8%A7%86%E9%A2%91_H3%E9%95%BF%E8%A7%86%E9%A2%91_%E4%BA%BA%E7%89%A9%E8%87%AA%E7%84%B6%E5%BE%AE%E7%AC%91_%E5%88%86%E6%AE%B502_009.mp4"
+        },
+        {
+          "id": "74fb1739-761a-4fb5-87d1-895711f60e45",
+          "bytes": 1353517,
+          "sha256": "d5a79e936870f554eb208aca182220ffc35ca58a2db99896ad40c2472ec6bfcd",
+          "content_type": "video/mp4",
+          "download_name": "inline; filename*=utf-8''%E8%A7%86%E9%A2%91_H3%E9%95%BF%E8%A7%86%E9%A2%91_%E4%BA%BA%E7%89%A9%E7%82%B9%E5%A4%B4%E5%BE%AE%E7%AC%91_%E6%88%90%E7%89%87_010.mp4"
+        }
+      ]
+    }
+  ]
+}

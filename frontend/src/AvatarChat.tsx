@@ -3,6 +3,7 @@ import { type ImageFile, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LiveAvatarPlayer } from "./LiveAvatar";
+import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 
 const phases: Record<string, string> = {
@@ -84,6 +85,16 @@ export function ChatComposer({
       <p className="hint">
         设定身份、背景、性格、关系和说话方式。每轮回复依据这份设定、当前问题及字符预算内的已完成对话；默认保留10000字符，超限按整轮收缩。没有自动联网搜索。会话创建后固定，修改设置在新会话生效。
       </p>
+      <PromptOptimizer
+        id="chat-persona"
+        label="人物设定"
+        value={draft.persona}
+        onChange={(persona) => patch({ persona })}
+        task="persona"
+        model="llm"
+        csrf={csrf}
+        disabled={disabled}
+      />
       <label htmlFor="chat-voice-mode">声音来源</label>
       <select
         id="chat-voice-mode"
@@ -131,6 +142,20 @@ export function ChatComposer({
       <p className="hint">
         先准备一次人物和声音，再在下方会话中连续聊天。支持文字、短句录音和手动打断；空闲10分钟自动释放显卡。
       </p>
+      <PromptOptimizer
+        id="chat-instruct"
+        label="聊天声音指令"
+        value={instruct}
+        onChange={(value) =>
+          patch(draft.mode === "reference" ? { referenceInstruct: value } : { instruct: value })
+        }
+        task={draft.mode === "reference" ? "voice_expression" : "voice_design"}
+        model="breeze2"
+        csrf={csrf}
+        disabled={disabled}
+        parameters={{ voice_mode: draft.mode }}
+        contextKey={draft.reference?.id}
+      />
       <p className="hint">
         人物设定、问题文字和聊天上下文会发送至已配置的
         DeepSeek；人物图片、声音参考及其转写留在本地。回复采用短句以控制等待。

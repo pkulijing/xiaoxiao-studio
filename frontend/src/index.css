@@ -798,3 +798,27 @@ footer button {
 .music-lyrics {
   white-space: pre-wrap;
 }
+/* Prompt 优化在原输入框旁预览，不改变生成操作。 */
+.prompt-optimizer {
+  margin: 0.5rem 0 1rem;
+  padding: 0.75rem;
+  border: 1px solid var(--border, #3b3b48);
+  border-radius: 0.75rem;
+}
+.prompt-optimizer-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.prompt-optimizer-actions select {
+  width: auto;
+  flex: 1 1 8rem;
+  margin: 0;
+}
+.prompt-optimizer-preview {
+  margin-top: 0.75rem;
+}
+.prompt-optimizer-preview button + button {
+  margin-left: 0.5rem;
+}

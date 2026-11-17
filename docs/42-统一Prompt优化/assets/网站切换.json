@@ -1,0 +1,40 @@
+{
+  "website_ready": true,
+  "source": "/home/jing/Developer/minimax/.worktrees/round42-prompt-opt",
+  "runtime_override": "/run/user/1000/systemd/user/minimax-mobile.service.d/round42.conf",
+  "same_data_before_after": true,
+  "before": {
+    "jobs": {
+      "rows": 534,
+      "sha256": "8754c1a2ad898dc1042b8ac70ff9e07275eea0d90f79c6d3ef1d1405b385056f"
+    },
+    "files": {
+      "rows": 1216,
+      "sha256": "d372f9053d21783553d0012a5a39a85174d8a522f8c1e47a9c4f767a8e448e03"
+    },
+    "refs": {
+      "rows": 1343,
+      "sha256": "5edbf7113a85d166c9fade344714affc1f50697d71f207111131fb79f4c5dabb"
+    }
+  },
+  "after": {
+    "jobs": {
+      "rows": 534,
+      "sha256": "8754c1a2ad898dc1042b8ac70ff9e07275eea0d90f79c6d3ef1d1405b385056f"
+    },
+    "files": {
+      "rows": 1216,
+      "sha256": "d372f9053d21783553d0012a5a39a85174d8a522f8c1e47a9c4f767a8e448e03"
+    },
+    "refs": {
+      "rows": 1343,
+      "sha256": "5edbf7113a85d166c9fade344714affc1f50697d71f207111131fb79f4c5dabb"
+    }
+  },
+  "capabilities": {
+    "available": true,
+    "vision_available": true,
+    "model": "deepseek-flash",
+    "reason": null
+  }
+}
