@@ -26,7 +26,7 @@
 
 - 独立五角度审查 clean 后，将已验证构建部署至主 checkout 的 `frontend/dist`，保留旧哈希资源以兼容已打开页面；无需重启现有主站或推理服务。入口构建为 `/assets/index-z7rhYhoW.js`，index.html SHA-256 为 `f7b8725a06e29b5cefb63566217a66906878e851ad77ead9d660769851843232`，旧入口备份在 `/tmp/minimax-r47-dist-backup/index.html`。
 - 正式页面不再替换任何静态资源，重新通过 16 KiB/s、超过 75 秒的上传、取消、重传和 6 笔多媒体上传验收，全部成功且文件归入 development。见 [正式限速验收](assets/deployed-verification.json)与[正式多媒体验收](assets/deployed-media-verification.json)。
-- 开发树建议归入现有“网站入口与任务体验”（与第 9、24 轮并列）；按 `/devtree` 规则已异步请用户确认，尚未收到回复，暂不改变作者维护的 Epic 结构。功能代码与网站交付不依赖该文档选择，保留本轮工作树供后续补齐。
+- 功能提交 `557a83a` 已 FF 合入本地 `master`。用户确认第 47 轮归入“网站入口与任务体验”，与第 9、24 轮并列；图表和节点索引已依据 Epic 结构重新生成。
 
 ## 局限与取舍
 
