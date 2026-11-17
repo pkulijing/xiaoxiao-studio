@@ -1,4 +1,5 @@
 import struct
+import threading
 from uuid import uuid4
 
 import pytest
@@ -49,7 +50,7 @@ def test_socket_requires_session_origin_and_csrf(setup, kind):
                 ws.receive_json()
 
 
-def test_socket_pcm_to_real_controller_history_and_disconnect_resume(setup):
+def test_socket_pcm_to_real_controller_history_and_disconnect_resume(setup, monkeypatch):
     config, gateway, _ = setup
     app = create_app(config, gateway, poll=False)
     runner = Runner()
@@ -79,6 +80,18 @@ def test_socket_pcm_to_real_controller_history_and_disconnect_resume(setup):
                     assert event["status"] == "completed"
                     break
             assert {"speech_start", "transcript", "text", "audio"} <= set(types)
+            call = app.state.service.voice_calls.current
+            detached = threading.Event()
+            original_detach = call.detach
+
+            def observe_detach(lease):
+                original_detach(lease)
+                detached.set()
+
+            monkeypatch.setattr(call, "detach", observe_detach)
+            # 显式断开并等服务端处理，避免context退出先取消ASGI清理任务。
+            ws.close()
+            assert detached.wait(3)
         call = app.state.service.voice_calls.current
         assert not runner.closed
         history = client.get("/api/jobs/" + job["id"]).json()
