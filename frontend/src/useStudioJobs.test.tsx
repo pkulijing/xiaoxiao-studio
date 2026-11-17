@@ -19,6 +19,48 @@ const job = (status: Job["status"]): Job => ({
   outputs: [],
 });
 
+it("生成结束后继续补查待命名结果，内容标题完成后停止补查", async () => {
+  const timer = vi.spyOn(window, "setInterval");
+  const file = {
+    id: "output",
+    name: "图片_H3生图_001.png",
+    width: 32,
+    height: 24,
+    deleted: false,
+    name_pending: true,
+  };
+  const initial = { ...job("completed"), outputs: [file] };
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+    Response.json(
+      url === "/api/jobs/active"
+        ? { jobs: [] }
+        : url === "/api/jobs/tracked"
+          ? {
+              ...initial,
+              outputs: [{ ...file, name: "图片_H3生图_雨夜街景_001.png", name_pending: false }],
+            }
+          : { jobs: [initial], total: 1, page: 1, snapshot: 1 },
+    ),
+  );
+  const { result, unmount } = renderHook(() => useStudioJobs(true, null, vi.fn(), vi.fn(), true));
+  await waitFor(() => expect(result.current.latestJob("tracked")?.outputs.length).toBe(1));
+  const poll = timer.mock.calls.find((call) => call[1] === 4000)?.[0] as () => Promise<void>;
+  await act(async () => {
+    await poll();
+  });
+  await waitFor(() =>
+    expect(result.current.latestJob("tracked")?.outputs[0].name).toBe(
+      "图片_H3生图_雨夜街景_001.png",
+    ),
+  );
+  const before = api.mock.calls.filter(([url]) => url === "/api/jobs/tracked").length;
+  await act(async () => {
+    await poll();
+  });
+  expect(api.mock.calls.filter(([url]) => url === "/api/jobs/tracked")).toHaveLength(before);
+  unmount();
+});
+
 it("polls live avatar chunks every second only while a session is active", async () => {
   const timer = vi.spyOn(window, "setInterval");
   const live = { ...job("running"), workflow: "live_avatar" as const };

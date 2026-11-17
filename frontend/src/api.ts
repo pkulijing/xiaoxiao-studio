@@ -17,6 +17,7 @@ export type EditModel = "qwen" | "moss" | "h3_image";
 export type ImageFile = {
   id: string;
   name: string;
+  name_pending?: boolean;
   width: number;
   height: number;
   deleted: boolean;

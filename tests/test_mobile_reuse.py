@@ -16,7 +16,7 @@ def output_image(config, fake, service):
     path.write_bytes(image_bytes((1600, 1200)))
     service.db.execute("UPDATE files SET width=1600,height=1200 WHERE id=?", (image["id"],))
     service.db.commit()
-    return service._register("output", f"{job['id']}/{image['name']}", 1600, 1200)
+    return service._register("output", service._file(image["id"])["path"], 1600, 1200)
 
 
 @pytest.mark.parametrize("kind", ["input", "output"])

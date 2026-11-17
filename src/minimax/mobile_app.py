@@ -95,6 +95,8 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         return
                     await asyncio.sleep(0.1)
 
+        if poll:
+            service.result_names.start()
         task = asyncio.create_task(watch()) if poll else None
         progress_task = asyncio.create_task(service.progress.run()) if poll else None
         try:
@@ -111,6 +113,14 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
+
+    @app.get("/api/result-names")
+    def result_names():
+        return service.result_names.status()
+
+    @app.post("/api/result-names/retry")
+    def retry_result_names():
+        return service.result_names.retry()
 
     @app.get("/api/music/capabilities")
     def music_capabilities():
@@ -383,7 +393,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                 ".flac": "audio/flac",
                 ".mp3": "audio/mpeg",
             }.get(path.suffix, "image/png"),
-            filename=path.name,
+            filename=service._file(file_id)["name"],
             content_disposition_type="attachment" if download else "inline",
         )
 

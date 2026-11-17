@@ -462,6 +462,15 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
                   )
                   .map((chunk) => (
                     <p key={chunk.file_id}>
+                      <span className="hint">
+                        {
+                          (
+                            initial.outputs.find(
+                              (file) => file.id === chunk.file_id && !file.name_pending,
+                            ) ?? job.outputs.find((file) => file.id === chunk.file_id)
+                          )?.name
+                        }
+                      </span>{" "}
                       <a href={`/api/files/${chunk.file_id}?download=true`}>
                         下载片段 {chunk.index + 1}
                       </a>

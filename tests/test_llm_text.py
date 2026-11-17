@@ -67,6 +67,32 @@ def test_http_failure_not_retried_or_leaked():
     assert len(calls) == 1
 
 
+def test_result_title_has_its_own_prompt_and_bounded_output():
+    llm, calls = source([chunk("雨夜街景"), chunk(reason="stop")])
+    assert llm.result_title("雨夜霓虹灯下的街道") == "雨夜街景"
+    assert calls[0]["max_tokens"] == 64
+    assert "标题" in calls[0]["messages"][0]["content"]
+    assert calls[0]["messages"][-1]["content"] == "雨夜霓虹灯下的街道"
+    for invalid in ("", " ", "字" * 1201):
+        with pytest.raises(ValueError):
+            llm.result_title(invalid)
+
+
+def test_result_title_rejects_incomplete_and_truncated_completion():
+    for events in ([chunk("雨夜街景")], [chunk("雨夜街景"), chunk(reason="length")]):
+        llm, _ = source(events)
+        with pytest.raises(ValueError):
+            llm.result_title("雨夜的街道")
+
+
+def test_result_title_has_shorter_network_wait_budget():
+    llm, _ = source([chunk("雨夜街景"), chunk(reason="stop")])
+    ticks = iter([0, 0, 0, 11])
+    llm.clock = lambda: next(ticks)
+    with pytest.raises(ValueError, match="10秒"):
+        llm.result_title("雨夜的街道")
+
+
 def test_missing_config_and_reserved_overrides_rejected_without_network():
     llm = LlmTextSource({})
     assert not llm.available

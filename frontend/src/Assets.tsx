@@ -2,6 +2,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { type DeleteResult, type ImageFile, isAudio, request } from "./api";
 import "./assets.css";
 import { AudioPlayer } from "./AudioPlayer";
+import { ResultNaming } from "./ResultNaming";
 
 export type Asset = ImageFile & {
   source: "input" | "output";
@@ -280,6 +281,13 @@ export function Assets({
           </button>
         )}
       </div>
+      {!selecting && (
+        <ResultNaming
+          csrf={csrf}
+          revision={revision}
+          onChanged={() => setRefresh((value) => value + 1)}
+        />
+      )}
       <div className="assets-filters">
         <label htmlFor={`${id}-query`}>
           搜索文件名

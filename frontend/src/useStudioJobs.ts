@@ -59,9 +59,13 @@ export function useStudioJobs(
       return previous;
     if (previous?.status === "deleted" && job.status !== "deleted") return previous;
     updates.current.set(job.id, job);
-    if (activeStatuses.has(job.status)) tracked.current.add(job.id);
-    else {
-      tracked.current.delete(job.id);
+    if (
+      activeStatuses.has(job.status) ||
+      job.outputs.some((file) => !file.deleted && file.name_pending)
+    )
+      tracked.current.add(job.id);
+    else tracked.current.delete(job.id);
+    if (!activeStatuses.has(job.status)) {
       if (
         (previous && activeStatuses.has(previous.status)) ||
         (!previous && callbacks.current.pendingId === job.id)

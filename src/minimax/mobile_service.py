@@ -33,6 +33,7 @@ from minimax.long_video import LongVideo
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
+from minimax.result_names import ResultNames
 from minimax.voice_calls import VoiceCalls
 
 
@@ -153,12 +154,14 @@ class MobileService:
         self.live_avatar = LiveAvatar(self)
         self.avatar_chat = AvatarChat(self)
         self.voice_calls = VoiceCalls(self)
+        self.result_names = ResultNames(self)
 
     def close(self):
         self.voice_calls.close()
         self.avatar_chat.close()
         self.live_avatar.close()
         self.lip_sync.close()
+        self.result_names.close()
         self.db.close()
 
     def _file(self, file_id):
@@ -167,9 +170,8 @@ class MobileService:
             raise KeyError("找不到图片")
         return dict(row)
 
-    @staticmethod
-    def _public_file(row):
-        return {
+    def _public_file(self, row):
+        value = {
             key: bool(row[key]) if key == "deleted" else row[key]
             for key in (
                 "id",
@@ -183,6 +185,18 @@ class MobileService:
                 "channels",
             )
         }
+        with self.lock:
+            state = (
+                self.db.execute(
+                    "SELECT state FROM result_names JOIN result_titles ON title_key=result_titles.id "
+                    "WHERE file_id=?",
+                    (row["id"],),
+                ).fetchone()
+                if hasattr(self, "result_names") and row["kind"] == "output" and not row["deleted"]
+                else None
+            )
+        value["name_pending"] = bool(state and state["state"] in {"pending", "running"})
+        return value
 
     def _path(self, row):
         root = self.roots[row["kind"]]
@@ -239,7 +253,9 @@ class MobileService:
         row = self.db.execute(
             "SELECT * FROM files WHERE kind=? AND path=?", (kind, relative)
         ).fetchone()
-        return self._public_file(dict(row))
+        if hasattr(self, "result_names"):
+            self.result_names.ensure(dict(row))
+        return self._public_file(self._file(row["id"]))
 
     def upload(self, content, filename):
         with self.lock:

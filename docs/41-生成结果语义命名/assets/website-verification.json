@@ -1,0 +1,27 @@
+{
+  "job_id": "8e8c5275-210d-456c-bee9-b3ad045759cf",
+  "workflow": "moss",
+  "file_id": "c80360cf-7102-4484-99ee-fe8dbc7ab1aa",
+  "name": "图片_MOSS生图_雨夜咖啡馆霓虹倒影_133.png",
+  "download_name": "图片_MOSS生图_雨夜咖啡馆霓虹倒影_133.png",
+  "download_bytes": 994218,
+  "sha256": "ecf477132d41aaa55ae157a88bd0ad1bd1f17a68889b87bdbe327e63812e8636",
+  "width": 1024,
+  "height": 576,
+  "range_status": 206,
+  "mobile": {
+    "viewport": 410,
+    "width": 410
+  },
+  "refresh_name_stable": true,
+  "status": {
+    "total": 285,
+    "titled": 268,
+    "pending": 0,
+    "fallback": 0,
+    "without_prompt": 17,
+    "available": true
+  },
+  "script_errors": [],
+  "elapsed_seconds": 133.085
+}

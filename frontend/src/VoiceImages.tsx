@@ -135,6 +135,9 @@ export function VoiceImages({ job }: { job: Job }) {
             {task.error && <p>{task.error}</p>}
             {file && (
               <>
+                <p className="hint" style={{ overflowWrap: "anywhere" }}>
+                  {file.name}
+                </p>
                 <a
                   href={`/api/files/${encodeURIComponent(file.id)}`}
                   target="_blank"

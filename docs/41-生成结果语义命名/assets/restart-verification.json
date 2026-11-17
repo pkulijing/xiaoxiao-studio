@@ -1,0 +1,21 @@
+{
+  "restart_stable": true,
+  "before": {
+    "names_sha256": "1721481db88a56359a611696203ebe9bcf110db82f4c43b634f3de1c394b985c",
+    "title_states": [
+      [
+        "done",
+        246
+      ]
+    ]
+  },
+  "after": {
+    "names_sha256": "1721481db88a56359a611696203ebe9bcf110db82f4c43b634f3de1c394b985c",
+    "title_states": [
+      [
+        "done",
+        246
+      ]
+    ]
+  }
+}

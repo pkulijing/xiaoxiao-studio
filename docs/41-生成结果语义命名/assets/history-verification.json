@@ -1,0 +1,35 @@
+{
+  "historical_outputs": 284,
+  "renamed_historical_outputs": 284,
+  "all_historical_names_unique": true,
+  "original_file_records_preserved": 1199,
+  "original_upload_names_preserved": 237,
+  "preserved_tables": {
+    "jobs": 523,
+    "refs": 1325,
+    "settings": 1,
+    "transcripts": 17,
+    "voice_input_packets": 6054,
+    "voice_input_streams": 4,
+    "voice_input_totals": 4
+  },
+  "title_requests": {
+    "done": 246
+  },
+  "historical_paths_ids_and_media_metadata_unchanged": true,
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round41-before-names-20261117-093432.sqlite3",
+  "samples": [
+    "图片_MOSS生图_成年男子蓝衫棚拍肖像_001.png",
+    "图片_MOSS生图_成年女性灰底白衬衫肖像照_002.png",
+    "图片_MOSS生图_小熊小兔太空同游_003.png",
+    "图片_MOSS生图_美女窗边自拍_004.png",
+    "图片_MOSS生图_少年嘉靖帝定妆照_005.png",
+    "图片_MOSS生图_少年朱厚熜定妆照_006.png",
+    "图片_MOSS生图_花衬衫男子海滩遛约克夏_007.png",
+    "图片_千问换头_中年男子海滩遛约克夏_001.png",
+    "图片_千问换头_002.png",
+    "图片_MOSS生图_海边遛约克夏的中年男子_008.png",
+    "图片_MOSS生图_中国男子海边遛约克夏_009.png",
+    "图片_千问换头_中国男子海边遛约克夏_003.png"
+  ]
+}

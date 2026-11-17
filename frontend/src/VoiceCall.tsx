@@ -807,6 +807,9 @@ export function VoiceCallHistory({
             )
             .map((chunk) => (
               <div key={chunk.file_id}>
+                <p className="hint" style={{ overflowWrap: "anywhere" }}>
+                  {job.outputs.find((file) => file.id === chunk.file_id)?.name}
+                </p>
                 <AudioPlayer
                   id={chunk.file_id}
                   label={`第${index + 1}轮语音片段${chunk.index + 1}`}

@@ -77,6 +77,44 @@ it("shows the configured website entry and submits one session", () => {
   );
 });
 
+it("已结束会话接收同一任务的新结果名称，不保留局部旧文件名", async () => {
+  const file = {
+    id: "clip",
+    name: "视频_SoulX数字人对话_001.mp4",
+    width: 512,
+    height: 512,
+    deleted: false,
+    media_type: "video/mp4" as const,
+    name_pending: true,
+  };
+  current = {
+    ...initial,
+    status: "completed",
+    outputs: [file],
+    chat_turns: [
+      {
+        id: "turn",
+        user: "介绍雨夜街景",
+        reply: "街灯亮了。",
+        status: "completed",
+        error: null,
+        chunks: [{ index: 0, file_id: "clip", seconds: 0.9 }],
+      },
+    ],
+  };
+  const view = render(<ChatPanel job={current} csrf="csrf" />);
+  await screen.findByText(file.name);
+  const name = "视频_SoulX数字人对话_雨夜街景_001.mp4";
+  view.rerender(
+    <ChatPanel
+      job={{ ...current, outputs: [{ ...file, name, name_pending: false }] }}
+      csrf="csrf"
+    />,
+  );
+  expect(await screen.findByText(name)).toBeInTheDocument();
+  expect(screen.queryByText(file.name)).not.toBeInTheDocument();
+});
+
 it("sends text, exposes interruption and keeps insecure recording unavailable", async () => {
   render(<ChatPanel job={initial} csrf="fixture-token" />);
   await screen.findByText("可以提问");

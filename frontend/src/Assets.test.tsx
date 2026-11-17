@@ -121,14 +121,25 @@ it("未引用上传确认后可清理，关联生成资产引导任务级清理"
   expect(screen.getByText("生成结果请通过任务清理")).toBeInTheDocument();
 });
 it("加载失败可重试，视频只在资产库展示且不自动播放", async () => {
-  const api = vi
-    .spyOn(globalThis, "fetch")
-    .mockResolvedValueOnce(Response.json({ detail: "暂时不可用" }, { status: 503 }))
-    .mockImplementation(async () =>
-      Response.json(
-        page([{ ...asset, id: "video", name: "片段.mp4", media_type: "video/mp4", duration: 6 }]),
-      ),
+  let assetsFailed = false;
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (String(url).includes("/result-names"))
+      return Response.json({
+        total: 1,
+        titled: 1,
+        pending: 0,
+        fallback: 0,
+        without_prompt: 0,
+        available: true,
+      });
+    if (!assetsFailed) {
+      assetsFailed = true;
+      return Response.json({ detail: "暂时不可用" }, { status: 503 });
+    }
+    return Response.json(
+      page([{ ...asset, id: "video", name: "片段.mp4", media_type: "video/mp4", duration: 6 }]),
     );
+  });
   render(<Assets csrf="csrf" />);
   await screen.findByText("暂时不可用");
   await userEvent.click(screen.getByRole("button", { name: "重试" }));
@@ -140,7 +151,7 @@ it("加载失败可重试，视频只在资产库展示且不自动播放", asyn
     "href",
     "/api/files/video?download=true",
   );
-  expect(api).toHaveBeenCalledTimes(2);
+  expect(api.mock.calls.filter(([url]) => String(url).startsWith("/api/assets?"))).toHaveLength(2);
 });
 it("弹层 Tab 焦点保持内部，关闭后不会回填迟到的复用响应", async () => {
   let complete: ((response: Response) => void) | undefined;

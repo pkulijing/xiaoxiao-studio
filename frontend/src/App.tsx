@@ -1473,6 +1473,9 @@ export default function App() {
                       )
                       .map((file) => (
                         <div className="result" key={file.id}>
+                          <p className="hint" style={{ overflowWrap: "anywhere" }}>
+                            {file.name}
+                          </p>
                           {(job.workflow === "long_video" || job.workflow === "live_avatar") &&
                             file.id === job.final_id && (
                               <p className="hint">合并成片 · {job.seconds} 秒</p>
