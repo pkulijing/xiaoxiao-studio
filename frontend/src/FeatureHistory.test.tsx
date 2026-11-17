@@ -84,6 +84,26 @@ it("各功能只展示自己的历史，全部工作汇总所有功能并清除�
     expect(requested.some((path) => path.includes(`workflow=${workflow}`))).toBe(true);
 });
 
+it("参考资料与创作历史隔离，返回全部工作时保留主站功能", async () => {
+  const api = mockHistory();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (String(url) === "/api/quark")
+      return Response.json({ installed: true, tasks: [], sources: [], files: [] });
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  render(<App />);
+  expect(await screen.findByText("历史-moss")).toBeVisible();
+  await userEvent.click(screen.getByRole("button", { name: "参考资料" }));
+  expect(await screen.findByRole("heading", { name: "参考资料" })).toBeVisible();
+  expect(screen.queryByRole("region", { name: "MOSS 生图的历史工作" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: "优化 Prompt" })).not.toBeInTheDocument();
+  await userEvent.click(screen.getByRole("button", { name: "全部工作" }));
+  const all = await screen.findByRole("region", { name: "全部工作" });
+  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(5));
+  expect(screen.queryByRole("heading", { name: "参考资料" })).not.toBeInTheDocument();
+});
+
 it("从全部工作复用图片返回对应创作功能并显示该功能历史", async () => {
   mockHistory();
   render(<App />);

@@ -15,7 +15,15 @@ from minimax.repo_paths import main_checkout
 
 
 class MobileLauncher:
-    KEYS = ("MOBILE_PASSWORD", "MOBILE_HOST", "MOBILE_PORT", "MOBILE_ALLOWED_HOSTS", "COMFY_URL")
+    KEYS = (
+        "MOBILE_PASSWORD",
+        "MOBILE_HOST",
+        "MOBILE_PORT",
+        "MOBILE_ALLOWED_HOSTS",
+        "COMFY_URL",
+        "QUARK_CLI_PATH",
+        "QUARK_NODE",
+    )
 
     def __init__(self, root, main):
         self.root, self.main = Path(root), Path(main)
@@ -72,6 +80,11 @@ class MobileLauncher:
             password,
             comfy_url=url,
             allowed_hosts=tuple(allowed),
+            quark_cli=Path(
+                values.get("QUARK_CLI_PATH")
+                or self.main / "third_party/quarkclouddrive-1.0.25/scripts/quark-drive.cjs"
+            ).expanduser(),
+            quark_node=values.get("QUARK_NODE") or "node",
             password_file=None
             if "MOBILE_PASSWORD" in os.environ
             else (

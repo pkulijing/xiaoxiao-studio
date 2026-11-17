@@ -21,6 +21,7 @@ import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { MusicComposer } from "./MusicComposer";
 import { PromptOptimizer } from "./PromptOptimizer";
+import { QuarkLibrary } from "./QuarkLibrary";
 import {
   type ComposerDraft,
   type PendingSubmission,
@@ -142,7 +143,7 @@ export default function App() {
       ? "voice_convert"
       : "tts",
   );
-  const [view, setView] = useState<"studio" | "assets" | "jobs">("studio");
+  const [view, setView] = useState<"studio" | "assets" | "jobs" | "references">("studio");
   useEffect(() => {
     void view;
     void domain;
@@ -207,7 +208,7 @@ export default function App() {
     pendingSubmission?.id ?? null,
     confirmed,
     filesChanged,
-    view !== "assets",
+    view === "studio" || view === "jobs",
     historyWorkflow,
   );
   const jobs = (linkedJob ? [history.latestJob(linkedJob.id) ?? linkedJob] : history.jobs).filter(
@@ -751,7 +752,15 @@ export default function App() {
             >
               资产库
             </button>
+            <button
+              type="button"
+              aria-pressed={view === "references"}
+              onClick={() => setView("references")}
+            >
+              参考资料
+            </button>
           </nav>
+          {view === "references" && <QuarkLibrary csrf={csrf} />}
           {view === "assets" && (
             <Assets
               csrf={csrf}
@@ -802,7 +811,7 @@ export default function App() {
               }
             />
           )}
-          <div hidden={view === "assets"}>
+          <div hidden={view !== "studio" && view !== "jobs"}>
             {view === "studio" && pendingSubmission && (
               <section className="notice" aria-label="待确认提交">
                 <strong>上次任务提交尚未确认</strong>

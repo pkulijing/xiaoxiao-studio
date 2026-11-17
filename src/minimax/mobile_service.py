@@ -34,6 +34,7 @@ from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
 from minimax.prompt_optimizer import PromptOptimizer
+from minimax.quark_drive import QuarkCLI, QuarkLibrary
 from minimax.result_names import ResultNames
 from minimax.voice_calls import VoiceCalls
 
@@ -52,6 +53,8 @@ class MobileConfig:
     password_file: Path | None = None
     clock: Callable[[], float] = time.time
     monotonic: Callable[[], float] = time.monotonic
+    quark_cli: Path | None = None
+    quark_node: str = "node"
 
 
 class MobileRejected(ValueError):
@@ -174,8 +177,12 @@ class MobileService:
         self.voice_calls = VoiceCalls(self)
         self.result_names = ResultNames(self)
         self.prompt_optimizer = PromptOptimizer(self)
+        self.quark = QuarkLibrary(
+            config.data_dir / "quark", QuarkCLI(config.quark_cli, config.quark_node)
+        )
 
     def close(self):
+        self.quark.close()
         self.voice_calls.close()
         self.avatar_chat.close()
         self.live_avatar.close()

@@ -19,6 +19,7 @@ from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.audio_source_routes import register_audio_source_routes
 from minimax.mobile_service import MobileConfig, MobileService
 from minimax.prompt_optimization_routes import register_prompt_optimization_routes
+from minimax.quark_routes import register_quark_routes
 from minimax.voice_call_routes import register_voice_call_routes
 
 
@@ -114,6 +115,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
+    register_quark_routes(app, service)
 
     @app.get("/api/result-names")
     def result_names():

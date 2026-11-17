@@ -1,0 +1,66 @@
+.quark-library {
+  display: grid;
+  gap: 1rem;
+}
+.quark-library .panel {
+  min-width: 0;
+}
+.quark-library h2 {
+  margin-bottom: 0.5rem;
+}
+.quark-library input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  margin: 0.4rem 0 0.8rem;
+}
+.quark-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+.quark-toolbar a,
+.quark-toolbar span {
+  overflow-wrap: anywhere;
+}
+.quark-toolbar input {
+  flex: 1 1 14rem;
+}
+.quark-items {
+  display: grid;
+  gap: 0.5rem;
+  max-height: 32rem;
+  overflow: auto;
+}
+.quark-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem;
+  border-bottom: 1px solid var(--border, #5555);
+}
+.quark-item > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.quark-item small {
+  display: block;
+  margin-top: 0.3rem;
+  opacity: 0.7;
+}
+.quark-item input {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+.quark-task {
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--border, #5555);
+}
+.quark-task p {
+  overflow-wrap: anywhere;
+}
+.quark-notice {
+  white-space: pre-wrap;
+}
