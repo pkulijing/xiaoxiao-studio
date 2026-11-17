@@ -1,0 +1,22 @@
+{
+  "baseline": "f9e8bc7",
+  "implementation": "532b7c8",
+  "website": "http://localhost:8197/",
+  "job_id": "6a012d84-f8be-4669-9c75-1e552cfd7e83",
+  "turn_id": "3de7fe71-2801-4001-9ba3-07b0bbce1d12",
+  "status": "completed",
+  "voice_instruction": "轻快开心，语速稍快，音调上扬。",
+  "reply": "恭喜你完成今天的任务，太棒啦！好好放松一下，我替你开心！",
+  "first_chunk_seconds": 0.9267853139899671,
+  "audio_seconds": 4.16,
+  "llm_usage": {
+    "prompt_tokens": 260,
+    "prompt_cache_hit_tokens": 0,
+    "prompt_cache_miss_tokens": 260
+  },
+  "errors": [],
+  "backend_tests_passed": 1223,
+  "backend_tests_skipped": 1,
+  "frontend_tests_passed": 206,
+  "limitations": "本次用于核对语气与缓存统计同时生效；音频完成生成后即挂断，未作为完整播放验收。正式站另验完整播放。"
+}
