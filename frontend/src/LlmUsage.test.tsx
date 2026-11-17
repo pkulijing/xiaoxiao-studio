@@ -2,6 +2,30 @@ import { render, screen } from "@testing-library/react";
 import { expect, it } from "vitest";
 import { LlmUsageDetails } from "./LlmUsage";
 
+it("展示对话实际模型和付费回退，费用缺失明确标为未知", () => {
+  render(
+    <LlmUsageDetails
+      turns={[
+        {
+          llm_usage: [
+            {
+              prompt_tokens: null,
+              prompt_cache_hit_tokens: null,
+              prompt_cache_miss_tokens: null,
+              model: "deepseek/fixture",
+              fallback: true,
+              cost_usd: null,
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+  expect(screen.getByText(/deepseek\/fixture/)).toBeInTheDocument();
+  expect(screen.getByText(/付费回退/)).toBeInTheDocument();
+  expect(screen.getByText(/费用未知/)).toBeInTheDocument();
+});
+
 it("汇总图片工具两次请求，缺失统计不当成零miss", () => {
   render(
     <LlmUsageDetails

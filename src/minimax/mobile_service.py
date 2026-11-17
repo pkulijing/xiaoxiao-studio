@@ -33,6 +33,7 @@ from minimax.long_video import LongVideo
 from minimax.media_probe import MediaProbe
 from minimax.mobile_lip_sync import MobileLipSync
 from minimax.mobile_workflows import MobileWorkflows
+from minimax.model_services import ModelServices
 from minimax.origins import Origins
 from minimax.prompt_optimizer import PromptOptimizer
 from minimax.quark_drive import QuarkCLI, QuarkLibrary
@@ -179,11 +180,13 @@ class MobileService:
         self.voice_calls = VoiceCalls(self)
         self.result_names = ResultNames(self)
         self.prompt_optimizer = PromptOptimizer(self)
+        self.model_services = ModelServices(config)
         self.quark = QuarkLibrary(
             config.data_dir / "quark", QuarkCLI(config.quark_cli, config.quark_node)
         )
 
     def close(self):
+        self.model_services.close()
         self.quark.close()
         self.voice_calls.close()
         self.avatar_chat.close()

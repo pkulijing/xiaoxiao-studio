@@ -39,6 +39,7 @@ def test_llm_config_is_read_verbatim_without_environment_interpolation(tmp_path,
     )
     runner = LiveAvatarRunner(Path(__file__).resolve().parents[1])
     runner.root = tmp_path
+    runner.repo = tmp_path
     source = runner.text_source()
     assert source.key == "${TOKEN_PART}"
     assert source.available

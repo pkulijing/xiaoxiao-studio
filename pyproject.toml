@@ -12,6 +12,7 @@ dependencies = [
     "httpx>=0.28.1",
     "modelscope>=1.39.1",
     "openai>=2,<3",
+    "openrouter-watch",
     "pillow>=12.3.0",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.33",
@@ -39,6 +40,9 @@ python-preference = "only-managed"
 name = "tuna"
 url = "https://mirrors.tuna.tsinghua.edu.cn/pypi/web/simple"
 default = true
+
+[tool.uv.sources]
+openrouter-watch = { path = "vendor/wheels/openrouter_watch-0.1.0-py3-none-any.whl" }
 
 [tool.ruff]
 line-length = 100

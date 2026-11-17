@@ -4,10 +4,10 @@ import os
 import threading
 from pathlib import Path
 
-from dotenv import dotenv_values
 from PIL import Image, ImageOps
 
 from minimax.audio_media import AudioMedia
+from minimax.chat_history import llm_values
 from minimax.live_media import assemble, command
 from minimax.live_text import sentences
 from minimax.llm_text import LlmTextSource
@@ -26,7 +26,7 @@ class LiveAvatarRunner:
         self.closing = False
 
     def text_source(self):
-        return LlmTextSource(dotenv_values(self.root / ".env.local", interpolate=False))
+        return LlmTextSource(llm_values(self.repo))
 
     def require_ready(self):
         app = self.root / "third_party"
@@ -55,7 +55,7 @@ class LiveAvatarRunner:
             self.root / "third_party" / ("audio-breeze" if kind == "speech" else "SoulX-FlashHead")
         )
         env = os.environ.copy()
-        for name in ("PYTHONPATH", "DEEPSEEK_API_KEY", "LIVE_LLM_API_KEY"):
+        for name in ("PYTHONPATH", "DEEPSEEK_API_KEY", "LIVE_LLM_API_KEY", "OPENROUTER_API_KEY"):
             env.pop(name, None)
         env.update(
             HF_HUB_OFFLINE="1",

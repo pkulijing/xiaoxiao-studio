@@ -77,7 +77,7 @@ class VoiceCallRunner:
             app = python.parent
             arguments = ["--model-root", str(model)]
         env = os.environ.copy()
-        for name in ("PYTHONPATH", "LIVE_LLM_API_KEY", "DEEPSEEK_API_KEY"):
+        for name in ("PYTHONPATH", "LIVE_LLM_API_KEY", "DEEPSEEK_API_KEY", "OPENROUTER_API_KEY"):
             env.pop(name, None)
         env.update(
             HF_HUB_OFFLINE="1",

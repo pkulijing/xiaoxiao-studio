@@ -159,6 +159,13 @@ export type ChatTurn = {
   first_chunk_seconds?: number;
   elapsed_seconds?: number;
   llm_usage?: {
+    model?: string | null;
+    provider?: string | null;
+    requested_model?: string | null;
+    fallback?: boolean | null;
+    cost_usd?: number | null;
+    completion_tokens?: number | null;
+    elapsed_seconds?: number | null;
     prompt_tokens: number | null;
     prompt_cache_hit_tokens: number | null;
     prompt_cache_miss_tokens: number | null;

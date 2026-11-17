@@ -161,7 +161,10 @@ class PromptLlm:
         if explicit not in {"", "true", "false"}:
             raise ValueError("PROMPT_LLM_VISION 须为空、true 或 false")
         self.vision_available = self.available and (
-            explicit == "true" or (explicit == "" and deepseek and self.model == "deepseek-flash")
+            self.source.vision
+            if self.source.provider == "openrouter"
+            else explicit == "true"
+            or (explicit == "" and deepseek and self.model == "deepseek-flash")
         )
         # 优化输出契约不受聊天附加参数覆盖；其他供应商扩展继续透传。
         self.source.extra = {
@@ -174,12 +177,18 @@ class PromptLlm:
             self.source.extra["thinking"] = {"type": "disabled"}
 
     def complete(self, messages, *, max_tokens):
+        return self.complete_validated(messages, max_tokens=max_tokens)
+
+    def complete_validated(self, messages, *, max_tokens, validator=None):
         parts, length = [], 0
-        for part in self.source._stream(messages, max_tokens, lambda: None, wait_budget=60):
+        for part in self.source._stream(
+            messages, max_tokens, lambda: None, wait_budget=60, validator=validator
+        ):
             length += len(part)
             if length > 160000:
                 raise ValueError("优化结果过长，请拆分要求后重试")
             parts.append(part)
+        self.model = self.source.last_usage.get("model") or self.source.model
         return "".join(parts)
 
 
@@ -343,51 +352,58 @@ class PromptOptimizer:
                     ]
                 )
             messages = [{"role": "system", "content": system}, {"role": "user", "content": content}]
-            raw = llm.complete(
-                messages, max_tokens=min(32768, max(4096 if h3 else 2048, len(text) * 2))
-            )
-            try:
-                result = json.loads(raw)
-            except (ValueError, TypeError) as exc:
-                raise ValueError("LLM 未返回有效优化结果，请重试") from exc
-            if h3:
-                if not isinstance(result, dict) or set(result) not in (
-                    {"expanded_caption", "aspect_ratio"},
-                    {"expanded_caption", "target_aspect_ratio"},
+
+            def validate(raw):
+                try:
+                    result = json.loads(raw)
+                except (ValueError, TypeError) as exc:
+                    raise ValueError("LLM 未返回有效优化结果，请重试") from exc
+                if h3:
+                    if not isinstance(result, dict) or set(result) not in (
+                        {"expanded_caption", "aspect_ratio"},
+                        {"expanded_caption", "target_aspect_ratio"},
+                    ):
+                        raise ValueError("H3 优化描述格式无效，原文保留")
+                    if (
+                        result.get("aspect_ratio", result.get("target_aspect_ratio"))
+                        != input_data["User Aspect Ratio Selection"]
+                    ):
+                        raise ValueError("H3 优化画幅与所选画幅不一致，原文保留")
+                    lines = [result["expanded_caption"]]
+                elif request.task == "storyboard":
+                    if (
+                        not isinstance(result, dict)
+                        or set(result) != {"segments"}
+                        or not isinstance(result["segments"], list)
+                        or len(result["segments"]) != len(segments)
+                    ):
+                        raise ValueError("优化分镜的段数或格式无效，原文保留")
+                    lines = result["segments"]
+                else:
+                    if not isinstance(result, dict) or set(result) != {"text"}:
+                        raise ValueError("优化结果字段无效，原文保留")
+                    lines = [result["text"]]
+                if any(
+                    not isinstance(line, str)
+                    or not 1 <= len(line.strip()) <= limit
+                    or (
+                        request.task == "storyboard"
+                        and any(char in line for char in "\r\n\u2028\u2029")
+                    )
+                    for line in lines
                 ):
-                    raise ValueError("H3 优化描述格式无效，原文保留")
-                if (
-                    result.get("aspect_ratio", result.get("target_aspect_ratio"))
-                    != input_data["User Aspect Ratio Selection"]
-                ):
-                    raise ValueError("H3 优化画幅与所选画幅不一致，原文保留")
-                lines = [result["expanded_caption"]]
-            elif request.task == "storyboard":
-                if (
-                    not isinstance(result, dict)
-                    or set(result) != {"segments"}
-                    or not isinstance(result["segments"], list)
-                    or len(result["segments"]) != len(segments)
-                ):
-                    raise ValueError("优化分镜的段数或格式无效，原文保留")
-                lines = result["segments"]
+                    raise ValueError("优化结果为空、过长或分镜格式无效，原文保留")
+                return "\n".join(line.strip() for line in lines)
+
+            tokens = min(32768, max(4096 if h3 else 2048, len(text) * 2))
+            if hasattr(llm, "complete_validated"):
+                raw = llm.complete_validated(messages, max_tokens=tokens, validator=validate)
             else:
-                if not isinstance(result, dict) or set(result) != {"text"}:
-                    raise ValueError("优化结果字段无效，原文保留")
-                lines = [result["text"]]
-            if any(
-                not isinstance(line, str)
-                or not 1 <= len(line.strip()) <= limit
-                or (
-                    request.task == "storyboard"
-                    and any(char in line for char in "\r\n\u2028\u2029")
-                )
-                for line in lines
-            ):
-                raise ValueError("优化结果为空、过长或分镜格式无效，原文保留")
+                raw = llm.complete(messages, max_tokens=tokens)
             return {
-                "text": "\n".join(line.strip() for line in lines),
+                "text": validate(raw),
                 "model": llm.model,
+                "usage": getattr(getattr(llm, "source", None), "last_usage", {}),
             }
         finally:
             self.slots.release()

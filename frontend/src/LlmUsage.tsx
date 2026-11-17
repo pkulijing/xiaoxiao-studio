@@ -10,7 +10,15 @@ export function LlmUsageDetails({ turns }: { turns?: Pick<ChatTurn, "llm_usage">
   const miss = known.reduce((sum, usage) => sum + (usage.prompt_cache_miss_tokens ?? 0), 0);
   return (
     <details>
-      <summary>输入缓存用量</summary>
+      <summary>模型与用量</summary>
+      {requests
+        .filter((usage) => usage.model)
+        .map((usage, index) => (
+          <p key={`${usage.model}-${index}`}>
+            实际模型：{usage.model}；{usage.fallback ? "付费回退" : "主模型响应"}；
+            {usage.cost_usd == null ? "费用未知" : `费用 $${usage.cost_usd}`}。
+          </p>
+        ))}
       {known.length ? (
         <p>
           缓存命中：{hit} token；未命中：{miss} token（{known.length} 次请求）。

@@ -140,6 +140,38 @@ def test_vision_configuration_handles_absent_empty_and_explicit_values(vision, e
         PromptLlm(values)
 
 
+def test_openrouter_vision_uses_current_selection_instead_of_old_provider_override():
+    values = {"OPENROUTER_API_KEY": "fixture", "PROMPT_LLM_VISION": "false"}
+    assert PromptLlm(values).vision_available is True
+    assert not PromptLlm({**values, "OPENROUTER_MODEL": "vendor/text:free"}).vision_available
+
+
+def test_invalid_json_contract_falls_back_before_returning_to_optimizer(setup):
+    from minimax.llm_policy import PAID_MODEL
+    from tests.test_openrouter_llm import event, fixture
+
+    source, calls = fixture(
+        [
+            (200, [event('{"unexpected":"wrong"}'), event(reason="stop")]),
+            (
+                200,
+                [
+                    event('{"text":"保留狐狸"}', model=PAID_MODEL),
+                    event(reason="stop", model=PAID_MODEL),
+                ],
+            ),
+        ]
+    )
+    llm = PromptLlm({"OPENROUTER_API_KEY": "fixture"})
+    llm.source = source
+    opt = PromptOptimizer(setup[2], values=lambda: {}, llm_factory=lambda values: llm)
+    result = opt.optimize(body())
+    assert result["text"] == "保留狐狸"
+    assert result["model"] == PAID_MODEL
+    assert result["usage"]["fallback"] is True
+    assert len(calls) == 2
+
+
 def test_unrelated_parameters_are_not_sent_to_other_fields(setup):
     opt, llm = optimizer(setup[2])
     with pytest.raises(ValueError, match="参数"):

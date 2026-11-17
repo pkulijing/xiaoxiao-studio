@@ -33,7 +33,7 @@ def tool(arguments, **kw):
     }
 
 
-def source(responses, submit):
+def source(responses, submit, **values):
     calls = []
 
     def handle(request):
@@ -50,6 +50,7 @@ def source(responses, submit):
             "LIVE_LLM_BASE_URL": "https://fixture.invalid",
             "LIVE_LLM_MODEL": "test",
             "LIVE_LLM_API_KEY": "fixture-key",
+            **values,
         },
         submit=submit,
         context=lambda: "无图片任务",
@@ -158,3 +159,23 @@ def test_closed_agent_stream_reports_unknown_usage_once():
     assert usage == [
         {"prompt_tokens": None, "prompt_cache_hit_tokens": None, "prompt_cache_miss_tokens": None}
     ]
+
+
+def test_openrouter_agent_exposes_paid_route_and_cost_without_replaying_tools():
+    from minimax.llm_policy import PAID_MODEL
+
+    first, end = chunk("你好。"), chunk(finish="stop")
+    first["model"] = end["model"] = PAID_MODEL
+    end["usage"] = {"prompt_tokens": 12, "completion_tokens": 2, "total_tokens": 14, "cost": 0.001}
+    llm, calls = source(
+        [[first, end]], lambda _: pytest.fail("unexpected tool"), OPENROUTER_API_KEY="fixture"
+    )
+    usage = []
+    assert list(llm.chat([{"role": "user", "content": "你好"}], on_usage=usage.append)) == [
+        "你好。"
+    ]
+    assert usage[0]["model"] == PAID_MODEL
+    assert usage[0]["cost_usd"] == 0.001
+    assert usage[0]["fallback"] is True
+    assert llm.last_usage == usage[0]
+    assert calls[0]["models"] == [PAID_MODEL] and len(calls) == 1

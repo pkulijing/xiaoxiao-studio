@@ -36,7 +36,7 @@ def test_jobs_api_exposes_progress_without_persisting_it(setup):
     original.close()
 
 
-def test_app_lifespan_subscribes_to_native_events_and_closes(setup):
+def test_app_lifespan_subscribes_to_native_events_and_closes(setup, monkeypatch):
     from websockets.asyncio.server import serve
 
     config, fake, original = setup
@@ -69,6 +69,8 @@ def test_app_lifespan_subscribes_to_native_events_and_closes(setup):
     try:
         config.comfy_url = f"http://127.0.0.1:{server_info['port']}"
         app = create_app(config, fake)
+        # 本用例只运行本地 ComfyUI websocket；目录联网由独立 fixture 测试。
+        monkeypatch.setattr(app.state.service.model_services, "start", lambda: None)
         job = app.state.service.submit(job_payload())
         job_info.update(id=job["id"], node=next(iter(job["graph"])))
         fake.queue = {"queue_running": [[0, job["id"]]], "queue_pending": []}

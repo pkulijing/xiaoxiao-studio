@@ -1,0 +1,25 @@
+{
+  "date": "2026-11-17",
+  "environment": "隔离网站，当前工作树构建，临时数据和测试口令；未操作真实Key或用户作品",
+  "entry": "登录 → 主导航模型服务",
+  "checks": {
+    "navigation": true,
+    "real_catalogue_refresh": {
+      "total": 470,
+      "free": 17,
+      "stealth": 0
+    },
+    "anonymous_filter_empty": true,
+    "search_free_models": true,
+    "missing_key_save_rejected": true,
+    "missing_key_trial_disabled": true,
+    "key_input_type": "password",
+    "mobile_viewport": {
+      "width": 390,
+      "height": 844,
+      "document_scroll_width": 375,
+      "overflow": false
+    }
+  },
+  "real_inference": "pending_user_key"
+}

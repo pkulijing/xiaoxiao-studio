@@ -4,7 +4,6 @@ import json
 
 import httpx
 
-from minimax.chat_history import cache_usage
 from minimax.llm_text import LlmTextSource
 
 IMAGE_TOOL = {
@@ -36,7 +35,7 @@ class VoiceAgentText(LlmTextSource):
 
     def _stream(self, messages, max_tokens, check, on_usage=lambda usage: None):
         if not self.available:
-            raise ValueError("请先配置服务端DeepSeek")
+            raise ValueError("请先在模型服务页面配置 LLM 渠道和密钥")
         messages = [dict(message) for message in messages]
         messages[0]["content"] += (
             "\n你可以调用图片工具，角色初始图由本地工具提供，你没有直接看到图片。"
@@ -56,7 +55,7 @@ class VoiceAgentText(LlmTextSource):
                 for round_index in range(2):
                     check()
                     calls, content, finished = {}, "", None
-                    usage = None
+                    usage, actual, provider = None, None, None
                     try:
                         started = self.clock()
                         stream = client.chat.completions.create(
@@ -64,7 +63,7 @@ class VoiceAgentText(LlmTextSource):
                             messages=messages,
                             stream=True,
                             stream_options={"include_usage": True},
-                            max_tokens=1024,
+                            max_tokens=2048 if self.provider == "openrouter" else 1024,
                             tools=[IMAGE_TOOL],
                             tool_choice="auto" if round_index == 0 else "none",
                             extra_body=self.extra,
@@ -82,6 +81,14 @@ class VoiceAgentText(LlmTextSource):
                                 spent += self.clock() - started
                                 if spent > 60:
                                     raise ValueError("LLM网络等待超过60秒预算")
+                                if getattr(event, "error", None):
+                                    raise ValueError("LLM 流内错误，没有自动重发")
+                                response_model = getattr(event, "model", None)
+                                if self.provider == "openrouter" and response_model:
+                                    if actual and actual != response_model:
+                                        raise ValueError("LLM 响应模型在流中变化，已停止接收")
+                                    actual = response_model
+                                    provider = getattr(event, "provider", None) or provider
                                 if event.usage is not None:
                                     usage = event.usage
                                 for choice in event.choices:
@@ -125,7 +132,10 @@ class VoiceAgentText(LlmTextSource):
                                     if choice.finish_reason is not None:
                                         finished = choice.finish_reason
                     finally:
-                        on_usage(cache_usage(usage))
+                        self.last_usage = self.usage_summary(
+                            usage, actual=actual, provider=provider, spent=spent
+                        )
+                        on_usage(self.last_usage)
                     check()
                     if calls:
                         if finished != "tool_calls":

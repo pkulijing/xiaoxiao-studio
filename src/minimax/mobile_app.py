@@ -18,6 +18,7 @@ from minimax.audio_reference import AudioReference
 from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.audio_source_routes import register_audio_source_routes
 from minimax.mobile_service import MobileConfig, MobileService
+from minimax.model_service_routes import register_model_service_routes
 from minimax.prompt_optimization_routes import register_prompt_optimization_routes
 from minimax.quark_routes import register_quark_routes
 from minimax.voice_call_routes import register_voice_call_routes
@@ -109,6 +110,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
         if poll:
             service.result_names.start()
+            service.model_services.start()
         task = asyncio.create_task(watch()) if poll else None
         progress_task = asyncio.create_task(service.progress.run()) if poll else None
         try:
@@ -144,6 +146,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     register_audio_source_routes(app, service)
     register_voice_call_routes(app, service)
     register_prompt_optimization_routes(app, service)
+    register_model_service_routes(app, service)
     app.add_middleware(TrustedHostMiddleware, allowed_hosts=list(config.allowed_hosts))
     attempts = {}
 

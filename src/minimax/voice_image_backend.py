@@ -62,7 +62,7 @@ class VoiceImageBackend:
         for name in ("input", "output", "temp", "user"):
             argv.extend([f"--{name}-directory", str(self.folder / name)])
         env = os.environ.copy()
-        for key in ("PYTHONPATH", "LIVE_LLM_API_KEY", "DEEPSEEK_API_KEY"):
+        for key in ("PYTHONPATH", "LIVE_LLM_API_KEY", "DEEPSEEK_API_KEY", "OPENROUTER_API_KEY"):
             env.pop(key, None)
         env.update(HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1")
         with self.lock:

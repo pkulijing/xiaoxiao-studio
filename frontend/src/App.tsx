@@ -23,6 +23,7 @@ import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
+import { ModelServices } from "./ModelServices";
 import { MusicBlindApp } from "./MusicBlind";
 import { MusicComposer } from "./MusicComposer";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
@@ -158,7 +159,9 @@ function Studio() {
       ? "voice_convert"
       : "tts",
   );
-  const [view, setView] = useState<"studio" | "assets" | "jobs" | "references">("studio");
+  const [view, setView] = useState<"studio" | "assets" | "jobs" | "references" | "models">(
+    "studio",
+  );
   useEffect(() => {
     void view;
     void domain;
@@ -799,6 +802,13 @@ function Studio() {
             >
               参考资料
             </button>
+            <button
+              type="button"
+              aria-pressed={view === "models"}
+              onClick={() => setView("models")}
+            >
+              模型服务
+            </button>
           </nav>
           {submissionOrigin() === "development" && (
             <output className="notice">
@@ -814,7 +824,7 @@ function Studio() {
               </button>
             </output>
           )}
-          {view !== "references" && view !== "assets" && (
+          {view !== "references" && view !== "assets" && view !== "models" && (
             <label htmlFor="task-origin">
               任务范围
               <select
@@ -830,6 +840,7 @@ function Studio() {
             </label>
           )}
           {view === "references" && <QuarkLibrary csrf={csrf} />}
+          {view === "models" && <ModelServices csrf={csrf} />}
           {view === "assets" && (
             <Assets
               csrf={csrf}

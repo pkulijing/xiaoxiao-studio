@@ -1,0 +1,105 @@
+.model-services {
+  display: grid;
+  gap: 1rem;
+}
+.model-services .panel,
+.model-services form {
+  min-width: 0;
+}
+.model-services input:not([type="checkbox"]),
+.model-services select,
+.model-services textarea {
+  width: 100%;
+  min-width: 0;
+}
+.model-services small,
+.model-muted {
+  opacity: 0.75;
+}
+.model-services code,
+.model-services p,
+.model-services a,
+.model-services dd {
+  overflow-wrap: anywhere;
+}
+.model-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.65rem;
+  margin: 0.8rem 0;
+}
+.model-current {
+  display: grid;
+  gap: 0.5rem;
+  border: 1px solid var(--border, #5555);
+  border-radius: 0.75rem;
+  padding: 1rem;
+}
+.model-pending {
+  color: var(--accent, #d8be83);
+}
+.model-candidates,
+.model-trials {
+  display: grid;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}
+.model-candidates {
+  max-height: 42rem;
+  overflow: auto;
+}
+.model-card {
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid var(--border, #5555);
+  border-radius: 0.75rem;
+}
+.model-card h3 {
+  margin: 0 0 0.5rem;
+}
+.model-card small {
+  display: block;
+  margin-top: 0.5rem;
+}
+.model-card dl {
+  margin: 0.5rem 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 0.5rem;
+}
+.model-card dt {
+  font-size: 0.8rem;
+  opacity: 0.65;
+}
+.model-card dd {
+  margin: 0.25rem 0;
+}
+.model-card pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 0.85rem;
+}
+.model-card summary {
+  cursor: pointer;
+  margin: 0.75rem 0;
+}
+.model-filters label {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.model-response {
+  line-height: 1.7;
+}
+.model-change pre {
+  max-height: 15rem;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.model-services form > label,
+.model-services form > small {
+  display: block;
+  margin: 0.7rem 0 0.35rem;
+}
