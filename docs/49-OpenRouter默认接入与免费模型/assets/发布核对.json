@@ -1,0 +1,31 @@
+{
+  "date": "2026-11-17",
+  "commit": "f5ade9f",
+  "service": "minimax-mobile.service",
+  "url": "http://100.70.15.109:8189/",
+  "remote_session_http": 200,
+  "active_jobs_at_release": 0,
+  "comfy_queue_at_release": 0,
+  "settings": {
+    "provider": "legacy",
+    "model": "deepseek-flash",
+    "policy": "legacy",
+    "fallback": null,
+    "key_configured": false,
+    "legacy_available": true,
+    "vision": null,
+    "paid_model": "deepseek/deepseek-v4.1-flash-1017"
+  },
+  "catalogue": {
+    "counts": {
+      "total": 470,
+      "free": 17,
+      "stealth": 0
+    },
+    "checked_at": "2026-11-17T12:32:32.467502+00:00",
+    "refreshing": false,
+    "error": null
+  },
+  "real_inference": "pending_user_key",
+  "backup": "/home/jing/Developer/minimax/.mobile-data/backups/round49-20261117-203006"
+}
