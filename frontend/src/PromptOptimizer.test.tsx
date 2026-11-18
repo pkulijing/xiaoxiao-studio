@@ -156,6 +156,7 @@ it("keeps the source when vision is missing or request fails", async () => {
       images={[{ id: "picture", name: "主图", width: 32, height: 32, deleted: false }]}
     />,
   );
+  await userEvent.click(screen.getByRole("checkbox", { name: "结合图片优化" }));
   await userEvent.click(screen.getByRole("button", { name: "优化编辑指令 Prompt" }));
   await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("视觉"));
   expect(screen.queryByRole("button", { name: "采用" })).not.toBeInTheDocument();
@@ -169,4 +170,54 @@ it("does not restore over later manual edits", async () => {
   await userEvent.click(screen.getByRole("button", { name: "采用" }));
   fireEvent.change(screen.getByLabelText("原文"), { target: { value: "稍后手动写的文字" } });
   expect(screen.getByRole("button", { name: "恢复原文" })).toBeDisabled();
+});
+
+it("omits images by default, opts in explicitly, and invalidates candidates when toggled", async () => {
+  const fetcher = mockApi();
+  render(
+    <PromptOptimizer
+      id="edit"
+      label="编辑指令"
+      value="换红衣"
+      onChange={vi.fn()}
+      task="edit"
+      model="qwen"
+      images={[{ id: "picture", name: "主图", width: 32, height: 32, deleted: false }]}
+    />,
+  );
+  const toggle = screen.getByRole("checkbox", { name: "结合图片优化" });
+  expect(toggle).not.toBeChecked();
+  await userEvent.click(screen.getByRole("button", { name: "优化编辑指令 Prompt" }));
+  await screen.findByLabelText("编辑指令优化候选");
+  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).image_ids).toEqual([]);
+  await userEvent.click(toggle);
+  expect(screen.getByRole("button", { name: "采用" })).toBeDisabled();
+  await userEvent.click(screen.getByRole("button", { name: "优化编辑指令 Prompt" }));
+  await screen.findByLabelText("编辑指令优化候选");
+  expect(JSON.parse(String(fetcher.mock.calls[3][1]?.body)).image_ids).toEqual(["picture"]);
+});
+
+it("allows text-only optimization with deleted images and no vision capability", async () => {
+  const fetcher = vi.fn(async (url: string, _options?: RequestInit) => ({
+    ok: true,
+    json: async () =>
+      url.endsWith("capabilities")
+        ? { available: true, vision_available: false }
+        : { text: "只换红衣" },
+  }));
+  vi.stubGlobal("fetch", fetcher);
+  render(
+    <PromptOptimizer
+      id="edit"
+      label="编辑指令"
+      value="换红衣"
+      onChange={vi.fn()}
+      task="edit"
+      model="qwen"
+      images={[{ id: "old", name: "已删除", width: 32, height: 32, deleted: true }]}
+    />,
+  );
+  await userEvent.click(screen.getByRole("button", { name: "优化编辑指令 Prompt" }));
+  await screen.findByLabelText("编辑指令优化候选");
+  expect(JSON.parse(String(fetcher.mock.calls[1][1]?.body)).image_ids).toEqual([]);
 });

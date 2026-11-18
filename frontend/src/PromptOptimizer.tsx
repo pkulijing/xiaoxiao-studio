@@ -55,6 +55,8 @@ export function PromptOptimizer({
   disabled = false,
 }: Props) {
   const [mode, setMode] = useState("preserve");
+  const [includeImages, setIncludeImages] = useState(false);
+  const optimizationImages = includeImages ? images : [];
   const context = JSON.stringify({
     task,
     model,
@@ -62,7 +64,7 @@ export function PromptOptimizer({
     images: images.map(({ id, deleted }) => ({ id, deleted })),
     contextKey,
   });
-  const snapshot = JSON.stringify({ context, value, mode });
+  const snapshot = JSON.stringify({ context, value, mode, includeImages });
   const latest = useRef(snapshot);
   latest.current = snapshot;
   const controller = useRef<AbortController | null>(null);
@@ -109,7 +111,7 @@ export function PromptOptimizer({
       }>("/prompts/capabilities", null, { signal: abort.signal });
       if (!current()) return;
       if (!capabilities.available) throw new Error(capabilities.reason || "尚未配置服务端 LLM");
-      if (images.length && !capabilities.vision_available)
+      if (optimizationImages.length && !capabilities.vision_available)
         throw new Error("当前 LLM 未确认视觉能力，请配置支持看图的模型");
       const result = await request<OptimizationResult>("/prompts/optimize", csrf, {
         method: "POST",
@@ -120,7 +122,7 @@ export function PromptOptimizer({
           text: value,
           mode,
           parameters,
-          image_ids: images.map((image) => image.id),
+          image_ids: optimizationImages.map((image) => image.id),
         }),
       });
       if (!current()) return;
@@ -169,10 +171,27 @@ export function PromptOptimizer({
           <option value="preserve">保留原意</option>
           <option value="creative">补充创意</option>
         </select>
+        {images.length > 0 && (
+          <label htmlFor={`${id}-optimize-images`}>
+            <input
+              id={`${id}-optimize-images`}
+              type="checkbox"
+              checked={includeImages}
+              disabled={disabled}
+              onChange={(event) => setIncludeImages(event.target.checked)}
+            />
+            结合图片优化
+          </label>
+        )}
         <button
           type="button"
           aria-label={`优化${label} Prompt`}
-          disabled={disabled || pending || !value.trim() || images.some((image) => image.deleted)}
+          disabled={
+            disabled ||
+            pending ||
+            !value.trim() ||
+            optimizationImages.some((image) => image.deleted)
+          }
           onClick={() => void optimize()}
         >
           {pending ? "正在优化…" : "优化 Prompt"}
@@ -191,9 +210,10 @@ export function PromptOptimizer({
           </button>
         )}
       </div>
-      {images.length > 0 && (
+      {optimizationImages.length > 0 && (
         <p className="hint">
-          结合{images.map((image, index) => `图${index + 1}「${image.name}」`).join("、")}
+          结合
+          {optimizationImages.map((image, index) => `图${index + 1}「${image.name}」`).join("、")}
           优化；图片会发送至已配置的 LLM。
         </p>
       )}

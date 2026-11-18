@@ -26,7 +26,7 @@ class FakeLlm:
 
     def complete(self, messages, *, max_tokens):
         self.calls.append(messages)
-        if "目标模型：h3_image" in messages[0]["content"] and "text" in self.result:
+        if "以下是目标模型的描述规则" in messages[0]["content"] and "text" in self.result:
             data = json.loads(messages[-1]["content"][0]["text"])
             return json.dumps(
                 {
@@ -250,7 +250,7 @@ def test_missing_deleted_wrong_media_and_excess_references_fail(setup):
     service = setup[2]
     image = service.upload(image_bytes(), "a.png")
     opt, llm = optimizer(service)
-    for ids in ([], ["missing"], [image["id"], image["id"]]):
+    for ids in (["missing"], [image["id"], image["id"]]):
         with pytest.raises((KeyError, ValueError)):
             opt.optimize(
                 OptimizationRequest(task="video", model="h3", text="缓慢推进", image_ids=ids)
@@ -391,3 +391,41 @@ def test_authenticated_api_entry_runs_optimizer_and_keeps_csrf(setup):
         assert response.status_code == 200
         assert response.json()["text"] == llm.result["text"]
         assert client.get("/api/prompts/capabilities").json()["vision_available"] is True
+
+
+@pytest.mark.parametrize(
+    "task,model,parameters",
+    [
+        ("edit", "qwen", {}),
+        ("edit", "moss", {}),
+        ("edit", "h3_image", {}),
+        ("video", "h3", {"seconds": 5}),
+        ("long_video", "h3", {"seconds": 5, "total_seconds": 10}),
+        ("storyboard", "h3", {"seconds": 5, "total_seconds": 10, "segment_count": 2}),
+        ("lip_sync", "h3", {}),
+    ],
+)
+def test_image_tasks_accept_text_only_without_vision(setup, task, model, parameters):
+    llm = FakeLlm({"segments": ["挥手", "点头"]} if task == "storyboard" else None)
+    llm.vision_available = False
+    routes = []
+    opt = PromptOptimizer(
+        setup[2],
+        values=lambda: {},
+        llm_factory=lambda values: routes.append(values["_LLM_ROUTE"]) or llm,
+    )
+    result = opt.optimize(
+        OptimizationRequest(
+            task=task,
+            model=model,
+            text="挥手\n点头" if task == "storyboard" else "只换红衣，其他不变",
+            parameters=parameters,
+        )
+    )
+    assert result["text"]
+    assert routes == ["language"]
+    assert not any(part["type"] == "image_url" for part in llm.calls[0][-1]["content"])
+    assert "未提供图片" in llm.calls[0][0]["content"]
+    if model == "h3_image":
+        assert "英文" in llm.calls[0][0]["content"]
+        assert "target_aspect_ratio" not in llm.calls[0][0]["content"]
