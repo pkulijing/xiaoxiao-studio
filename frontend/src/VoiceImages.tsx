@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
 import type { ImageFile, Job } from "./api";
+import { MediaInput } from "./MediaInput";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { UploadStatus } from "./UploadStatus";
 
@@ -72,35 +73,19 @@ export function CharacterImage({
   }
   return (
     <section aria-label="角色初始图设置">
-      <label htmlFor="voice-avatar-upload">上传角色初始图</label>
-      <input
+      <MediaInput
         id="voice-avatar-upload"
-        type="file"
-        accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp"
+        label="上传角色初始图"
+        media="image"
+        value={image}
         disabled={disabled || uploading}
-        onChange={(event) => {
-          void choose(event.target.files?.[0]);
-          event.target.value = "";
-        }}
+        previewLabel="角色初始图"
+        onUpload={(file) => void choose(file)}
+        onPick={() => setPicker(true)}
+        pickLabel="从资产库选择角色图"
+        onClear={() => onSelect(null)}
+        clearLabel="移除角色图"
       />
-      <button type="button" disabled={disabled || uploading} onClick={() => setPicker(true)}>
-        从资产库选择角色图
-      </button>
-      {image && (
-        <>
-          {!image.deleted && (
-            <img
-              className="voice-avatar"
-              src={`/api/files/${encodeURIComponent(image.id)}`}
-              alt="角色初始图"
-            />
-          )}
-          <p>{image.name}</p>
-          <button type="button" disabled={disabled || uploading} onClick={() => onSelect(null)}>
-            移除角色图
-          </button>
-        </>
-      )}
       {uploading && (
         <>
           <UploadStatus progress={uploadProgress} label="角色初始图" />

@@ -263,3 +263,76 @@ it("短片段上传不设置3分钟截止，展示进度并可取消", async () 
   expect(onSelect).not.toHaveBeenCalled();
   expect(screen.getByRole("button", { name: "截取并使用" })).toBeEnabled();
 });
+
+it.each([60, 59.9, 60.1])(
+  "源录音整段使用，浏览器时长 %s 秒不套用参考音选段校验",
+  async (metadataSeconds) => {
+    vi.useFakeTimers({ toFake: ["setInterval", "clearInterval", "performance"] });
+    const stopTrack = vi.fn();
+    Object.defineProperty(navigator, "mediaDevices", {
+      configurable: true,
+      value: { getUserMedia: vi.fn(async () => ({ getTracks: () => [{ stop: stopTrack }] })) },
+    });
+    class Recorder {
+      static isTypeSupported() {
+        return true;
+      }
+      state = "inactive";
+      mimeType = "audio/webm";
+      ondataavailable: ((event: BlobEvent) => void) | null = null;
+      onstop: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      start() {
+        this.state = "recording";
+      }
+      stop() {
+        this.state = "inactive";
+        this.ondataavailable?.({
+          data: new Blob(["recorded"], { type: this.mimeType }),
+        } as BlobEvent);
+        this.onstop?.();
+      }
+    }
+    vi.stubGlobal("MediaRecorder", Recorder);
+    const fetch = vi
+      .spyOn(globalThis, "fetch")
+      .mockResolvedValue(Response.json({ ...asset, duration: Math.min(60, metadataSeconds) }));
+    const onSelect = vi.fn();
+    render(
+      <AudioReferenceMaker
+        csrf="csrf"
+        purpose="source"
+        maxSeconds={60}
+        onSelect={onSelect}
+        onClose={vi.fn()}
+      />,
+    );
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "开始录音" })));
+    act(() => vi.advanceTimersByTime(31_000));
+    expect(screen.getByRole("button", { name: "停止录音" })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(29_000));
+    const preview = screen.getByLabelText("选中音频预览");
+    Object.defineProperty(preview, "duration", { configurable: true, value: metadataSeconds });
+    fireEvent.loadedMetadata(preview);
+    expect(screen.queryByText("结束时间不能超过文件时长。")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "使用这段录音" })).toBeEnabled();
+    expect(stopTrack).toHaveBeenCalledOnce();
+    if (metadataSeconds === 60.1) {
+      vi.mocked(HTMLMediaElement.prototype.pause).mockClear();
+      Object.defineProperty(preview, "currentTime", { configurable: true, value: 60.05 });
+      fireEvent.timeUpdate(preview);
+      expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
+    }
+    expect(screen.queryByLabelText("结束时间（秒）")).not.toBeInTheDocument();
+    await act(async () => fireEvent.click(screen.getByRole("button", { name: "使用这段录音" })));
+    expect(fetch.mock.calls[0][0]).toBe("/api/audio/source");
+    const body = fetch.mock.calls[0][1]?.body as FormData;
+    expect((body.get("file") as File).name).toBe("现场录音.webm");
+    expect(body.has("end")).toBe(false);
+    expect(body.get("recording_limit")).toBe("60");
+    expect(extractLocalAudioClip).not.toHaveBeenCalled();
+    expect(onSelect).toHaveBeenCalledWith(
+      expect.objectContaining({ duration: Math.min(60, metadataSeconds) }),
+    );
+  },
+);

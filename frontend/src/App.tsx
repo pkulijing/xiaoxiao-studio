@@ -23,6 +23,7 @@ import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
+import { MediaInput } from "./MediaInput";
 import { ModelServices } from "./ModelServices";
 import { MusicBlindApp } from "./MusicBlind";
 import { MusicComposer } from "./MusicComposer";
@@ -37,7 +38,6 @@ import {
   readSelection,
   readStored,
 } from "./storage";
-import { UploadStatus } from "./UploadStatus";
 import { useStudioJobs } from "./useStudioJobs";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
@@ -582,82 +582,22 @@ function Studio() {
   ) {
     const video = kind === "target" && workflow === "video_head_swap";
     return (
-      <div className="upload-card">
-        <label htmlFor={kind}>
-          <span className="field-title">{title}</span>
-          <span className="muted">{description}</span>
-          {image ? (
-            video ? (
-              // biome-ignore lint/a11y/useMediaCaption: 原视频未提供字幕轨道。
-              <video
-                src={`/api/files/${image.id}`}
-                controls
-                playsInline
-                preload="metadata"
-                aria-label="原视频预览"
-              />
-            ) : (
-              <img src={`/api/files/${image.id}`} alt={title} />
-            )
-          ) : (
-            <span className="upload-placeholder">
-              ＋
-              <small>
-                {uploading === kind
-                  ? "正在上传…"
-                  : video
-                    ? "点击选择 MP4 视频"
-                    : "点击选择手机图片"}
-              </small>
-            </span>
-          )}
-        </label>
-        <input
-          id={kind}
-          className="visually-hidden"
-          type="file"
-          accept={video ? "video/mp4,.mp4" : "image/*"}
-          disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-          onChange={(e) => {
-            void upload(e.target.files?.[0], kind);
-            e.target.value = "";
-          }}
-        />
-        {uploading === kind ? (
-          <>
-            <UploadStatus progress={uploadProgress} label={title} />
-            <button type="button" onClick={() => uploadController.current?.abort()}>
-              取消上传
-            </button>
-          </>
-        ) : (
-          uploadFeedback?.kind === kind && (
-            <output className="hint" aria-label={`${title}上传状态`}>
-              {uploadFeedback.text}
-            </output>
-          )
-        )}
-        <button
-          type="button"
-          className="reuse"
-          disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-          aria-label={`从资产库选择${title}`}
-          onClick={() => setPicker(kind)}
-        >
-          从资产库选择
-        </button>
-        {image?.duration != null && <p className="hint">原视频时长 {image.duration} 秒</p>}
-        {image && (
-          <button
-            type="button"
-            className="quiet"
-            disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-            onClick={() => void clearInput(kind)}
-          >
-            移除选择
-          </button>
-        )}
-      </div>
+      <MediaInput
+        id={kind}
+        label={title}
+        media={video ? "video" : "image"}
+        description={description}
+        value={image}
+        previewLabel={video ? "原视频预览" : title}
+        accept={video ? "video/mp4,.mp4" : "image/*"}
+        disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+        onUpload={(file) => void upload(file, kind)}
+        onPick={() => setPicker(kind)}
+        onClear={() => clearInput(kind)}
+        progress={uploading === kind ? uploadProgress : null}
+        onCancel={() => uploadController.current?.abort()}
+        feedback={uploadFeedback?.kind === kind ? uploadFeedback.text : undefined}
+      />
     );
   }
   return (

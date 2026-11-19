@@ -3,10 +3,12 @@ import { type ImageFile, type Job, request } from "./api";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LiveAvatarPlayer } from "./LiveAvatar";
+import { MediaInput } from "./MediaInput";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
 import { UploadStatus } from "./UploadStatus";
+import { useAudioRecording } from "./useAudioRecording";
 
 const phases: Record<string, string> = {
   preparing: "准备会话",
@@ -198,29 +200,31 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
   const [text, setText] = useState("");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  const [recording, setRecording] = useState(false);
-  const [requesting, setRequesting] = useState(false);
   const [dismissed, setDismissed] = useState<string | null>(null);
   const [pending, setPending] = useState<{ id: string; text: string } | null>(null);
   const [ending, setEnding] = useState(false);
   const [replay, setReplay] = useState<string | null>(null);
   const alive = useRef(false);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const capture = useRef<MediaStream | null>(null);
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const control = useRef<AbortController | null>(null);
-  const captureVersion = useRef(0);
   const uploadControl = useRef<AbortController | null>(null);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
   const turn = job.chat_turns?.at(-1);
   const playingTurn = replay ? job.chat_turns?.find((item) => item.id === replay) : turn;
   const active = ["running", "queued", "submitting"].includes(job.status);
   const ready = active && job.chat_phase === "ready" && !ending;
-  const unavailable = !globalThis.isSecureContext
-    ? "麦克风需要 HTTPS 或本机 localhost；这里可输入文字或上传短录音。"
-    : !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined"
-      ? "当前浏览器不支持录音，可输入文字或上传短录音。"
-      : "";
+  const {
+    recording,
+    requesting,
+    unavailable,
+    start: record,
+    stop: stopRecording,
+    cancel: cancelRecording,
+  } = useAudioRecording({
+    maxSeconds: 20,
+    filename: "chat-recording",
+    onRecorded: (file) => void transcribe(file, 20),
+    onError: setError,
+  });
 
   function accept(updated: Job) {
     setJob((previous) =>
@@ -252,35 +256,19 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
     void poll();
     return () => {
       alive.current = false;
-      captureVersion.current += 1;
+      cancelRecording();
       abort.abort();
       uploadControl.current?.abort();
       uploadControl.current = null;
       clearTimeout(pollTimer);
-      if (timer.current) clearTimeout(timer.current);
-      const current = recorder.current;
-      if (current) {
-        current.onstop = null;
-        current.ondataavailable = null;
-        if (current.state !== "inactive") current.stop();
-      }
-      for (const track of capture.current?.getTracks() ?? []) track.stop();
     };
-  }, [initial.id]);
+  }, [initial.id, cancelRecording]);
 
   useEffect(() => {
     if (active) return;
     uploadControl.current?.abort();
-    captureVersion.current += 1;
-    if (timer.current) clearTimeout(timer.current);
-    if (recorder.current) {
-      recorder.current.onstop = null;
-      if (recorder.current.state !== "inactive") recorder.current.stop();
-    }
-    for (const track of capture.current?.getTracks() ?? []) track.stop();
-    setRecording(false);
-    setRequesting(false);
-  }, [active]);
+    cancelRecording();
+  }, [active, cancelRecording]);
 
   async function action(path: string, body: unknown) {
     const updated = await request<Job>(`/avatar-chats/${job.id}/${path}`, csrf, {
@@ -324,7 +312,7 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
     }
   }
 
-  async function transcribe(file: File) {
+  async function transcribe(file: File, recordingLimit?: number) {
     if (busy || uploadControl.current || !ready) return;
     const abort = new AbortController();
     uploadControl.current = abort;
@@ -335,6 +323,7 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
       if (file.size > 10 * 1024 * 1024) throw new Error("请使用10 MiB以内的短录音");
       const form = new FormData();
       form.append("file", file);
+      if (recordingLimit !== undefined) form.append("recording_limit", String(recordingLimit));
       const source = await uploadMedia("/audio/source", form, csrf, abort.signal, (progress) => {
         if (alive.current && uploadControl.current === abort) setUploadProgress(progress);
       });
@@ -364,51 +353,6 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
           setUploadProgress(null);
         }
       }
-    }
-  }
-
-  async function record() {
-    if (!ready || busy || requesting || recording || unavailable) return;
-    setRequesting(true);
-    setError("");
-    const version = ++captureVersion.current;
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!alive.current || captureVersion.current !== version) {
-        for (const track of stream.getTracks()) track.stop();
-        return;
-      }
-      capture.current = stream;
-      const mime = ["audio/webm;codecs=opus", "audio/mp4", "audio/ogg;codecs=opus"].find((value) =>
-        MediaRecorder.isTypeSupported(value),
-      );
-      const current = mime
-        ? new MediaRecorder(stream, { mimeType: mime })
-        : new MediaRecorder(stream);
-      recorder.current = current;
-      const chunks: Blob[] = [];
-      current.ondataavailable = (event) => {
-        if (event.data.size) chunks.push(event.data);
-      };
-      current.onstop = () => {
-        if (timer.current) clearTimeout(timer.current);
-        for (const track of stream.getTracks()) track.stop();
-        if (!alive.current) return;
-        setRecording(false);
-        const type = current.mimeType || "audio/webm";
-        const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-        void transcribe(new File(chunks, `chat-recording.${extension}`, { type }));
-      };
-      current.start();
-      setRecording(true);
-      timer.current = setTimeout(() => {
-        if (current.state !== "inactive") current.stop();
-      }, 20_000);
-    } catch (reason) {
-      for (const track of capture.current?.getTracks() ?? []) track.stop();
-      if (alive.current) setError(reason instanceof Error ? reason.message : "无法使用麦克风");
-    } finally {
-      if (alive.current) setRequesting(false);
     }
   }
 
@@ -448,14 +392,8 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
           disabled={ending}
           onClick={() => {
             setEnding(true);
-            captureVersion.current += 1;
-            if (timer.current) clearTimeout(timer.current);
-            setRequesting(false);
+            cancelRecording();
             setDismissed(turn?.id ?? null);
-            if (recorder.current) recorder.current.onstop = null;
-            if (recorder.current?.state !== "inactive") recorder.current?.stop();
-            for (const track of capture.current?.getTracks() ?? []) track.stop();
-            setRecording(false);
             void action("end", {}).catch((reason) => {
               if (alive.current) {
                 setError(reason.message);
@@ -586,21 +524,18 @@ export function ChatPanel({ job: initial, csrf }: { job: Job; csrf: string | nul
           <button
             type="button"
             disabled={!ready || busy || requesting || Boolean(unavailable)}
-            onClick={() => (recording ? recorder.current?.stop() : void record())}
+            onClick={() => (recording ? stopRecording() : void record())}
           >
             {recording ? "结束录音并识别" : requesting ? "等待麦克风权限" : "开始短句录音"}
           </button>
           {recording && <output>正在录音，最长20秒；结束后可修正文字再发送。</output>}
           {unavailable && <p className="hint">{unavailable}</p>}
-          <label htmlFor={`chat-audio-${job.id}`}>上传短录音（最多20秒）</label>
-          <input
+          <MediaInput
             id={`chat-audio-${job.id}`}
-            type="file"
-            accept="audio/*"
-            disabled={!ready || busy || recording}
-            onChange={(event) => {
-              const file = event.target.files?.[0];
-              event.target.value = "";
+            label="上传短录音（最多20秒）"
+            media="audio"
+            disabled={!ready || busy || recording || requesting}
+            onUpload={(file) => {
               if (file) void transcribe(file);
             }}
           />

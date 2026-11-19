@@ -893,3 +893,146 @@ fieldset {
   text-align: left;
   white-space: nowrap;
 }
+
+/* 媒体输入遵循同一结构，文件名和播放器都不能撑开网格。 */
+.media-input {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--input);
+  overflow-wrap: anywhere;
+}
+.media-input .field-title {
+  cursor: default;
+  font-size: 15px;
+  line-height: 1.5;
+}
+.media-input .media-input-description,
+.media-input-name,
+.media-input-preview .hint {
+  margin: 0;
+}
+.media-input .media-input-description {
+  flex: 1;
+}
+.media-input-preview {
+  display: grid;
+  min-width: 0;
+  gap: 8px;
+}
+.media-input-name {
+  font-size: 12px;
+  color: var(--muted);
+}
+.media-input audio {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  margin: 0;
+}
+.media-input-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.media-input-actions > button {
+  flex: 1 1 130px;
+  font-size: 13px;
+  margin: 0;
+}
+.media-input:focus-within label {
+  outline: none;
+}
+.reference-maker {
+  max-width: 680px;
+  overflow-wrap: anywhere;
+}
+.reference-maker > .primary {
+  margin-top: 16px;
+}
+.reference-maker > button + button {
+  margin-top: 10px;
+}
+.reference-maker .assets-heading > button {
+  flex-shrink: 0;
+}
+:where(.shell, .panel, .tabs, .section-heading, .assets-heading) > * {
+  min-width: 0;
+}
+@media (max-width: 600px) {
+  .shell {
+    padding-inline: 12px;
+  }
+  .panel {
+    padding: 16px;
+  }
+  .intro {
+    padding: 24px 0 18px;
+  }
+  .uploads {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 14px;
+  }
+  .tabs {
+    gap: 4px;
+    margin-bottom: 20px;
+  }
+  .tabs button {
+    flex-basis: 100px;
+    padding: 10px 8px;
+    line-height: 1.5;
+  }
+  nav[aria-label="画室导航"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
+  }
+  nav[aria-label="画室导航"] button {
+    font-size: 13px;
+    border-radius: 10px;
+    padding-inline: 4px;
+  }
+  .section-heading {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+  .media-input img,
+  .media-input video {
+    height: auto;
+    max-height: 240px;
+    min-height: 120px;
+  }
+  .reference-maker .tabs button {
+    flex-basis: 0;
+  }
+  .reference-maker h3 {
+    font-size: 15px;
+  }
+  .job-heading {
+    flex-wrap: wrap;
+  }
+  .result-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .assets-dialog {
+    overscroll-behavior: contain;
+    padding-bottom: max(16px, env(safe-area-inset-bottom));
+  }
+}
+.media-input input.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.media-input-upload {
+  color: var(--accent);
+  border-color: var(--accent);
+}

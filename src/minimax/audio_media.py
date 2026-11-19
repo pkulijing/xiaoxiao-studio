@@ -63,7 +63,9 @@ class AudioMedia:
         return info
 
     @staticmethod
-    def inspect(path: Path, *, max_duration: float = 180) -> AudioInfo:
+    def inspect(
+        path: Path, *, max_duration: float = 180, browser_recording: bool = False
+    ) -> AudioInfo | None:
         try:
             result = subprocess.run(
                 [
@@ -84,7 +86,10 @@ class AudioMedia:
                 timeout=10,
             )
             data = json.loads(result.stdout)
-            if not set(data["format"]["format_name"].split(",")) & {"wav", "mp3", "flac"}:
+            formats = {"wav", "mp3", "flac"}
+            if browser_recording:
+                formats |= {"mov", "mp4", "m4a", "matroska", "webm", "ogg"}
+            if not set(data["format"]["format_name"].split(",")) & formats:
                 raise ValueError("只支持 WAV、MP3 或 FLAC 音频")
             streams = [s for s in data["streams"] if s["codec_type"] == "audio"]
             if len(streams) != 1 or any(
@@ -93,24 +98,41 @@ class AudioMedia:
             ):
                 raise ValueError("请上传单音轨纯音频")
             stream = streams[0]
+            sample_rate, channels = int(stream["sample_rate"]), int(stream["channels"])
+            if not 8000 <= sample_rate <= 192000 or channels not in {1, 2}:
+                raise ValueError("音频须为 8～192 kHz、单声道或双声道")
+            duration = stream.get("duration") or data["format"].get("duration")
+            # MediaRecorder 的流式 WebM 可以没有容器时长，解码后仍须校验上限。
+            if browser_recording and duration in (None, "N/A"):
+                return None
             info = AudioInfo(
-                float(stream.get("duration") or data["format"]["duration"]),
-                int(stream["sample_rate"]),
-                int(stream["channels"]),
+                float(duration),
+                sample_rate,
+                channels,
             )
             if not math.isfinite(info.duration) or not 0.3 <= info.duration <= max_duration:
                 raise ValueError(f"音频时长须为 0.3～{max_duration:g} 秒")
-            if not 8000 <= info.sample_rate <= 192000 or info.channels not in {1, 2}:
-                raise ValueError("音频须为 8～192 kHz、单声道或双声道")
             return info
         except (OSError, subprocess.SubprocessError, KeyError, TypeError, OverflowError) as exc:
             raise ValueError("音频无法读取，请上传有效的 WAV、MP3 或 FLAC") from exc
 
     @classmethod
-    def prepare(cls, source: Path, destination: Path, *, max_duration: float = 90) -> AudioInfo:
+    def prepare(
+        cls,
+        source: Path,
+        destination: Path,
+        *,
+        max_duration: float = 90,
+        browser_recording: bool = False,
+        trim_to_limit: bool = False,
+    ) -> AudioInfo:
         if destination.exists():
             raise FileExistsError(f"音频目标已存在：{destination}")
-        original = cls.inspect(source, max_duration=max_duration)
+        original = cls.inspect(
+            source,
+            max_duration=float("inf") if trim_to_limit else max_duration,
+            browser_recording=browser_recording,
+        )
         destination.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.TemporaryDirectory(prefix="audio-", dir=destination.parent) as folder:
             normalized = Path(folder) / "normalized.wav"
@@ -129,7 +151,7 @@ class AudioMedia:
                         "-map",
                         "0:a:0",
                         "-t",
-                        str(max_duration + 1),
+                        str(max_duration if trim_to_limit else max_duration + 1),
                         "-ac",
                         "1",
                         "-ar",
@@ -145,8 +167,12 @@ class AudioMedia:
                     timeout=max(30, max_duration / 4),
                 )
                 info = cls.inspect(normalized, max_duration=max_duration)
-                if abs(info.duration - original.duration) > 0.1:
-                    raise ValueError("音频解码不完整，时长与原始录音不一致")
+                if original is not None:
+                    expected = (
+                        min(original.duration, max_duration) if trim_to_limit else original.duration
+                    )
+                    if abs(info.duration - expected) > 0.1:
+                        raise ValueError("音频解码不完整，时长与原始录音不一致")
                 # 解码后再检查，不能仅凭容器时长或 ffprobe 成功视为有效输入。
                 import wave
 

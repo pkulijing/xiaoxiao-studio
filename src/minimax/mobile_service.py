@@ -361,14 +361,16 @@ class MobileService:
         finally:
             source.unlink(missing_ok=True)
 
-    def upload_audio_source(self, stream, filename):
+    def upload_audio_source(self, stream, filename, *, recording_limit=None):
         """Normalize a spooled long upload with bounded reads; only registration takes the DB lock."""
         from minimax.audio_media import AudioMedia
         from minimax.audio_source_routes import SourceTooLargeError
 
+        if recording_limit is not None and not 0.3 <= recording_limit <= 600:
+            raise ValueError("现场录音上限须为 0.3～600 秒")
         suffix = Path(filename or "").suffix.lower()
-        if suffix not in {".wav", ".mp3", ".flac"}:
-            raise ValueError("源录音只支持 WAV、MP3 或 FLAC")
+        if suffix not in {".wav", ".mp3", ".flac", ".webm", ".m4a", ".ogg"}:
+            raise ValueError("源录音只支持 WAV、MP3、FLAC、WebM、M4A 或 OGG")
         relative = str(uuid4()) + ".wav"
         path = self._path({"kind": "input", "path": relative})
         try:
@@ -381,7 +383,13 @@ class MobileService:
                         if total > self.MAX_AUDIO_SOURCE_BYTES:
                             raise SourceTooLargeError("源录音超过 200 MiB 上限")
                         output.write(chunk)
-                info = AudioMedia.prepare(source, path, max_duration=600)
+                info = AudioMedia.prepare(
+                    source,
+                    path,
+                    max_duration=recording_limit if recording_limit is not None else 600,
+                    browser_recording=suffix in {".webm", ".m4a", ".ogg"},
+                    trim_to_limit=recording_limit is not None,
+                )
             basename = Path((filename or "").replace("\\", "/")).name
             display_name = "".join(char for char in basename if char.isprintable()).strip()[:255]
             with self.lock:

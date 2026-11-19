@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
-import { AudioPlayer } from "./AudioPlayer";
-import { AudioReferenceMaker } from "./AudioReferenceMaker";
+import { AudioInput } from "./AudioInput";
 import { type ImageFile, isAudio, request } from "./api";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { UploadStatus } from "./UploadStatus";
@@ -26,7 +25,6 @@ export function ChatVoiceReference({
   onText: (text: string) => void;
 }) {
   const [picker, setPicker] = useState(false);
-  const [maker, setMaker] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
   const [error, setError] = useState("");
@@ -114,38 +112,24 @@ export function ChatVoiceReference({
   }
   return (
     <section aria-label={referenceLabel}>
-      <label htmlFor={`${idPrefix}-reference-upload`}>上传声音参考</label>
-      <input
+      <AudioInput
         id={`${idPrefix}-reference-upload`}
-        type="file"
-        accept=".wav,.mp3,.flac,audio/wav,audio/mpeg,audio/flac"
+        label="上传声音参考"
+        value={reference}
+        csrf={csrf}
+        purpose="reference"
+        maxSeconds={30}
+        makeLabel={`制作${referenceLabel}`}
         disabled={disabled || uploading}
-        onChange={(event) => {
-          void choose(event.target.files?.[0]);
-          event.target.value = "";
-        }}
+        pickLabel={`从资产库选择${referenceLabel}`}
+        description={`可选择已有录音或生成语音。推荐5–30秒，最长30秒；长音视频可用“制作${referenceLabel}”截取。`}
+        previewLabel={`${referenceLabel}试听`}
+        onUpload={(file) => void choose(file)}
+        onPick={() => setPicker(true)}
+        onClear={() => onSelect(null)}
+        clearLabel={`移除${referenceLabel}`}
+        onSelect={onSelect}
       />
-      <button type="button" disabled={disabled || uploading} onClick={() => setPicker(true)}>
-        从资产库选择{referenceLabel}
-      </button>
-      <button type="button" disabled={disabled || uploading} onClick={() => setMaker(true)}>
-        制作{referenceLabel}
-      </button>
-      <p className="hint">
-        可直接选择已有录音或生成语音。推荐5–30秒，最长30秒；较长的本地音视频请先用“制作
-        {referenceLabel}”截取。
-      </p>
-      {reference && (
-        <>
-          <p>{reference.name}</p>
-          {!reference.deleted && isAudio(reference) && (
-            <AudioPlayer id={reference.id} label={`${referenceLabel}试听`} />
-          )}
-          <button type="button" disabled={disabled || uploading} onClick={() => onSelect(null)}>
-            移除{referenceLabel}
-          </button>
-        </>
-      )}
       {reference && !durationOK && (
         <p role="alert">参考素材已删除、不是音频或超出0.3–30秒，请重新选择或截取。</p>
       )}
@@ -182,16 +166,6 @@ export function ChatVoiceReference({
           onSelect={(file) => {
             onSelect(file);
             setPicker(false);
-          }}
-        />
-      )}
-      {maker && (
-        <AudioReferenceMaker
-          csrf={csrf}
-          onClose={() => setMaker(false)}
-          onSelect={(file) => {
-            onSelect(file);
-            setMaker(false);
           }}
         />
       )}

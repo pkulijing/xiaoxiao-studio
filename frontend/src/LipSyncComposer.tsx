@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
-import { AudioPlayer } from "./AudioPlayer";
+import { AudioInput } from "./AudioInput";
 import { type ImageFile, isAudio, type LipSyncModel, request } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
+import { MediaInput } from "./MediaInput";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { type JobPayload, readStored } from "./storage";
@@ -109,7 +110,7 @@ export function LipSyncComposer({
     const supportedImage =
       !heic &&
       (/^image\/(jpeg|png|webp)$/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name));
-    if (kind === "audio" ? !/\.(wav|mp3|flac)$/i.test(file.name) : !supportedImage) {
+    if (kind === "audio" ? !/\.(wav|mp3|flac|webm|m4a|ogg)$/i.test(file.name) : !supportedImage) {
       setError(
         kind === "audio" ? "请上传 WAV、MP3 或 FLAC 音频。" : "请上传 JPEG、PNG 或 WebP 图片。",
       );
@@ -257,79 +258,36 @@ export function LipSyncComposer({
         </details>
       )}
       <div className="uploads">
-        <div className="upload-card">
-          <label className="field-title" htmlFor="lip-sync-image">
-            人物图片
-          </label>
-          <input
-            id="lip-sync-image"
-            type="file"
-            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp"
-            disabled={disabled || working}
-            onChange={(e) => {
-              void upload(e.target.files?.[0], "image");
-              e.target.value = "";
-            }}
-          />
-          {image && !image.deleted && (
-            <>
-              <img src={`/api/files/${image.id}`} alt="对口型人物图片" />
-              <p>{image.name}</p>
-              <button
-                type="button"
-                disabled={disabled || working}
-                onClick={() => onImageChange(null)}
-              >
-                移除人物图片
-              </button>
-            </>
-          )}
-          <button
-            className="reuse"
-            type="button"
-            disabled={disabled || working}
-            onClick={() => setPicker("image")}
-          >
-            从资产库选择人物图片
-          </button>
-        </div>
-        <div className="upload-card">
-          <label className="field-title" htmlFor="lip-sync-audio">
-            源语音
-          </label>
-          <input
-            id="lip-sync-audio"
-            type="file"
-            accept="audio/wav,audio/mpeg,audio/flac,.wav,.mp3,.flac"
-            disabled={disabled || working}
-            onChange={(e) => {
-              void upload(e.target.files?.[0], "audio");
-              e.target.value = "";
-            }}
-          />
-          <p className="hint">WAV / MP3 / FLAC，最长 {maxSeconds} 秒，最大 200 MiB。</p>
-          {audio && !audio.deleted && (
-            <>
-              <p>{audio.name}</p>
-              <AudioPlayer id={audio.id} label="源语音试听" />
-              <button
-                type="button"
-                disabled={disabled || working}
-                onClick={() => onAudioChange(null)}
-              >
-                移除源语音
-              </button>
-            </>
-          )}
-          <button
-            className="reuse"
-            type="button"
-            disabled={disabled || working}
-            onClick={() => setPicker("audio")}
-          >
-            从资产库选择源语音
-          </button>
-        </div>
+        <MediaInput
+          id="lip-sync-image"
+          label="人物图片"
+          media="image"
+          value={image}
+          previewLabel="对口型人物图片"
+          disabled={disabled || working}
+          onUpload={(file) => void upload(file, "image")}
+          onPick={() => setPicker("image")}
+          onClear={() => onImageChange(null)}
+          clearLabel="移除人物图片"
+        />
+        <AudioInput
+          id="lip-sync-audio"
+          label="源语音"
+          value={audio}
+          csrf={csrf}
+          maxSeconds={maxSeconds}
+          previewLabel="源语音试听"
+          disabled={disabled || working}
+          description={`支持 WAV / MP3 / FLAC / WebM / M4A / OGG，最长 ${maxSeconds} 秒，最大 200 MiB。`}
+          onUpload={(file) => void upload(file, "audio")}
+          onPick={() => setPicker("audio")}
+          onClear={() => onAudioChange(null)}
+          clearLabel="移除源语音"
+          onSelect={(file) => {
+            onAudioChange(file);
+            onChanged();
+          }}
+        />
       </div>
       {durationError && <p role="alert">{durationError}</p>}
       {seedError && <p role="alert">{seedError}</p>}

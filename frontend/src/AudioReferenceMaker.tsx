@@ -1,9 +1,11 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { pauseAudioPlayers } from "./AudioPlayer";
 import type { ImageFile } from "./api";
 import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
+import { MediaInput } from "./MediaInput";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { UploadStatus } from "./UploadStatus";
+import { useAudioRecording } from "./useAudioRecording";
 
 const reading =
   "今天忙完以后，我想出去走走。你要不要一起？如果下雨，我们就在家喝杯热茶，聊聊最近发生的事情。";
@@ -12,12 +14,20 @@ export function AudioReferenceMaker({
   csrf,
   onSelect,
   onClose,
+  purpose = "reference",
+  maxSeconds = purpose === "source" ? 600 : 30,
 }: {
   csrf: string | null;
+  purpose?: "source" | "reference";
+  maxSeconds?: number;
   onSelect: (file: ImageFile) => void;
   onClose: () => void;
 }) {
-  const [tab, setTab] = useState<"file" | "record">("file");
+  const source = purpose === "source";
+  const minSeconds = source ? 0.3 : 5;
+  const limit = Math.min(source ? 600 : 30, Math.max(minSeconds, maxSeconds));
+  const title = source ? "录制源语音" : "制作参考音";
+  const [tab, setTab] = useState<"file" | "record">(source ? "record" : "file");
   const [file, setFile] = useState<File | null>(null);
   const [url, setUrl] = useState("");
   const [start, setStart] = useState(0);
@@ -28,32 +38,25 @@ export function AudioReferenceMaker({
   const [phase, setPhase] = useState<"local" | "upload" | "full" | "">("");
   const [clipProgress, setClipProgress] = useState(0);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
-  const [recording, setRecording] = useState(false);
-  const [requesting, setRequesting] = useState(false);
-  const [elapsed, setElapsed] = useState(0);
   const alive = useRef(false);
   const generation = useRef(0);
-  const captureGeneration = useRef(0);
-  const capture = useRef<MediaStream | null>(null);
-  const recorder = useRef<MediaRecorder | null>(null);
-  const ticker = useRef<number | undefined>(undefined);
   const abort = useRef<AbortController | null>(null);
   const preview = useRef<HTMLMediaElement | null>(null);
   const recorded = useRef(false);
-  const releaseCapture = useCallback(() => {
-    window.clearInterval(ticker.current);
-    ticker.current = undefined;
-    const current = recorder.current;
-    recorder.current = null;
-    if (current) {
-      current.ondataavailable = null;
-      current.onstop = null;
-      current.onerror = null;
-      if (current.state !== "inactive") current.stop();
-    }
-    for (const track of capture.current?.getTracks() ?? []) track.stop();
-    capture.current = null;
-  }, []);
+  const {
+    recording,
+    requesting,
+    elapsed,
+    unavailable,
+    start: beginRecording,
+    stop,
+    cancel: cancelRecording,
+  } = useAudioRecording({
+    maxSeconds: limit,
+    filename: source ? "现场录音" : "现场参考录音",
+    onRecorded: (file, seconds) => choose(file, seconds),
+    onError: setError,
+  });
   function cancelUpload() {
     generation.current++;
     abort.current?.abort();
@@ -61,10 +64,7 @@ export function AudioReferenceMaker({
   }
   function choose(file: File | undefined, seconds: number | null = null) {
     cancelUpload();
-    captureGeneration.current++;
-    releaseCapture();
-    setRecording(false);
-    setRequesting(false);
+    cancelRecording();
     setError("");
     setFile(null);
     if (!file) return;
@@ -86,13 +86,12 @@ export function AudioReferenceMaker({
     return () => {
       alive.current = false;
       generation.current++;
-      captureGeneration.current++;
       abort.current?.abort();
-      releaseCapture();
+      cancelRecording();
       document.body.style.overflow = overflow;
       previous?.focus();
     };
-  }, [releaseCapture]);
+  }, [cancelRecording]);
   useEffect(() => {
     if (!file) {
       setUrl("");
@@ -107,86 +106,13 @@ export function AudioReferenceMaker({
     const player = preview.current;
     return () => player?.pause();
   }, [url]);
-  const unavailable = !globalThis.isSecureContext
-    ? "现场录音需要 HTTPS 安全连接，请使用 HTTPS 网址，或在本机打开。也可以选择已有文件截取。"
-    : !navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined"
-      ? "当前浏览器不支持现场录音，请使用支持录音的浏览器，或选择已有文件截取。"
-      : "";
   async function startRecording() {
-    if (unavailable || requesting || recording) return;
     choose(undefined);
-    const version = ++captureGeneration.current;
-    setRequesting(true);
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      if (!alive.current || captureGeneration.current !== version) {
-        for (const track of stream.getTracks()) track.stop();
-        return;
-      }
-      capture.current = stream;
-      const mimeType = [
-        "audio/webm;codecs=opus",
-        "audio/mp4",
-        "audio/ogg;codecs=opus",
-        "audio/webm",
-      ].find(
-        (value) =>
-          typeof MediaRecorder.isTypeSupported === "function" &&
-          MediaRecorder.isTypeSupported(value),
-      );
-      const current = mimeType
-        ? new MediaRecorder(stream, { mimeType })
-        : new MediaRecorder(stream);
-      recorder.current = current;
-      const chunks: Blob[] = [];
-      const started = performance.now();
-      current.ondataavailable = (event) => {
-        if (event.data.size) chunks.push(event.data);
-      };
-      current.onstop = () => {
-        if (!alive.current || captureGeneration.current !== version) return;
-        const seconds = Math.min(30, Math.round((performance.now() - started) / 100) / 10);
-        const type = current.mimeType || mimeType || "audio/webm";
-        const blob = new Blob(chunks, { type });
-        const extension = type.includes("mp4") ? "m4a" : type.includes("ogg") ? "ogg" : "webm";
-        recorder.current = null;
-        for (const track of capture.current?.getTracks() ?? []) track.stop();
-        capture.current = null;
-        window.clearInterval(ticker.current);
-        setRecording(false);
-        choose(new File([blob], `现场参考录音.${extension}`, { type }), seconds);
-      };
-      current.onerror = () => {
-        releaseCapture();
-        setRecording(false);
-        setError("录音失败，请检查麦克风权限后重试。");
-      };
-      current.start();
-      setElapsed(0);
-      setRecording(true);
-      ticker.current = window.setInterval(() => {
-        const seconds = (performance.now() - started) / 1000;
-        setElapsed(Math.min(30, seconds));
-        if (seconds >= 30 && current.state !== "inactive") {
-          window.clearInterval(ticker.current);
-          current.stop();
-        }
-      }, 100);
-    } catch (e) {
-      if (alive.current && captureGeneration.current === version) {
-        releaseCapture();
-        setError(
-          e instanceof Error ? `无法开始录音：${e.message}` : "无法开始录音，请检查麦克风权限。",
-        );
-      }
-    } finally {
-      if (alive.current && captureGeneration.current === version) setRequesting(false);
-    }
+    await beginRecording();
   }
   function close() {
-    captureGeneration.current++;
     cancelUpload();
-    releaseCapture();
+    cancelRecording();
     preview.current?.pause();
     onClose();
   }
@@ -199,17 +125,20 @@ export function AudioReferenceMaker({
   let hint = "";
   if (
     file &&
-    (!Number.isFinite(start) || !Number.isFinite(end) || start < 0 || length < 5 || length > 30)
+    !source &&
+    (!Number.isFinite(start) ||
+      !Number.isFinite(end) ||
+      start < 0 ||
+      length < minSeconds ||
+      length > limit)
   )
-    hint = "选段须为 5–30 秒，开始时间不能小于 0。";
-  else if (duration !== null && end > duration + 0.05) hint = "结束时间不能超过文件时长。";
+    hint = `选段须为 ${minSeconds}–${limit} 秒，开始时间不能小于 0。`;
+  else if (!source && duration !== null && end > duration + 0.05)
+    hint = "结束时间不能超过文件时长。";
   const ready = Boolean(file && !hint && !recording && !requesting);
-  const needsExtraction = !(
-    recorded.current &&
-    start === 0 &&
-    duration !== null &&
-    Math.abs(end - duration) < 0.05
-  );
+  const needsExtraction =
+    !source &&
+    !(recorded.current && start === 0 && duration !== null && Math.abs(end - duration) < 0.05);
   const extractionUnavailable = needsExtraction ? localClipUnavailable() : "";
   async function upload(fullFile = false) {
     if (!file || !ready || uploading) return;
@@ -249,10 +178,13 @@ export function AudioReferenceMaker({
       setPhase(fullFile ? "full" : "upload");
       const body = new FormData();
       body.append("file", clip);
-      body.append("start", String(fullFile ? start : 0));
-      body.append("end", String(fullFile ? end : length));
+      if (source) body.append("recording_limit", String(limit));
+      if (!source) {
+        body.append("start", String(fullFile ? start : 0));
+        body.append("end", String(fullFile ? end : length));
+      }
       const result = await uploadMedia(
-        "/audio/reference",
+        source ? "/audio/source" : "/audio/reference",
         body,
         csrf,
         controller.signal,
@@ -283,14 +215,14 @@ export function AudioReferenceMaker({
     }
   }
   function timeUpdate() {
-    if (preview.current && preview.current.currentTime >= end) preview.current.pause();
+    if (!source && preview.current && preview.current.currentTime >= end) preview.current.pause();
   }
   return (
     <div className="assets-overlay">
       <dialog
         open
         aria-modal="true"
-        aria-label="制作参考音"
+        aria-label={title}
         className="assets-dialog reference-maker"
         onCancel={(event) => {
           event.preventDefault();
@@ -299,32 +231,39 @@ export function AudioReferenceMaker({
       >
         <div className="assets-heading">
           <div>
-            <h2>制作参考音</h2>
-            <p>现场录一段，或从已有音频、视频中选出清楚的单人讲话。</p>
+            <h2>{title}</h2>
+            <p>
+              {source
+                ? "录下要使用的内容，试听确认后上传。"
+                : "现场录一段，或从已有音频、视频中选出清楚的单人讲话。"}
+            </p>
           </div>
           <button type="button" onClick={close}>
             关闭
           </button>
         </div>
-        <div className="tabs">
-          <button type="button" aria-pressed={tab === "file"} onClick={() => switchTab("file")}>
-            音频或视频截取
-          </button>
-          <button type="button" aria-pressed={tab === "record"} onClick={() => switchTab("record")}>
-            现场录音
-          </button>
-        </div>
+        {!source && (
+          <div className="tabs">
+            <button type="button" aria-pressed={tab === "file"} onClick={() => switchTab("file")}>
+              音频或视频截取
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === "record"}
+              onClick={() => switchTab("record")}
+            >
+              现场录音
+            </button>
+          </div>
+        )}
         {tab === "file" ? (
           <>
-            <label htmlFor="reference-source-file">选择音频或视频</label>
-            <input
+            <MediaInput
               id="reference-source-file"
-              type="file"
+              label="选择音频或视频"
+              media="audio"
               accept=".mp3,.mp4,.wav,.flac,.m4a,.webm,.ogg,audio/*,video/mp4,video/webm"
-              onChange={(event) => {
-                choose(event.target.files?.[0]);
-                event.target.value = "";
-              }}
+              onUpload={choose}
             />
             <p className="hint">
               支持 MP3 / MP4 / WAV / FLAC / M4A / WebM /
@@ -334,9 +273,11 @@ export function AudioReferenceMaker({
         ) : (
           <>
             <p>
-              请自然朗读约 10–15 秒，不要只念元音或持续“啊”。录音至少 5 秒，最长 30 秒后自动停止。
+              {source
+                ? `最多保留 ${limit} 秒；到时自动停止，超出部分不保留。`
+                : `请自然朗读约 10–15 秒，不要只念元音或持续“啊”。录音至少 5 秒，最长 ${limit} 秒后自动停止。`}
             </p>
-            <blockquote>{reading}</blockquote>
+            {!source && <blockquote>{reading}</blockquote>}
             {unavailable ? (
               <output className="hint">{unavailable}</output>
             ) : (
@@ -350,14 +291,10 @@ export function AudioReferenceMaker({
                 </button>
                 {recording && (
                   <>
-                    <output aria-label="已录秒数">已录 {elapsed.toFixed(1)} 秒 / 30 秒</output>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        window.clearInterval(ticker.current);
-                        if (recorder.current?.state !== "inactive") recorder.current?.stop();
-                      }}
-                    >
+                    <output aria-label="已录秒数">
+                      已录 {elapsed.toFixed(1)} 秒 / {limit} 秒
+                    </output>
+                    <button type="button" onClick={stop}>
                       停止录音
                     </button>
                   </>
@@ -406,40 +343,48 @@ export function AudioReferenceMaker({
                 />
               </>
             )}
-            <div className="reference-times">
-              <label htmlFor="reference-start">
-                开始时间（秒）
-                <input
-                  id="reference-start"
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={start}
-                  onChange={(event) => {
-                    cancelUpload();
-                    setStart(Number(event.target.value));
-                  }}
-                />
-              </label>
-              <label htmlFor="reference-end">
-                结束时间（秒）
-                <input
-                  id="reference-end"
-                  type="number"
-                  min="0"
-                  step="0.1"
-                  value={end}
-                  onChange={(event) => {
-                    cancelUpload();
-                    setEnd(Number(event.target.value));
-                  }}
-                />
-              </label>
-            </div>
+            {!source && (
+              <div className="reference-times">
+                <label htmlFor="reference-start">
+                  开始时间（秒）
+                  <input
+                    id="reference-start"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={start}
+                    onChange={(event) => {
+                      cancelUpload();
+                      setStart(Number(event.target.value));
+                    }}
+                  />
+                </label>
+                <label htmlFor="reference-end">
+                  结束时间（秒）
+                  <input
+                    id="reference-end"
+                    type="number"
+                    min="0"
+                    step="0.1"
+                    value={end}
+                    onChange={(event) => {
+                      cancelUpload();
+                      setEnd(Number(event.target.value));
+                    }}
+                  />
+                </label>
+              </div>
+            )}
             <p className="hint">
-              所选 {Math.max(0, length).toFixed(1)} 秒
-              {duration !== null ? ` · 文件时长 ${duration.toFixed(1)} 秒` : ""}
-              。两处时间均以秒填写，例如 1 分 10 秒填 70。
+              {source ? (
+                <>录音时长 {(duration ?? length).toFixed(1)} 秒</>
+              ) : (
+                <>
+                  所选 {Math.max(0, length).toFixed(1)} 秒
+                  {duration !== null ? ` · 文件时长 ${duration.toFixed(1)} 秒` : ""}
+                  。两处时间均以秒填写，例如 1 分 10 秒填 70。
+                </>
+              )}
             </p>
             <button
               type="button"
@@ -453,7 +398,7 @@ export function AudioReferenceMaker({
                 }
               }}
             >
-              试听选段
+              {source ? "试听录音" : "试听选段"}
             </button>
           </section>
         )}
@@ -470,10 +415,14 @@ export function AudioReferenceMaker({
               ? `本地提取 ${clipProgress.toFixed(1)} / ${length.toFixed(1)} 秒…`
               : phase === "full"
                 ? "正在上传原文件…"
-                : "正在上传短片段…"
-            : "截取并使用"}
+                : source
+                  ? "正在上传录音…"
+                  : "正在上传短片段…"
+            : source
+              ? "使用这段录音"
+              : "截取并使用"}
         </button>
-        {file && !recording && (
+        {file && !recording && !source && (
           <p className="hint">
             本地提取约需选段本身的时长，请保持页面在前台。只上传提取出的短音频。
           </p>
@@ -494,7 +443,10 @@ export function AudioReferenceMaker({
           </>
         )}
         {uploading && phase !== "local" && (
-          <UploadStatus progress={uploadProgress} label={phase === "full" ? "原文件" : "短片段"} />
+          <UploadStatus
+            progress={uploadProgress}
+            label={source ? "源录音" : phase === "full" ? "原文件" : "短片段"}
+          />
         )}
         {uploading && (
           <button type="button" onClick={cancelUpload}>
@@ -502,7 +454,11 @@ export function AudioReferenceMaker({
           </button>
         )}
         {!file && !recording && !requesting && (
-          <p className="hint">先选择文件，或切到现场录音录制一段参考声音。</p>
+          <p className="hint">
+            {source
+              ? "点击开始录音，结束后可试听、重录或使用。"
+              : "先选择文件，或切到现场录音录制一段参考声音。"}
+          </p>
         )}
       </dialog>
     </div>

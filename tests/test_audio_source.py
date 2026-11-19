@@ -163,3 +163,129 @@ def test_long_output_lifecycle_complete_decode_download_and_reuse(
     else:
         assert "时长" in result["error"]
         assert service.delete_job_files(job["id"])["deleted"]
+
+
+@pytest.mark.parametrize("suffix, codec", [("webm", "libopus"), ("m4a", "aac"), ("ogg", "libopus")])
+def test_browser_recording_source_is_normalized(setup, tmp_path, suffix, codec):
+    import subprocess
+
+    _, _, service = setup
+    source = tmp_path / "source.wav"
+    source.write_bytes(recording(2))
+    encoded = tmp_path / f"recording.{suffix}"
+    subprocess.run(
+        ["ffmpeg", "-v", "error", "-i", str(source), "-c:a", codec, str(encoded)], check=True
+    )
+    asset = service.upload_audio_source(io.BytesIO(encoded.read_bytes()), encoded.name)
+    assert asset["media_type"] == "audio/wav"
+    assert asset["duration"] == pytest.approx(2, abs=0.1)
+
+
+def test_browser_webm_without_container_duration(setup, tmp_path):
+    import subprocess
+
+    _, _, service = setup
+    encoded = tmp_path / "recording.webm"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=2",
+            "-c:a",
+            "libopus",
+            "-live",
+            "1",
+            str(encoded),
+        ],
+        check=True,
+    )
+    asset = service.upload_audio_source(io.BytesIO(encoded.read_bytes()), encoded.name)
+    assert asset["duration"] == pytest.approx(2, abs=0.1)
+
+
+def test_browser_stream_still_checks_decoded_duration(setup, tmp_path):
+    import subprocess
+
+    _, _, service = setup
+    encoded = tmp_path / "too-long.webm"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            "sine=duration=601",
+            "-c:a",
+            "libopus",
+            "-live",
+            "1",
+            str(encoded),
+        ],
+        check=True,
+    )
+    before = set(service.roots["input"].iterdir())
+    with pytest.raises(ValueError, match="600"):
+        service.upload_audio_source(io.BytesIO(encoded.read_bytes()), encoded.name)
+    assert set(service.roots["input"].iterdir()) == before
+
+
+@pytest.mark.parametrize("limit,live", [(20, False), (20, True), (60, True), (600, True)])
+def test_recording_encoding_tail_is_capped_only_with_explicit_limit(setup, tmp_path, limit, live):
+    import subprocess
+
+    config, gateway, _ = setup
+    encoded = tmp_path / "recording.webm"
+    subprocess.run(
+        [
+            "ffmpeg",
+            "-v",
+            "error",
+            "-f",
+            "lavfi",
+            "-i",
+            f"sine=duration={limit + 0.08}",
+            "-c:a",
+            "libopus",
+            *(["-live", "1"] if live else []),
+            str(encoded),
+        ],
+        check=True,
+    )
+    content = encoded.read_bytes()
+    with TestClient(create_app(config, gateway, poll=False)) as client:
+        token = client.post("/api/login", json={"password": config.password}).json()["csrf_token"]
+        headers = {"X-CSRF-Token": token, "X-MiniMax-Origin": "development"}
+        raw = client.post(
+            "/api/audio/source", headers=headers, files={"file": (encoded.name, content)}
+        )
+        if limit == 600:
+            assert raw.status_code == 400
+        else:
+            assert raw.status_code == 200
+            assert raw.json()["duration"] > limit
+        result = client.post(
+            "/api/audio/source",
+            headers=headers,
+            files={"file": (encoded.name, content)},
+            data={"recording_limit": str(limit)},
+        )
+        assert result.status_code == 200, result.text
+        assert result.json()["duration"] == pytest.approx(limit, abs=0.001)
+        assert result.json()["origin"] == "development"
+
+
+@pytest.mark.parametrize("limit", [0, -1, 600.1, float("nan"), float("inf")])
+def test_invalid_recording_limit_is_rejected_before_creating_files(setup, limit):
+    _, _, service = setup
+    before = set(service.roots["input"].iterdir())
+    with pytest.raises(ValueError, match="上限"):
+        service.upload_audio_source(
+            io.BytesIO(recording(1)), "recording.wav", recording_limit=limit
+        )
+    assert set(service.roots["input"].iterdir()) == before

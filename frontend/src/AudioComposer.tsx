@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
-import { AudioPlayer } from "./AudioPlayer";
-import { AudioReferenceMaker } from "./AudioReferenceMaker";
+import { AudioInput } from "./AudioInput";
 import { type AudioModel, type ImageFile, isAudio, request } from "./api";
 import { uploadAudioSource } from "./audioSourceUpload";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
@@ -78,7 +77,6 @@ export function AudioComposer({
     loading: boolean;
     error: string;
   } | null>(null);
-  const [makingReference, setMakingReference] = useState(false);
   const [picker, setPicker] = useState<"source" | "reference" | null>(null);
   const controller = useRef<AbortController | null>(null);
   const alive = useRef(false);
@@ -235,8 +233,16 @@ export function AudioComposer({
   }
   async function upload(file: File | undefined, kind: "source" | "reference") {
     if (!file || disabled || locked.current) return;
-    if (!/\.(wav|mp3|flac)$/i.test(file.name)) {
-      setError("请上传 WAV、MP3 或 FLAC 音频。");
+    if (
+      !(kind === "source" ? /\.(wav|mp3|flac|webm|m4a|ogg)$/i : /\.(wav|mp3|flac)$/i).test(
+        file.name,
+      )
+    ) {
+      setError(
+        kind === "source"
+          ? "请上传 WAV、MP3、FLAC、WebM、M4A 或 OGG 音频。"
+          : "请上传 WAV、MP3 或 FLAC 音频。",
+      );
       return;
     }
     const maxMiB = kind === "source" ? 200 : 20;
@@ -284,57 +290,26 @@ export function AudioComposer({
     }
   }
   const input = (kind: "source" | "reference", label: string) => (
-    <div className="upload-card">
-      <label htmlFor={`audio-${kind}`} className="field-title">
-        {label}
-      </label>
-      <input
-        id={`audio-${kind}`}
-        type="file"
-        accept="audio/wav,audio/mpeg,audio/flac,.wav,.mp3,.flac"
-        disabled={disabled || uploading}
-        onChange={(e) => {
-          void upload(e.target.files?.[0], kind);
-          e.target.value = "";
-        }}
-      />
-      <p className="hint">
-        {kind === "source"
+    <AudioInput
+      id={`audio-${kind}`}
+      label={label}
+      value={draft[kind]}
+      csrf={csrf}
+      purpose={kind}
+      disabled={disabled || uploading}
+      description={
+        kind === "source"
           ? "原录音：最长 10 分钟，最大 200 MiB。"
-          : "目标参考音：最长 90 秒，最大 20 MiB，推荐 5–30 秒。"}
-      </p>
-      {draft[kind] && (
-        <>
-          <p>{draft[kind]?.name}</p>
-          <AudioPlayer id={draft[kind]?.id ?? ""} label={label} />
-          <button
-            type="button"
-            className="quiet"
-            onClick={() => patch({ [kind]: null })}
-            disabled={disabled || uploading}
-          >
-            移除选择
-          </button>
-        </>
-      )}
-      {kind === "reference" && (
-        <button
-          type="button"
-          disabled={disabled || uploading}
-          onClick={() => setMakingReference(true)}
-        >
-          制作参考音
-        </button>
-      )}
-      <button
-        type="button"
-        className="reuse"
-        onClick={() => setPicker(kind)}
-        disabled={disabled || uploading}
-      >
-        从资产库选择{label}
-      </button>
-    </div>
+          : "目标参考音：最长 90 秒，最大 20 MiB，推荐 5–30 秒。"
+      }
+      onUpload={(file) => void upload(file, kind)}
+      onPick={() => setPicker(kind)}
+      onClear={() => patch({ [kind]: null })}
+      onSelect={(file) => {
+        patch({ [kind]: file });
+        onChanged();
+      }}
+    />
   );
   return (
     <section className="panel composer audio-composer" aria-label="语音工作台">
@@ -551,7 +526,7 @@ export function AudioComposer({
             </>
           ) : null}
           <p className="hint">
-            录音支持 WAV / MP3 / FLAC，时长与格式由服务器检查。输出为 AI 语音实验产物。
+            支持上传或现场录音，时长与格式由服务器检查。输出为 AI 语音实验产物。
           </p>
           {uploading && (
             <div>
@@ -592,17 +567,6 @@ export function AudioComposer({
             重新加载模型
           </button>
         </div>
-      )}
-      {makingReference && (
-        <AudioReferenceMaker
-          csrf={csrf}
-          onClose={() => setMakingReference(false)}
-          onSelect={(file) => {
-            patch({ reference: file });
-            onChanged();
-            setMakingReference(false);
-          }}
-        />
       )}
       {picker && (
         <Assets
