@@ -44,7 +44,7 @@ if mode in {"timeout", "interrupt"}:
     subprocess.Popen([sys.executable, str(Path(__file__).with_name("child.py")), str(folder)])
     while True:
         time.sleep(0.05)
-frames = 2881280 if mode == "heart_limit" else 8000
+frames = {"heart_limit": 2881280, "tts_limit": 4800000, "tts_over": 4803200}.get(mode, 8000)
 values = array.array("h", (int(8000 * math.sin(2 * math.pi * 220 * n / 16000)) for n in range(frames)))
 if mode == "silent":
     values = array.array("h", [0] * 8000)
@@ -160,6 +160,22 @@ def test_heart_codec_frame_padding_is_valid_at_180_second_limit(runtime):
         assert handle.getnframes() / handle.getframerate() == 180.08
 
 
+@pytest.mark.parametrize("model", ["ming3", "breeze2"])
+@pytest.mark.parametrize("mode", ["tts_limit", "tts_over"])
+def test_tts_accepts_five_minutes_but_rejects_longer_output(runtime, model, mode):
+    runner, folder, _, _ = runtime
+    config = json.loads(runner.runtime.read_text())
+    config[model] = config["stub"]
+    runner.runtime.write_text(json.dumps(config))
+    if mode == "tts_over":
+        with pytest.raises(ValueError, match="时长"):
+            runner.run(model, {"test_mode": mode}, folder, timeout=20)
+    else:
+        output = runner.run(model, {"test_mode": mode}, folder, timeout=20)
+        with wave.open(str(output)) as handle:
+            assert handle.getnframes() / handle.getframerate() == 300
+
+
 def test_relative_job_directory_survives_worker_cwd_change(runtime, monkeypatch):
     runner, folder, _, _ = runtime
     monkeypatch.chdir(folder.parent)
@@ -268,3 +284,23 @@ def test_conversion_runtime_checks_source_duration_contract(runtime, source_seco
     else:
         with pytest.raises(ValueError, match="时长"):
             runner.run("meanvc2", request, folder)
+
+
+@pytest.mark.parametrize("key", ["PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF"])
+def test_worker_does_not_inherit_host_cuda_allocator(runtime, monkeypatch, key):
+    runner, folder, *_ = runtime
+    monkeypatch.setenv(key, "backend:cudaMallocAsync")
+    runner.run("stub", {"test_mode": "success"}, folder, timeout=5)
+    environment = json.loads((folder / "environment.json").read_text())
+    assert key not in environment
+
+
+def test_worker_can_explicitly_configure_its_own_allocator(runtime, monkeypatch):
+    runner, folder, *_ = runtime
+    monkeypatch.setenv("PYTORCH_CUDA_ALLOC_CONF", "backend:cudaMallocAsync")
+    config = json.loads(runner.runtime.read_text())
+    config["stub"]["env"]["PYTORCH_CUDA_ALLOC_CONF"] = "backend:native"
+    runner.runtime.write_text(json.dumps(config))
+    runner.run("stub", {"test_mode": "success"}, folder, timeout=5)
+    environment = json.loads((folder / "environment.json").read_text())
+    assert environment["PYTORCH_CUDA_ALLOC_CONF"] == "backend:native"

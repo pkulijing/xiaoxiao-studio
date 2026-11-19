@@ -15,7 +15,7 @@ from pathlib import Path
 
 
 class BreezeEngine:
-    def __init__(self, root, request):
+    def __init__(self, root, request, *, max_seq_len=2048):
         reference, text = request.get("reference"), request.get("reference_text", "").strip()
         if bool(reference) != bool(text):
             raise ValueError("参考音与准确文字须成对提供")
@@ -50,7 +50,7 @@ class BreezeEngine:
             self.model,
             self.audio_tokenizer,
             FastStreamingConfig(
-                max_new_tokens=1500, max_seq_len=2048, repetition_penalty=1.1, **fast_options
+                max_new_tokens=1500, max_seq_len=max_seq_len, repetition_penalty=1.1, **fast_options
             ),
             tokenizer=self.tokenizer,
         )

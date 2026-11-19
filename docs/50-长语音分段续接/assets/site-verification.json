@@ -1,0 +1,44 @@
+{
+  "job_id": "da753714-1020-4c8a-a98e-11e8cba007db",
+  "file_id": "4d4262a4-b669-402d-8282-93f2fed8eb03",
+  "origin": "development",
+  "duration": 235.12,
+  "target_segment_seconds": 30,
+  "segment_seconds": [
+    31.6,
+    30.08,
+    25.2,
+    29.68,
+    21.36,
+    24.4,
+    25.76,
+    29.44,
+    17.6
+  ],
+  "median_segment_seconds": 25.76,
+  "cache_continuous": true,
+  "final_cache_length": 3582,
+  "tail_transcript": "像熟悉的樓門走去,心裡想著,明天也許還可以再早起十分鐘這段散步到這裡就結束了。願我們在認真生活的同時,也能留心身邊那些細小而真實的美好。最後請記住今天的結束語,河邊的陽光很溫柔,我們下次再見。",
+  "sha256": "562e22d275e244f0651fa3fafa0f67867ee10bcd5e9682a816009ec23b04b039",
+  "ming_site_sample": {
+    "job_id": "72c1238e-ac4f-4690-af09-26c2b0251c71",
+    "duration": 270.3,
+    "origin": "development"
+  },
+  "five_minute_budget": {
+    "max_seconds": 300.1,
+    "over_budget_rejected": true
+  },
+  "download": {
+    "status": 206,
+    "content_type": "audio/wav",
+    "attachment": true,
+    "range_bytes": 64
+  },
+  "browser_playback": {
+    "duration": 235.12,
+    "observed_current_time": 20.986235,
+    "ready_state": 4,
+    "playing": true
+  }
+}

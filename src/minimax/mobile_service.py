@@ -1290,7 +1290,9 @@ class MobileService:
                 ).duration
             info = AudioMedia.validate_output(
                 path,
-                max_duration=600.1 if conversion else 180.1,
+                max_duration=600.1
+                if conversion
+                else (300.1 if job["workflow"] == "tts" else 180.1),
                 expected_duration=job["music_seconds"]
                 if music and job.get("music_engine", "ace") == "ace"
                 else (expected_duration if conversion else None),

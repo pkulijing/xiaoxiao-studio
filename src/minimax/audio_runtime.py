@@ -25,7 +25,7 @@ class AudioRunner:
                 raise ValueError("声音转换需要源录音和目标参考音")
             source_duration = AudioMedia.inspect(Path(request["source"]), max_duration=600).duration
         if timeout is None:
-            timeout = max(900, source_duration * 8 + 300) if source_duration else 900
+            timeout = max(900, source_duration * 8 + 300) if source_duration else 1800
         config = json.loads(self.runtime.read_text()).get(model, {})
         if not config.get("ready"):
             raise ValueError("语音模型尚未准备和验证完成")
@@ -42,6 +42,9 @@ class AudioRunner:
         request_file = folder / "request.json"
         request_file.write_text(json.dumps(payload, ensure_ascii=False))
         environment = os.environ.copy()
+        # ComfyUI 的 allocator 不能透传给独立环境的 CUDA Graph；运行配置仍可显式指定。
+        for key in ("PYTORCH_CUDA_ALLOC_CONF", "PYTORCH_ALLOC_CONF"):
+            environment.pop(key, None)
         environment.update(config.get("env", {}))
         # 上游运行环境独立，不能继承 ComfyUI 的 Python 模块搜索路径。
         environment.pop("PYTHONPATH", None)
@@ -70,7 +73,12 @@ class AudioRunner:
                 AudioMedia.validate_output(
                     output,
                     # HeartCodec 的完整帧比目标长度最多多出约 80ms。
-                    max_duration={"meanvc2": 600.1, "heartmula3": 180.1}.get(model, 180),
+                    max_duration={
+                        "meanvc2": 600.1,
+                        "heartmula3": 180.1,
+                        "ming3": 300.1,
+                        "breeze2": 300.1,
+                    }.get(model, 180),
                     expected_duration=source_duration,
                 )
                 return output

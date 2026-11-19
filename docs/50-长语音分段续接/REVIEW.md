@@ -1,0 +1,5 @@
+# Review
+
+重档①契约与装配、②缺陷、③项目规范、④历史上下文、⑤并发与资源生命周期均由独立context reviewer完成，包含单帧codec快路径及初始化前cache容量配置的增量复核，无置信分≥80的finding。
+
+模型与medium思考档按codex-review.toml固定，无能力降级。只读由委派任务书约束，并非工具强制只读。最终实现增量及SUMMARY、PLAN、使用说明、README、开发树和真实验收JSON已补审通过，结论clean。恢复后默认sandbox发生bwrap错误，使用require_escalated成功完成只读根自证及独立补审，未降低角度覆盖或独立context。

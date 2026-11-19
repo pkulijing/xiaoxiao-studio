@@ -1,0 +1,71 @@
+{
+  "model": "breeze2",
+  "source_commit": "daa6cb2efe5471f09369229f322d20bb956cb3c3",
+  "model_revision": "3e28c5151381a722f1d8661b4118c298caa77aa4",
+  "mode": "voice_design",
+  "elapsed_seconds": 151.8278350350447,
+  "duration": 235.12,
+  "sample_rate": 24000,
+  "seed": 43,
+  "execution": "continuation",
+  "target_segment_seconds": 30,
+  "peak_allocated_mib": 16421.2919921875,
+  "peak_reserved_mib": 16880.0,
+  "cfg_scale": 4,
+  "segments": [
+    {
+      "characters": 117,
+      "seconds": 31.6,
+      "cache_before": 0,
+      "cache_after": 498
+    },
+    {
+      "characters": 109,
+      "seconds": 30.08,
+      "cache_before": 498,
+      "cache_after": 952
+    },
+    {
+      "characters": 91,
+      "seconds": 25.2,
+      "cache_before": 952,
+      "cache_after": 1338
+    },
+    {
+      "characters": 109,
+      "seconds": 29.68,
+      "cache_before": 1338,
+      "cache_after": 1791
+    },
+    {
+      "characters": 89,
+      "seconds": 21.36,
+      "cache_before": 1791,
+      "cache_after": 2113
+    },
+    {
+      "characters": 94,
+      "seconds": 24.4,
+      "cache_before": 2113,
+      "cache_after": 2475
+    },
+    {
+      "characters": 95,
+      "seconds": 25.76,
+      "cache_before": 2475,
+      "cache_after": 2862
+    },
+    {
+      "characters": 112,
+      "seconds": 29.44,
+      "cache_before": 2862,
+      "cache_after": 3314
+    },
+    {
+      "characters": 70,
+      "seconds": 17.6,
+      "cache_before": 3314,
+      "cache_after": 3582
+    }
+  ]
+}

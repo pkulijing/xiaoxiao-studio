@@ -106,7 +106,7 @@ class AudioWorkflow:
             raise ValueError("语音 seed 必须为 0 至 2^32-1 的整数")
         if any(not isinstance(value, str) for value in (prompt, voice, instruct, reference_text)):
             raise ValueError("语音文本参数必须是字符串")
-        if len(prompt) > 2000 or len(instruct) > 1000 or len(reference_text) > 2000:
+        if len(prompt) > 8000 or len(instruct) > 1000 or len(reference_text) > 2000:
             raise ValueError("语音文本过长，请拆成短段")
         if voice:
             raise ValueError("当前模型请通过音色描述或参考音频指定声音")

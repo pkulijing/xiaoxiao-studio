@@ -26,6 +26,17 @@ def test_conversion_has_both_audio_inputs(tmp_path):
     assert graph["reference"]["inputs"]["audio"] == "mobile/ref.wav"
 
 
+@pytest.mark.parametrize("length", [8000, 8001])
+def test_long_tts_script_limit(tmp_path, length):
+    workflow = AudioWorkflow(tmp_path)
+    if length > 8000:
+        with pytest.raises(ValueError, match="过长"):
+            workflow.build("tts", prompt="a" * length, instruct="calm", prefix="mobile/job")
+    else:
+        graph = workflow.build("tts", prompt="a" * length, instruct="calm", prefix="mobile/job")
+        assert len(graph["audio"]["inputs"]["text"]) == length
+
+
 @pytest.mark.parametrize(
     "kwargs",
     [

@@ -421,11 +421,18 @@ export function AudioComposer({
               <textarea
                 id="audio-text"
                 rows={5}
+                maxLength={8000}
                 required
                 value={draft.text}
                 onChange={(e) => patch({ text: e.target.value })}
                 placeholder="输入中文或英文台词…"
               />
+              <p className="hint">
+                最长生成 5 分钟，台词最多 8000 字符；实际时长由台词和语速决定，过长请分次生成。
+              </p>
+              {draft.model === "breeze2" && (
+                <p className="hint">长台词按约 30 秒自动分段续读，完成后合并为一个音频。</p>
+              )}
             </>
           )}
           {caps?.languages?.length ? (
