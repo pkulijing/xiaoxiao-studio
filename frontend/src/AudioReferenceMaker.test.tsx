@@ -1,12 +1,17 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { AudioReferenceMaker } from "./AudioReferenceMaker";
-import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
+import {
+  extractLocalAudioClip,
+  fastLocalClipAvailable,
+  localClipUnavailable,
+} from "./localAudioClip";
 import { TestUploadXHR } from "./testUploadXHR";
 
 vi.mock("./localAudioClip", () => ({
   extractLocalAudioClip: vi.fn(),
   localClipUnavailable: vi.fn(),
+  fastLocalClipAvailable: vi.fn(),
 }));
 const asset = {
   id: "made-reference",
@@ -18,6 +23,7 @@ const asset = {
   height: 0,
 };
 beforeEach(() => {
+  vi.mocked(fastLocalClipAvailable).mockReset().mockReturnValue(false);
   vi.mocked(localClipUnavailable).mockReset().mockReturnValue("");
   vi.mocked(extractLocalAudioClip)
     .mockReset()
@@ -31,6 +37,28 @@ beforeEach(() => {
     Object.assign(URL, { createObjectURL: vi.fn(() => "blob:preview"), revokeObjectURL: vi.fn() }),
   );
   vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => {});
+});
+it("快速提取失败可主动兼容重试，始终只上传短片段", async () => {
+  vi.mocked(fastLocalClipAvailable).mockReturnValue(true);
+  vi.mocked(extractLocalAudioClip).mockRejectedValueOnce(new Error("此音轨无法快速解码"));
+  const fetch = vi.spyOn(globalThis, "fetch").mockResolvedValue(Response.json(asset));
+  setup();
+  fireEvent.change(screen.getByLabelText("选择音频或视频"), {
+    target: { files: [new File(["source"], "long.mp4", { type: "video/mp4" })] },
+  });
+  expect(screen.getByText(/本地快速提取/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole("button", { name: "截取并使用" }));
+  await screen.findByText("此音轨无法快速解码");
+  expect(fetch).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole("button", { name: /改用兼容提取/ }));
+  await waitFor(() => expect(fetch).toHaveBeenCalledOnce());
+  expect(extractLocalAudioClip).toHaveBeenLastCalledWith(
+    expect.any(File),
+    expect.objectContaining({ mode: "realtime" }),
+  );
+  expect(((fetch.mock.calls[0][1]?.body as FormData).get("file") as File).name).toBe(
+    "short-reference.webm",
+  );
 });
 afterEach(() => {
   cleanup();

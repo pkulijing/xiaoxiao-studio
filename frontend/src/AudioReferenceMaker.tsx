@@ -1,7 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { pauseAudioPlayers } from "./AudioPlayer";
 import type { ImageFile } from "./api";
-import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
+import {
+  extractLocalAudioClip,
+  fastLocalClipAvailable,
+  localClipUnavailable,
+} from "./localAudioClip";
 import { MediaInput } from "./MediaInput";
 import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { UploadStatus } from "./UploadStatus";
@@ -37,6 +41,7 @@ export function AudioReferenceMaker({
   const [uploading, setUploading] = useState(false);
   const [phase, setPhase] = useState<"local" | "upload" | "full" | "">("");
   const [clipProgress, setClipProgress] = useState(0);
+  const [fastExtraction, setFastExtraction] = useState(false);
   const [uploadProgress, setUploadProgress] = useState<UploadProgress>(initialUploadProgress);
   const alive = useRef(false);
   const generation = useRef(0);
@@ -140,7 +145,7 @@ export function AudioReferenceMaker({
     !source &&
     !(recorded.current && start === 0 && duration !== null && Math.abs(end - duration) < 0.05);
   const extractionUnavailable = needsExtraction ? localClipUnavailable() : "";
-  async function upload(fullFile = false) {
+  async function upload(fullFile = false, compatible = false) {
     if (!file || !ready || uploading) return;
     if (fullFile && file.size > 200 * 1024 * 1024) {
       setError("整段上传上限为 200 MiB；请选择支持本地提取的浏览器。");
@@ -157,6 +162,7 @@ export function AudioReferenceMaker({
     setError("");
     setPhase(fullFile ? "full" : needsExtraction ? "local" : "upload");
     setClipProgress(0);
+    setFastExtraction(!compatible && fastLocalClipAvailable());
     pauseAudioPlayers();
     preview.current?.pause();
     setUploadProgress(initialUploadProgress);
@@ -167,6 +173,7 @@ export function AudioReferenceMaker({
           : await extractLocalAudioClip(file, {
               start,
               end,
+              mode: compatible ? "realtime" : undefined,
               signal: controller.signal,
               onProgress: (seconds) => {
                 if (alive.current && generation.current === version) setClipProgress(seconds);
@@ -412,7 +419,7 @@ export function AudioReferenceMaker({
         >
           {uploading
             ? phase === "local"
-              ? `本地提取 ${clipProgress.toFixed(1)} / ${length.toFixed(1)} 秒…`
+              ? `本地提取${fastExtraction ? "（快速）" : "（兼容）"} ${clipProgress.toFixed(1)} / ${length.toFixed(1)} 秒…`
               : phase === "full"
                 ? "正在上传原文件…"
                 : source
@@ -424,10 +431,17 @@ export function AudioReferenceMaker({
         </button>
         {file && !recording && !source && (
           <p className="hint">
-            本地提取约需选段本身的时长，请保持页面在前台。只上传提取出的短音频。
+            {fastLocalClipAvailable()
+              ? "本地快速提取，无需等待选段播放完毕。只上传提取出的短音频。"
+              : "当前使用兼容提取，约需选段本身的时长，请保持页面在前台。通过 HTTPS 使用新版 Chrome 可尝试快速提取。只上传短音频。"}
           </p>
         )}
         {extractionUnavailable && file && <p className="hint">{extractionUnavailable}</p>}
+        {error && file && !source && !uploading && fastLocalClipAvailable() && (
+          <button type="button" disabled={!ready} onClick={() => void upload(false, true)}>
+            改用兼容提取（约需 {length.toFixed(1)} 秒，只上传短音频）
+          </button>
+        )}
         {(extractionUnavailable || error) && file && !uploading && (
           <>
             <button

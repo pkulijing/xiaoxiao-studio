@@ -1,161 +1,108 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { extractLocalAudioClip, localClipUnavailable } from "./localAudioClip";
 
-let media: HTMLAudioElement;
-let ctx: {
-  resume: ReturnType<typeof vi.fn>;
-  close: ReturnType<typeof vi.fn>;
-  state: string;
-  createMediaElementSource: ReturnType<typeof vi.fn>;
-  createMediaStreamDestination: ReturnType<typeof vi.fn>;
-};
-let stopTrack: ReturnType<typeof vi.fn>;
-let source: { connect: ReturnType<typeof vi.fn>; disconnect: ReturnType<typeof vi.fn> };
-let destination: { stream: MediaStream; disconnect: ReturnType<typeof vi.fn> };
-let recorders: Recorder[];
-let empty = false;
-class Recorder {
-  static isTypeSupported(type: string) {
-    return type === "audio/webm;codecs=opus";
+const realtime = vi.hoisted(() => ({ extract: vi.fn(), unavailable: vi.fn(() => "") }));
+vi.mock("./realtimeAudioClip", () => ({
+  extractLocalAudioClip: realtime.extract,
+  localClipUnavailable: realtime.unavailable,
+}));
+let workers: TestWorker[];
+class TestWorker {
+  onmessage: ((event: MessageEvent) => void) | null = null;
+  onerror: ((event: Event) => void) | null = null;
+  onmessageerror: ((event: Event) => void) | null = null;
+  postMessage = vi.fn();
+  terminate = vi.fn();
+  constructor() {
+    workers.push(this);
   }
-  state = "inactive";
-  mimeType = "audio/webm;codecs=opus";
-  ondataavailable: ((event: BlobEvent) => void) | null = null;
-  onstop: (() => void) | null = null;
-  onerror: (() => void) | null = null;
-  constructor(
-    _stream: MediaStream,
-    public options: MediaRecorderOptions,
-  ) {
-    recorders.push(this);
-  }
-  start() {
-    this.state = "recording";
-  }
-  pause() {
-    this.state = "paused";
-  }
-  resume() {
-    this.state = "recording";
-  }
-  stop() {
-    this.state = "inactive";
-    this.ondataavailable?.({
-      data: new Blob(empty ? [] : [new Uint8Array(1024)], { type: this.mimeType }),
-    } as BlobEvent);
-    this.onstop?.();
+  send(data: unknown) {
+    this.onmessage?.({ data } as MessageEvent);
   }
 }
 beforeEach(() => {
+  workers = [];
   vi.useFakeTimers();
-  recorders = [];
-  empty = false;
-  vi.stubGlobal("isSecureContext", false);
-  stopTrack = vi.fn();
-  source = { connect: vi.fn(), disconnect: vi.fn() };
-  destination = {
-    stream: { getTracks: () => [{ stop: stopTrack }] } as unknown as MediaStream,
-    disconnect: vi.fn(),
-  };
-  ctx = {
-    state: "running",
-    resume: vi.fn(async () => {}),
-    close: vi.fn(async () => {}),
-    createMediaElementSource: vi.fn(() => source),
-    createMediaStreamDestination: vi.fn(() => destination),
-  };
-  vi.stubGlobal(
-    "AudioContext",
-    class {
-      state = ctx.state;
-      resume = ctx.resume;
-      close = ctx.close;
-      createMediaElementSource = ctx.createMediaElementSource;
-      createMediaStreamDestination = ctx.createMediaStreamDestination;
-    },
-  );
-  vi.stubGlobal("MediaRecorder", Recorder);
-  vi.stubGlobal(
-    "URL",
-    Object.assign(URL, {
-      createObjectURL: vi.fn(() => "blob:long-file"),
-      revokeObjectURL: vi.fn(),
-    }),
-  );
-  media = document.createElement("audio");
-  Object.defineProperty(media, "readyState", { value: 4 });
-  Object.defineProperty(media, "duration", { value: 3300 });
-  vi.spyOn(media, "play").mockResolvedValue();
-  vi.spyOn(media, "pause").mockImplementation(() => {});
-  vi.spyOn(media, "load").mockImplementation(() => {});
-  const create = document.createElement.bind(document);
-  vi.spyOn(document, "createElement").mockImplementation((tag, options) =>
-    tag === "audio" ? media : create(tag, options),
-  );
+  vi.stubGlobal("AudioDecoder", class {});
+  vi.stubGlobal("Worker", TestWorker);
+  realtime.extract.mockReset().mockResolvedValue(new File(["slow"], "slow.webm"));
 });
 afterEach(() => {
-  vi.restoreAllMocks();
   vi.unstubAllGlobals();
   vi.useRealTimers();
 });
-function start() {
-  media.dispatchEvent(new Event("loadedmetadata"));
-  media.dispatchEvent(new Event("seeked"));
-}
-it("HTTP长文件只seek所选12秒，点击同步启动context/play，输出短音频并释放资源", async () => {
+it("优先worker离线提取，进度转发，收到WAV立刻完成并终止worker", async () => {
   const progress = vi.fn();
-  const file = new File(["14MB simulated long source"], "lecture.mp4", { type: "video/mp4" });
-  const promise = extractLocalAudioClip(file, { start: 180, end: 192, onProgress: progress });
-  expect(ctx.resume).toHaveBeenCalledOnce();
-  expect(media.play).toHaveBeenCalledOnce();
-  start();
-  expect(media.currentTime).toBe(180);
-  expect(recorders[0].state).toBe("recording");
-  expect(recorders[0].options.audioBitsPerSecond).toBe(64000);
-  expect(source.connect).toHaveBeenCalledWith(destination);
-  expect(media.muted).toBe(false);
-  media.currentTime = 192;
-  vi.advanceTimersByTime(50);
-  const clip = await promise;
-  expect(clip.type).toContain("audio/webm");
-  expect(clip.size).toBe(1024);
-  expect(clip.name).toMatch(/\.webm$/);
-  expect(ctx.close).toHaveBeenCalledOnce();
-  expect(stopTrack).toHaveBeenCalledOnce();
-  expect(URL.revokeObjectURL).toHaveBeenCalledWith("blob:long-file");
+  const file = new File(["long"], "lecture.mp4");
+  const result = extractLocalAudioClip(file, { start: 180, end: 190, onProgress: progress });
+  expect(workers).toHaveLength(1);
+  expect(workers[0].postMessage).toHaveBeenCalledWith({ file, start: 180, end: 190 });
+  workers[0].send({ type: "progress", seconds: 5 });
+  workers[0].send({ type: "done", buffer: new ArrayBuffer(100) });
+  const clip = await result;
+  expect(clip.name).toBe("lecture-reference.wav");
+  expect(clip.type).toBe("audio/wav");
+  expect(progress).toHaveBeenCalledWith(5);
+  expect(workers[0].terminate).toHaveBeenCalledOnce();
+  expect(realtime.extract).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
 });
-it("取消正在提取时停止recorder/媒体/track并关闭context，取消不产生输出", async () => {
+it("取消立即终止worker，不等待解码或发起兼容提取", async () => {
   const controller = new AbortController();
-  const promise = extractLocalAudioClip(new File(["src"], "source.mp4"), {
-    start: 180,
-    end: 192,
+  const result = extractLocalAudioClip(new File([], "x"), {
+    start: 0,
+    end: 10,
     signal: controller.signal,
   });
-  start();
   controller.abort();
-  await expect(promise).rejects.toThrow(/取消/);
-  expect(recorders[0].state).toBe("inactive");
-  expect(media.pause).toHaveBeenCalled();
-  expect(source.disconnect).toHaveBeenCalled();
-  expect(ctx.close).toHaveBeenCalledOnce();
-  expect(stopTrack).toHaveBeenCalledOnce();
+  await expect(result).rejects.toThrow(/取消/);
+  expect(workers[0].terminate).toHaveBeenCalledOnce();
+  expect(realtime.extract).not.toHaveBeenCalled();
   expect(vi.getTimerCount()).toBe(0);
 });
-it("空录制结果明确失败，不能作为成功片段上传", async () => {
-  empty = true;
-  const promise = extractLocalAudioClip(new File(["src"], "source.mp4"), { start: 180, end: 192 });
-  start();
-  media.currentTime = 192;
-  vi.advanceTimersByTime(50);
-  await expect(promise).rejects.toThrow(/没有.*音频|无效/);
-  expect(ctx.close).toHaveBeenCalledOnce();
+it("失败和超时均释放worker，失败不会悄悄执行实时录制", async () => {
+  const result = extractLocalAudioClip(new File([], "x"), { start: 0, end: 10 });
+  workers[0].send({ type: "error", message: "无法解码" });
+  await expect(result).rejects.toThrow(/无法解码/);
+  expect(workers[0].terminate).toHaveBeenCalledOnce();
+  const pending = extractLocalAudioClip(new File([], "x"), { start: 0, end: 10 });
+  const rejection = expect(pending).rejects.toThrow(/超时/);
+  vi.advanceTimersByTime(120_000);
+  await rejection;
+  expect(workers[1].terminate).toHaveBeenCalledOnce();
+  expect(realtime.extract).not.toHaveBeenCalled();
 });
-it("浏览器缺失能力明确说明，不把HTTP误判为必须使用麦克风", async () => {
-  vi.stubGlobal("AudioContext", undefined);
-  expect(localClipUnavailable()).toMatch(/不支持.*本地/);
+it("HTTP等无WebCodecs环境及用户主动兼容提取沿用实时方案", async () => {
+  await extractLocalAudioClip(new File([], "x"), { start: 0, end: 10, mode: "realtime" });
+  expect(realtime.extract).toHaveBeenCalledOnce();
+  vi.stubGlobal("AudioDecoder", undefined);
+  expect(localClipUnavailable()).toBe("");
+  await extractLocalAudioClip(new File([], "x"), { start: 0, end: 10 });
+  expect(realtime.extract).toHaveBeenCalledTimes(2);
+  expect(workers).toHaveLength(0);
+});
+it.each([
+  { start: -1, end: 10 },
+  { start: 0, end: 31 },
+  { start: 0, end: 4 },
+])("无效区间在启动worker前拒绝 %o", async (range) => {
+  await expect(extractLocalAudioClip(new File([], "x"), range)).rejects.toThrow(/5–30/);
+  expect(workers).toHaveLength(0);
+});
+
+it("启动前已取消时不创建worker，空输出或worker加载错误都释放资源", async () => {
+  const controller = new AbortController();
+  controller.abort();
   await expect(
-    extractLocalAudioClip(new File(["src"], "source.mp4"), { start: 180, end: 192 }),
-  ).rejects.toThrow(/不支持.*本地/);
-  expect(media.play).not.toHaveBeenCalled();
+    extractLocalAudioClip(new File([], "x"), { start: 0, end: 10, signal: controller.signal }),
+  ).rejects.toThrow(/取消/);
+  expect(workers).toHaveLength(0);
+  const empty = extractLocalAudioClip(new File([], "x"), { start: 0, end: 10 });
+  workers[0].send({ type: "done", buffer: new ArrayBuffer(44) });
+  await expect(empty).rejects.toThrow(/音频/);
+  const failed = extractLocalAudioClip(new File([], "x"), { start: 0, end: 10 });
+  workers[1].onerror?.(new Event("error"));
+  await expect(failed).rejects.toThrow(/失败/);
+  expect(workers.every((worker) => worker.terminate.mock.calls.length === 1)).toBe(true);
+  expect(vi.getTimerCount()).toBe(0);
 });

@@ -12,6 +12,7 @@
     "test": "vitest run"
   },
   "dependencies": {
+    "mediabunny": "1.66.2",
     "react": "19.0.0",
     "react-dom": "19.0.0"
   },
