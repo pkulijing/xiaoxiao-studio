@@ -24,6 +24,7 @@ import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
 import { LongVideoComposer, LongVideoControls } from "./LongVideoComposer";
 import { MediaInput } from "./MediaInput";
+import { MobileTools } from "./MobileTools";
 import { ModelServices } from "./ModelServices";
 import { MusicBlindApp } from "./MusicBlind";
 import { MusicComposer } from "./MusicComposer";
@@ -94,6 +95,9 @@ function errorText(error: unknown) {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
 export default function App() {
+  if (new URLSearchParams(window.location.search).get("tool") === "video-mp3") {
+    return <MobileTools />;
+  }
   if (new URLSearchParams(window.location.search).get("music_blind") === "1") {
     return <MusicBlindApp />;
   }
@@ -645,6 +649,9 @@ function Studio() {
           </button>
         </section>
       )}
+      <p>
+        <a href="/?tool=video-mp3">手机离线工具 · 视频转 MP3 ↗</a>
+      </p>
       {!session ? (
         <main className="panel">
           <h1>连接你的画室</h1>

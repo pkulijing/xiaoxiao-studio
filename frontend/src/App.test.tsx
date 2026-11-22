@@ -1609,3 +1609,12 @@ it("离开上传页面会中止请求，迟到响应不写入素材", async () =
   await act(async () => finish?.(Response.json({ id: "late" })));
   expect(JSON.parse(localStorage.getItem("studio-selection") ?? "{}").target?.id).not.toBe("late");
 });
+
+it("主站提供手机离线视频转MP3的可发现入口", async () => {
+  mockApi();
+  render(<App />);
+  expect(await screen.findByRole("link", { name: "手机离线工具 · 视频转 MP3 ↗" })).toHaveAttribute(
+    "href",
+    "/?tool=video-mp3",
+  );
+});

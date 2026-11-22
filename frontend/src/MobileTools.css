@@ -1,0 +1,52 @@
+.mobile-tools {
+  max-width: 860px;
+}
+.mobile-tools header {
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.mobile-tools main {
+  display: grid;
+  gap: 20px;
+}
+.mobile-tools .tool-hero {
+  padding-block: 48px;
+}
+.mobile-tools h1 {
+  font-size: clamp(2rem, 6vw, 3.5rem);
+  line-height: 1.2;
+}
+.mobile-tools p {
+  line-height: 1.8;
+}
+.tool-download {
+  display: inline-block;
+  margin-block: 16px 4px;
+  padding: 16px 24px;
+  border-radius: 14px;
+  background: #8ae4c3;
+  color: #11151c;
+  font-weight: 700;
+  text-decoration: none;
+}
+.tool-download:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
+}
+.tool-steps {
+  padding-left: 24px;
+}
+.tool-steps li {
+  padding: 8px 0 12px 8px;
+}
+.tool-steps p {
+  margin: 6px 0 0;
+}
+.tool-checksum {
+  display: block;
+  overflow-wrap: anywhere;
+  padding-top: 12px;
+}
+.mobile-tools details {
+  margin-top: 18px;
+}
