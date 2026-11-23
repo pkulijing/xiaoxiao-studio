@@ -43,7 +43,7 @@ function api() {
     throw new Error(path);
   });
 }
-it("四个图片入口都可选择历史图片且只填回发起字段", async () => {
+it("图片各类入口都可选择历史图片且只填回发起字段", async () => {
   api();
   render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
@@ -59,7 +59,11 @@ it("四个图片入口都可选择历史图片且只填回发起字段", async (
     if (workflow === "图生视频")
       await userEvent.click(screen.getByRole("button", { name: "视频" }));
     await userEvent.click(screen.getByRole("button", { name: workflow }));
-    await userEvent.click(screen.getByRole("button", { name: /从资产库选择/ }));
+    await userEvent.click(
+      screen.getByRole("button", {
+        name: workflow === "图片编辑" ? "从资产库选择输入图片" : /从资产库选择/,
+      }),
+    );
     await userEvent.click(await screen.findByRole("button", { name: /选择.*历史图片/ }));
     await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     expect(screen.getByRole("img", { name: "输入图片" })).toHaveAttribute(

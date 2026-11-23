@@ -14,7 +14,9 @@
 Kontext 的 17 档离散表，会把 16:9 改成 1.851。本模块改用按面积求解，宽高比保住。
 """
 
+import json
 from dataclasses import dataclass
+from pathlib import Path
 
 from minimax.portrait_size import solve_size
 
@@ -59,6 +61,20 @@ _FAST_STEPS, _FAST_CFG = 4, 1.0
 _SLOW_STEPS, _SLOW_CFG = 40, 3.0
 
 
+@dataclass(frozen=True)
+class QwenEditProfile:
+    shift: float = _SHIFT
+    fast_steps: int = _FAST_STEPS
+    fast_cfg: float = _FAST_CFG
+    slow_steps: int = _SLOW_STEPS
+    slow_cfg: float = _SLOW_CFG
+    task_lora: str | None = None
+    task_lora_strength: float = 1.0
+    pre_cfg: bool | None = None
+    resize_input: bool = True
+    reference_method: str | None = None
+
+
 @dataclass
 class PortraitEdit:
     """一次人像编辑生成的参数。
@@ -93,6 +109,43 @@ class PortraitEdit:
     lora_strength: float = 1.0
     sampler: str = "euler"
     scheduler: str = "simple"
+    reference: str | None = None
+    profile: QwenEditProfile = QwenEditProfile()
+
+    @classmethod
+    def for_head_swap(
+        cls, repo_root: Path, *, image: str, reference: str, prompt: str = "", **kwargs
+    ):
+        # 保留已验证的 BFS 任务 LoRA、采样档位和节点次序，生成图仍由 build 共用。
+        ui = json.loads((repo_root / "configs/workflows/qwen_bfs_head_swap.json").read_text())
+        v = {str(node["id"]): node["widgets_values"] for node in ui["nodes"]}
+        return cls(
+            image=image,
+            reference=reference,
+            prompt=v["30"][0] + ("\n" + prompt if prompt else ""),
+            negative_prompt=v["31"][0],
+            unet_name=v["10"][0],
+            clip_name=v["11"][0],
+            vae_name=v["12"][0],
+            lora_name=v["16"][0],
+            lora_strength=v["16"][1],
+            sampler=v["40"][4],
+            scheduler=v["40"][5],
+            profile=QwenEditProfile(
+                shift=v["14"][0],
+                fast_steps=v["23"][0],
+                fast_cfg=v["26"][0],
+                slow_steps=v["22"][0],
+                slow_cfg=v["25"][0],
+                task_lora=v["13"][0],
+                task_lora_strength=v["13"][1],
+                pre_cfg=v["15"][1],
+                resize_input=False,
+                reference_method=v["32"][0],
+            ),
+            proportion_guard=None,
+            **kwargs,
+        )
 
     def build(self) -> dict:
         """展开成 `/prompt` 接口要的节点图。"""
@@ -107,7 +160,11 @@ class PortraitEdit:
             prompt = f"{prompt} {self.proportion_guard}"
 
         width, height = solve_size(self.aspect_ratio, self.target_area)
-        steps, cfg = (_FAST_STEPS, _FAST_CFG) if self.fast else (_SLOW_STEPS, _SLOW_CFG)
+        steps, cfg = (
+            (self.profile.fast_steps, self.profile.fast_cfg)
+            if self.fast
+            else (self.profile.slow_steps, self.profile.slow_cfg)
+        )
 
         g: dict[str, dict] = {
             "unet": {
@@ -132,7 +189,7 @@ class PortraitEdit:
             },
             "shift": {
                 "class_type": "ModelSamplingAuraFlow",
-                "inputs": {"model": ["unet", 0], "shift": _SHIFT},
+                "inputs": {"model": ["unet", 0], "shift": self.profile.shift},
             },
             "cfgnorm": {
                 "class_type": "CFGNorm",
@@ -181,17 +238,53 @@ class PortraitEdit:
             },
         }
 
-        if self.fast:
-            # 位置照抄模板 #153：在 UNETLoader 之后、ModelSamplingAuraFlow 之前。
-            g["lora"] = {
+        if not self.profile.resize_input:
+            del g["resize"]
+            for key in ("positive", "negative"):
+                g[key]["inputs"]["image1"] = ["load", 0]
+            g["latent"]["inputs"]["pixels"] = ["load", 0]
+        if self.reference is not None:
+            g["reference"] = {"class_type": "LoadImage", "inputs": {"image": self.reference}}
+            for key in ("positive", "negative"):
+                g[key]["inputs"]["image2"] = ["reference", 0]
+        if self.profile.pre_cfg is not None:
+            g["cfgnorm"]["inputs"]["pre_cfg"] = self.profile.pre_cfg
+        if self.profile.task_lora:
+            g["task_lora"] = {
                 "class_type": "LoraLoaderModelOnly",
                 "inputs": {
                     "model": ["unet", 0],
+                    "lora_name": self.profile.task_lora,
+                    "strength_model": self.profile.task_lora_strength,
+                },
+            }
+            g["shift"]["inputs"]["model"] = ["task_lora", 0]
+        if self.profile.reference_method:
+            for key in ("positive", "negative"):
+                name = key + "_refs"
+                g[name] = {
+                    "class_type": "FluxKontextMultiReferenceLatentMethod",
+                    "inputs": {
+                        "conditioning": [key, 0],
+                        "reference_latents_method": self.profile.reference_method,
+                    },
+                }
+                g["sample"]["inputs"][key] = [name, 0]
+        if self.fast:
+            # BFS 已验证的 Lightning 在 guidance 后；普通编辑保持原来的位置。
+            source = "cfgnorm" if self.profile.task_lora else "unet"
+            g["lora"] = {
+                "class_type": "LoraLoaderModelOnly",
+                "inputs": {
+                    "model": [source, 0],
                     "lora_name": self.lora_name,
                     "strength_model": self.lora_strength,
                 },
             }
-            g["shift"]["inputs"]["model"] = ["lora", 0]
+            if self.profile.task_lora:
+                g["sample"]["inputs"]["model"] = ["lora", 0]
+            else:
+                g["shift"]["inputs"]["model"] = ["lora", 0]
 
         save_from = "decode"
         if self.deliver_size is not None:

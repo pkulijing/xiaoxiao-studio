@@ -136,9 +136,7 @@ function Studio() {
       ? draft.workflow
       : (draft?.generation_model ?? "moss"),
   );
-  const [headSwapModel, setHeadSwapModel] = useState<"qwen" | "h3_image">(
-    draft?.head_swap_model ?? "qwen",
-  );
+  const [headSwapModel, setHeadSwapModel] = useState<EditModel>(draft?.head_swap_model ?? "qwen");
   const isGeneration = generationWorkflows.has(workflow);
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
@@ -837,8 +835,7 @@ function Studio() {
                   )
                     setWorkflow(job.workflow);
                   if (job.workflow === "i2i") setEditModel(job.edit_model ?? "qwen");
-                  if (job.workflow === "qwen")
-                    setHeadSwapModel(job.edit_model === "h3_image" ? "h3_image" : "qwen");
+                  if (job.workflow === "qwen") setHeadSwapModel(job.edit_model ?? "qwen");
                   if (
                     job.workflow === "moss" ||
                     job.workflow === "h3_image" ||
@@ -1121,19 +1118,19 @@ function Studio() {
                           reference_id:
                             workflow === "qwen" ||
                             workflow === "video_head_swap" ||
-                            (workflow === "i2i" && editModel === "h3_image")
+                            workflow === "i2i"
                               ? (reference?.id ?? null)
                               : null,
                           fast:
                             workflow === "video_head_swap" ||
                             workflow === "h3_image" ||
                             (workflow === "i2i" && editModel !== "qwen") ||
-                            (workflow === "qwen" && headSwapModel === "h3_image")
+                            (workflow === "qwen" && headSwapModel !== "qwen")
                               ? false
                               : fast,
                           ...(workflow === "i2i" && editModel !== "qwen"
                             ? { edit_model: editModel }
-                            : workflow === "qwen" && headSwapModel === "h3_image"
+                            : workflow === "qwen" && headSwapModel !== "qwen"
                               ? { edit_model: headSwapModel }
                               : {}),
                           ...(workflow === "i2v" ? { seconds } : {}),
@@ -1229,8 +1226,14 @@ function Studio() {
                         }
                       >
                         <option value="qwen">千问</option>
+                        <option value="moss">MOSS</option>
                         <option value="h3_image">H3-Image</option>
                       </select>
+                      {headSwapModel === "moss" && (
+                        <p className="hint">
+                          MOSS · 双图换头实验档，可能同时改变人物身份、衣服与背景。
+                        </p>
+                      )}
                       {headSwapModel === "h3_image" && (
                         <p className="hint">
                           H3-Image · 双图换头，约4MP，生成较慢；可能出现身份变化或重影。
@@ -1283,7 +1286,6 @@ function Studio() {
                         target,
                       )}
                       {workflow === "i2i" &&
-                        editModel === "h3_image" &&
                         imageInput(
                           "reference",
                           "参考图片（可选）",
@@ -1340,14 +1342,7 @@ function Studio() {
                           disabled={
                             busy || Boolean(uploading) || Boolean(pendingSubmission) || !target
                           }
-                          images={
-                            target
-                              ? [
-                                  target,
-                                  ...(editModel === "h3_image" && reference ? [reference] : []),
-                                ]
-                              : []
-                          }
+                          images={target ? [target, ...(reference ? [reference] : [])] : []}
                         />
                       )}
                       {workflow === "i2v" && (

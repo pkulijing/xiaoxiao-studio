@@ -7,7 +7,7 @@ from pathlib import Path, PurePosixPath
 from minimax.h3_head_swap import HeadSwapWorkflow
 from minimax.h3_workflow import H3TextToVideo
 from minimax.head_swap_media import VideoInfo
-from minimax.portrait_edit import PortraitEdit
+from minimax.image_editor import ImageEditor
 
 
 class MobileWorkflows:
@@ -33,6 +33,7 @@ class MobileWorkflows:
         edit_model: str = "qwen",
         seconds: int = 5,
         target_size: tuple[int, int] | None = None,
+        reference_size: tuple[int, int] | None = None,
         video_info: VideoInfo | None = None,
         audio_model: str = "ming3",
         language: str = "Chinese",
@@ -189,72 +190,42 @@ class MobileWorkflows:
                 raise ValueError("输入图片尺寸必须为正整数宽高")
             width, height = target_size
             if workflow == "i2i":
-                if edit_model == "h3_image":
-                    from minimax.h3_image_workflow import H3ImageWorkflow
-
-                    if reference is not None:
-                        self._validate_image_path(reference)
-                    return H3ImageWorkflow(
-                        self.repo_root,
-                        image=target,
-                        reference=reference,
-                        prompt=prompt,
-                        width=width,
-                        height=height,
-                        seed=seed,
-                        filename_prefix=prefix,
-                    ).build()
-                if edit_model == "moss":
-                    from minimax.moss_edit import MossEdit
-
-                    return MossEdit(
-                        image=target,
-                        prompt=prompt.strip(),
-                        width=width,
-                        height=height,
-                        seed=seed,
-                        filename_prefix=prefix,
-                    ).build()
-                return PortraitEdit(
+                if reference is not None:
+                    self._validate_image_path(reference)
+                return ImageEditor(self.repo_root).build(
+                    model=edit_model,
                     image=target,
-                    prompt=prompt.strip(),
-                    aspect_ratio=width / height,
-                    fast=fast,
+                    reference=reference,
+                    prompt=prompt,
+                    target_size=target_size,
+                    reference_size=reference_size,
                     seed=seed,
-                    proportion_guard=None,
-                    filename_prefix=prefix,
-                ).build()
+                    fast=fast,
+                    prefix=prefix,
+                )
             if type(seconds) is not int or not 2 <= seconds <= 8:
                 raise ValueError("视频时长必须为 2 至 8 秒的整数")
             return self._i2v(prompt.strip(), seed, target, target_size, seconds, prefix)
         self._validate_image_path(reference)
-        if edit_model == "h3_image":
-            from minimax.h3_image_workflow import H3ImageWorkflow
-
-            return H3ImageWorkflow(
-                self.repo_root,
-                image=target,
-                reference=reference,
-                prompt=(
-                    "Replace the entire head of the person in Picture 1 with the identity from "
-                    "Picture 2, including face, hair and head shape. Preserve the body, pose, "
-                    "clothing, background, lighting and composition of Picture 1. Match the "
-                    "head angle, scale and skin tone naturally. Do not copy the pose, clothing "
-                    "or background from Picture 2. Output one coherent image without duplicates."
-                ),
-                seed=seed,
-                filename_prefix=prefix,
-            ).build()
-        return self._qwen(prompt.strip(), seed, target, reference, fast, prefix)
+        return ImageEditor(self.repo_root).build(
+            model=edit_model,
+            image=target,
+            reference=reference,
+            prompt=prompt,
+            target_size=target_size or (1024, 1024),
+            reference_size=reference_size,
+            seed=seed,
+            fast=fast,
+            prefix=prefix,
+            task="head_swap",
+        )
 
     @staticmethod
     def validate_edit_model(workflow: str, edit_model: str) -> None:
         if not isinstance(edit_model, str) or edit_model not in {"qwen", "moss", "h3_image"}:
             raise ValueError("编辑模型必须选择千问、MOSS 或 H3-Image")
-        if workflow == "qwen" and edit_model == "moss":
-            raise ValueError("图片换头支持千问或 H3-Image")
         if workflow not in {"i2i", "qwen"} and edit_model != "qwen":
-            raise ValueError("仅图片编辑支持选择编辑模型")
+            raise ValueError("仅图片编辑和图片换头支持选择编辑模型")
 
     @classmethod
     def _validate_image_path(cls, value: str | None) -> None:
@@ -358,107 +329,4 @@ class MobileWorkflows:
         if not info.has_audio:
             del graph["91"]["inputs"]["audio"]
         graph["92"]["inputs"].update(format="mp4", codec={"codec": "h264"})
-        return graph
-
-    def _qwen(
-        self, prompt: str, seed: int, target: str, reference: str, fast: bool, prefix: str
-    ) -> dict:
-        ui = json.loads((self.repo_root / "configs/workflows/qwen_bfs_head_swap.json").read_text())
-        values = {str(node["id"]): node["widgets_values"] for node in ui["nodes"]}
-        positive = values["30"][0] + ("\n" + prompt if prompt else "")
-        graph = {
-            "1": {"class_type": "LoadImage", "inputs": {"image": target}},
-            "2": {"class_type": "LoadImage", "inputs": {"image": reference}},
-            "10": {
-                "class_type": "UNETLoader",
-                "inputs": {"unet_name": values["10"][0], "weight_dtype": values["10"][1]},
-            },
-            "11": {
-                "class_type": "CLIPLoader",
-                "inputs": {
-                    "clip_name": values["11"][0],
-                    "type": values["11"][1],
-                    "device": values["11"][2],
-                },
-            },
-            "12": {"class_type": "VAELoader", "inputs": {"vae_name": values["12"][0]}},
-            "13": {
-                "class_type": "LoraLoaderModelOnly",
-                "inputs": {
-                    "model": ["10", 0],
-                    "lora_name": values["13"][0],
-                    "strength_model": values["13"][1],
-                },
-            },
-            "14": {
-                "class_type": "ModelSamplingAuraFlow",
-                "inputs": {"model": ["13", 0], "shift": values["14"][0]},
-            },
-            "15": {
-                "class_type": "CFGNorm",
-                "inputs": {
-                    "model": ["14", 0],
-                    "strength": values["15"][0],
-                    "pre_cfg": values["15"][1],
-                },
-            },
-            "30": {
-                "class_type": "TextEncodeQwenImageEditPlus",
-                "inputs": {
-                    "clip": ["11", 0],
-                    "vae": ["12", 0],
-                    "image1": ["1", 0],
-                    "image2": ["2", 0],
-                    "prompt": positive,
-                },
-            },
-            "31": {
-                "class_type": "TextEncodeQwenImageEditPlus",
-                "inputs": {
-                    "clip": ["11", 0],
-                    "vae": ["12", 0],
-                    "image1": ["1", 0],
-                    "image2": ["2", 0],
-                    "prompt": values["31"][0],
-                },
-            },
-            "32": {
-                "class_type": "FluxKontextMultiReferenceLatentMethod",
-                "inputs": {"conditioning": ["30", 0], "reference_latents_method": values["32"][0]},
-            },
-            "33": {
-                "class_type": "FluxKontextMultiReferenceLatentMethod",
-                "inputs": {"conditioning": ["31", 0], "reference_latents_method": values["33"][0]},
-            },
-            "34": {"class_type": "VAEEncode", "inputs": {"pixels": ["1", 0], "vae": ["12", 0]}},
-            "40": {
-                "class_type": "KSampler",
-                "inputs": {
-                    "model": ["16" if fast else "15", 0],
-                    "positive": ["32", 0],
-                    "negative": ["33", 0],
-                    "latent_image": ["34", 0],
-                    "seed": seed,
-                    "steps": values["23" if fast else "22"][0],
-                    "cfg": values["26" if fast else "25"][0],
-                    "sampler_name": values["40"][4],
-                    "scheduler": values["40"][5],
-                    "denoise": values["40"][6],
-                },
-            },
-            "41": {"class_type": "VAEDecode", "inputs": {"samples": ["40", 0], "vae": ["12", 0]}},
-            "43": {
-                "class_type": "SaveImage",
-                "inputs": {"images": ["41", 0], "filename_prefix": prefix},
-            },
-        }
-        if fast:
-            graph["16"] = {
-                "class_type": "LoraLoaderModelOnly",
-                "inputs": {
-                    "model": ["15", 0],
-                    "lora_name": values["16"][0],
-                    "strength_model": values["16"][1],
-                },
-            }
         return graph

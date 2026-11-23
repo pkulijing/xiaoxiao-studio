@@ -759,6 +759,8 @@ class MobileService:
                 or mode == "reference"
             ):
                 roles.append("reference_id")
+            if workflow == "i2i" and payload.get("reference_id") is not None:
+                roles.append("reference_id")
             if payload.get("image_agent"):
                 roles.append("avatar_id")
             if workflow == "long_video":
@@ -876,17 +878,14 @@ class MobileService:
                 input_ids.append(comparison_reference)
             paths = {}
             target_size = None
+            reference_size = None
             if workflow in {"qwen", "i2i", "i2v", "video_head_swap"}:
                 roles = (
                     ("target_id", "reference_id")
                     if workflow in {"qwen", "video_head_swap"}
                     else ("target_id",)
                 )
-                if (
-                    workflow == "i2i"
-                    and edit_model == "h3_image"
-                    and payload.get("reference_id") is not None
-                ):
+                if workflow == "i2i" and payload.get("reference_id") is not None:
                     roles += ("reference_id",)
                 for key in roles:
                     file_id = payload.get(key)
@@ -911,6 +910,8 @@ class MobileService:
                     input_ids.append(file_id)
                     if key == "target_id":
                         target_size = (row["width"], row["height"])
+                    if key == "reference_id":
+                        reference_size = (row["width"], row["height"])
             audio_options = {}
             source_duration = None
             if workflow in {"tts", "voice_convert"}:
@@ -965,6 +966,7 @@ class MobileService:
                     edit_model=edit_model,
                     seconds=payload.get("seconds", 5),
                     target_size=target_size,
+                    reference_size=reference_size,
                     **audio_options,
                     **music_options,
                     prefix=f"minimax-mobile/{job_id}/result",

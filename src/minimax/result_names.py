@@ -76,8 +76,10 @@ class ResultNames:
                 "yue2": "YuE2音乐",
                 "heartmula3": "HeartMuLa音乐",
             }.get(job.get("music_engine", "ace"), "音乐")
-        if workflow == "qwen" and job.get("edit_model") == "h3_image":
-            label = "H3图片换头"
+        if workflow == "qwen":
+            label = {"qwen": "千问换头", "moss": "MOSS图片换头", "h3_image": "H3图片换头"}.get(
+                job.get("edit_model", "qwen"), "图片换头"
+            )
         if workflow == "i2i":
             label = {"moss": "MOSS编辑", "h3_image": "H3编辑", "qwen": "千问编辑"}.get(
                 job.get("edit_model", "qwen"), "图片编辑"

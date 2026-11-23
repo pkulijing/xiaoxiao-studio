@@ -60,7 +60,7 @@ export function readSelection(): {
 export type ComposerDraft = {
   headSwapDescription?: string;
   generation_model?: "moss" | "h3_image" | "z_image";
-  head_swap_model?: "qwen" | "h3_image";
+  head_swap_model?: EditModel;
   workflow: Workflow;
   edit_model?: EditModel;
   prompt: string;

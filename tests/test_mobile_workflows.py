@@ -44,6 +44,35 @@ def test_qwen_matches_verified_ui_parameters_and_links(fast):
         seed=73,
         prefix="mobile/job/result",
     )
+    names = {
+        "load": "1",
+        "reference": "2",
+        "unet": "10",
+        "clip": "11",
+        "vae": "12",
+        "task_lora": "13",
+        "shift": "14",
+        "cfgnorm": "15",
+        "lora": "16",
+        "positive": "30",
+        "negative": "31",
+        "positive_refs": "32",
+        "negative_refs": "33",
+        "latent": "34",
+        "sample": "40",
+        "decode": "41",
+        "save": "43",
+    }
+    graph = {
+        names[key]: {
+            **value,
+            "inputs": {
+                name: [names[item[0]], item[1]] if isinstance(item, list) else item
+                for name, item in value["inputs"].items()
+            },
+        }
+        for key, value in graph.items()
+    }
     fields = {
         "10": ["unet_name", "weight_dtype"],
         "11": ["clip_name", "type", "device"],
@@ -64,8 +93,8 @@ def test_qwen_matches_verified_ui_parameters_and_links(fast):
         assert graph[key]["class_type"] == nodes[key]["type"]
         for name, value in zip(names, nodes[key]["widgets_values"], strict=True):
             assert graph[key]["inputs"][name] == value
-    assert graph["1"]["inputs"] == {"image": "mobile/body.png"}
-    assert graph["2"]["inputs"] == {"image": "mobile/face.png"}
+    assert graph["1"]["inputs"]["image"] == "mobile/body.png"
+    assert graph["2"]["inputs"]["image"] == "mobile/face.png"
     for key in ("30", "31"):
         assert graph[key]["inputs"]["image1"] == ["1", 0]
         assert graph[key]["inputs"]["image2"] == ["2", 0]
@@ -113,7 +142,7 @@ def test_qwen_optional_instruction_appends_to_identity_prompt():
         reference="mobile/b.png",
         prefix="mobile/x",
     )
-    text = graph["30"]["inputs"]["prompt"]
+    text = graph["positive"]["inputs"]["prompt"]
     assert text.startswith("head_swap: Use Picture 1 as the base.")
     assert text.endswith("\n保持微笑")
 

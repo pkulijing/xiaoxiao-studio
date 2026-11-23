@@ -82,6 +82,8 @@ def output(service, task=None, leaf="result_00001_.png", media_type="image/png")
         ("h3_image", {}, "image/png", "图片_H3生图_"),
         ("moss", {}, "image/png", "图片_MOSS生图_"),
         ("qwen", {}, "image/png", "图片_千问换头_"),
+        ("qwen", {"edit_model": "moss"}, "image/png", "图片_MOSS图片换头_"),
+        ("qwen", {"edit_model": "h3_image"}, "image/png", "图片_H3图片换头_"),
         ("i2i", {"edit_model": "h3_image"}, "image/png", "图片_H3编辑_"),
         ("i2i", {"edit_model": "moss"}, "image/png", "图片_MOSS编辑_"),
         ("i2i", {}, "image/png", "图片_千问编辑_"),

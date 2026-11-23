@@ -244,8 +244,6 @@ class PromptOptimizer:
         parameters = request.parameters.model_dump(exclude_none=True)
         if parameters.keys() - TASK_PARAMETERS[request.task]:
             raise ValueError("参数不适用于当前优化字段")
-        if request.task == "edit" and request.model != "h3_image" and len(request.image_ids) > 1:
-            raise ValueError("当前编辑模型只接收一张主图")
         if request.task == "storyboard" and (
             len(segments) != parameters.get("segment_count")
             or not 1 <= len(segments) <= 30

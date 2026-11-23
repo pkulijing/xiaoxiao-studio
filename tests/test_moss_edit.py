@@ -80,3 +80,27 @@ def test_rejects_invalid_inputs(kwargs):
 def test_can_reuse_an_output_without_copy():
     graph = MossEdit(image="minimax-mobile/job/portrait.png [output]", prompt="换上衣").build()
     assert graph["4"]["inputs"]["image"] == "minimax-mobile/job/portrait.png [output]"
+
+
+def test_two_references_reach_both_moss_conditions_and_keep_output_paths():
+    graph = MossEdit(
+        image="base.png",
+        reference="refs/head.png [output]",
+        reference_size=(400, 800),
+        prompt="Replace head using Picture 2",
+    ).build()
+    assert graph["14"]["inputs"]["image"] == "refs/head.png [output]"
+    assert graph["15"]["inputs"]["width"] == 400
+    assert graph["15"]["inputs"]["height"] == 800
+    for key in ("6", "7"):
+        assert graph[key]["inputs"]["images.image_0"] == ["5", 0]
+        assert graph[key]["inputs"]["images.image_1"] == ["15", 0]
+    assert "14" not in MossEdit(image="base.png", prompt="Change shirt").build()
+
+
+@pytest.mark.parametrize(
+    "reference", ["../secret.png", "/tmp/secret.png", "bad.png [output] [output]"]
+)
+def test_moss_rejects_invalid_second_image(reference):
+    with pytest.raises(ValueError):
+        MossEdit(image="base.png", reference=reference, prompt="Edit").build()

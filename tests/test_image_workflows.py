@@ -94,3 +94,41 @@ def test_http_aggregate_history_and_h3_head_swap(setup):
         assert response.status_code == 200, response.text
         assert response.json()["edit_model"] == "h3_image"
         assert len(response.json()["inputs"]) == 1  # 同一图片只保存一份引用。
+
+
+def test_moss_head_swap_and_two_image_edit_share_native_edit_graph(setup):
+    _, fake, service = setup
+    a = service.upload(image_bytes((512, 768)), "base.png")
+    b = service.upload(image_bytes((320, 640)), "identity.png")
+    for workflow, prompt in (("i2i", "Use Picture 2 as identity"), ("qwen", "")):
+        result = service.submit(
+            job_payload(
+                workflow=workflow,
+                edit_model="moss",
+                prompt=prompt,
+                target_id=a["id"],
+                reference_id=b["id"],
+            )
+        )
+        graph = fake.sent[-1]["prompt"]
+        assert result["edit_model"] == "moss"
+        assert result["fast"] is False
+        assert {f["id"] for f in result["inputs"]} == {a["id"], b["id"]}
+        for key in ("6", "7"):
+            assert graph[key]["class_type"] == "TextEncodeMOSSImageEdit"
+            assert graph[key]["inputs"]["images.image_1"] == ["15", 0]
+        assert graph["15"]["inputs"]["height"] == 640
+        assert graph["15"]["inputs"]["width"] == 320
+        if workflow == "qwen":
+            assert "head" in graph["6"]["inputs"]["prompt"].lower()
+
+
+@pytest.mark.parametrize("model", ["moss", "qwen", "h3_image"])
+def test_optional_edit_reference_is_validated_before_yielding_gpu(setup, monkeypatch, model):
+    _, _, service = setup
+    a = service.upload(image_bytes(), "base.png")
+    monkeypatch.setattr(service.voice_calls, "yield_for_task", lambda validate: validate())
+    with pytest.raises(KeyError):
+        service.prepare_gpu_task(
+            job_payload(workflow="i2i", edit_model=model, target_id=a["id"], reference_id="missing")
+        )

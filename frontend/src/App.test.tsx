@@ -1620,42 +1620,47 @@ it("主站提供手机离线视频转MP3的可发现入口", async () => {
   );
 });
 
-it("图片入口聚合生图模型，H3 换头独立选择并隐藏千问加速", async () => {
-  mockApi();
-  const target = { id: "target", name: "target.png", width: 512, height: 512, deleted: false };
-  const reference = { ...target, id: "reference" };
-  localStorage.setItem("studio-selection", JSON.stringify({ target, reference }));
-  render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片生图" }));
-  await userEvent.selectOptions(screen.getByLabelText("生图模型"), "z_image");
-  await userEvent.type(screen.getByLabelText("画面描述"), "雪山上的红狐");
-  await userEvent.click(screen.getByRole("button", { name: "开始生成" }));
-  const generated = vi
-    .mocked(fetch)
-    .mock.calls.find(([url, options]) => String(url) === "/api/jobs" && options?.method === "POST");
-  expect(JSON.parse(String(generated?.[1]?.body))).toMatchObject({
-    workflow: "z_image",
-    target_id: null,
-    reference_id: null,
-  });
-  await userEvent.click(screen.getByRole("button", { name: "图片换头" }));
-  await userEvent.selectOptions(screen.getByLabelText("换头模型"), "h3_image");
-  expect(screen.queryByLabelText(/快速模式/)).not.toBeInTheDocument();
-  await userEvent.click(screen.getByRole("button", { name: "开始换头" }));
-  const submissions = vi
-    .mocked(fetch)
-    .mock.calls.filter(
-      ([url, options]) => String(url) === "/api/jobs" && options?.method === "POST",
-    );
-  expect(JSON.parse(String(submissions.at(-1)?.[1]?.body))).toMatchObject({
-    workflow: "qwen",
-    edit_model: "h3_image",
-    fast: false,
-    prompt: "",
-    target_id: "target",
-    reference_id: "reference",
-  });
-});
+it.each(["h3_image", "moss"])(
+  "图片入口聚合生图模型，%s 换头独立选择并隐藏千问加速",
+  async (model) => {
+    mockApi();
+    const target = { id: "target", name: "target.png", width: 512, height: 512, deleted: false };
+    const reference = { ...target, id: "reference" };
+    localStorage.setItem("studio-selection", JSON.stringify({ target, reference }));
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "图片生图" }));
+    await userEvent.selectOptions(screen.getByLabelText("生图模型"), "z_image");
+    await userEvent.type(screen.getByLabelText("画面描述"), "雪山上的红狐");
+    await userEvent.click(screen.getByRole("button", { name: "开始生成" }));
+    const generated = vi
+      .mocked(fetch)
+      .mock.calls.find(
+        ([url, options]) => String(url) === "/api/jobs" && options?.method === "POST",
+      );
+    expect(JSON.parse(String(generated?.[1]?.body))).toMatchObject({
+      workflow: "z_image",
+      target_id: null,
+      reference_id: null,
+    });
+    await userEvent.click(screen.getByRole("button", { name: "图片换头" }));
+    await userEvent.selectOptions(screen.getByLabelText("换头模型"), model);
+    expect(screen.queryByLabelText(/快速模式/)).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "开始换头" }));
+    const submissions = vi
+      .mocked(fetch)
+      .mock.calls.filter(
+        ([url, options]) => String(url) === "/api/jobs" && options?.method === "POST",
+      );
+    expect(JSON.parse(String(submissions.at(-1)?.[1]?.body))).toMatchObject({
+      workflow: "qwen",
+      edit_model: model,
+      fast: false,
+      prompt: "",
+      target_id: "target",
+      reference_id: "reference",
+    });
+  },
+);
 
 it("三类图片工作流各自保留模型，刷新后恢复生图模型", async () => {
   mockApi();

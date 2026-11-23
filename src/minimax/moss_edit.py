@@ -14,6 +14,8 @@ class MossEdit:
     seed: int = 42
     filename_prefix: str = "image/MOSS_Edit"
     variant: str = "hq"
+    reference: str | None = None
+    reference_size: tuple[int, int] | None = None
 
     @staticmethod
     def _size(width: int, height: int, edge: int) -> tuple[int, int]:
@@ -41,6 +43,17 @@ class MossEdit:
             raise ValueError("seed 必须为 0 至 2^64-1 的整数")
         if self.variant not in {"chinoll", "hq"}:
             raise ValueError("不支持的 MOSS 编辑版本")
+        if self.reference is not None:
+            if not self._path(
+                self.reference.removesuffix(" [output]") if isinstance(self.reference, str) else ""
+            ):
+                raise ValueError("参考图片路径必须是安全相对路径")
+            if (
+                not isinstance(self.reference_size, tuple)
+                or len(self.reference_size) != 2
+                or any(type(side) is not int or side <= 0 for side in self.reference_size)
+            ):
+                raise ValueError("参考图片尺寸必须为正整数宽高")
         hq = self.variant == "hq"
         width, height = self._size(self.width, self.height, 1024)
         ref_width, ref_height = self._size(self.width, self.height, 1024 if hq else 512)
@@ -52,7 +65,7 @@ class MossEdit:
             "edit_format": layout,
             "image_strength": 1.0,
         }
-        return {
+        graph = {
             "1": {
                 "class_type": "UNETLoader",
                 "inputs": {
@@ -132,6 +145,23 @@ class MossEdit:
             },
         }
 
+        if self.reference is not None:
+            rw, rh = self._size(*self.reference_size, 1024 if hq else 512)
+            graph["14"] = {"class_type": "LoadImage", "inputs": {"image": self.reference}}
+            graph["15"] = {
+                "class_type": "ImageScale",
+                "inputs": {
+                    "image": ["14", 0],
+                    "upscale_method": "lanczos",
+                    "width": rw,
+                    "height": rh,
+                    "crop": "disabled",
+                },
+            }
+            for key in ("6", "7"):
+                graph[key]["inputs"]["images.image_1"] = ["15", 0]
+        return graph
+
     def build_ui(self) -> dict:
         graph = self.build()
         widgets = {
@@ -188,6 +218,8 @@ class MossEdit:
             11: (1120, 20),
             12: (1470, 20),
             13: (1810, 20),
+            14: (20, 900),
+            15: (360, 900),
         }
         nodes = {}
         for key, api in graph.items():
@@ -225,7 +257,7 @@ class MossEdit:
                 nodes[key]["inputs"].append({"name": name, "type": output["type"], "link": link})
                 output["links"].append(link)
         return {
-            "last_node_id": 13,
+            "last_node_id": max(int(key) for key in graph),
             "last_link_id": len(links),
             "nodes": list(nodes.values()),
             "links": links,

@@ -1,9 +1,7 @@
 """图片编辑引擎的请求、装配和旧任务兼容契约。"""
 
 import json
-import sys
 from pathlib import Path
-from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -39,7 +37,7 @@ def test_moss_branch_passes_original_size_and_ignores_qwen_speed(monkeypatch, fa
         def build(self):
             return {"fixture": "moss"}
 
-    monkeypatch.setitem(sys.modules, "minimax.moss_edit", SimpleNamespace(MossEdit=FakeMossEdit))
+    monkeypatch.setattr("minimax.image_editor.MossEdit", FakeMossEdit)
     graph = MobileWorkflows(ROOT).build(
         "i2i",
         edit_model="moss",
@@ -54,6 +52,8 @@ def test_moss_branch_passes_original_size_and_ignores_qwen_speed(monkeypatch, fa
     assert arguments == [
         {
             "image": "mobile/input.png [output]",
+            "reference": None,
+            "reference_size": None,
             "prompt": "换成红色上衣",
             "width": 1600,
             "height": 900,
@@ -76,7 +76,7 @@ def test_builder_rejects_invalid_edit_model(edit_model):
         )
 
 
-@pytest.mark.parametrize("workflow", ["moss", "qwen", "i2v", "video_head_swap", "tts"])
+@pytest.mark.parametrize("workflow", ["moss", "i2v", "video_head_swap", "tts"])
 def test_builder_rejects_moss_edit_model_for_other_workflows(workflow):
     with pytest.raises(ValueError, match="图片编辑|图片换头"):
         MobileWorkflows(ROOT).build(workflow, edit_model="moss", prompt="猫", prefix="mobile/out")
