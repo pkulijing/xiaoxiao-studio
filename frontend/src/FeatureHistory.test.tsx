@@ -17,7 +17,15 @@ afterEach(() => {
 });
 
 function mockHistory() {
-  const workflows: Workflow[] = ["moss", "i2i", "tts", "voice_convert", "voice_chat"];
+  const workflows: Workflow[] = [
+    "moss",
+    "h3_image",
+    "z_image",
+    "i2i",
+    "tts",
+    "voice_convert",
+    "voice_chat",
+  ];
   const jobs = workflows.map(
     (workflow): Job => ({
       id: workflow,
@@ -43,8 +51,19 @@ function mockHistory() {
     if (path.pathname === "/api/jobs/active") return Response.json({ jobs: [] });
     if (path.pathname === "/api/jobs") {
       const workflow = path.searchParams.get("workflow");
-      const filtered = jobs.filter((job) => !workflow || job.workflow === workflow);
-      return Response.json({ jobs: filtered, total: filtered.length, page: 1, snapshot: 5 });
+      const filtered = jobs.filter(
+        (job) =>
+          !workflow ||
+          (workflow === "image_generation"
+            ? ["moss", "h3_image", "z_image"].includes(job.workflow)
+            : job.workflow === workflow),
+      );
+      return Response.json({
+        jobs: filtered,
+        total: filtered.length,
+        page: 1,
+        snapshot: jobs.length,
+      });
     }
     if (path.pathname === "/api/files/picture/reuse")
       return Response.json({
@@ -125,11 +144,17 @@ it("开发验收模式显著提示且默认看开发测试", async () => {
 it("各功能只展示自己的历史，全部工作汇总所有功能并清除跨范围勾选", async () => {
   const api = mockHistory();
   render(<App />);
-  expect(await screen.findByText("历史-moss")).toBeVisible();
+  for (const model of ["moss", "h3_image", "z_image"]) {
+    expect(await screen.findByText(`历史-${model}`)).toBeVisible();
+  }
+  expect(screen.queryByText("历史-i2i")).not.toBeInTheDocument();
   expect(screen.queryByText("历史-voice_chat")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("checkbox", { name: "勾选作业 moss" }));
   await userEvent.click(screen.getByRole("button", { name: "语音" }));
   expect(await screen.findByText("历史-tts")).toBeVisible();
+  for (const model of ["moss", "h3_image", "z_image"]) {
+    expect(screen.queryByText(`历史-${model}`)).not.toBeInTheDocument();
+  }
   await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
   expect(await screen.findByText("历史-voice_convert")).toBeVisible();
   expect(screen.queryByText("历史-tts")).not.toBeInTheDocument();
@@ -138,15 +163,15 @@ it("各功能只展示自己的历史，全部工作汇总所有功能并清除�
   expect(screen.queryByText("历史-voice_convert")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "查看全部工作 →" }));
   const all = await screen.findByRole("region", { name: "全部工作" });
-  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(5));
+  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(7));
   expect(screen.queryByRole("button", { name: "开始语音通话" })).not.toBeInTheDocument();
   expect(screen.getByRole("checkbox", { name: "勾选作业 moss" })).not.toBeChecked();
-  expect(screen.getByText("第 1 / 1 页 · 共 5 条")).toBeVisible();
+  expect(screen.getByText("第 1 / 1 页 · 共 7 条")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "语音" }));
   expect(await screen.findByText("历史-voice_chat")).toBeVisible();
   expect(screen.queryByText("历史-moss")).not.toBeInTheDocument();
   const requested = api.mock.calls.map(([url]) => String(url));
-  for (const workflow of ["moss", "tts", "voice_convert", "voice_chat"])
+  for (const workflow of ["image_generation", "tts", "voice_convert", "voice_chat"])
     expect(requested.some((path) => path.includes(`workflow=${workflow}`))).toBe(true);
 });
 
@@ -160,13 +185,14 @@ it("参考资料与创作历史隔离，返回全部工作时保留主站功能"
   });
   render(<App />);
   expect(await screen.findByText("历史-moss")).toBeVisible();
+  expect(screen.getByRole("region", { name: "图片生图的历史工作" })).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "参考资料" }));
   expect(await screen.findByRole("heading", { name: "参考资料" })).toBeVisible();
-  expect(screen.queryByRole("region", { name: "MOSS 生图的历史工作" })).not.toBeInTheDocument();
+  expect(screen.queryByRole("region", { name: "图片生图的历史工作" })).not.toBeInTheDocument();
   expect(screen.queryByRole("button", { name: "优化 Prompt" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "全部工作" }));
   const all = await screen.findByRole("region", { name: "全部工作" });
-  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(5));
+  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(7));
   expect(screen.queryByRole("heading", { name: "参考资料" })).not.toBeInTheDocument();
 });
 
