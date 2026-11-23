@@ -14,6 +14,7 @@ class H3ImageWorkflow:
     reference: str | None = None
     width: int = 1024
     height: int = 1024
+    preserve_input_aspect: bool = True
     seed: int = 42
     filename_prefix: str = "image/H3_Image"
 
@@ -134,6 +135,7 @@ class H3ImageWorkflow:
                     "17": {"class_type": "GetImageSize", "inputs": {"image": ["16", 0]}},
                 }
             )
-            graph["4"]["inputs"].update(width=["17", 0], height=["17", 1])
+            if self.preserve_input_aspect:
+                graph["4"]["inputs"].update(width=["17", 0], height=["17", 1])
             graph["4"]["inputs"]["images.image_1"] = ["16", 0]
         return graph

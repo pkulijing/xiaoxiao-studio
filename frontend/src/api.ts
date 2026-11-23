@@ -70,6 +70,7 @@ export type Job = {
   delete_outputs_pending?: boolean;
   workflow: Workflow;
   edit_model?: EditModel;
+  edit_task?: "edit" | "identity";
   lip_sync_model?: "soulx" | "h3";
   segments?: {
     index: number;

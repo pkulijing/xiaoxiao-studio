@@ -3,6 +3,7 @@ export type JobPayload = {
   id: string;
   workflow: Workflow;
   edit_model?: EditModel;
+  edit_task?: "edit" | "identity";
   seconds?: number;
   prompt: string;
   aspect: string;
@@ -63,6 +64,7 @@ export type ComposerDraft = {
   head_swap_model?: EditModel;
   workflow: Workflow;
   edit_model?: EditModel;
+  edit_task?: "edit" | "identity";
   prompt: string;
   aspect: string;
   seed: string;

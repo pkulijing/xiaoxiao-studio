@@ -46,6 +46,7 @@ class JobRequest(BaseModel):
     conversion_mode: str = "preserve"
     fast: bool = True
     edit_model: Literal["qwen", "moss", "h3_image"] = "qwen"
+    edit_task: Literal["edit", "identity"] = "edit"
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
     segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
     continuity: Literal["tail", "reference"] = "tail"

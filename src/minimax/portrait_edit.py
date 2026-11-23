@@ -110,6 +110,7 @@ class PortraitEdit:
     sampler: str = "euler"
     scheduler: str = "simple"
     reference: str | None = None
+    reference_only: bool = False
     profile: QwenEditProfile = QwenEditProfile()
 
     @classmethod
@@ -238,11 +239,16 @@ class PortraitEdit:
             },
         }
 
-        if not self.profile.resize_input:
+        if self.reference_only or not self.profile.resize_input:
             del g["resize"]
             for key in ("positive", "negative"):
                 g[key]["inputs"]["image1"] = ["load", 0]
             g["latent"]["inputs"]["pixels"] = ["load", 0]
+        if self.reference_only:
+            g["latent"] = {
+                "class_type": "EmptySD3LatentImage",
+                "inputs": {"width": width, "height": height, "batch_size": 1},
+            }
         if self.reference is not None:
             g["reference"] = {"class_type": "LoadImage", "inputs": {"image": self.reference}}
             for key in ("positive", "negative"):

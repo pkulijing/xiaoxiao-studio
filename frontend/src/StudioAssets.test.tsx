@@ -46,7 +46,8 @@ function api() {
 it("图片各类入口都可选择历史图片且只填回发起字段", async () => {
   api();
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   for (const field of ["底图", "身份参考"]) {
     const buttons = screen.getAllByRole("button", { name: /从资产库选择/ });
     await userEvent.click(buttons[field === "底图" ? 0 : 1]);
@@ -59,6 +60,8 @@ it("图片各类入口都可选择历史图片且只填回发起字段", async (
     if (workflow === "图生视频")
       await userEvent.click(screen.getByRole("button", { name: "视频" }));
     await userEvent.click(screen.getByRole("button", { name: workflow }));
+    if (workflow === "图片编辑")
+      await userEvent.click(screen.getByRole("button", { name: "自定义编辑" }));
     await userEvent.click(
       screen.getByRole("button", {
         name: workflow === "图片编辑" ? "从资产库选择输入图片" : /从资产库选择/,

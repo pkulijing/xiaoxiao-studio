@@ -600,7 +600,8 @@ it("上传选图刷新后恢复，移除只清空选择，历史上传在资产�
     throw new Error("缺少 mock");
   });
   const first = render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   await userEvent.upload(
     screen.getByLabelText(/底图/, { selector: "input" }),
     new File(["jpg"], "phone.jpg", { type: "image/jpeg" }),
@@ -722,7 +723,8 @@ it("登录成功后显示工作流，缺少双图不能提交换头", async () =
   render(<App />);
   await userEvent.type(await screen.findByLabelText("访问口令"), "password");
   await userEvent.click(screen.getByRole("button", { name: "进入画室" }));
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   await waitFor(() => expect(screen.getByRole("button", { name: "开始换头" })).toBeDisabled());
   expect(screen.getByText(/HEIC/)).toBeInTheDocument();
 });
@@ -782,10 +784,12 @@ it.each(["", "雨后山间的小木屋"])(
     render(<App />);
     await screen.findByRole("button", { name: "开始生成" });
     if (prompt) await userEvent.type(screen.getByLabelText("画面描述"), prompt);
-    await userEvent.click(screen.getByRole("button", { name: "图片换头" }));
+    await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+    await userEvent.click(screen.getByRole("button", { name: "换头" }));
     await userEvent.click(screen.getByRole("button", { name: "图片生图" }));
     expect(screen.getByLabelText("画面描述")).toHaveValue(prompt);
-    await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+    await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+    await userEvent.click(await screen.findByRole("button", { name: "换头" }));
     await userEvent.upload(
       screen.getByLabelText(/底图/, { selector: "input" }),
       new File(["jpg"], "phone.jpg", { type: "image/jpeg" }),
@@ -822,7 +826,8 @@ it.each(["image/jpeg", "image/png", "image/webp"])(
       throw new Error("缺少 mock");
     });
     render(<App />);
-    await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+    await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+    await userEvent.click(await screen.findByRole("button", { name: "换头" }));
     await userEvent.upload(
       screen.getByLabelText(/底图/, { selector: "input" }),
       new File(["photo"], "1000070541", { type }),
@@ -845,7 +850,8 @@ it("长文件名使用短名提交，不读取安卓相册 File.size", async () 
     throw new Error("缺少 mock");
   });
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   const file = new File(["photo"], `${"照片".repeat(5000)}.jpg`, { type: "image/jpeg" });
   const size = vi.spyOn(file, "size", "get").mockImplementation(() => {
     throw new Error("不应读取相册临时文件的 size");
@@ -876,7 +882,8 @@ it("替换图片时在选图处显示上传状态，失败后保留旧图并展�
     throw new Error("缺少 mock");
   });
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   const input = screen.getByLabelText(/底图/, { selector: "input" });
   await userEvent.upload(input, new File(["a"], "a.jpg", { type: "image/jpeg" }));
   await screen.findByAltText("底图");
@@ -901,7 +908,8 @@ it("慢上传不设置60秒取消，展示真实进度和服务器处理，支�
     throw new Error("缺少 mock");
   });
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   const input = screen.getByLabelText(/底图/, { selector: "input" });
   await userEvent.upload(input, new File(["a"], "a.jpg", { type: "image/jpeg" }));
   expect(timer.mock.calls.some(([, delay]) => delay === 60_000)).toBe(false);
@@ -927,7 +935,8 @@ it("慢上传不设置60秒取消，展示真实进度和服务器处理，支�
 it("HEIC 明确报错且不向电脑上传", async () => {
   const api = mockApi();
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   const user = userEvent.setup({ applyAccept: false });
   await user.upload(
     screen.getByLabelText(/底图/, { selector: "input" }),
@@ -1046,6 +1055,7 @@ it("图片编辑可选择 MOSS 质量档，隐藏千问加速并提交引擎及�
   );
   render(<App />);
   await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(screen.getByRole("button", { name: "自定义编辑" }));
   expect(screen.getByLabelText("编辑模型")).toHaveValue("qwen");
   await userEvent.click(screen.getByText("高级设置"));
   expect(screen.getByLabelText(/快速模式/)).toBeChecked();
@@ -1331,12 +1341,13 @@ it("视频表单刷新恢复类型、图片、提示词与时长", async () => {
 });
 
 it.each([
-  ["图片换头", 20],
+  ["换头", 20],
   ["图片编辑", 40],
 ] as const)("%s 说明实际慢档步数为%d步", async (name, steps) => {
   mockApi();
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  if (name === "换头") await userEvent.click(screen.getByRole("button", { name }));
   await userEvent.click(screen.getByText("高级设置"));
   expect(
     screen.getByLabelText(`快速模式 · Lightning 4 步（关闭后为 ${steps} 步慢档）`),
@@ -1600,7 +1611,8 @@ it("离开上传页面会中止请求，迟到响应不写入素材", async () =
     throw new Error("缺少 mock");
   });
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(await screen.findByRole("button", { name: "换头" }));
   await userEvent.upload(
     screen.getByLabelText(/底图/, { selector: "input" }),
     new File(["a"], "a.jpg", { type: "image/jpeg" }),
@@ -1642,7 +1654,8 @@ it.each(["h3_image", "moss"])(
       target_id: null,
       reference_id: null,
     });
-    await userEvent.click(screen.getByRole("button", { name: "图片换头" }));
+    await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+    await userEvent.click(screen.getByRole("button", { name: "换头" }));
     await userEvent.selectOptions(screen.getByLabelText("换头模型"), model);
     expect(screen.queryByLabelText(/快速模式/)).not.toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "开始换头" }));
@@ -1680,7 +1693,8 @@ it("三类图片工作流各自保留模型，刷新后恢复生图模型", asyn
   );
   const view = render(<App />);
   expect(await screen.findByLabelText("编辑模型")).toHaveValue("moss");
-  await userEvent.click(screen.getByRole("button", { name: "图片换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(screen.getByRole("button", { name: "换头" }));
   expect(screen.getByLabelText("换头模型")).toHaveValue("h3_image");
   await userEvent.click(screen.getByRole("button", { name: "图片生图" }));
   expect(screen.getByLabelText("生图模型")).toHaveValue("z_image");
@@ -1690,3 +1704,111 @@ it("三类图片工作流各自保留模型，刷新后恢复生图模型", asyn
   await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
   expect(screen.getByLabelText("编辑模型")).toHaveValue("moss");
 });
+
+it("人物身份参考提交独立画幅且不携带隐藏的第二张参考图，并恢复草稿", async () => {
+  const api = mockApi();
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "person", name: "person.png", width: 512, height: 768, deleted: false },
+      reference: { id: "old-reference", name: "old.png", width: 512, height: 768, deleted: false },
+    }),
+  );
+  const view = render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(screen.getByRole("button", { name: "人脸参考" }));
+  expect(screen.getByLabelText("人物照片")).toBeInTheDocument();
+  expect(screen.queryByLabelText("参考图片（可选）")).not.toBeInTheDocument();
+  await userEvent.selectOptions(screen.getByLabelText("新画面比例"), "landscape");
+  await userEvent.type(screen.getByLabelText("新画面描述"), "A person in a cafe");
+  await userEvent.click(screen.getByRole("button", { name: "开始编辑" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    workflow: "i2i",
+    edit_task: "identity",
+    target_id: "person",
+    reference_id: null,
+    aspect: "landscape",
+    prompt: "A person in a cafe",
+  });
+  view.unmount();
+  render(<App />);
+  expect(await screen.findByRole("button", { name: "人脸参考" })).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+  expect(screen.getByLabelText("新画面比例")).toHaveValue("landscape");
+});
+
+it("人脸参考历史可恢复人物照片、模型、场景与画幅", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (String(url).startsWith("/api/jobs?") || url === "/api/jobs")
+      return historyResponse({
+        jobs: [
+          {
+            id: "identity-history",
+            workflow: "i2i",
+            edit_task: "identity",
+            edit_model: "moss",
+            prompt: "An astronaut on Mars",
+            aspect: "landscape",
+            seed: 73,
+            fast: false,
+            status: "completed",
+            error: null,
+            created_at: "2026-11-23",
+            inputs: [{ id: "person", name: "person.png", width: 512, height: 768, deleted: false }],
+            outputs: [],
+          },
+        ],
+      });
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "全部工作" }));
+  await userEvent.click(await screen.findByRole("button", { name: "复用人脸参考参数" }));
+  expect(screen.getByRole("button", { name: "人脸参考" })).toHaveAttribute("aria-pressed", "true");
+  expect(screen.getByLabelText("新画面描述")).toHaveValue("An astronaut on Mars");
+  expect(screen.getByLabelText("编辑模型")).toHaveValue("moss");
+  expect(screen.getByLabelText("新画面比例")).toHaveValue("landscape");
+  expect(screen.getByRole("img", { name: "人物照片" })).toHaveAttribute("src", "/api/files/person");
+});
+
+it.each(["qwen", "i2i"] as const)(
+  "双图旧历史 %s 不提供按数组顺序恢复角色的参数复用",
+  async (workflow) => {
+    const api = mockApi();
+    const fallback = api.getMockImplementation();
+    api.mockImplementation(async (url, options) => {
+      if (String(url).startsWith("/api/jobs?") || url === "/api/jobs")
+        return historyResponse({
+          jobs: [
+            {
+              id: "legacy-two-images",
+              workflow,
+              prompt: "legacy images",
+              seed: 1,
+              status: "completed",
+              error: null,
+              created_at: "2026-11-23",
+              inputs: [
+                { id: "reference-first", name: "ref.png", width: 512, height: 768, deleted: false },
+                { id: "target-second", name: "base.png", width: 512, height: 768, deleted: false },
+              ],
+              outputs: [],
+            },
+          ],
+        });
+      return fallback?.(url, options) as Promise<Response>;
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "全部工作" }));
+    await screen.findByText("legacy images");
+    expect(screen.queryByRole("button", { name: /复用.*参数/ })).not.toBeInTheDocument();
+  },
+);

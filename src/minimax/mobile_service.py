@@ -800,6 +800,13 @@ class MobileService:
             music_options = MusicWorkflow.options(payload)
         if payload.get("workflow") == "avatar_chat":
             return self.avatar_chat.start(payload)
+        edit_task = payload.get("edit_task", "edit")
+        self.workflows.validate_edit_task(
+            payload.get("workflow"),
+            edit_task,
+            payload.get("prompt", ""),
+            payload.get("reference_id"),
+        )
         edit_model = payload.get("edit_model", "qwen")
         self.workflows.validate_edit_model(payload.get("workflow"), edit_model)
         if payload.get("workflow") == "live_avatar":
@@ -964,6 +971,7 @@ class MobileService:
                     reference=paths.get("reference_id"),
                     fast=payload.get("fast", True),
                     edit_model=edit_model,
+                    edit_task=edit_task,
                     seconds=payload.get("seconds", 5),
                     target_size=target_size,
                     reference_size=reference_size,
@@ -989,6 +997,8 @@ class MobileService:
             }
             if workflow in {"i2i", "qwen"}:
                 job["edit_model"] = edit_model
+                if workflow == "i2i":
+                    job["edit_task"] = edit_task
                 if edit_model in {"moss", "h3_image"}:
                     job["fast"] = False
             if workflow == "h3_image":

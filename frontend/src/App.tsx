@@ -136,6 +136,7 @@ function Studio() {
       ? draft.workflow
       : (draft?.generation_model ?? "moss"),
   );
+  const [editTask, setEditTask] = useState<"edit" | "identity">(draft?.edit_task ?? "edit");
   const [headSwapModel, setHeadSwapModel] = useState<EditModel>(draft?.head_swap_model ?? "qwen");
   const isGeneration = generationWorkflows.has(workflow);
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
@@ -371,6 +372,7 @@ function Studio() {
         fast,
         seconds,
         edit_model: editModel,
+        edit_task: editTask,
         generation_model: generationModel,
         head_swap_model: headSwapModel,
       }),
@@ -384,6 +386,7 @@ function Studio() {
     fast,
     seconds,
     editModel,
+    editTask,
     generationModel,
     headSwapModel,
   ]);
@@ -834,7 +837,11 @@ function Studio() {
                     job.workflow !== "voice_chat"
                   )
                     setWorkflow(job.workflow);
-                  if (job.workflow === "i2i") setEditModel(job.edit_model ?? "qwen");
+                  if (job.workflow === "i2i") {
+                    setEditModel(job.edit_model ?? "qwen");
+                    setEditTask(job.edit_task ?? "edit");
+                    setAspect(job.aspect ?? "portrait");
+                  }
                   if (job.workflow === "qwen") setHeadSwapModel(job.edit_model ?? "qwen");
                   if (
                     job.workflow === "moss" ||
@@ -989,22 +996,66 @@ function Studio() {
                         "live_avatar",
                         "avatar_chat",
                       ]
-                    : ["moss", "i2i", "qwen"]) as Workflow[]
+                    : ["moss", "i2i"]) as Workflow[]
                 ).map((kind) => (
                   <button
                     key={kind}
                     type="button"
-                    aria-pressed={kind === "moss" ? isGeneration : workflow === kind}
+                    aria-pressed={
+                      kind === "moss"
+                        ? isGeneration
+                        : kind === "i2i"
+                          ? workflow === "i2i" || workflow === "qwen"
+                          : workflow === kind
+                    }
                     disabled={busy || Boolean(uploading)}
                     onClick={() => {
                       setLinkedJob(null);
-                      setWorkflow(kind === "moss" ? generationModel : kind);
+                      setWorkflow(
+                        kind === "moss"
+                          ? generationModel
+                          : kind === "i2i" && workflow === "qwen"
+                            ? "qwen"
+                            : kind,
+                      );
                     }}
                   >
                     {kind === "moss" ? "图片生图" : workflowNames[kind]}
                   </button>
                 ))}
               </div>
+              {domain === "image" && (workflow === "i2i" || workflow === "qwen") && (
+                <nav className="tabs edit-task-tabs" aria-label="图片编辑任务">
+                  {(
+                    [
+                      ["head_swap", "换头"],
+                      ["identity", "人脸参考"],
+                      ["edit", "自定义编辑"],
+                    ] as const
+                  ).map(([task, label]) => (
+                    <button
+                      key={task}
+                      type="button"
+                      aria-pressed={
+                        task === "head_swap"
+                          ? workflow === "qwen"
+                          : workflow === "i2i" && editTask === task
+                      }
+                      disabled={busy || Boolean(uploading)}
+                      onClick={() => {
+                        setLinkedJob(null);
+                        if (task === "head_swap") setWorkflow("qwen");
+                        else {
+                          setWorkflow("i2i");
+                          setEditTask(task);
+                        }
+                      }}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </nav>
+              )}
               {workflow === "avatar_chat" ? (
                 <ChatComposer
                   csrf={csrf}
@@ -1118,7 +1169,7 @@ function Studio() {
                           reference_id:
                             workflow === "qwen" ||
                             workflow === "video_head_swap" ||
-                            workflow === "i2i"
+                            (workflow === "i2i" && editTask === "edit")
                               ? (reference?.id ?? null)
                               : null,
                           fast:
@@ -1128,6 +1179,7 @@ function Studio() {
                             (workflow === "qwen" && headSwapModel !== "qwen")
                               ? false
                               : fast,
+                          ...(workflow === "i2i" ? { edit_task: editTask } : {}),
                           ...(workflow === "i2i" && editModel !== "qwen"
                             ? { edit_model: editModel }
                             : workflow === "qwen" && headSwapModel !== "qwen"
@@ -1255,11 +1307,30 @@ function Studio() {
                     <>
                       <p className="workflow-note">
                         {workflow === "i2i"
-                          ? "用文字编辑图片，生成式编辑可能改变原图细节。"
+                          ? editTask === "identity"
+                            ? "参考人物身份，重新生成你描述的画面。"
+                            : "用文字编辑图片，生成式编辑可能改变原图细节。"
                           : "让图片动起来，描述动作、镜头和声音。视频包含原生音轨。"}
                       </p>
                       {workflow === "i2i" && (
                         <>
+                          {editTask === "identity" && (
+                            <>
+                              <p className="hint">
+                                照片只提供人物身份，服装、动作和场景由描述决定。建议使用清晰的单人照片；相似度需逐张确认。
+                              </p>
+                              <label htmlFor="identity-aspect">新画面比例</label>
+                              <select
+                                id="identity-aspect"
+                                value={aspect}
+                                onChange={(event) => setAspect(event.target.value)}
+                              >
+                                <option value="portrait">竖图 3:4</option>
+                                <option value="landscape">横图 16:9</option>
+                                <option value="square">方图 1:1</option>
+                              </select>
+                            </>
+                          )}
                           <label htmlFor="edit-model">编辑模型</label>
                           <select
                             id="edit-model"
@@ -1281,11 +1352,16 @@ function Studio() {
                       )}
                       {imageInput(
                         "target",
-                        "输入图片",
-                        workflow === "i2v" ? "视频的第一帧" : "需要编辑的图片",
+                        workflow === "i2i" && editTask === "identity" ? "人物照片" : "输入图片",
+                        workflow === "i2v"
+                          ? "视频的第一帧"
+                          : editTask === "identity"
+                            ? "提供面部身份，重新生成画面"
+                            : "需要编辑的图片",
                         target,
                       )}
                       {workflow === "i2i" &&
+                        editTask === "edit" &&
                         imageInput(
                           "reference",
                           "参考图片（可选）",
@@ -1297,10 +1373,16 @@ function Studio() {
                         1024。
                         {workflow === "i2v"
                           ? "视频尺寸对齐可能轻微改变比例。"
-                          : "生成画幅遵循输入图片比例。"}
+                          : editTask === "identity"
+                            ? "生成画幅遵循新画面比例。"
+                            : "生成画幅遵循输入图片比例。"}
                       </p>
                       <label htmlFor="prompt">
-                        {workflow === "i2i" ? "编辑指令" : "动作、镜头与声音描述"}
+                        {workflow === "i2i"
+                          ? editTask === "identity"
+                            ? "新画面描述"
+                            : "编辑指令"
+                          : "动作、镜头与声音描述"}
                       </label>
                       <textarea
                         id="prompt"
@@ -1310,7 +1392,9 @@ function Studio() {
                         onChange={(e) => setPrompt(e.target.value)}
                         placeholder={
                           workflow === "i2i"
-                            ? "例如：把背景改成雨后的山林，保留人物动作…"
+                            ? editTask === "identity"
+                              ? "例如：人物穿米白色针织衫，坐在窗边咖啡馆，半身构图，完整头部入镜，自然微笑，柔和侧光。"
+                              : "例如：把背景改成雨后的山林，保留人物动作…"
                             : "例如：镜头缓慢推进，树叶随风摆动，传来鸟鸣…"
                         }
                       />
@@ -1333,7 +1417,8 @@ function Studio() {
                       {workflow === "i2i" && (
                         <PromptOptimizer
                           id="prompt"
-                          label="编辑指令"
+                          label={editTask === "identity" ? "新画面描述" : "编辑指令"}
+                          contextKey={editTask}
                           value={prompt}
                           onChange={setPrompt}
                           task="edit"
@@ -1342,7 +1427,11 @@ function Studio() {
                           disabled={
                             busy || Boolean(uploading) || Boolean(pendingSubmission) || !target
                           }
-                          images={target ? [target, ...(reference ? [reference] : [])] : []}
+                          images={
+                            target
+                              ? [target, ...(editTask === "edit" && reference ? [reference] : [])]
+                              : []
+                          }
                         />
                       )}
                       {workflow === "i2v" && (
@@ -1582,7 +1671,7 @@ function Studio() {
                       <span>
                         {workflowNames[job.workflow]}
                         {["i2i", "qwen"].includes(job.workflow)
-                          ? ` · ${editModelNames[job.edit_model ?? "qwen"]}`
+                          ? ` · ${editModelNames[job.edit_model ?? "qwen"]}${job.edit_task === "identity" ? " · 人物身份参考" : ""}`
                           : ""}
                         {job.workflow === "lip_sync"
                           ? ` · ${job.lip_sync_model === "h3" ? "MiniMax H3" : "SoulX Pro"}`
@@ -1884,6 +1973,30 @@ function Studio() {
                           复用音乐参数
                         </button>
                       </>
+                    )}
+                    {job.workflow === "i2i" && job.edit_task === "identity" && (
+                      <button
+                        type="button"
+                        className="quiet"
+                        disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                        onClick={() => {
+                          setWorkflow(job.workflow);
+                          setEditTask(job.edit_task ?? "edit");
+                          setEditModel(job.edit_model ?? "qwen");
+                          setPrompt(job.prompt);
+                          setAspect(job.aspect ?? "portrait");
+                          setSeed(String(job.seed));
+                          setFast(job.fast ?? true);
+                          setTarget(job.inputs[0] && !job.inputs[0].deleted ? job.inputs[0] : null);
+                          setReference(null);
+                          setDomain("image");
+                          setView("studio");
+                          setLinkedJob(null);
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        复用人脸参考参数
+                      </button>
                     )}
                     {job.error && <p className="error-text">{job.error}</p>}
                     <div className="job-meta">

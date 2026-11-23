@@ -31,6 +31,7 @@ class MobileWorkflows:
         reference: str | None = None,
         fast: bool = True,
         edit_model: str = "qwen",
+        edit_task: str = "edit",
         seconds: int = 5,
         target_size: tuple[int, int] | None = None,
         reference_size: tuple[int, int] | None = None,
@@ -52,6 +53,7 @@ class MobileWorkflows:
         prefix: str,
     ) -> dict:
         self.validate_edit_model(workflow, edit_model)
+        self.validate_edit_task(workflow, edit_task, prompt, reference)
         if workflow == "music":
             from minimax.music_workflow import MusicWorkflow
 
@@ -197,7 +199,9 @@ class MobileWorkflows:
                     image=target,
                     reference=reference,
                     prompt=prompt,
-                    target_size=target_size,
+                    target_size=self.ASPECTS[aspect] if edit_task == "identity" else target_size,
+                    task=edit_task,
+                    input_size=target_size,
                     reference_size=reference_size,
                     seed=seed,
                     fast=fast,
@@ -219,6 +223,18 @@ class MobileWorkflows:
             prefix=prefix,
             task="head_swap",
         )
+
+    @staticmethod
+    def validate_edit_task(workflow, edit_task, prompt, reference):
+        if edit_task not in {"edit", "identity"}:
+            raise ValueError("不支持的图片编辑任务")
+        if edit_task == "identity" and (
+            workflow != "i2i"
+            or reference is not None
+            or not isinstance(prompt, str)
+            or not prompt.strip()
+        ):
+            raise ValueError("身份参考仅支持图片编辑，需要单张人像和新画面描述")
 
     @staticmethod
     def validate_edit_model(workflow: str, edit_model: str) -> None:

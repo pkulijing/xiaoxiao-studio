@@ -16,6 +16,7 @@ class MossEdit:
     variant: str = "hq"
     reference: str | None = None
     reference_size: tuple[int, int] | None = None
+    input_size: tuple[int, int] | None = None
 
     @staticmethod
     def _size(width: int, height: int, edge: int) -> tuple[int, int]:
@@ -54,9 +55,17 @@ class MossEdit:
                 or any(type(side) is not int or side <= 0 for side in self.reference_size)
             ):
                 raise ValueError("参考图片尺寸必须为正整数宽高")
+        if self.input_size is not None and (
+            not isinstance(self.input_size, tuple)
+            or len(self.input_size) != 2
+            or any(type(side) is not int or side <= 0 for side in self.input_size)
+        ):
+            raise ValueError("输入图片尺寸必须为正整数宽高")
         hq = self.variant == "hq"
         width, height = self._size(self.width, self.height, 1024)
-        ref_width, ref_height = self._size(self.width, self.height, 1024 if hq else 512)
+        ref_width, ref_height = self._size(
+            *(self.input_size or (self.width, self.height)), 1024 if hq else 512
+        )
         layout = "ai-toolkit" if hq else "Moss-Image-Edit"
         conditioning = {
             "clip": ["2", 0],

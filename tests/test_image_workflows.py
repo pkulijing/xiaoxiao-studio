@@ -132,3 +132,95 @@ def test_optional_edit_reference_is_validated_before_yielding_gpu(setup, monkeyp
         service.prepare_gpu_task(
             job_payload(workflow="i2i", edit_model=model, target_id=a["id"], reference_id="missing")
         )
+
+
+@pytest.mark.parametrize("model", ["qwen", "moss", "h3_image"])
+def test_identity_scene_http_submission_and_recovery(setup, model):
+    from fastapi.testclient import TestClient
+
+    from minimax.mobile_app import create_app
+
+    config, fake, _ = setup
+    with TestClient(create_app(config, fake, poll=False)) as client:
+        token = client.post("/api/login", json={"password": "test-password"}).json()["csrf_token"]
+        headers = {"X-CSRF-Token": token, "X-MiniMax-Origin": "development"}
+        photo = client.post(
+            "/api/files", files={"file": ("person.png", image_bytes((512, 768)))}, headers=headers
+        ).json()
+        response = client.post(
+            "/api/jobs",
+            json=job_payload(
+                workflow="i2i",
+                edit_model=model,
+                edit_task="identity",
+                aspect="landscape",
+                target_id=photo["id"],
+                prompt="A person in a snowy forest.",
+            ),
+            headers=headers,
+        )
+        assert response.status_code == 200, response.text
+        job = response.json()
+        assert job["edit_task"] == "identity"
+        assert job["origin"] == "development"
+        graph = fake.sent[-1]["prompt"]
+        prompt_nodes = [n["inputs"].get("prompt", "") for n in graph.values()]
+        assert any("facial identity" in text and "snowy forest" in text for text in prompt_nodes)
+        assert not any("BFS" in str(n) for n in graph.values())
+        dimensions = [
+            n["inputs"]
+            for n in graph.values()
+            if "width" in n["inputs"]
+            and isinstance(n["inputs"].get("width"), int)
+            and isinstance(n["inputs"].get("height"), int)
+        ]
+        assert any(n["width"] / n["height"] > 1.7 for n in dimensions)
+        assert client.get("/api/jobs/" + job["id"]).json()["edit_task"] == "identity"
+
+
+@pytest.mark.parametrize(
+    "changes",
+    [
+        {"prompt": " "},
+        {"reference_id": "unexpected"},
+        {"workflow": "moss"},
+        {"edit_task": "unknown"},
+    ],
+)
+def test_identity_scene_rejects_invalid_requests_before_gpu(setup, monkeypatch, changes):
+    _, fake, service = setup
+    photo = service.upload(image_bytes(), "person.png")
+    yielded = []
+    monkeypatch.setattr(service, "prepare_gpu_task", lambda payload: yielded.append(payload))
+    with pytest.raises(ValueError):
+        service.submit(
+            job_payload(workflow="i2i", target_id=photo["id"], edit_task="identity") | changes
+        )
+    assert not yielded
+    assert not fake.sent
+
+
+@pytest.mark.parametrize("model", ["qwen", "moss"])
+def test_identity_preserves_reference_geometry_when_canvas_changes(model):
+    from pathlib import Path
+
+    from minimax.mobile_workflows import MobileWorkflows
+
+    graph = MobileWorkflows(Path(__file__).resolve().parents[1]).build(
+        "i2i",
+        edit_model=model,
+        edit_task="identity",
+        prompt="A person in a cafe",
+        target="person.png",
+        target_size=(512, 768),
+        aspect="landscape",
+        prefix="test/result",
+    )
+    if model == "qwen":
+        assert graph["positive"]["inputs"]["image1"] == ["load", 0]
+        assert graph["latent"]["class_type"] == "EmptySD3LatentImage"
+        assert graph["latent"]["inputs"]["width"] > graph["latent"]["inputs"]["height"]
+    else:
+        assert graph["5"]["inputs"]["width"] == 512
+        assert graph["5"]["inputs"]["height"] == 768
+        assert graph["10"]["inputs"]["width"] > graph["10"]["inputs"]["height"]
