@@ -60,6 +60,7 @@ class ResultNames:
         label = {
             "moss": "MOSS生图",
             "h3_image": "H3生图",
+            "z_image": "Z-Image生图",
             "qwen": "千问换头",
             "i2v": "H3图生视频",
             "video_head_swap": "H3换头",
@@ -75,6 +76,8 @@ class ResultNames:
                 "yue2": "YuE2音乐",
                 "heartmula3": "HeartMuLa音乐",
             }.get(job.get("music_engine", "ace"), "音乐")
+        if workflow == "qwen" and job.get("edit_model") == "h3_image":
+            label = "H3图片换头"
         if workflow == "i2i":
             label = {"moss": "MOSS编辑", "h3_image": "H3编辑", "qwen": "千问编辑"}.get(
                 job.get("edit_model", "qwen"), "图片编辑"

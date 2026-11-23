@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ApiError, type Job, type OriginFilter, request, type Workflow } from "./api";
+import { ApiError, type HistoryWorkflow, type Job, type OriginFilter, request } from "./api";
 
 const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
 type HistoryPage = { jobs: Job[]; total: number; page: number; snapshot: number };
@@ -10,7 +10,7 @@ export function useStudioJobs(
   onConfirmed: (id: string) => void,
   onFilesChanged: () => void,
   historyEnabled: boolean,
-  workflow: Workflow | null = null,
+  workflow: HistoryWorkflow | null = null,
   origin: OriginFilter = "user",
 ) {
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -18,7 +18,9 @@ export function useStudioJobs(
   const [paging, setPaging] = useState({ scope, page: 1 });
   const page = paging.scope === scope ? paging.page : 1;
   const setPage = useCallback((page: number) => setPaging({ scope, page }), [scope]);
-  const [loadedWorkflow, setLoadedWorkflow] = useState<Workflow | null | undefined>(undefined);
+  const [loadedWorkflow, setLoadedWorkflow] = useState<HistoryWorkflow | null | undefined>(
+    undefined,
+  );
   const [total, setTotal] = useState(0);
   const [revision, setRevision] = useState(0);
   const [loading, setLoading] = useState(false);
@@ -239,7 +241,10 @@ export function useStudioJobs(
           if (hidden.current.has(job.id) || job.hidden) continue;
           if (
             !updates.current.has(job.id) &&
-            (!currentWorkflow.current || currentWorkflow.current === job.workflow)
+            (!currentWorkflow.current ||
+              currentWorkflow.current === job.workflow ||
+              (currentWorkflow.current === "image_generation" &&
+                ["moss", "h3_image", "z_image"].includes(job.workflow)))
           )
             setHasNew(true);
           updateJob(job);

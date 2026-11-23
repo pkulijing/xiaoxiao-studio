@@ -84,7 +84,7 @@ class MobileWorkflows:
                 seed=seed,
                 prefix=prefix,
             )
-        if workflow not in {"moss", "h3_image", "qwen", "i2i", "i2v", "video_head_swap"}:
+        if workflow not in {"moss", "h3_image", "z_image", "qwen", "i2i", "i2v", "video_head_swap"}:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
             raise ValueError("请选择方图、横图或竖图")
@@ -107,6 +107,61 @@ class MobileWorkflows:
                 seed=seed,
                 filename_prefix=prefix,
             ).build()
+        if workflow == "z_image":
+            if not prompt.strip():
+                raise ValueError("请填写画面描述")
+            width, height = self.ASPECTS[aspect]
+            return {
+                "1": {
+                    "class_type": "UNETLoader",
+                    "inputs": {
+                        "unet_name": "z_image_turbo_int8_convrot.safetensors",
+                        "weight_dtype": "default",
+                    },
+                },
+                "2": {
+                    "class_type": "CLIPLoader",
+                    "inputs": {
+                        "clip_name": "qwen_3_4b_fp8_mixed.safetensors",
+                        "type": "lumina2",
+                        "device": "default",
+                    },
+                },
+                "3": {"class_type": "VAELoader", "inputs": {"vae_name": "ae.safetensors"}},
+                "4": {
+                    "class_type": "CLIPTextEncode",
+                    "inputs": {"clip": ["2", 0], "text": prompt.strip()},
+                },
+                "5": {"class_type": "ConditioningZeroOut", "inputs": {"conditioning": ["4", 0]}},
+                "latent": {
+                    "class_type": "EmptySD3LatentImage",
+                    "inputs": {"width": width, "height": height, "batch_size": 1},
+                },
+                "sampling": {
+                    "class_type": "ModelSamplingAuraFlow",
+                    "inputs": {"model": ["1", 0], "shift": 3.0},
+                },
+                "6": {
+                    "class_type": "KSampler",
+                    "inputs": {
+                        "model": ["sampling", 0],
+                        "positive": ["4", 0],
+                        "negative": ["5", 0],
+                        "latent_image": ["latent", 0],
+                        "seed": seed,
+                        "steps": 8,
+                        "cfg": 1.0,
+                        "sampler_name": "res_multistep",
+                        "scheduler": "simple",
+                        "denoise": 1.0,
+                    },
+                },
+                "7": {"class_type": "VAEDecode", "inputs": {"samples": ["6", 0], "vae": ["3", 0]}},
+                "8": {
+                    "class_type": "SaveImage",
+                    "inputs": {"images": ["7", 0], "filename_prefix": prefix},
+                },
+            }
         if workflow == "moss":
             if not prompt.strip():
                 raise ValueError("请填写画面描述")
@@ -173,13 +228,32 @@ class MobileWorkflows:
                 raise ValueError("视频时长必须为 2 至 8 秒的整数")
             return self._i2v(prompt.strip(), seed, target, target_size, seconds, prefix)
         self._validate_image_path(reference)
+        if edit_model == "h3_image":
+            from minimax.h3_image_workflow import H3ImageWorkflow
+
+            return H3ImageWorkflow(
+                self.repo_root,
+                image=target,
+                reference=reference,
+                prompt=(
+                    "Replace the entire head of the person in Picture 1 with the identity from "
+                    "Picture 2, including face, hair and head shape. Preserve the body, pose, "
+                    "clothing, background, lighting and composition of Picture 1. Match the "
+                    "head angle, scale and skin tone naturally. Do not copy the pose, clothing "
+                    "or background from Picture 2. Output one coherent image without duplicates."
+                ),
+                seed=seed,
+                filename_prefix=prefix,
+            ).build()
         return self._qwen(prompt.strip(), seed, target, reference, fast, prefix)
 
     @staticmethod
     def validate_edit_model(workflow: str, edit_model: str) -> None:
         if not isinstance(edit_model, str) or edit_model not in {"qwen", "moss", "h3_image"}:
             raise ValueError("编辑模型必须选择千问、MOSS 或 H3-Image")
-        if workflow != "i2i" and edit_model != "qwen":
+        if workflow == "qwen" and edit_model == "moss":
+            raise ValueError("图片换头支持千问或 H3-Image")
+        if workflow not in {"i2i", "qwen"} and edit_model != "qwen":
             raise ValueError("仅图片编辑支持选择编辑模型")
 
     @classmethod

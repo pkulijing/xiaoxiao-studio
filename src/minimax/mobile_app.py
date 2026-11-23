@@ -352,7 +352,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         workflow: str | None = Query(None, min_length=1, max_length=32),
         origin: Literal["user", "development", "all"] = "user",
     ):
-        if workflow is not None and workflow not in service.WORKFLOWS:
+        if workflow is not None and workflow not in service.WORKFLOWS | {"image_generation"}:
             raise HTTPException(status_code=422, detail="不支持的任务类型")
         result = service.jobs_page(page, page_size, snapshot, workflow=workflow, origin=origin)
         result["jobs"] = [public_job(job) for job in result["jobs"]]

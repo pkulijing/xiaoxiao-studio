@@ -47,7 +47,7 @@ class OptimizationRequest(BaseModel):
 # 模型 ID 与现有工作流对齐，字段上限取实际提交契约。
 PROFILES = {
     "image": (
-        {"moss", "h3_image"},
+        {"moss", "h3_image", "z_image"},
         8000,
         0,
         0,

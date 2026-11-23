@@ -8,6 +8,7 @@ export function submissionOrigin(): Origin {
 export type Workflow =
   | "moss"
   | "h3_image"
+  | "z_image"
   | "qwen"
   | "i2i"
   | "i2v"
@@ -20,6 +21,7 @@ export type Workflow =
   | "tts"
   | "music"
   | "voice_convert";
+export type HistoryWorkflow = Workflow | "image_generation";
 export type EditModel = "qwen" | "moss" | "h3_image";
 export type MusicEngine = "ace" | "minimax3" | "yue2" | "heartmula3";
 export type MusicModel = {

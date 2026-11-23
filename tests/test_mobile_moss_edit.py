@@ -78,7 +78,7 @@ def test_builder_rejects_invalid_edit_model(edit_model):
 
 @pytest.mark.parametrize("workflow", ["moss", "qwen", "i2v", "video_head_swap", "tts"])
 def test_builder_rejects_moss_edit_model_for_other_workflows(workflow):
-    with pytest.raises(ValueError, match="图片编辑"):
+    with pytest.raises(ValueError, match="图片编辑|图片换头"):
         MobileWorkflows(ROOT).build(workflow, edit_model="moss", prompt="猫", prefix="mobile/out")
 
 

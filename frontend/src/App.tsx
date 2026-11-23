@@ -56,7 +56,8 @@ const statusNames: Record<Job["status"], string> = {
 const workflowNames: Record<Workflow, string> = {
   moss: "MOSS 生图",
   h3_image: "H3 生图",
-  qwen: "千问换头",
+  z_image: "Z-Image 生图",
+  qwen: "图片换头",
   i2i: "图片编辑",
   i2v: "图生视频",
   video_head_swap: "视频换头",
@@ -72,6 +73,7 @@ const workflowNames: Record<Workflow, string> = {
 const submitNames: Record<Workflow, string> = {
   moss: "开始生成",
   h3_image: "开始生成",
+  z_image: "开始生成",
   qwen: "开始换头",
   i2i: "开始编辑",
   i2v: "生成视频",
@@ -91,6 +93,7 @@ const editModelNames: Record<EditModel, string> = {
   moss: "MOSS",
   h3_image: "H3-Image",
 };
+const generationWorkflows = new Set<Workflow>(["moss", "h3_image", "z_image"]);
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
@@ -128,6 +131,15 @@ function Studio() {
   const [editModel, setEditModel] = useState<EditModel>(
     draft?.edit_model === "moss" || draft?.edit_model === "h3_image" ? draft.edit_model : "qwen",
   );
+  const [generationModel, setGenerationModel] = useState<"moss" | "h3_image" | "z_image">(
+    draft?.workflow === "h3_image" || draft?.workflow === "z_image"
+      ? draft.workflow
+      : (draft?.generation_model ?? "moss"),
+  );
+  const [headSwapModel, setHeadSwapModel] = useState<"qwen" | "h3_image">(
+    draft?.head_swap_model ?? "qwen",
+  );
+  const isGeneration = generationWorkflows.has(workflow);
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
@@ -246,8 +258,12 @@ function Studio() {
           : audioWorkflow
         : domain === "music"
           ? "music"
-          : workflow;
-  const historyLabel = historyWorkflow ? `${workflowNames[historyWorkflow]}的历史工作` : "全部工作";
+          : generationWorkflows.has(workflow)
+            ? "image_generation"
+            : workflow;
+  const historyLabel = historyWorkflow
+    ? `${historyWorkflow === "image_generation" ? "图片生图" : workflowNames[historyWorkflow]}的历史工作`
+    : "全部工作";
   const history = useStudioJobs(
     Boolean(session?.authenticated),
     pendingSubmission?.id ?? null,
@@ -357,9 +373,22 @@ function Studio() {
         fast,
         seconds,
         edit_model: editModel,
+        generation_model: generationModel,
+        head_swap_model: headSwapModel,
       }),
     );
-  }, [workflow, prompt, headSwapDescription, aspect, seed, fast, seconds, editModel]);
+  }, [
+    workflow,
+    prompt,
+    headSwapDescription,
+    aspect,
+    seed,
+    fast,
+    seconds,
+    editModel,
+    generationModel,
+    headSwapModel,
+  ]);
   const csrf = session?.csrf_token ?? null;
   useEffect(() => {
     const requireLogin = () => {
@@ -470,7 +499,11 @@ function Studio() {
       job = confirmed;
     }
     savePending(null);
-    if (!["moss", "h3_image", "tts", "voice_convert", "music"].includes(pending.payload.workflow)) {
+    if (
+      !["moss", "h3_image", "z_image", "tts", "voice_convert", "music"].includes(
+        pending.payload.workflow,
+      )
+    ) {
       if (pending.payload.workflow === "video_head_swap")
         setVideoTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       else setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
@@ -560,21 +593,20 @@ function Studio() {
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
   const validSeconds = Number.isInteger(seconds) && seconds >= 2 && seconds <= 8;
-  const ready =
-    workflow === "moss" || workflow === "h3_image"
-      ? Boolean(prompt.trim())
-      : workflow === "video_head_swap"
-        ? Boolean(
-            videoTarget &&
-              !videoTarget.deleted &&
-              videoTarget.media_type === "video/mp4" &&
-              reference &&
-              !reference.deleted &&
-              reference.media_type !== "video/mp4",
-          )
-        : workflow === "qwen"
-          ? Boolean(target && reference)
-          : Boolean(target && prompt.trim() && (workflow !== "i2v" || validSeconds));
+  const ready = isGeneration
+    ? Boolean(prompt.trim())
+    : workflow === "video_head_swap"
+      ? Boolean(
+          videoTarget &&
+            !videoTarget.deleted &&
+            videoTarget.media_type === "video/mp4" &&
+            reference &&
+            !reference.deleted &&
+            reference.media_type !== "video/mp4",
+        )
+      : workflow === "qwen"
+        ? Boolean(target && reference)
+        : Boolean(target && prompt.trim() && (workflow !== "i2v" || validSeconds));
   const passwordLength = Array.from(newPassword).length;
   const validNewPassword =
     passwordLength >= 6 && passwordLength <= 128 && newPassword === confirmPassword;
@@ -712,7 +744,7 @@ function Studio() {
                   setView("studio");
                   setDomain(kind);
                   if (kind !== "audio" && kind !== "music" && kind !== domain)
-                    setWorkflow(kind === "image" ? "moss" : "i2v");
+                    setWorkflow(kind === "image" ? generationModel : "i2v");
                 }}
               >
                 {kind === "image"
@@ -805,6 +837,14 @@ function Studio() {
                   )
                     setWorkflow(job.workflow);
                   if (job.workflow === "i2i") setEditModel(job.edit_model ?? "qwen");
+                  if (job.workflow === "qwen")
+                    setHeadSwapModel(job.edit_model === "h3_image" ? "h3_image" : "qwen");
+                  if (
+                    job.workflow === "moss" ||
+                    job.workflow === "h3_image" ||
+                    job.workflow === "z_image"
+                  )
+                    setGenerationModel(job.workflow);
                   if (["voice_chat", "tts", "voice_convert"].includes(job.workflow))
                     setAudioView(job.workflow === "voice_chat" ? "call" : "compose");
                   setView("studio");
@@ -841,7 +881,7 @@ function Studio() {
                 <strong>上次任务提交尚未确认</strong>
                 <p>
                   原任务：{workflowNames[pendingSubmission.payload.workflow]}
-                  {pendingSubmission.payload.workflow === "i2i"
+                  {["i2i", "qwen"].includes(pendingSubmission.payload.workflow)
                     ? ` · ${editModelNames[pendingSubmission.payload.edit_model ?? "qwen"]}`
                     : ""}
                   {pendingSubmission.payload.workflow === "i2v"
@@ -942,44 +982,31 @@ function Studio() {
               aria-label="创建作品"
             >
               <div className="tabs">
-                {(Object.keys(workflowNames) as Workflow[])
-                  .filter((kind) =>
-                    domain === "video"
-                      ? [
-                          "i2v",
-                          "video_head_swap",
-                          "lip_sync",
-                          "long_video",
-                          "live_avatar",
-                          "avatar_chat",
-                        ].includes(kind)
-                      : ![
-                          "i2v",
-                          "video_head_swap",
-                          "lip_sync",
-                          "long_video",
-                          "live_avatar",
-                          "avatar_chat",
-                          "tts",
-                          "voice_convert",
-                          "voice_chat",
-                          "music",
-                        ].includes(kind),
-                  )
-                  .map((kind) => (
-                    <button
-                      key={kind}
-                      type="button"
-                      aria-pressed={workflow === kind}
-                      disabled={busy || Boolean(uploading)}
-                      onClick={() => {
-                        setLinkedJob(null);
-                        setWorkflow(kind);
-                      }}
-                    >
-                      {workflowNames[kind]}
-                    </button>
-                  ))}
+                {(
+                  (domain === "video"
+                    ? [
+                        "i2v",
+                        "video_head_swap",
+                        "lip_sync",
+                        "long_video",
+                        "live_avatar",
+                        "avatar_chat",
+                      ]
+                    : ["moss", "i2i", "qwen"]) as Workflow[]
+                ).map((kind) => (
+                  <button
+                    key={kind}
+                    type="button"
+                    aria-pressed={kind === "moss" ? isGeneration : workflow === kind}
+                    disabled={busy || Boolean(uploading)}
+                    onClick={() => {
+                      setLinkedJob(null);
+                      setWorkflow(kind === "moss" ? generationModel : kind);
+                    }}
+                  >
+                    {kind === "moss" ? "图片生图" : workflowNames[kind]}
+                  </button>
+                ))}
               </div>
               {workflow === "avatar_chat" ? (
                 <ChatComposer
@@ -1088,7 +1115,7 @@ function Studio() {
                           target_id:
                             workflow === "video_head_swap"
                               ? (videoTarget?.id ?? null)
-                              : workflow !== "moss" && workflow !== "h3_image"
+                              : !isGeneration
                                 ? (target?.id ?? null)
                                 : null,
                           reference_id:
@@ -1100,12 +1127,15 @@ function Studio() {
                           fast:
                             workflow === "video_head_swap" ||
                             workflow === "h3_image" ||
-                            (workflow === "i2i" && editModel !== "qwen")
+                            (workflow === "i2i" && editModel !== "qwen") ||
+                            (workflow === "qwen" && headSwapModel === "h3_image")
                               ? false
                               : fast,
                           ...(workflow === "i2i" && editModel !== "qwen"
                             ? { edit_model: editModel }
-                            : {}),
+                            : workflow === "qwen" && headSwapModel === "h3_image"
+                              ? { edit_model: headSwapModel }
+                              : {}),
                           ...(workflow === "i2v" ? { seconds } : {}),
                         },
                       };
@@ -1114,8 +1144,26 @@ function Studio() {
                     });
                   }}
                 >
-                  {workflow === "moss" || workflow === "h3_image" ? (
+                  {isGeneration ? (
                     <>
+                      <label htmlFor="generation-model">生图模型</label>
+                      <select
+                        id="generation-model"
+                        value={generationModel}
+                        onChange={(event) => {
+                          const model = event.target.value as typeof generationModel;
+                          setGenerationModel(model);
+                          setWorkflow(model);
+                          setLinkedJob(null);
+                        }}
+                      >
+                        <option value="moss">MOSS</option>
+                        <option value="h3_image">H3-Image</option>
+                        <option value="z_image">Z-Image-Turbo</option>
+                      </select>
+                      {workflow === "z_image" && (
+                        <p className="hint">Z-Image-Turbo · 8 步快速生图</p>
+                      )}
                       {workflow === "h3_image" && (
                         <p className="hint">
                           H3-Image 实验入口 · 约4MP，生成较慢；可使用「优化 Prompt」整理描述。
@@ -1172,6 +1220,22 @@ function Studio() {
                     </>
                   ) : workflow === "qwen" ? (
                     <>
+                      <label htmlFor="head-swap-model">换头模型</label>
+                      <select
+                        id="head-swap-model"
+                        value={headSwapModel}
+                        onChange={(event) =>
+                          setHeadSwapModel(event.target.value as typeof headSwapModel)
+                        }
+                      >
+                        <option value="qwen">千问</option>
+                        <option value="h3_image">H3-Image</option>
+                      </select>
+                      {headSwapModel === "h3_image" && (
+                        <p className="hint">
+                          H3-Image · 双图换头，约4MP，生成较慢；可能出现身份变化或重影。
+                        </p>
+                      )}
                       <p className="workflow-note">
                         保留底图的动作和场景，使用参考图中的人物身份。
                       </p>
@@ -1333,7 +1397,8 @@ function Studio() {
                       placeholder="每次一点新惊喜"
                     />
                     {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
-                    {(workflow === "qwen" || (workflow === "i2i" && editModel === "qwen")) && (
+                    {((workflow === "qwen" && headSwapModel === "qwen") ||
+                      (workflow === "i2i" && editModel === "qwen")) && (
                       <label className="check" htmlFor="fast">
                         <input
                           id="fast"
@@ -1521,7 +1586,7 @@ function Studio() {
                     <div className="job-heading">
                       <span>
                         {workflowNames[job.workflow]}
-                        {job.workflow === "i2i"
+                        {["i2i", "qwen"].includes(job.workflow)
                           ? ` · ${editModelNames[job.edit_model ?? "qwen"]}`
                           : ""}
                         {job.workflow === "lip_sync"
@@ -1746,14 +1811,7 @@ function Studio() {
                           )}
                           {!isAudio(file) &&
                             file.media_type !== "video/mp4" &&
-                            (
-                              [
-                                "i2i",
-                                "i2v",
-                                "lip_sync",
-                                ...(job.workflow === "moss" ? ["qwen"] : []),
-                              ] as Workflow[]
-                            ).map((kind) => (
+                            (["i2i", "i2v", "lip_sync", "qwen"] as Workflow[]).map((kind) => (
                               <button
                                 key={kind}
                                 type="button"

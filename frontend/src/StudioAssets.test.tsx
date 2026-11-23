@@ -46,7 +46,7 @@ function api() {
 it("四个图片入口都可选择历史图片且只填回发起字段", async () => {
   api();
   render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "千问换头" }));
+  await userEvent.click(await screen.findByRole("button", { name: "图片换头" }));
   for (const field of ["底图", "身份参考"]) {
     const buttons = screen.getAllByRole("button", { name: /从资产库选择/ });
     await userEvent.click(buttons[field === "底图" ? 0 : 1]);

@@ -93,6 +93,7 @@ class MobileService:
     WORKFLOWS = {
         "moss",
         "h3_image",
+        "z_image",
         "qwen",
         "i2i",
         "i2v",
@@ -526,7 +527,7 @@ class MobileService:
     def jobs_page(self, page=1, page_size=12, snapshot=None, *, workflow=None, origin="user"):
         self.origins.validate(origin, allow_all=True)
         if workflow is not None and (
-            not isinstance(workflow, str) or workflow not in self.WORKFLOWS
+            not isinstance(workflow, str) or workflow not in self.WORKFLOWS | {"image_generation"}
         ):
             raise ValueError("不支持的任务类型")
         with self.lock:
@@ -536,8 +537,12 @@ class MobileService:
                 raise ValueError("历史快照无效")
             clauses, values = ["hidden=0", "rowid<=?"], [snapshot]
             if workflow is not None:
-                clauses.append("json_extract(body, '$.workflow')=?")
-                values.append(workflow)
+                if workflow == "image_generation":
+                    clauses.append("json_extract(body, '$.workflow') IN (?,?,?)")
+                    values.extend(("moss", "h3_image", "z_image"))
+                else:
+                    clauses.append("json_extract(body, '$.workflow')=?")
+                    values.append(workflow)
             if origin != "all":
                 clauses.append("origin=?")
                 values.append(origin)
@@ -676,7 +681,15 @@ class MobileService:
             workflow = payload.get("workflow")
             if not isinstance(workflow, str) or workflow not in self.WORKFLOWS:
                 raise ValueError("不支持的任务类型")
-            image_workflows = {"moss", "h3_image", "qwen", "i2i", "i2v", "video_head_swap"}
+            image_workflows = {
+                "moss",
+                "h3_image",
+                "z_image",
+                "qwen",
+                "i2i",
+                "i2v",
+                "video_head_swap",
+            }
             if workflow in image_workflows:
                 aspect = payload.get("aspect", "square")
                 if not isinstance(aspect, str) or aspect not in self.workflows.ASPECTS:
@@ -698,7 +711,7 @@ class MobileService:
                 not isinstance(prompt, str)
                 or len(prompt) > 8000
                 or (
-                    workflow in {"moss", "h3_image", "i2i", "i2v", "tts", "live_avatar"}
+                    workflow in {"moss", "h3_image", "z_image", "i2i", "i2v", "tts", "live_avatar"}
                     and not prompt.strip()
                 )
             ):
@@ -972,7 +985,7 @@ class MobileService:
                 "outputs": [],
                 "graph": graph,
             }
-            if workflow == "i2i":
+            if workflow in {"i2i", "qwen"}:
                 job["edit_model"] = edit_model
                 if edit_model in {"moss", "h3_image"}:
                     job["fast"] = False
