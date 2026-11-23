@@ -14,13 +14,14 @@ from PIL import Image, ImageOps
 from pydantic import BaseModel, ConfigDict, Field
 
 from minimax.chat_history import llm_values
+from minimax.image_aspects import IMAGE_ASPECT_LABELS, ImageAspect
 from minimax.llm_text import LlmTextSource
 
 
 class OptimizationParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    aspect: Literal["square", "portrait", "landscape"] | None = None
+    aspect: ImageAspect | None = None
     seconds: int | None = Field(default=None, ge=1, le=300, strict=True)
     total_seconds: int | None = Field(default=None, ge=1, le=300, strict=True)
     segment_count: int | None = Field(default=None, ge=1, le=30, strict=True)
@@ -138,7 +139,7 @@ PROFILES = {
 
 TASK_PARAMETERS = {
     "image": {"aspect"},
-    "edit": set(),
+    "edit": {"aspect"},
     "video": {"seconds"},
     "long_video": {"seconds", "total_seconds", "continuity"},
     "storyboard": {"seconds", "total_seconds", "segment_count", "continuity"},
@@ -332,17 +333,15 @@ class PromptOptimizer:
                 "parameters": parameters,
             }
             if h3:
-                width, height = (
-                    images[0][1:]
-                    if images
-                    else {"square": (1, 1), "portrait": (3, 4), "landscape": (16, 9)}[
-                        parameters.get("aspect", "square")
-                    ]
-                )
-                divisor = math.gcd(width, height)
-                input_data["User Aspect Ratio Selection"] = (
-                    f"{width // divisor}:{height // divisor}"
-                )
+                if "aspect" in parameters:
+                    selected_ratio = IMAGE_ASPECT_LABELS[parameters["aspect"]]
+                elif images:
+                    width, height = images[0][1:]
+                    divisor = math.gcd(width, height)
+                    selected_ratio = f"{width // divisor}:{height // divisor}"
+                else:
+                    selected_ratio = IMAGE_ASPECT_LABELS["square"]
+                input_data["User Aspect Ratio Selection"] = selected_ratio
             content = [
                 {
                     "type": "text",

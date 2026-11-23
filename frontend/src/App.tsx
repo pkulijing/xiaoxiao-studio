@@ -19,6 +19,7 @@ import {
   type Workflow,
 } from "./api";
 import { createJobId } from "./id";
+import { imageAspects } from "./imageAspects";
 import { JobProgress } from "./JobProgress";
 import { LipSyncComposer } from "./LipSyncComposer";
 import { LiveAvatarComposer, LiveAvatarPlayer } from "./LiveAvatar";
@@ -1248,9 +1249,11 @@ function Studio() {
                           setAspect(e.target.value);
                         }}
                       >
-                        <option value="portrait">竖图 · 适合手机</option>
-                        <option value="square">方图 · 适合分享</option>
-                        <option value="landscape">横图 · 更宽的风景</option>
+                        {imageAspects.map(({ value, label }) => (
+                          <option key={value} value={value}>
+                            {label}
+                          </option>
+                        ))}
                       </select>
                     </>
                   ) : workflow === "video_head_swap" ? (
@@ -1325,9 +1328,11 @@ function Studio() {
                                 value={aspect}
                                 onChange={(event) => setAspect(event.target.value)}
                               >
-                                <option value="portrait">竖图 3:4</option>
-                                <option value="landscape">横图 16:9</option>
-                                <option value="square">方图 1:1</option>
+                                {imageAspects.map(({ value, label }) => (
+                                  <option key={value} value={value}>
+                                    {label}
+                                  </option>
+                                ))}
                               </select>
                             </>
                           )}
@@ -1419,6 +1424,7 @@ function Studio() {
                           id="prompt"
                           label={editTask === "identity" ? "新画面描述" : "编辑指令"}
                           contextKey={editTask}
+                          parameters={editTask === "identity" ? { aspect } : {}}
                           value={prompt}
                           onChange={setPrompt}
                           task="edit"

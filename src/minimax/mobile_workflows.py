@@ -7,15 +7,12 @@ from pathlib import Path, PurePosixPath
 from minimax.h3_head_swap import HeadSwapWorkflow
 from minimax.h3_workflow import H3TextToVideo
 from minimax.head_swap_media import VideoInfo
+from minimax.image_aspects import IMAGE_ASPECT_SIZES
 from minimax.image_editor import ImageEditor
 
 
 class MobileWorkflows:
-    ASPECTS = {
-        "square": (1024, 1024),
-        "landscape": (1024, 576),
-        "portrait": (768, 1024),
-    }
+    ASPECTS = IMAGE_ASPECT_SIZES
 
     def __init__(self, repo_root: Path):
         self.repo_root = repo_root
@@ -90,7 +87,7 @@ class MobileWorkflows:
         if workflow not in {"moss", "h3_image", "z_image", "qwen", "i2i", "i2v", "video_head_swap"}:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
-            raise ValueError("请选择方图、横图或竖图")
+            raise ValueError("请选择支持的画面比例")
         if type(seed) is not int or not 0 <= seed < 2**64:
             raise ValueError("seed 必须为 0 至 2^64-1 的整数")
         if not isinstance(prompt, str):

@@ -693,7 +693,7 @@ class MobileService:
             if workflow in image_workflows:
                 aspect = payload.get("aspect", "square")
                 if not isinstance(aspect, str) or aspect not in self.workflows.ASPECTS:
-                    raise ValueError("请选择方图、横图或竖图")
+                    raise ValueError("请选择支持的画面比例")
                 if type(payload.get("fast", True)) is not bool:
                     raise ValueError("快速模式必须为布尔值")
             if workflow in image_workflows | {"tts", "voice_convert", "long_video"} or (

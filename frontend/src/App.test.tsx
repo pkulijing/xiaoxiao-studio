@@ -1812,3 +1812,43 @@ it.each(["qwen", "i2i"] as const)(
     expect(screen.queryByRole("button", { name: /复用.*参数/ })).not.toBeInTheDocument();
   },
 );
+
+it("图片生图与人脸参考提供同样九档成对比例，提交新比例并恢复草稿", async () => {
+  const api = mockApi();
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "portrait", name: "portrait.png", width: 512, height: 768, deleted: false },
+      reference: null,
+    }),
+  );
+  const view = render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图片生图" }));
+  const generation = await screen.findByLabelText("画面比例");
+  const expected = ["square", "portrait", "4:3", "2:3", "3:2", "9:16", "landscape", "9:21", "21:9"];
+  expect(Array.from((generation as HTMLSelectElement).options, (option) => option.value)).toEqual(
+    expected,
+  );
+  await userEvent.selectOptions(generation, "9:16");
+  await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
+  await userEvent.click(screen.getByRole("button", { name: "人脸参考" }));
+  const identity = screen.getByLabelText("新画面比例");
+  expect(Array.from((identity as HTMLSelectElement).options, (option) => option.value)).toEqual(
+    expected,
+  );
+  expect(identity).toHaveValue("9:16");
+  await userEvent.type(screen.getByLabelText("新画面描述"), "A person in a cafe");
+  await userEvent.click(screen.getByRole("button", { name: "开始编辑" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    workflow: "i2i",
+    edit_task: "identity",
+    aspect: "9:16",
+  });
+  view.unmount();
+  render(<App />);
+  expect(await screen.findByLabelText("新画面比例")).toHaveValue("9:16");
+});

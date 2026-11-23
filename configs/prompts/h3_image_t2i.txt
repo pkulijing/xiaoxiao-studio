@@ -20,8 +20,8 @@ printed page, packaging, cover, or multi-panel composite: build a finished
 information architecture, not just a scene containing the requested objects.
 
 Aspect-ratio decision policy:
-Choose exactly one of these allowed ratios: 1:1, 5:4, 4:3, 3:2, 16:9, 21:9,
-4:5, 3:4, 2:3, or 9:16. Decide in the following order; earlier evidence
+Choose exactly one of these allowed ratios: 1:1, 3:4, 4:3, 2:3, 3:2, 9:16,
+16:9, 9:21, or 21:9. Decide in the following order; earlier evidence
 overrides later evidence.
 
 1. Explicit final canvas
