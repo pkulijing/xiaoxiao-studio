@@ -10,8 +10,10 @@ import {
 } from "./api";
 import "./assets.css";
 import { AudioPlayer } from "./AudioPlayer";
+import { initialUploadProgress, type UploadProgress, uploadMedia } from "./mediaUpload";
 import { OriginOptions, useOriginScope } from "./OriginScope";
 import { ResultNaming } from "./ResultNaming";
+import { UploadStatus } from "./UploadStatus";
 
 export type Asset = ImageFile & {
   source: "input" | "output";
@@ -52,6 +54,8 @@ export function Assets({
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<UploadProgress | null>(null);
+  const uploadController = useRef<AbortController | null>(null);
   const [refresh, setRefresh] = useState(0);
   const [selected, setSelected] = useState<string[]>([]);
   const [results, setResults] = useState<DeleteResult[]>([]);
@@ -88,6 +92,8 @@ export function Assets({
     alive.current = true;
     return () => {
       alive.current = false;
+      uploadController.current?.abort();
+      uploadController.current = null;
     };
   }, []);
   useEffect(() => {
@@ -295,6 +301,56 @@ export function Assets({
     }
   }
 
+  async function uploadVideo(file: File | undefined) {
+    if (!file || busy || uploadController.current) return;
+    if (!/\.mp4$/i.test(file.name) || file.size > 20 * 1024 * 1024) {
+      setActionError("请上传不超过 20 MiB 的 MP4 视频。");
+      return;
+    }
+    const controller = new AbortController();
+    uploadController.current = controller;
+    setBusy(true);
+    setActionError("");
+    setUploadProgress(initialUploadProgress);
+    const body = new FormData();
+    body.append("file", file);
+    try {
+      const result = await uploadMedia(
+        "/assets/video",
+        body,
+        csrf,
+        controller.signal,
+        (progress) => {
+          if (uploadController.current === controller) setUploadProgress(progress);
+        },
+      );
+      if (uploadController.current !== controller || controller.signal.aborted) return;
+      setQuery("");
+      setSource("input");
+      setMediaType("video");
+      setPage(1);
+      setOrigin(result.origin ?? "user");
+      setRefresh((value) => value + 1);
+      onChanged?.();
+    } catch (error) {
+      if (uploadController.current === controller) {
+        setActionError(
+          controller.signal.aborted
+            ? "上传已取消。"
+            : error instanceof Error
+              ? error.message
+              : "上传失败，请重试。",
+        );
+      }
+    } finally {
+      if (uploadController.current === controller) {
+        uploadController.current = null;
+        setUploadProgress(null);
+        setBusy(false);
+      }
+    }
+  }
+
   const content = (
     <>
       <div className="assets-heading">
@@ -324,6 +380,31 @@ export function Assets({
           </button>
         )}
       </div>
+      {!selecting && (
+        <div className="panel">
+          <label htmlFor={`${id}-video-upload`}>上传视频到资产库</label>
+          <input
+            id={`${id}-video-upload`}
+            type="file"
+            accept="video/mp4,.mp4"
+            disabled={busy}
+            onChange={(event) => {
+              const file = event.currentTarget.files?.[0];
+              event.currentTarget.value = "";
+              void uploadVideo(file);
+            }}
+          />
+          <p className="muted">MP4，最长 5 分钟、最大 20 MiB。保存为上传素材，不创建生成任务。</p>
+          {uploadProgress && (
+            <>
+              <UploadStatus progress={uploadProgress} label="视频" />
+              <button type="button" onClick={() => uploadController.current?.abort()}>
+                取消上传
+              </button>
+            </>
+          )}
+        </div>
+      )}
       {!selecting && (
         <ResultNaming
           csrf={csrf}

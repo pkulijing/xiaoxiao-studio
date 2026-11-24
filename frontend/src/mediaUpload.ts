@@ -5,7 +5,7 @@ export const initialUploadProgress: UploadProgress = { phase: "upload", percent:
 
 /** Keep slow transfers alive; only a response confirms that the asset is ready. */
 export function uploadMedia(
-  path: "/files" | "/audio/source" | "/audio/reference",
+  path: "/files" | "/assets/video" | "/audio/source" | "/audio/reference",
   body: FormData,
   csrf: string | null,
   signal: AbortSignal,

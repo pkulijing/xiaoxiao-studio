@@ -409,15 +409,35 @@ class MobileService:
             path.unlink(missing_ok=True)
             raise
 
-    def _upload_video(self, content):
+    def upload_video_asset(self, content, filename):
+        if Path(filename or "").suffix.lower() != ".mp4":
+            raise ValueError("请上传 MP4 视频")
+        if len(content) > self.config.max_bytes:
+            raise ValueError("视频超过 20 MB 上限")
+        basename = Path((filename or "").replace("\\", "/")).name
+        name = "".join(c for c in basename if c.isprintable()).strip()[:255]
+        with self.lock:
+            return self._upload_video(content, filename=name, asset_only=True)
+
+    def _upload_video(self, content, *, filename=None, asset_only=False):
         relative = str(uuid4()) + ".mp4"
         path = self._path({"kind": "input", "path": relative})
         try:
             with path.open("xb") as stream:
                 stream.write(content)
-            info = HeadSwapMedia.inspect(path)
+            info = (
+                HeadSwapMedia.inspect(path, min_seconds=0.3, max_seconds=300)
+                if asset_only
+                else HeadSwapMedia.inspect(path)
+            )
             return self._register(
-                "input", relative, info.width, info.height, "video/mp4", info.duration
+                "input",
+                relative,
+                info.width,
+                info.height,
+                "video/mp4",
+                info.duration,
+                display_name=filename,
             )
         except BaseException:
             path.unlink(missing_ok=True)

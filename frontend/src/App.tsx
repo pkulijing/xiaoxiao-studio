@@ -685,6 +685,12 @@ function Studio() {
       )}
       <p>
         <a href="/?tool=video-mp3">手机离线工具 · 视频转 MP3 ↗</a>
+        {session?.authenticated && (
+          <>
+            {" · "}
+            <a href="/api/films/bipartisan">两党共识 · 核心样片 ↗</a>
+          </>
+        )}
       </p>
       {!session ? (
         <main className="panel">

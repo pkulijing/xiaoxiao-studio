@@ -330,3 +330,54 @@ it("音频选择只显示音频，复用原ID并传audio类型，不作为图片
   view.unmount();
   pause.mockRestore();
 });
+
+it("可手动上传成片并在上传视频资源中查看，不创建生成任务", async () => {
+  const media = await import("./mediaUpload");
+  let uploaded = false;
+  const video: Asset = {
+    ...asset,
+    id: "manual-film",
+    name: "两党共识.mp4",
+    media_type: "video/mp4",
+    source: "input",
+    job_ids: [],
+    can_delete: true,
+    delete_reason: null,
+  };
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () =>
+    Response.json(page(uploaded ? [video] : [])),
+  );
+  const transfer = vi.spyOn(media, "uploadMedia").mockImplementation(async () => {
+    uploaded = true;
+    return video;
+  });
+  const changed = vi.fn();
+  render(<Assets csrf="csrf" onChanged={changed} />);
+  const file = new File(["video"], "两党共识.mp4", { type: "video/mp4" });
+  await userEvent.upload(screen.getByLabelText("上传视频到资产库"), file);
+  await screen.findByText("两党共识.mp4");
+  expect(transfer.mock.calls[0][0]).toBe("/assets/video");
+  expect((transfer.mock.calls[0][1] as FormData).get("file")).toBe(file);
+  expect(changed).toHaveBeenCalledOnce();
+  expect(screen.getByLabelText("资产类型")).toHaveValue("video");
+});
+
+it("离开资产库会取消正在进行的视频上传", async () => {
+  const media = await import("./mediaUpload");
+  let signal: AbortSignal | undefined;
+  vi.spyOn(globalThis, "fetch").mockImplementation(async () => Response.json(page([])));
+  vi.spyOn(media, "uploadMedia").mockImplementation((_path, _body, _csrf, value) => {
+    signal = value;
+    return new Promise(() => {});
+  });
+  const changed = vi.fn();
+  const view = render(<Assets csrf="csrf" onChanged={changed} />);
+  await userEvent.upload(
+    screen.getByLabelText("上传视频到资产库"),
+    new File(["video"], "片段.mp4", { type: "video/mp4" }),
+  );
+  await screen.findByRole("button", { name: "取消上传" });
+  view.unmount();
+  expect(signal?.aborted).toBe(true);
+  expect(changed).not.toHaveBeenCalled();
+});

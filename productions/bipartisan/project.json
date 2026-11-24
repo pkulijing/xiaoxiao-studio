@@ -1,0 +1,110 @@
+{
+  "title": "两党共识 · 核心样片",
+  "fictional": true,
+  "origin": "user",
+  "api": "http://127.0.0.1:8189",
+  "configuration_file": "/home/jing/Developer/minimax/.env.local",
+  "characters": {
+    "pelosi": {
+      "seed": 5611,
+      "image_prompt": "Photorealistic cinematic fictional political satire, understated American political drama, muted blue-gray and warm walnut color palette, soft morning window light from camera left, consistent white-paneled White House conference room with walnut door and a softly blurred American flag behind. Tight chest-up portrait of exactly ONE person seated upright at a conference table, camera at eye level, face large and clear occupying half the image height, normal proportions, head almost facing camera with a subtle three-quarter angle, lips gently closed, neutral serious expression, hands below frame. Shallow depth of field, 85mm portrait lens, fine film grain, 16:9. No captions, no text, no logos, no other people. Fictional satirical dramatization of Nancy Pelosi, recognizable older American woman with a chestnut brown shoulder-length bob haircut, slim face, expressive dark eyes, pearl necklace, elegant cobalt blue tailored blazer over a white blouse. Calm, skeptical and dignified, looking very slightly toward camera right.",
+      "voice_prompt": "An older American woman with a clear mid-low female voice, slightly husky and crisp. Educated, measured, restrained and serious. Dry political discussion, natural conversational pace. Generic fictional performance voice, no impression or impersonation."
+    },
+    "president": {
+      "seed": 5602,
+      "image_prompt": "Photorealistic cinematic fictional political satire, understated American political drama, muted blue-gray and warm walnut color palette, soft morning window light from camera left, consistent white-paneled White House conference room with walnut door and a softly blurred American flag behind. Tight chest-up portrait of exactly ONE person seated upright at a conference table, camera at eye level, face large and clear occupying half the image height, normal proportions, head almost facing camera with a subtle three-quarter angle, lips gently closed, neutral serious expression, hands below frame. Shallow depth of field, 85mm portrait lens, fine film grain, 16:9. No captions, no text, no logos, no other people. Fictional satirical dramatization of Donald Trump, recognizable swept blond hair, older face, navy blue suit, white shirt, solid red tie, small American flag lapel pin. Matter-of-fact, completely serious, looking very slightly toward camera left.",
+      "voice_prompt": "An older American man with a low, slightly gravelly resonant voice. Short firm declarative delivery, absolute calm confidence, conversational pace. Generic fictional performance voice, no impression or impersonation."
+    },
+    "adviser": {
+      "seed": 5603,
+      "image_prompt": "Photorealistic cinematic fictional political satire, understated American political drama, muted blue-gray and warm walnut color palette, soft morning window light from camera left, consistent white-paneled White House conference room with walnut door and a softly blurred American flag behind. Tight chest-up portrait of exactly ONE person seated upright at a conference table, camera at eye level, face large and clear occupying half the image height, normal proportions, head almost facing camera with a subtle three-quarter angle, lips gently closed, neutral serious expression, hands below frame. Shallow depth of field, 85mm portrait lens, fine film grain, 16:9. No captions, no text, no logos, no other people. A fictional young male policy adviser aged 30, white American man, short dark brown neatly combed hair, clean-shaven narrow face, charcoal gray suit, white shirt, muted burgundy tie. Reserved and earnest, looking very slightly toward camera left.",
+      "voice_prompt": "A young adult American man with a clear light baritone voice. Polite, cautious and thoughtful, quiet professional delivery, natural conversational rhythm. Speak sincerely and matter-of-factly."
+    }
+  },
+  "shots": [
+    {
+      "id": "S05a",
+      "character": "pelosi",
+      "dialogue": "It has to be outside the United States.",
+      "subtitle_zh": "必须建在美国境外。",
+      "hold_after": 0.5
+    },
+    {
+      "id": "S05b",
+      "character": "president",
+      "dialogue": "It has to be inside the United States.",
+      "subtitle_zh": "必须建在美国境内。",
+      "hold_after": 2.0
+    },
+    {
+      "id": "S06a",
+      "character": "adviser",
+      "dialogue": "Mr. President... Ms. Pelosi... What about Canada?",
+      "subtitle_zh": "总统先生……佩洛西女士……加拿大怎么样？",
+      "hold_after": 1.8
+    },
+    {
+      "id": "S06b",
+      "character": "pelosi",
+      "dialogue": "Well... that's outside the United States.",
+      "subtitle_zh": "嗯……那是在美国境外。",
+      "hold_after": 0.7
+    },
+    {
+      "id": "S06c",
+      "character": "president",
+      "dialogue": "Not really.",
+      "subtitle_zh": "也不尽然。",
+      "hold_after": 2.0
+    },
+    {
+      "id": "S07a",
+      "character": "adviser",
+      "dialogue": "So, technically, both of you get exactly what you want.",
+      "subtitle_zh": "所以，从技术上讲，二位都能如愿以偿。",
+      "hold_after": 0.7
+    },
+    {
+      "id": "S07b",
+      "character": "president",
+      "dialogue": "That's a very smart guy.",
+      "subtitle_zh": "这小子很聪明。",
+      "hold_after": 0.8
+    }
+  ],
+  "output": {
+    "width": 1024,
+    "height": 576,
+    "fps": 24,
+    "sample_rate": 48000
+  },
+  "casting_note": {
+    "democrat": "Nancy Pelosi, former Speaker and current Representative as of 2026-11-24; fictional satirical performance",
+    "source": "https://abcnews.com/Politics/nancy-pelosi-woman-house-speaker-announces-retirement/story?id=116779249"
+  },
+  "voice_sources": {
+    "president": {
+      "source": "https://commons.wikimedia.org/wiki/File:2017-02-17_President_Trump%27s_Weekly_Address.ogv",
+      "date": "2017-02-17",
+      "range_seconds": [
+        11,
+        23
+      ],
+      "reference": "assets/trump-reference.wav",
+      "method": "MeanVC2 preserve source performance"
+    },
+    "pelosi": {
+      "source": "https://commons.wikimedia.org/wiki/File:House_Minority_Leader_Nancy_Pelosi_Congratulates_John_Dingell_on_50_Years_in_Congress.ogg",
+      "date": "2005-12-13",
+      "range_seconds": [
+        30,
+        42
+      ],
+      "reference": "assets/pelosi-reference.wav",
+      "method": "MeanVC2 preserve source performance"
+    },
+    "adviser": {
+      "method": "Ming 3.0 designed fictional voice"
+    }
+  }
+}

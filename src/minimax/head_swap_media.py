@@ -40,12 +40,12 @@ def read_video_metadata(path: Path) -> dict:
         )
         return json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError) as exc:
-        raise ValueError("视频无法读取，请上传有效的 2～8 秒 MP4") from exc
+        raise ValueError("视频无法读取，请上传有效 MP4") from exc
 
 
 class HeadSwapMedia:
     @staticmethod
-    def inspect(path: Path) -> VideoInfo:
+    def inspect(path: Path, *, min_seconds: float = 2, max_seconds: float = 8.001) -> VideoInfo:
         try:
             data = read_video_metadata(path)
             if "mp4" not in data["format"]["format_name"].split(","):
@@ -79,11 +79,11 @@ class HeadSwapMedia:
             if round(rotation / 90) % 2:
                 width, height = height, width
             duration = float(video.get("duration") or data["format"]["duration"])
-            if not math.isfinite(duration) or not 2 <= duration <= 8.001:
-                raise ValueError("原视频须为 2～8 秒，请先截取短片")
+            if not math.isfinite(duration) or not min_seconds <= duration <= max_seconds:
+                raise ValueError(f"原视频须为 {min_seconds:g}～{max_seconds:g} 秒，请先截取短片")
             if min(width, height) < 16 or max(width, height) > 8192 or width * height > 24_000_000:
                 raise ValueError("视频尺寸过大或过小，请先缩小到常规分辨率")
-            frames = min(192, max(48, round(duration * 24)))
+            frames = max(1, round(duration * 24))
             return VideoInfo(
                 width,
                 height,
@@ -93,7 +93,7 @@ class HeadSwapMedia:
                 frames + (5 - frames % 17) % 17,
             )
         except (KeyError, StopIteration, TypeError, OverflowError, ZeroDivisionError) as exc:
-            raise ValueError("视频信息不完整，请上传有效的 2～8 秒 MP4") from exc
+            raise ValueError("视频信息不完整，请上传有效 MP4") from exc
 
     @classmethod
     def prepare(cls, source: Path, destination: Path) -> VideoInfo:

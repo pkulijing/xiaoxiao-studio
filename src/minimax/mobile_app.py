@@ -17,6 +17,7 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from minimax.audio_reference import AudioReference
 from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.audio_source_routes import register_audio_source_routes
+from minimax.film_routes import register_film_routes
 from minimax.mobile_service import MobileConfig, MobileService
 from minimax.model_service_routes import register_model_service_routes
 from minimax.prompt_optimization_routes import register_prompt_optimization_routes
@@ -129,6 +130,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
     app.state.service = service
     register_quark_routes(app, service)
+    register_film_routes(app, config)
     music_routes(app, service)
 
     @app.get("/api/result-names")
@@ -242,7 +244,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                     else:
                         limit = (
                             config.max_bytes + 65536
-                            if request.url.path == "/api/files"
+                            if request.url.path in {"/api/files", "/api/assets/video"}
                             else 300 * 1024
                             if request.url.path in {"/api/long-videos", "/api/prompts/optimize"}
                             else 65536
@@ -420,6 +422,13 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     @app.post("/api/long-videos/{job_id}/action")
     def long_video_action(job_id: str, body: LongVideoAction):
         return public_job(service.long_video.action(job_id, body.action, body.index))
+
+    @app.post("/api/assets/video")
+    def upload_video_asset(file: UploadFile):
+        try:
+            return service.upload_video_asset(file.file.read(config.max_bytes + 1), file.filename)
+        finally:
+            file.file.close()
 
     @app.post("/api/files")
     def upload(file: UploadFile):
