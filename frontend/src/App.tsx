@@ -688,7 +688,9 @@ function Studio() {
         {session?.authenticated && (
           <>
             {" · "}
-            <a href="/api/films/bipartisan">两党共识 · 核心样片 ↗</a>
+            <a href="/api/films/bipartisan-full">两党共识 · 完整初版 ↗</a>
+            {" · "}
+            <a href="/api/films/bipartisan">核心样片 ↗</a>
           </>
         )}
       </p>

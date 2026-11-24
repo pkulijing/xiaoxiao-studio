@@ -1,0 +1,199 @@
+{
+  "title": "两党共识 · 完整初版",
+  "fictional": true,
+  "origin": "user",
+  "api": "http://127.0.0.1:8189",
+  "configuration_file": "/home/jing/Developer/minimax/.env.local",
+  "characters": {
+    "pelosi": {
+      "seed": 5611,
+      "image_prompt": "Photorealistic cinematic fictional political satire, understated American political drama, muted blue-gray and warm walnut color palette, soft morning window light from camera left, consistent white-paneled White House conference room with walnut door and a softly blurred American flag behind. Tight chest-up portrait of exactly ONE person seated upright at a conference table, camera at eye level, face large and clear occupying half the image height, normal proportions, head almost facing camera with a subtle three-quarter angle, lips gently closed, neutral serious expression, hands below frame. Shallow depth of field, 85mm portrait lens, fine film grain, 16:9. No captions, no text, no logos, no other people. Fictional satirical dramatization of Nancy Pelosi, recognizable older American woman with a chestnut brown shoulder-length bob haircut, slim face, expressive dark eyes, pearl necklace, elegant cobalt blue tailored blazer over a white blouse. Calm, skeptical and dignified, looking very slightly toward camera right.",
+      "voice_prompt": "An older American woman with a clear mid-low female voice, slightly husky and crisp. Educated, measured, restrained and serious. Dry political discussion, natural conversational pace. Generic fictional performance voice, no impression or impersonation."
+    },
+    "president": {
+      "seed": 5602,
+      "image_prompt": "Photorealistic cinematic fictional political satire, understated American political drama, muted blue-gray and warm walnut color palette, soft morning window light from camera left, consistent white-paneled White House conference room with walnut door and a softly blurred American flag behind. Tight chest-up portrait of exactly ONE person seated upright at a conference table, camera at eye level, face large and clear occupying half the image height, normal proportions, head almost facing camera with a subtle three-quarter angle, lips gently closed, neutral serious expression, hands below frame. Shallow depth of field, 85mm portrait lens, fine film grain, 16:9. No captions, no text, no logos, no other people. Fictional satirical dramatization of Donald Trump, recognizable swept blond hair, older face, navy blue suit, white shirt, solid red tie, small American flag lapel pin. Matter-of-fact, completely serious, looking very slightly toward camera left.",
+      "voice_prompt": "An older American man with a low, slightly gravelly resonant voice. Short firm declarative delivery, absolute calm confidence, conversational pace. Generic fictional performance voice, no impression or impersonation."
+    },
+    "adviser": {
+      "seed": 5603,
+      "image_prompt": "Photorealistic cinematic fictional political satire, understated American political drama, muted blue-gray and warm walnut color palette, soft morning window light from camera left, consistent white-paneled White House conference room with walnut door and a softly blurred American flag behind. Tight chest-up portrait of exactly ONE person seated upright at a conference table, camera at eye level, face large and clear occupying half the image height, normal proportions, head almost facing camera with a subtle three-quarter angle, lips gently closed, neutral serious expression, hands below frame. Shallow depth of field, 85mm portrait lens, fine film grain, 16:9. No captions, no text, no logos, no other people. A fictional young male policy adviser aged 30, white American man, short dark brown neatly combed hair, clean-shaven narrow face, charcoal gray suit, white shirt, muted burgundy tie. Reserved and earnest, looking very slightly toward camera left.",
+      "voice_prompt": "A young adult American man with a clear light baritone voice. Polite, cautious and thoughtful, quiet professional delivery, natural conversational rhythm. Speak sincerely and matter-of-factly."
+    },
+    "narrator": {
+      "seed": 5704,
+      "voice_prompt": "An adult male American news narrator with a clear low baritone. Serious, calm and restrained documentary delivery. Speak deliberately with natural pauses."
+    },
+    "canada": {
+      "seed": 5705,
+      "voice_prompt": "A middle-aged Canadian man with a clear mid-low voice. Quiet disbelief, dry understated conversational delivery. A sincere short question, no theatrical exaggeration.",
+      "image_prompt": "Photorealistic cinematic fictional political satire, tight chest-up portrait of exactly one fictional Canadian government official aged fifty-five, short salt-and-pepper hair, clean shaven, charcoal gray suit, white shirt and forest green tie. Seated upright in a modest Ottawa government office, a plain white coffee mug at the lower edge, Canadian flag and cold winter window softly blurred behind. Facing nearly toward camera, eyes and mouth clear, lips gently closed, expression skeptical and tired. Muted blue-gray palette, soft cold window light, natural skin texture, 85mm lens, shallow depth of field, fine film grain. 16:9, no writing, no captions, no logos, no other people."
+    }
+  },
+  "shots": [
+    {
+      "id": "S01",
+      "character": "narrator",
+      "dialogue": "Washington is deadlocked over where to build America's next generation of AI data centers.",
+      "subtitle_zh": "华盛顿在下一代美国 AI 数据中心的选址问题上陷入僵局。",
+      "hold_after": 0.6
+    },
+    {
+      "id": "S02",
+      "character": "pelosi",
+      "dialogue": "We support AI. But American families shouldn't pay for it through higher electricity bills. Build them abroad.",
+      "subtitle_zh": "我们支持 AI，但美国民众不该为此承担更高的电费。\\N把新的数据中心建在国外。",
+      "hold_after": 1.0
+    },
+    {
+      "id": "S03",
+      "character": "president",
+      "dialogue": "Overseas? Absolutely not. American AI, American jobs, American soil.",
+      "subtitle_zh": "海外？绝对不行。\\N美国的 AI，美国的就业，美国的土地。",
+      "hold_after": 0.8
+    },
+    {
+      "id": "S04",
+      "character": "president",
+      "dialogue": "We're going to build the biggest data centers in history. Right here in America.",
+      "subtitle_zh": "我们要建历史上最大的数据中心。\\N就在美国。",
+      "hold_after": 0.8
+    },
+    {
+      "id": "S05a",
+      "character": "pelosi",
+      "dialogue": "It has to be outside the United States.",
+      "subtitle_zh": "必须建在美国境外。",
+      "hold_after": 0.5
+    },
+    {
+      "id": "S05b",
+      "character": "president",
+      "dialogue": "It has to be inside the United States.",
+      "subtitle_zh": "必须建在美国境内。",
+      "hold_after": 2.0
+    },
+    {
+      "id": "S06a",
+      "character": "adviser",
+      "dialogue": "Mr. President... Ms. Pelosi... What about Canada?",
+      "subtitle_zh": "总统先生……佩洛西女士……加拿大怎么样？",
+      "hold_after": 1.8
+    },
+    {
+      "id": "S06b",
+      "character": "pelosi",
+      "dialogue": "Well... that's outside the United States.",
+      "subtitle_zh": "嗯……那是在美国境外。",
+      "hold_after": 0.7
+    },
+    {
+      "id": "S06c",
+      "character": "president",
+      "dialogue": "Not really.",
+      "subtitle_zh": "也不尽然。",
+      "hold_after": 2.0
+    },
+    {
+      "id": "S07a",
+      "character": "adviser",
+      "dialogue": "So, technically, both of you get exactly what you want.",
+      "subtitle_zh": "所以，从技术上讲，二位都能如愿以偿。",
+      "hold_after": 0.7
+    },
+    {
+      "id": "S07b",
+      "character": "president",
+      "dialogue": "That's a very smart guy.",
+      "subtitle_zh": "这小子很聪明。",
+      "hold_after": 0.8
+    },
+    {
+      "id": "S09",
+      "character": "canada",
+      "dialogue": "Did anyone ask us?",
+      "subtitle_zh": "有人问过我们吗？",
+      "hold_after": 1.2
+    }
+  ],
+  "output": {
+    "width": 1024,
+    "height": 576,
+    "fps": 24,
+    "sample_rate": 48000
+  },
+  "casting_note": {
+    "democrat": "Nancy Pelosi, former Speaker and current Representative as of 2026-11-24; fictional satirical performance",
+    "source": "https://abcnews.com/Politics/nancy-pelosi-woman-house-speaker-announces-retirement/story?id=116779249"
+  },
+  "voice_sources": {
+    "president": {
+      "source": "https://commons.wikimedia.org/wiki/File:2017-02-17_President_Trump%27s_Weekly_Address.ogv",
+      "date": "2017-02-17",
+      "range_seconds": [
+        11,
+        23
+      ],
+      "reference": "assets/trump-reference.wav",
+      "method": "MeanVC2 preserve source performance"
+    },
+    "pelosi": {
+      "source": "https://commons.wikimedia.org/wiki/File:House_Minority_Leader_Nancy_Pelosi_Congratulates_John_Dingell_on_50_Years_in_Congress.ogg",
+      "date": "2005-12-13",
+      "range_seconds": [
+        30,
+        42
+      ],
+      "reference": "assets/pelosi-reference.wav",
+      "method": "MeanVC2 preserve source performance"
+    },
+    "adviser": {
+      "method": "Ming 3.0 designed fictional voice"
+    }
+  },
+  "new_dialogue": [
+    "S01",
+    "S02",
+    "S03",
+    "S04",
+    "S09"
+  ],
+  "plates": {
+    "capitol": {
+      "seed": 5710,
+      "seconds": 3,
+      "prompt": "Photorealistic cinematic documentary establishing shot of the United States Capitol from across the lawn under an overcast Washington sky, restrained American political drama, muted blue-gray palette, realistic architecture, no people close to camera, no text, no logos, 16:9.",
+      "motion": "Very slow restrained push toward the United States Capitol under overcast light. The camera is steady, subtle clouds move, realistic political news establishing shot. No text or overlays."
+    },
+    "datacenter": {
+      "seed": 5711,
+      "seconds": 3,
+      "prompt": "Photorealistic wide documentary photograph of a large modern AI data center building with rows of industrial cooling equipment, electrical substation and power transmission lines in the foreground, quiet American industrial landscape, overcast light, muted blue-gray color grade, serious political documentary style, 16:9, no writing or logos.",
+      "motion": "Slow lateral documentary tracking shot of the data center and electrical substation. Very restrained movement, realistic industrial cooling fans moving. Serious news footage, no text or overlays."
+    },
+    "protest": {
+      "seed": 5712,
+      "seconds": 3,
+      "prompt": "Photorealistic documentary medium-wide shot of a small peaceful group of ordinary American families protesting rising electricity costs outside an institutional government building. Winter coats, serious faces, a few plain blank cardboard placards with no writing. Muted colors, soft overcast daylight, political news aesthetic, natural human anatomy, 16:9, no text, no logos.",
+      "motion": "Restrained observational documentary shot of peaceful protesters standing with blank cardboard signs, small natural movements, slight breeze in coats. Steady camera, no aggressive action, no writing or overlays."
+    },
+    "meeting": {
+      "seed": 5713,
+      "seconds": 4,
+      "prompt": "Photorealistic cinematic fictional political satire. Symmetrical wide shot of a formal White House conference room with white wall panels, walnut door, long polished walnut meeting table, pale morning light through windows. Donald Trump in navy suit and red tie sits at the left end, Nancy Pelosi in cobalt blue blazer and pearl necklace sits at the right end. One young male adviser with short neatly combed dark brown hair, a charcoal gray suit, white shirt and muted burgundy tie sits near the far end. Serious tired expressions, plain empty white coffee cups, papers, a wall clock. All three faces distinct and anatomically natural. Restrained American political drama, muted blue-gray and warm walnut colors, fine film grain, 16:9, no text or logos.",
+      "motion": "A tense White House closed-door meeting. Three seated officials remain almost still, exchanging restrained glances across the long table. Very slow subtle dolly forward. Deadpan political drama, no speaking, no text or logos."
+    },
+    "signing": {
+      "seed": 5714,
+      "seconds": 4,
+      "prompt": "Photorealistic fictional satirical agreement ceremony. Donald Trump with swept blond hair, navy suit and red tie, and Nancy Pelosi with chestnut bob haircut, cobalt blue blazer and pearl necklace stand side by side behind a polished table with a plain closed document folder. Each person has both hands relaxed at their own sides, no physical contact. Both look solemnly satisfied toward press photographers outside the frame. The background is a plain unadorned white paneled wall and two American flags ONLY, no plaques, no medallions, no seals, no emblems, no podium. Soft institutional lighting, muted elegant colors, American political drama photography, fine film grain, 16:9. Absolutely no writing, text, captions, or logos.",
+      "motion": "Fictional bipartisan agreement signing ceremony, Donald Trump and Nancy Pelosi stand solemnly side by side behind a table, very subtle satisfied expressions, brief press camera flashes. Calm static camera, realistic restrained motion. No dialogue, no writing or logos."
+    }
+  },
+  "target_seconds": 90,
+  "export_size": [
+    1920,
+    1080
+  ],
+  "image_model": "moss"
+}

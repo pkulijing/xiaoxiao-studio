@@ -5,7 +5,7 @@ from fastapi.responses import FileResponse
 
 
 def register_film_routes(app, config):
-    folder = config.data_dir / "productions" / "bipartisan"
+    films = {"bipartisan", "bipartisan-full"}
     media_types = {
         "preview.mp4": "video/mp4",
         "master.mp4": "video/mp4",
@@ -14,15 +14,20 @@ def register_film_routes(app, config):
         "poster.jpg": "image/jpeg",
     }
 
-    @app.get("/api/films/bipartisan")
-    def viewer():
-        path = config.repo_root / "productions" / "bipartisan" / "viewer.html"
+    @app.get("/api/films/{film}")
+    def viewer(film: str):
+        if film not in films:
+            raise HTTPException(status_code=404, detail="未找到该短片")
+        path = config.repo_root / "productions" / film / "viewer.html"
         if not path.is_file():
             raise HTTPException(status_code=404, detail="样片页面尚未就绪")
         return FileResponse(path, media_type="text/html")
 
-    @app.get("/api/films/bipartisan/{filename}")
-    def media(filename: str, download: bool = False):
+    @app.get("/api/films/{film}/{filename}")
+    def media(film: str, filename: str, download: bool = False):
+        if film not in films:
+            raise HTTPException(status_code=404, detail="未找到该短片")
+        folder = config.data_dir / "productions" / film
         if filename not in media_types or not (folder / filename).is_file():
             raise HTTPException(status_code=404, detail="样片文件尚未就绪")
         return FileResponse(
