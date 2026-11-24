@@ -1,10 +1,12 @@
-import type { EditModel, ImageFile, MusicEngine, Workflow } from "./api";
+import type { EditModel, ImageFile, MusicEngine, VideoModel, Workflow } from "./api";
 export type JobPayload = {
   id: string;
   workflow: Workflow;
   edit_model?: EditModel;
   edit_task?: "edit" | "identity";
   seconds?: number;
+  video_model?: VideoModel;
+  video_steps?: number;
   prompt: string;
   aspect: string;
   seed: number | null;
@@ -60,6 +62,8 @@ export function readSelection(): {
 }
 
 export type ComposerDraft = {
+  video_model?: VideoModel;
+  video_steps?: number;
   headSwapDescription?: string;
   generation_model?: "moss" | "h3_image" | "z_image" | "sensenova";
   head_swap_model?: EditModel;

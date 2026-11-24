@@ -16,6 +16,7 @@ import {
   request,
   type Session,
   submissionOrigin,
+  type VideoModel,
   type Workflow,
 } from "./api";
 import { createJobId } from "./id";
@@ -41,6 +42,7 @@ import {
   readStored,
 } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
+import { VideoOptions, videoModelNames } from "./VideoOptions";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
 const statusNames: Record<Job["status"], string> = {
@@ -154,6 +156,9 @@ function Studio() {
   const isGeneration = generationWorkflows.has(workflow);
   const isSenseNova = workflow === "sensenova" || (workflow === "i2i" && editModel === "sensenova");
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
+  const [videoModel, setVideoModel] = useState<VideoModel>(draft?.video_model ?? "h3");
+  const [videoSteps, setVideoSteps] = useState(draft?.video_steps ?? 6);
+  const [videoReady, setVideoReady] = useState(false);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
     () => readSelection().videoTarget ?? null,
@@ -386,6 +391,8 @@ function Studio() {
         fast,
         self_correction: selfCorrection,
         seconds,
+        video_model: videoModel,
+        video_steps: videoSteps,
         edit_model: editModel,
         edit_task: editTask,
         generation_model: generationModel,
@@ -401,6 +408,8 @@ function Studio() {
     fast,
     selfCorrection,
     seconds,
+    videoModel,
+    videoSteps,
     editModel,
     editTask,
     generationModel,
@@ -609,7 +618,8 @@ function Studio() {
     }
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
-  const validSeconds = Number.isInteger(seconds) && seconds >= 2 && seconds <= 8;
+  const validSeconds =
+    Number.isInteger(seconds) && seconds >= (videoModel === "h3" ? 2 : 5) && seconds <= 8;
   const ready = isGeneration
     ? Boolean(prompt.trim())
     : workflow === "video_head_swap"
@@ -623,7 +633,11 @@ function Studio() {
         )
       : workflow === "qwen"
         ? Boolean(target && reference)
-        : Boolean(target && prompt.trim() && (workflow !== "i2v" || validSeconds));
+        : Boolean(
+            target &&
+              prompt.trim() &&
+              (workflow !== "i2v" || (validSeconds && (videoModel === "h3" || videoReady))),
+          );
   const passwordLength = Array.from(newPassword).length;
   const validNewPassword =
     passwordLength >= 6 && passwordLength <= 128 && newPassword === confirmPassword;
@@ -867,6 +881,13 @@ function Studio() {
                     setAspect(job.aspect ?? "portrait");
                   }
                   setFast(job.fast ?? true);
+                  if (job.workflow === "i2v") {
+                    setVideoModel(job.video_model ?? "h3");
+                    setVideoSteps(
+                      job.video_model && job.video_model !== "h3" ? (job.video_steps ?? 6) : 6,
+                    );
+                    setSeconds(job.seconds ?? 5);
+                  }
                   setSelfCorrection(job.self_correction ?? false);
                   if (job.workflow === "qwen") setHeadSwapModel(job.edit_model ?? "qwen");
                   if (
@@ -1215,7 +1236,13 @@ function Studio() {
                             : workflow === "qwen" && headSwapModel !== "qwen"
                               ? { edit_model: headSwapModel }
                               : {}),
-                          ...(workflow === "i2v" ? { seconds } : {}),
+                          ...(workflow === "i2v"
+                            ? {
+                                seconds,
+                                video_model: videoModel,
+                                ...(videoModel !== "h3" ? { video_steps: videoSteps } : {}),
+                              }
+                            : {}),
                         },
                       };
                       savePending(pending);
@@ -1473,19 +1500,35 @@ function Studio() {
                       )}
                       {workflow === "i2v" && (
                         <>
+                          <VideoOptions
+                            model={videoModel}
+                            steps={videoSteps}
+                            onSteps={setVideoSteps}
+                            onReady={setVideoReady}
+                            onModel={(model) => {
+                              setVideoModel(model);
+                              setVideoReady(false);
+                              if (model !== "h3" && seconds < 5) setSeconds(5);
+                              setLinkedJob(null);
+                            }}
+                          />
                           <label htmlFor="seconds">视频长度</label>
                           <select
                             id="seconds"
                             value={seconds}
                             onChange={(e) => setSeconds(Number(e.target.value))}
                           >
-                            {[2, 3, 4, 5, 6, 7, 8].map((value) => (
-                              <option key={value} value={value}>
-                                {value} 秒
-                              </option>
-                            ))}
+                            {(videoModel === "h3" ? [2, 3, 4, 5, 6, 7, 8] : [5, 6, 7, 8]).map(
+                              (value) => (
+                                <option key={value} value={value}>
+                                  {value} 秒
+                                </option>
+                              ),
+                            )}
                           </select>
-                          {!validSeconds && <p className="error-text">请选择 2 到 8 秒的整数。</p>}
+                          {!validSeconds && (
+                            <p className="error-text">请选择该模型支持的整数时长。</p>
+                          )}
                         </>
                       )}
                     </>
@@ -1736,6 +1779,9 @@ function Studio() {
                           ? ` · ${job.lip_sync_model === "h3" ? "MiniMax H3" : "SoulX Pro"}`
                           : ""}
                         {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
+                        {job.workflow === "i2v"
+                          ? ` · ${videoModelNames[job.video_model ?? "h3"]} · ${job.video_steps ?? 20}步`
+                          : ""}
                       </span>
                       <span className={`status ${activeStatuses.has(job.status) ? "active" : ""}`}>
                         {job.workflow === "voice_chat" && activeStatuses.has(job.status)
@@ -2057,6 +2103,45 @@ function Studio() {
                       >
                         复用人脸参考参数
                       </button>
+                    )}
+                    {job.workflow === "i2v" && (
+                      <>
+                        <p className="hint">
+                          采样 {job.video_sample_frames ?? "—"} 帧 · 后端执行{" "}
+                          {job.video_execution_seconds != null
+                            ? `${job.video_execution_seconds.toFixed(1)} 秒（含模型加载，不含排队）`
+                            : "待记录"}
+                        </p>
+                        {job.video_sampling_cached && (
+                          <p className="hint">本次采样命中缓存，不能用于测速。</p>
+                        )}
+                        <button
+                          type="button"
+                          className="quiet"
+                          disabled={busy || Boolean(pendingSubmission)}
+                          onClick={() => {
+                            setWorkflow("i2v");
+                            setDomain("video");
+                            setView("studio");
+                            setVideoModel(job.video_model ?? "h3");
+                            setVideoSteps(
+                              job.video_model && job.video_model !== "h3"
+                                ? (job.video_steps ?? 6)
+                                : 6,
+                            );
+                            setSeconds(job.seconds ?? 5);
+                            setPrompt(job.prompt);
+                            setSeed(String(job.seed));
+                            setTarget(
+                              job.inputs[0] && !job.inputs[0].deleted ? job.inputs[0] : null,
+                            );
+                            setLinkedJob(null);
+                            window.scrollTo({ top: 0, behavior: "smooth" });
+                          }}
+                        >
+                          复用视频参数
+                        </button>
+                      </>
                     )}
                     {job.error && <p className="error-text">{job.error}</p>}
                     <div className="job-meta">

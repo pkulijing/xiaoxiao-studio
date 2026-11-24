@@ -24,6 +24,7 @@ export type Workflow =
   | "voice_convert";
 export type HistoryWorkflow = Workflow | "image_generation";
 export type EditModel = "qwen" | "moss" | "h3_image" | "sensenova";
+export type VideoModel = "h3" | "flash_int8" | "flash_q8" | "flash_q4";
 export type MusicEngine = "ace" | "minimax3" | "yue2" | "heartmula3";
 export type MusicModel = {
   id: MusicEngine;
@@ -70,6 +71,11 @@ export type Job = {
   hidden?: boolean;
   delete_outputs_pending?: boolean;
   workflow: Workflow;
+  video_model?: VideoModel;
+  video_steps?: number;
+  video_sample_frames?: number;
+  video_execution_seconds?: number;
+  video_sampling_cached?: boolean;
   edit_model?: EditModel;
   edit_task?: "edit" | "identity";
   lip_sync_model?: "soulx" | "h3";

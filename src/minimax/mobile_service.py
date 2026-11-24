@@ -819,7 +819,37 @@ class MobileService:
                 "reason": "无法连接音乐生成后端，请稍后重试",
             }
 
+    def video_capabilities(self):
+        from minimax.video_models import video_capabilities
+
+        try:
+            return video_capabilities(self.gateway.request("GET", "/object_info"))
+        except (httpx.HTTPError, OSError, ValueError):
+            result = video_capabilities({})
+            for row in result["models"]:
+                row.update(available=False, reason="无法连接视频生成后端，请稍后重试")
+            return result
+
     def submit(self, payload):
+        from minimax.video_models import video_options
+
+        video_model, video_steps = video_options(
+            payload.get("workflow"),
+            video_model=payload.get("video_model", "h3"),
+            video_steps=payload.get("video_steps"),
+            seconds=payload.get("seconds", 5),
+        )
+        if video_model != "h3":
+            if isinstance(payload.get("id"), str):
+                try:
+                    return self.get_job(payload["id"])
+                except KeyError:
+                    pass
+            capability = next(
+                row for row in self.video_capabilities()["models"] if row["id"] == video_model
+            )
+            if not capability["available"]:
+                raise ValueError(capability["reason"])
         self.workflows.validate_self_correction(
             payload.get("workflow"),
             payload.get("edit_model", "qwen"),
@@ -1011,6 +1041,8 @@ class MobileService:
                     edit_model=edit_model,
                     edit_task=edit_task,
                     seconds=payload.get("seconds", 5),
+                    video_model=video_model,
+                    video_steps=video_steps if workflow == "i2v" else None,
                     target_size=target_size,
                     reference_size=reference_size,
                     **audio_options,
@@ -1033,6 +1065,12 @@ class MobileService:
                 "outputs": [],
                 "graph": graph,
             }
+            if workflow == "i2v":
+                job.update(
+                    video_model=video_model,
+                    video_steps=video_steps,
+                    video_sample_frames=graph["104"]["inputs"]["length"],
+                )
             if workflow in {"i2i", "qwen"}:
                 job["edit_model"] = edit_model
                 if workflow == "i2i":
@@ -1237,6 +1275,10 @@ class MobileService:
         if record is not None and not isinstance(record, dict):
             raise ValueError("任务历史格式错误")
         if record:
+            if job["workflow"] == "i2v":
+                from minimax.video_models import execution_metrics
+
+                job.update(execution_metrics(record))
             status = record.get("status", {})
             if not isinstance(status, dict):
                 raise ValueError("任务状态格式错误")

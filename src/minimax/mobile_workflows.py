@@ -9,6 +9,7 @@ from minimax.h3_workflow import H3TextToVideo
 from minimax.head_swap_media import VideoInfo
 from minimax.image_aspects import IMAGE_ASPECT_SIZES
 from minimax.image_editor import ImageEditor
+from minimax.video_models import VIDEO_MODELS, video_options
 
 
 class MobileWorkflows:
@@ -31,6 +32,8 @@ class MobileWorkflows:
         edit_model: str = "qwen",
         edit_task: str = "edit",
         seconds: int = 5,
+        video_model: str = "h3",
+        video_steps: int | None = None,
         target_size: tuple[int, int] | None = None,
         reference_size: tuple[int, int] | None = None,
         video_info: VideoInfo | None = None,
@@ -50,6 +53,9 @@ class MobileWorkflows:
         music_timesignature: str = "4",
         prefix: str,
     ) -> dict:
+        video_model, resolved_steps = video_options(
+            workflow, video_model=video_model, video_steps=video_steps, seconds=seconds
+        )
         self.validate_edit_model(workflow, edit_model)
         self.validate_self_correction(workflow, edit_model, self_correction)
         self.validate_edit_task(workflow, edit_task, prompt, reference)
@@ -231,7 +237,16 @@ class MobileWorkflows:
                 )
             if type(seconds) is not int or not 2 <= seconds <= 8:
                 raise ValueError("视频时长必须为 2 至 8 秒的整数")
-            return self._i2v(prompt.strip(), seed, target, target_size, seconds, prefix)
+            return self._i2v(
+                prompt.strip(),
+                seed,
+                target,
+                target_size,
+                seconds,
+                prefix,
+                video_model=video_model,
+                video_steps=resolved_steps,
+            )
         self._validate_image_path(reference)
         return ImageEditor(self.repo_root).build(
             model=edit_model,
@@ -306,7 +321,15 @@ class MobileWorkflows:
         target_size: tuple[int, int],
         seconds: int,
         prefix: str,
+        *,
+        video_model: str = "h3",
+        video_steps: int | None = None,
     ) -> dict:
+        # 普通网站时长已由build校验；本辅助图还服务LongVideo既有的10秒分镜。
+        if video_model != "h3":
+            video_model, video_steps = video_options(
+                "i2v", video_model=video_model, video_steps=video_steps, seconds=seconds
+            )
         scale = min(1.0, 1024 / max(target_size))
         # 与上传时的整数像素缩放一致，再按最近 32 倍数对齐，平手向上。
         width, height = (max(32, ((round(side * scale) + 16) // 32) * 32) for side in target_size)
@@ -320,6 +343,16 @@ class MobileWorkflows:
             steps=20,
             filename_prefix=prefix,
         ).build()
+        if video_model != "h3":
+            graph["6"] = {
+                "class_type": "HyperFlowLoader",
+                "inputs": {"unet_name": VIDEO_MODELS[video_model]["filename"]},
+            }
+            graph["9"] = {
+                "class_type": "HyperFlowSigmas",
+                "inputs": {"model": ["6", 0], "steps": video_steps},
+            }
+            graph["17"]["inputs"]["sampler_name"] = "euler"
         graph.update(
             {
                 "load": {"class_type": "LoadImage", "inputs": {"image": target}},

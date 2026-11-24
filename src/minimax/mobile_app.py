@@ -50,6 +50,8 @@ class JobRequest(BaseModel):
     edit_model: Literal["qwen", "moss", "h3_image", "sensenova"] = "qwen"
     edit_task: Literal["edit", "identity"] = "edit"
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
+    video_model: Literal["h3", "flash_int8", "flash_q8", "flash_q4"] = "h3"
+    video_steps: int | None = Field(default=None, strict=True)
     segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
     continuity: Literal["tail", "reference"] = "tail"
     live_source: Literal["text", "llm"] = "text"
@@ -145,6 +147,10 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     @app.get("/api/music/capabilities")
     def music_capabilities():
         return service.music_capabilities()
+
+    @app.get("/api/video/capabilities")
+    def video_capabilities():
+        return service.video_capabilities()
 
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)

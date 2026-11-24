@@ -51,6 +51,18 @@ def test_long_video_persists_first_stage_and_deduplicates(long_video):
     restored.close()
 
 
+def test_ten_second_segment_preserves_shared_i2v_contract(long_video):
+    _, fake, service, payload = long_video
+    payload["segments"] = [{"prompt": "The woman turns slowly.", "seconds": 10}]
+    job = service.submit(payload)
+    assert job["status"] == "queued"
+    graph = fake.sent[-1]["prompt"]
+    assert graph["104"]["inputs"]["length"] == 243
+    assert graph["trim_frames"]["inputs"]["length"] == 240
+    assert graph["trim_audio"]["inputs"]["duration"] == 10.0
+    assert graph["9"]["inputs"]["steps"] == 20
+
+
 @pytest.mark.parametrize(
     "change",
     [

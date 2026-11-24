@@ -67,6 +67,51 @@ def job_payload(**values):
     return {"id": str(uuid4()), "workflow": "moss", "prompt": "红色小狐狸", **values}
 
 
+def test_flash_submit_persists_actual_graph_and_options(setup, monkeypatch):
+    from minimax.video_models import VIDEO_MODELS
+
+    _, fake, service = setup
+    original = fake.request
+    info = {
+        "HyperFlowLoader": {
+            "input": {"required": {"unet_name": [[VIDEO_MODELS["flash_int8"]["filename"]]]}}
+        },
+        "HyperFlowSigmas": {},
+    }
+    monkeypatch.setattr(
+        fake,
+        "request",
+        lambda method, path, payload=None: (
+            info if path == "/object_info" else original(method, path, payload)
+        ),
+    )
+    target = service.upload(image_bytes((1024, 576)), "portrait.png")
+    job = service.submit(
+        job_payload(workflow="i2v", target_id=target["id"], video_model="flash_int8", video_steps=8)
+    )
+    persisted = service.get_job(job["id"])
+    assert (
+        persisted["video_model"],
+        persisted["video_steps"],
+        persisted["video_sample_frames"],
+    ) == ("flash_int8", 8, 124)
+    assert fake.sent[-1]["prompt"]["9"]["class_type"] == "HyperFlowSigmas"
+    assert persisted["graph"] == fake.sent[-1]["prompt"]
+    monkeypatch.setattr(fake, "request", lambda *args, **kwargs: {})
+    assert (
+        service.submit(job_payload(id=job["id"], workflow="i2v", video_model="flash_int8"))["id"]
+        == job["id"]
+    )
+
+
+def test_unavailable_flash_rejects_before_gpu_preparation(setup, monkeypatch):
+    _, fake, service = setup
+    monkeypatch.setattr(fake, "request", lambda *args, **kwargs: {})
+    monkeypatch.setattr(service, "prepare_gpu_task", lambda *args: pytest.fail("不应触碰GPU"))
+    with pytest.raises(ValueError, match="节点尚未加载"):
+        service.submit(job_payload(workflow="i2v", video_model="flash_int8"))
+
+
 def test_history_snapshot_pagination_and_active_queries(setup, monkeypatch):
     _, _, service = setup
     ids = []
