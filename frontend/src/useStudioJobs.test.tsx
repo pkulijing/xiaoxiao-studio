@@ -402,18 +402,21 @@ it("图片删除同步所有历史缓存且迟到响应不能恢复文件", asyn
   expect(result.current.latestJob("tracked")?.outputs[0].deleted).toBe(true);
 });
 
-it("聚合生图历史提示三种模型的新任务", async () => {
-  vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
-    Response.json(
-      String(url).includes("/active")
-        ? { jobs: [{ ...job("running"), workflow: "z_image" }] }
-        : { jobs: [], total: 0, page: 1, snapshot: 1 },
-    ),
-  );
-  const { result } = renderHook(() =>
-    useStudioJobs(true, null, vi.fn(), vi.fn(), true, "image_generation"),
-  );
-  await waitFor(() => expect(result.current.loading).toBe(false));
-  await waitFor(() => expect(result.current.latestJob("tracked")?.workflow).toBe("z_image"));
-  expect(result.current.hasNew).toBe(true);
-});
+it.each(["moss", "h3_image", "z_image", "sensenova"] as const)(
+  "聚合生图历史提示 %s 的新任务",
+  async (workflow) => {
+    vi.spyOn(globalThis, "fetch").mockImplementation(async (url) =>
+      Response.json(
+        String(url).includes("/active")
+          ? { jobs: [{ ...job("running"), workflow }] }
+          : { jobs: [], total: 0, page: 1, snapshot: 1 },
+      ),
+    );
+    const { result } = renderHook(() =>
+      useStudioJobs(true, null, vi.fn(), vi.fn(), true, "image_generation"),
+    );
+    await waitFor(() => expect(result.current.loading).toBe(false));
+    await waitFor(() => expect(result.current.latestJob("tracked")?.workflow).toBe(workflow));
+    expect(result.current.hasNew).toBe(true);
+  },
+);

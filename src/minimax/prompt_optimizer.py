@@ -48,7 +48,7 @@ class OptimizationRequest(BaseModel):
 # 模型 ID 与现有工作流对齐，字段上限取实际提交契约。
 PROFILES = {
     "image": (
-        {"moss", "h3_image", "z_image"},
+        {"moss", "h3_image", "z_image", "sensenova"},
         8000,
         0,
         0,
@@ -56,7 +56,7 @@ PROFILES = {
         "描述主体、构图和用户指定的风格，不输出生成参数。",
     ),
     "edit": (
-        {"qwen", "moss", "h3_image"},
+        {"qwen", "moss", "h3_image", "sensenova"},
         8000,
         1,
         2,

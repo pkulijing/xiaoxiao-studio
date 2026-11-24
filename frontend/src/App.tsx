@@ -58,6 +58,7 @@ const workflowNames: Record<Workflow, string> = {
   moss: "MOSS 生图",
   h3_image: "H3 生图",
   z_image: "Z-Image 生图",
+  sensenova: "SenseNova U1.6 生图",
   qwen: "图片换头",
   i2i: "图片编辑",
   i2v: "图生视频",
@@ -75,6 +76,7 @@ const submitNames: Record<Workflow, string> = {
   moss: "开始生成",
   h3_image: "开始生成",
   z_image: "开始生成",
+  sensenova: "开始生成",
   qwen: "开始换头",
   i2i: "开始编辑",
   i2v: "生成视频",
@@ -93,8 +95,9 @@ const editModelNames: Record<EditModel, string> = {
   qwen: "千问",
   moss: "MOSS",
   h3_image: "H3-Image",
+  sensenova: "SenseNova U1.6",
 };
-const generationWorkflows = new Set<Workflow>(["moss", "h3_image", "z_image"]);
+const generationWorkflows = new Set<Workflow>(["moss", "h3_image", "z_image", "sensenova"]);
 function errorText(error: unknown) {
   return error instanceof Error ? error.message : "操作失败，请重试";
 }
@@ -129,17 +132,27 @@ function Studio() {
   const [aspect, setAspect] = useState(draft?.aspect ?? "portrait");
   const [seed, setSeed] = useState(draft?.seed ?? "");
   const [fast, setFast] = useState(draft?.fast ?? true);
+  const [selfCorrection, setSelfCorrection] = useState(draft?.self_correction ?? false);
   const [editModel, setEditModel] = useState<EditModel>(
-    draft?.edit_model === "moss" || draft?.edit_model === "h3_image" ? draft.edit_model : "qwen",
+    draft?.edit_model === "moss" ||
+      draft?.edit_model === "h3_image" ||
+      draft?.edit_model === "sensenova"
+      ? draft.edit_model
+      : "qwen",
   );
-  const [generationModel, setGenerationModel] = useState<"moss" | "h3_image" | "z_image">(
-    draft?.workflow === "h3_image" || draft?.workflow === "z_image"
+  const [generationModel, setGenerationModel] = useState<
+    "moss" | "h3_image" | "z_image" | "sensenova"
+  >(
+    draft?.workflow === "h3_image" ||
+      draft?.workflow === "z_image" ||
+      draft?.workflow === "sensenova"
       ? draft.workflow
       : (draft?.generation_model ?? "moss"),
   );
   const [editTask, setEditTask] = useState<"edit" | "identity">(draft?.edit_task ?? "edit");
   const [headSwapModel, setHeadSwapModel] = useState<EditModel>(draft?.head_swap_model ?? "qwen");
   const isGeneration = generationWorkflows.has(workflow);
+  const isSenseNova = workflow === "sensenova" || (workflow === "i2i" && editModel === "sensenova");
   const [seconds, setSeconds] = useState(draft?.seconds ?? 5);
   const [target, setTarget] = useState<ImageFile | null>(() => readSelection().target);
   const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
@@ -371,6 +384,7 @@ function Studio() {
         aspect,
         seed,
         fast,
+        self_correction: selfCorrection,
         seconds,
         edit_model: editModel,
         edit_task: editTask,
@@ -385,6 +399,7 @@ function Studio() {
     aspect,
     seed,
     fast,
+    selfCorrection,
     seconds,
     editModel,
     editTask,
@@ -502,7 +517,7 @@ function Studio() {
     }
     savePending(null);
     if (
-      !["moss", "h3_image", "z_image", "tts", "voice_convert", "music"].includes(
+      !["moss", "h3_image", "z_image", "sensenova", "tts", "voice_convert", "music"].includes(
         pending.payload.workflow,
       )
     ) {
@@ -851,11 +866,14 @@ function Studio() {
                     setEditTask(job.edit_task ?? "edit");
                     setAspect(job.aspect ?? "portrait");
                   }
+                  setFast(job.fast ?? true);
+                  setSelfCorrection(job.self_correction ?? false);
                   if (job.workflow === "qwen") setHeadSwapModel(job.edit_model ?? "qwen");
                   if (
                     job.workflow === "moss" ||
                     job.workflow === "h3_image" ||
-                    job.workflow === "z_image"
+                    job.workflow === "z_image" ||
+                    job.workflow === "sensenova"
                   )
                     setGenerationModel(job.workflow);
                   if (["voice_chat", "tts", "voice_convert"].includes(job.workflow))
@@ -1184,10 +1202,13 @@ function Studio() {
                           fast:
                             workflow === "video_head_swap" ||
                             workflow === "h3_image" ||
-                            (workflow === "i2i" && editModel !== "qwen") ||
+                            (workflow === "i2i" &&
+                              editModel !== "qwen" &&
+                              editModel !== "sensenova") ||
                             (workflow === "qwen" && headSwapModel !== "qwen")
                               ? false
                               : fast,
+                          ...(isSenseNova ? { self_correction: selfCorrection } : {}),
                           ...(workflow === "i2i" ? { edit_task: editTask } : {}),
                           ...(workflow === "i2i" && editModel !== "qwen"
                             ? { edit_model: editModel }
@@ -1218,6 +1239,7 @@ function Studio() {
                         <option value="moss">MOSS</option>
                         <option value="h3_image">H3-Image</option>
                         <option value="z_image">Z-Image-Turbo</option>
+                        <option value="sensenova">SenseNova U1.6</option>
                       </select>
                       {workflow === "z_image" && (
                         <p className="hint">Z-Image-Turbo · 8 步快速生图</p>
@@ -1353,6 +1375,7 @@ function Studio() {
                             <option value="qwen">千问</option>
                             <option value="moss">MOSS</option>
                             <option value="h3_image">H3-Image</option>
+                            <option value="sensenova">SenseNova U1.6</option>
                           </select>
                           {editModel === "moss" && <p className="hint">MOSS 图片编辑 · 质量档</p>}
                           {editModel === "h3_image" && (
@@ -1495,6 +1518,17 @@ function Studio() {
                       placeholder="每次一点新惊喜"
                     />
                     {!validSeed && <p className="error-text">请输入 0 到 4294967295 的整数。</p>}
+                    {isSenseNova && (
+                      <label className="check" htmlFor="sensenova-fast">
+                        <input
+                          id="sensenova-fast"
+                          type="checkbox"
+                          checked={fast}
+                          onChange={(event) => setFast(event.target.checked)}
+                        />
+                        快速模式 · 8 步（关闭后为 50 步）
+                      </label>
+                    )}
                     {((workflow === "qwen" && headSwapModel === "qwen") ||
                       (workflow === "i2i" && editModel === "qwen")) && (
                       <label className="check" htmlFor="fast">
@@ -1510,6 +1544,17 @@ function Studio() {
                       </label>
                     )}
                   </details>
+                  {isSenseNova && (
+                    <label className="check" htmlFor="self-correction">
+                      <input
+                        id="self-correction"
+                        type="checkbox"
+                        checked={selfCorrection}
+                        onChange={(event) => setSelfCorrection(event.target.checked)}
+                      />
+                      自修正 · 检查图片后最多重画一次，会增加耗时，结果不保证改善
+                    </label>
+                  )}
                   <button
                     type="submit"
                     className="primary generate"
@@ -2001,6 +2046,7 @@ function Studio() {
                           setAspect(job.aspect ?? "portrait");
                           setSeed(String(job.seed));
                           setFast(job.fast ?? true);
+                          setSelfCorrection(job.self_correction ?? false);
                           setTarget(job.inputs[0] && !job.inputs[0].deleted ? job.inputs[0] : null);
                           setReference(null);
                           setDomain("image");

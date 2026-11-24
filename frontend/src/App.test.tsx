@@ -1743,41 +1743,54 @@ it("人物身份参考提交独立画幅且不携带隐藏的第二张参考图�
   expect(screen.getByLabelText("新画面比例")).toHaveValue("landscape");
 });
 
-it("人脸参考历史可恢复人物照片、模型、场景与画幅", async () => {
-  const api = mockApi();
-  const fallback = api.getMockImplementation();
-  api.mockImplementation(async (url, options) => {
-    if (String(url).startsWith("/api/jobs?") || url === "/api/jobs")
-      return historyResponse({
-        jobs: [
-          {
-            id: "identity-history",
-            workflow: "i2i",
-            edit_task: "identity",
-            edit_model: "moss",
-            prompt: "An astronaut on Mars",
-            aspect: "landscape",
-            seed: 73,
-            fast: false,
-            status: "completed",
-            error: null,
-            created_at: "2026-11-23",
-            inputs: [{ id: "person", name: "person.png", width: 512, height: 768, deleted: false }],
-            outputs: [],
-          },
-        ],
-      });
-    return fallback?.(url, options) as Promise<Response>;
-  });
-  render(<App />);
-  await userEvent.click(await screen.findByRole("button", { name: "全部工作" }));
-  await userEvent.click(await screen.findByRole("button", { name: "复用人脸参考参数" }));
-  expect(screen.getByRole("button", { name: "人脸参考" })).toHaveAttribute("aria-pressed", "true");
-  expect(screen.getByLabelText("新画面描述")).toHaveValue("An astronaut on Mars");
-  expect(screen.getByLabelText("编辑模型")).toHaveValue("moss");
-  expect(screen.getByLabelText("新画面比例")).toHaveValue("landscape");
-  expect(screen.getByRole("img", { name: "人物照片" })).toHaveAttribute("src", "/api/files/person");
-});
+it.each(["moss", "sensenova"] as const)(
+  "%s 人脸参考历史可恢复人物照片、模型、场景与画幅",
+  async (model) => {
+    const api = mockApi();
+    const fallback = api.getMockImplementation();
+    api.mockImplementation(async (url, options) => {
+      if (String(url).startsWith("/api/jobs?") || url === "/api/jobs")
+        return historyResponse({
+          jobs: [
+            {
+              id: "identity-history",
+              workflow: "i2i",
+              edit_task: "identity",
+              edit_model: model,
+              self_correction: model === "sensenova",
+              prompt: "An astronaut on Mars",
+              aspect: "landscape",
+              seed: 73,
+              fast: false,
+              status: "completed",
+              error: null,
+              created_at: "2026-11-23",
+              inputs: [
+                { id: "person", name: "person.png", width: 512, height: 768, deleted: false },
+              ],
+              outputs: [],
+            },
+          ],
+        });
+      return fallback?.(url, options) as Promise<Response>;
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "全部工作" }));
+    await userEvent.click(await screen.findByRole("button", { name: "复用人脸参考参数" }));
+    expect(screen.getByRole("button", { name: "人脸参考" })).toHaveAttribute(
+      "aria-pressed",
+      "true",
+    );
+    expect(screen.getByLabelText("新画面描述")).toHaveValue("An astronaut on Mars");
+    expect(screen.getByLabelText("编辑模型")).toHaveValue(model);
+    if (model === "sensenova") expect(screen.getByLabelText(/自修正/)).toBeChecked();
+    expect(screen.getByLabelText("新画面比例")).toHaveValue("landscape");
+    expect(screen.getByRole("img", { name: "人物照片" })).toHaveAttribute(
+      "src",
+      "/api/files/person",
+    );
+  },
+);
 
 it.each(["qwen", "i2i"] as const)(
   "双图旧历史 %s 不提供按数组顺序恢复角色的参数复用",
@@ -1851,4 +1864,152 @@ it("图片生图与人脸参考提供同样九档成对比例，提交新比例�
   view.unmount();
   render(<App />);
   expect(await screen.findByLabelText("新画面比例")).toHaveValue("9:16");
+});
+
+it("SenseNova 生图默认快速且关闭自修正，草稿恢复并提交对应参数", async () => {
+  const api = mockApi();
+  const view = render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图片生图" }));
+  await userEvent.selectOptions(screen.getByLabelText("生图模型"), "sensenova");
+  await userEvent.type(screen.getByLabelText("画面描述"), "文字海报");
+  expect(screen.getByLabelText(/自修正/)).not.toBeChecked();
+  await userEvent.click(screen.getByLabelText(/自修正/));
+  await userEvent.click(screen.getByText("高级设置"));
+  expect(screen.getByLabelText(/快速模式/)).toBeChecked();
+  await userEvent.click(screen.getByLabelText(/快速模式/));
+  view.unmount();
+  render(<App />);
+  expect(await screen.findByLabelText("生图模型")).toHaveValue("sensenova");
+  expect(screen.getByLabelText(/自修正/)).toBeChecked();
+  await userEvent.click(screen.getByRole("button", { name: "开始生成" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    workflow: "sensenova",
+    fast: false,
+    self_correction: true,
+    target_id: null,
+    reference_id: null,
+  });
+});
+
+it.each(["自定义编辑", "人脸参考"])("SenseNova %s 支持自修正及快速模式", async (task) => {
+  const api = mockApi();
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "person", name: "person.png", width: 512, height: 768, deleted: false },
+      reference: {
+        id: "reference",
+        name: "reference.png",
+        width: 512,
+        height: 768,
+        deleted: false,
+      },
+    }),
+  );
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图片编辑" }));
+  await userEvent.click(screen.getByRole("button", { name: task }));
+  await userEvent.selectOptions(screen.getByLabelText("编辑模型"), "sensenova");
+  await userEvent.type(
+    screen.getByLabelText(task === "自定义编辑" ? "编辑指令" : "新画面描述"),
+    "新的画面",
+  );
+  expect(screen.getByLabelText(/自修正/)).not.toBeChecked();
+  await userEvent.click(screen.getByLabelText(/自修正/));
+  await userEvent.click(screen.getByRole("button", { name: "开始编辑" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    workflow: "i2i",
+    edit_model: "sensenova",
+    edit_task: task === "自定义编辑" ? "edit" : "identity",
+    fast: true,
+    self_correction: true,
+    target_id: "person",
+    reference_id: task === "自定义编辑" ? "reference" : null,
+  });
+});
+
+it("离开 SenseNova 不携带自修正参数且不扩展换头模型", async () => {
+  const api = mockApi();
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "图片生图" }));
+  await userEvent.selectOptions(screen.getByLabelText("生图模型"), "sensenova");
+  await userEvent.click(screen.getByLabelText(/自修正/));
+  await userEvent.selectOptions(screen.getByLabelText("生图模型"), "moss");
+  expect(screen.queryByLabelText(/自修正/)).not.toBeInTheDocument();
+  await userEvent.type(screen.getByLabelText("画面描述"), "海报");
+  await userEvent.click(screen.getByRole("button", { name: "开始生成" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).not.toHaveProperty("self_correction");
+  await userEvent.click(screen.getByRole("button", { name: "图片编辑" }));
+  await userEvent.click(screen.getByRole("button", { name: "换头" }));
+  expect(screen.getByLabelText("换头模型").querySelector('option[value="sensenova"]')).toBeNull();
+});
+
+it.each(["sensenova", "i2i"])("SenseNova 待确认 %s 重试保留原自修正与速度", async (workflow) => {
+  const api = mockApi();
+  const payload = {
+    id: "pending-sensenova",
+    workflow,
+    ...(workflow === "i2i" ? { edit_model: "sensenova" } : {}),
+    prompt: "原始画面",
+    target_id: workflow === "i2i" ? "portrait" : null,
+    reference_id: null,
+    seed: 42,
+    aspect: "portrait",
+    fast: false,
+    self_correction: true,
+  };
+  localStorage.setItem("studio-pending", JSON.stringify({ id: payload.id, payload }));
+  render(<App />);
+  await userEvent.click(await screen.findByRole("button", { name: "重试原任务" }));
+  await screen.findByText("排队中");
+  const call = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(call?.[1]?.body))).toEqual(payload);
+});
+
+it.each(["sensenova", "i2i"])("SenseNova %s 优化 Prompt 使用正确模型", async (workflow) => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/prompts/capabilities")
+      return Response.json({ available: true, vision_available: true });
+    if (url === "/api/prompts/optimize") return Response.json({ text: "新的描述", model: "llm" });
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  localStorage.setItem(
+    "studio-draft",
+    JSON.stringify({ workflow, edit_model: "sensenova", prompt: "原始描述" }),
+  );
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "person", name: "person.png", width: 512, height: 768, deleted: false },
+      reference: null,
+    }),
+  );
+  render(<App />);
+  await userEvent.click(
+    await screen.findByRole("button", {
+      name: workflow === "i2i" ? "优化编辑指令 Prompt" : "优化画面描述 Prompt",
+    }),
+  );
+  await screen.findByLabelText(workflow === "i2i" ? "编辑指令优化候选" : "画面描述优化候选");
+  const call = api.mock.calls.find(([url]) => url === "/api/prompts/optimize");
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    model: "sensenova",
+    task: workflow === "i2i" ? "edit" : "image",
+  });
 });

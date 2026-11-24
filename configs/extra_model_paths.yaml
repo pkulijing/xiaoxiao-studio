@@ -75,3 +75,9 @@ minimax_music3:
 yue2_music:
   base_path: /home/jing/Developer/minimax/models/YuE2
   checkpoints: checkpoints
+
+# SenseNova U1.6：单 checkpoint 内含理解/生成模型与像素域解码。
+sensenova_u1:
+  base_path: /home/jing/Developer/minimax/models/SenseNova-U1
+  checkpoints: checkpoints
+  loras: loras

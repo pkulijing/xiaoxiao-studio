@@ -40,13 +40,16 @@ class ImageEditor:
         reference_size=None,
         seed=42,
         fast=True,
+        self_correction=False,
         prefix,
         task="edit",
     ):
         if task not in {"edit", "identity", "head_swap"}:
             raise ValueError("不支持的图片编辑任务")
-        if model not in {"qwen", "moss", "h3_image"}:
-            raise ValueError("编辑模型必须选择千问、MOSS 或 H3-Image")
+        if model not in {"qwen", "moss", "h3_image", "sensenova"}:
+            raise ValueError("编辑模型必须选择千问、MOSS、H3-Image 或 SenseNova")
+        if model == "sensenova" and task == "head_swap":
+            raise ValueError("SenseNova 未接入独立换头")
         if task == "identity":
             if reference is not None or not prompt.strip():
                 raise ValueError("身份参考需要单张人像和新画面描述")
@@ -66,6 +69,21 @@ class ImageEditor:
                 ).build()
             prompt = HEAD_SWAP_PROMPT + ("\n" + prompt.strip() if prompt.strip() else "")
         width, height = target_size
+        if model == "sensenova":
+            from minimax.sensenova_workflow import SenseNovaWorkflow
+
+            return SenseNovaWorkflow(
+                prompt=prompt.strip(),
+                image=image,
+                reference=reference,
+                width=width,
+                height=height,
+                preserve_input_aspect=task != "identity",
+                seed=seed,
+                fast=fast,
+                self_correction=self_correction,
+                filename_prefix=prefix,
+            ).build()
         if model == "h3_image":
             return H3ImageWorkflow(
                 self.repo_root,

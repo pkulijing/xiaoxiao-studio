@@ -21,6 +21,7 @@ function mockHistory() {
     "moss",
     "h3_image",
     "z_image",
+    "sensenova",
     "i2i",
     "tts",
     "voice_convert",
@@ -55,7 +56,7 @@ function mockHistory() {
         (job) =>
           !workflow ||
           (workflow === "image_generation"
-            ? ["moss", "h3_image", "z_image"].includes(job.workflow)
+            ? ["moss", "h3_image", "z_image", "sensenova"].includes(job.workflow)
             : job.workflow === workflow),
       );
       return Response.json({
@@ -144,7 +145,7 @@ it("开发验收模式显著提示且默认看开发测试", async () => {
 it("各功能只展示自己的历史，全部工作汇总所有功能并清除跨范围勾选", async () => {
   const api = mockHistory();
   render(<App />);
-  for (const model of ["moss", "h3_image", "z_image"]) {
+  for (const model of ["moss", "h3_image", "z_image", "sensenova"]) {
     expect(await screen.findByText(`历史-${model}`)).toBeVisible();
   }
   expect(screen.queryByText("历史-i2i")).not.toBeInTheDocument();
@@ -152,7 +153,7 @@ it("各功能只展示自己的历史，全部工作汇总所有功能并清除�
   await userEvent.click(screen.getByRole("checkbox", { name: "勾选作业 moss" }));
   await userEvent.click(screen.getByRole("button", { name: "语音" }));
   expect(await screen.findByText("历史-tts")).toBeVisible();
-  for (const model of ["moss", "h3_image", "z_image"]) {
+  for (const model of ["moss", "h3_image", "z_image", "sensenova"]) {
     expect(screen.queryByText(`历史-${model}`)).not.toBeInTheDocument();
   }
   await userEvent.click(screen.getByRole("button", { name: "声音转换" }));
@@ -163,10 +164,10 @@ it("各功能只展示自己的历史，全部工作汇总所有功能并清除�
   expect(screen.queryByText("历史-voice_convert")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "查看全部工作 →" }));
   const all = await screen.findByRole("region", { name: "全部工作" });
-  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(7));
+  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(8));
   expect(screen.queryByRole("button", { name: "开始语音通话" })).not.toBeInTheDocument();
   expect(screen.getByRole("checkbox", { name: "勾选作业 moss" })).not.toBeChecked();
-  expect(screen.getByText("第 1 / 1 页 · 共 7 条")).toBeVisible();
+  expect(screen.getByText("第 1 / 1 页 · 共 8 条")).toBeVisible();
   await userEvent.click(screen.getByRole("button", { name: "语音" }));
   expect(await screen.findByText("历史-voice_chat")).toBeVisible();
   expect(screen.queryByText("历史-moss")).not.toBeInTheDocument();
@@ -192,7 +193,7 @@ it("参考资料与创作历史隔离，返回全部工作时保留主站功能"
   expect(screen.queryByRole("button", { name: "优化 Prompt" })).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "全部工作" }));
   const all = await screen.findByRole("region", { name: "全部工作" });
-  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(7));
+  await waitFor(() => expect(within(all).getAllByRole("article")).toHaveLength(8));
   expect(screen.queryByRole("heading", { name: "参考资料" })).not.toBeInTheDocument();
 });
 

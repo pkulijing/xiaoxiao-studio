@@ -244,7 +244,7 @@ export function useStudioJobs(
             (!currentWorkflow.current ||
               currentWorkflow.current === job.workflow ||
               (currentWorkflow.current === "image_generation" &&
-                ["moss", "h3_image", "z_image"].includes(job.workflow)))
+                ["moss", "h3_image", "z_image", "sensenova"].includes(job.workflow)))
           )
             setHasNew(true);
           updateJob(job);

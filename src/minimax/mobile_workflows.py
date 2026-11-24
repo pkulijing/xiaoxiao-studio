@@ -27,6 +27,7 @@ class MobileWorkflows:
         target: str | None = None,
         reference: str | None = None,
         fast: bool = True,
+        self_correction: bool = False,
         edit_model: str = "qwen",
         edit_task: str = "edit",
         seconds: int = 5,
@@ -50,6 +51,7 @@ class MobileWorkflows:
         prefix: str,
     ) -> dict:
         self.validate_edit_model(workflow, edit_model)
+        self.validate_self_correction(workflow, edit_model, self_correction)
         self.validate_edit_task(workflow, edit_task, prompt, reference)
         if workflow == "music":
             from minimax.music_workflow import MusicWorkflow
@@ -84,7 +86,16 @@ class MobileWorkflows:
                 seed=seed,
                 prefix=prefix,
             )
-        if workflow not in {"moss", "h3_image", "z_image", "qwen", "i2i", "i2v", "video_head_swap"}:
+        if workflow not in {
+            "moss",
+            "h3_image",
+            "z_image",
+            "sensenova",
+            "qwen",
+            "i2i",
+            "i2v",
+            "video_head_swap",
+        }:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
             raise ValueError("请选择支持的画面比例")
@@ -95,6 +106,19 @@ class MobileWorkflows:
         if type(fast) is not bool:
             raise ValueError("快速模式必须为布尔值")
         self._validate_path(prefix)
+        if workflow == "sensenova":
+            from minimax.sensenova_workflow import SenseNovaWorkflow
+
+            width, height = self.ASPECTS[aspect]
+            return SenseNovaWorkflow(
+                prompt=prompt,
+                width=width,
+                height=height,
+                seed=seed,
+                fast=fast,
+                self_correction=self_correction,
+                filename_prefix=prefix,
+            ).build()
         if workflow == "h3_image":
             from minimax.h3_image_workflow import H3ImageWorkflow
 
@@ -202,6 +226,7 @@ class MobileWorkflows:
                     reference_size=reference_size,
                     seed=seed,
                     fast=fast,
+                    self_correction=self_correction,
                     prefix=prefix,
                 )
             if type(seconds) is not int or not 2 <= seconds <= 8:
@@ -234,9 +259,24 @@ class MobileWorkflows:
             raise ValueError("身份参考仅支持图片编辑，需要单张人像和新画面描述")
 
     @staticmethod
+    def validate_self_correction(workflow, edit_model, self_correction):
+        if type(self_correction) is not bool or (
+            self_correction
+            and not (workflow == "sensenova" or (workflow == "i2i" and edit_model == "sensenova"))
+        ):
+            raise ValueError("自修正仅支持 SenseNova 生图和编辑")
+
+    @staticmethod
     def validate_edit_model(workflow: str, edit_model: str) -> None:
-        if not isinstance(edit_model, str) or edit_model not in {"qwen", "moss", "h3_image"}:
-            raise ValueError("编辑模型必须选择千问、MOSS 或 H3-Image")
+        if not isinstance(edit_model, str) or edit_model not in {
+            "qwen",
+            "moss",
+            "h3_image",
+            "sensenova",
+        }:
+            raise ValueError("编辑模型必须选择千问、MOSS、H3-Image 或 SenseNova")
+        if edit_model == "sensenova" and workflow != "i2i":
+            raise ValueError("SenseNova 仅支持生图与图片编辑")
         if workflow not in {"i2i", "qwen"} and edit_model != "qwen":
             raise ValueError("仅图片编辑和图片换头支持选择编辑模型")
 

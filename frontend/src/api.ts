@@ -9,6 +9,7 @@ export type Workflow =
   | "moss"
   | "h3_image"
   | "z_image"
+  | "sensenova"
   | "qwen"
   | "i2i"
   | "i2v"
@@ -22,7 +23,7 @@ export type Workflow =
   | "music"
   | "voice_convert";
 export type HistoryWorkflow = Workflow | "image_generation";
-export type EditModel = "qwen" | "moss" | "h3_image";
+export type EditModel = "qwen" | "moss" | "h3_image" | "sensenova";
 export type MusicEngine = "ace" | "minimax3" | "yue2" | "heartmula3";
 export type MusicModel = {
   id: MusicEngine;
@@ -133,6 +134,7 @@ export type Job = {
   seconds?: number;
   aspect?: string;
   fast?: boolean;
+  self_correction?: boolean;
   status:
     | "submitting"
     | "queued"

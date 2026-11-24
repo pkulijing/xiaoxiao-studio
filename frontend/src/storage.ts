@@ -11,6 +11,7 @@ export type JobPayload = {
   target_id: string | null;
   reference_id: string | null;
   fast: boolean;
+  self_correction?: boolean;
   audio_model?: string;
   music_mode?: "song" | "instrumental";
   music_engine?: MusicEngine;
@@ -60,7 +61,7 @@ export function readSelection(): {
 
 export type ComposerDraft = {
   headSwapDescription?: string;
-  generation_model?: "moss" | "h3_image" | "z_image";
+  generation_model?: "moss" | "h3_image" | "z_image" | "sensenova";
   head_swap_model?: EditModel;
   workflow: Workflow;
   edit_model?: EditModel;
@@ -69,5 +70,6 @@ export type ComposerDraft = {
   aspect: string;
   seed: string;
   fast: boolean;
+  self_correction?: boolean;
   seconds: number;
 };

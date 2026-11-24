@@ -94,6 +94,7 @@ class MobileService:
         "moss",
         "h3_image",
         "z_image",
+        "sensenova",
         "qwen",
         "i2i",
         "i2v",
@@ -558,8 +559,8 @@ class MobileService:
             clauses, values = ["hidden=0", "rowid<=?"], [snapshot]
             if workflow is not None:
                 if workflow == "image_generation":
-                    clauses.append("json_extract(body, '$.workflow') IN (?,?,?)")
-                    values.extend(("moss", "h3_image", "z_image"))
+                    clauses.append("json_extract(body, '$.workflow') IN (?,?,?,?)")
+                    values.extend(("moss", "h3_image", "z_image", "sensenova"))
                 else:
                     clauses.append("json_extract(body, '$.workflow')=?")
                     values.append(workflow)
@@ -705,6 +706,7 @@ class MobileService:
                 "moss",
                 "h3_image",
                 "z_image",
+                "sensenova",
                 "qwen",
                 "i2i",
                 "i2v",
@@ -731,7 +733,17 @@ class MobileService:
                 not isinstance(prompt, str)
                 or len(prompt) > 8000
                 or (
-                    workflow in {"moss", "h3_image", "z_image", "i2i", "i2v", "tts", "live_avatar"}
+                    workflow
+                    in {
+                        "moss",
+                        "h3_image",
+                        "z_image",
+                        "sensenova",
+                        "i2i",
+                        "i2v",
+                        "tts",
+                        "live_avatar",
+                    }
                     and not prompt.strip()
                 )
             ):
@@ -808,6 +820,11 @@ class MobileService:
             }
 
     def submit(self, payload):
+        self.workflows.validate_self_correction(
+            payload.get("workflow"),
+            payload.get("edit_model", "qwen"),
+            payload.get("self_correction", False),
+        )
         music_options = {}
         comparison_reference = None
         if payload.get("comparison_case"):
@@ -990,6 +1007,7 @@ class MobileService:
                     target=paths.get("target_id"),
                     reference=paths.get("reference_id"),
                     fast=payload.get("fast", True),
+                    self_correction=payload.get("self_correction", False),
                     edit_model=edit_model,
                     edit_task=edit_task,
                     seconds=payload.get("seconds", 5),
@@ -1021,6 +1039,8 @@ class MobileService:
                     job["edit_task"] = edit_task
                 if edit_model in {"moss", "h3_image"}:
                     job["fast"] = False
+            if workflow == "sensenova" or (workflow == "i2i" and edit_model == "sensenova"):
+                job["self_correction"] = payload.get("self_correction", False)
             if workflow == "h3_image":
                 job["fast"] = False
             if workflow in {"tts", "voice_convert"}:
