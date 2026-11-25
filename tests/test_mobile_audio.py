@@ -279,3 +279,27 @@ def test_legacy_audio_keeps_existing_display_name(setup, audio):
     _, _, service = setup
     item = service._register("input", "legacy.wav", 0, 0, "audio/wav")
     assert item["name"] == "legacy.wav"
+
+
+def test_audio_registration_accepts_long_tts_limit(setup, audio, monkeypatch):
+    from minimax.audio_media import AudioMedia
+
+    config, fake, service = setup
+    monkeypatch.setattr(service.workflows, "build", lambda workflow, **kw: {})
+    job = service.submit(job_payload(workflow="tts"))
+    directory = config.comfy_dir / "output/minimax-mobile" / job["id"]
+    directory.mkdir()
+    (directory / "result_00001_.wav").write_bytes(b"fixture")
+    observed = []
+
+    def validate(path, **kwargs):
+        observed.append(kwargs["max_duration"])
+        return audio
+
+    monkeypatch.setattr(AudioMedia, "validate_output", validate)
+    fake.records[job["id"]] = {"status": {"completed": True}, "outputs": {}}
+    fake.queue["queue_pending"] = []
+    # Keep this contract test on the real registration/refresh path.
+    service.refresh()
+    assert service.get_job(job["id"])["status"] == "completed"
+    assert observed == [3600.1]

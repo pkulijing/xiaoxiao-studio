@@ -40,6 +40,22 @@ class BreezeContinuation:
         if state is not None:
             self.native.close(state)
 
+    def has_capacity(self, text):
+        """预留完整单段解码预算，在写出下一段音频之前判断是否需要换会话。"""
+        if self.state is None:
+            return True
+        try:
+            self.native.preflight_continue(
+                self.state,
+                text,
+                estimated_audio_frames=max(
+                    self.native.runtime.config.max_new_tokens, len(text) * 8
+                ),
+            )
+        except native_runtime().ContinuationContextError:
+            return False
+        return True
+
     def stream(self, turn, text, inputs, seed):
         try:
             if not self.continuing(turn):

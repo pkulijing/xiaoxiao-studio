@@ -44,8 +44,9 @@ if mode in {"timeout", "interrupt"}:
     subprocess.Popen([sys.executable, str(Path(__file__).with_name("child.py")), str(folder)])
     while True:
         time.sleep(0.05)
-frames = {"heart_limit": 2881280, "tts_limit": 4800000, "tts_over": 4803200}.get(mode, 8000)
-values = array.array("h", (int(8000 * math.sin(2 * math.pi * 220 * n / 16000)) for n in range(frames)))
+frames = {"heart_limit": 2881280, "tts_limit": 3600 * 16000, "tts_over": 3600 * 16000 + 3200, "tts_long": 301 * 16000}.get(mode, 8000)
+cycle = array.array("h", (int(8000 * math.sin(2 * math.pi * 220 * n / 16000)) for n in range(16000)))
+values = cycle * (frames // 16000) + cycle[:frames % 16000]
 if mode == "silent":
     values = array.array("h", [0] * 8000)
 if sys.byteorder != "little":
@@ -161,8 +162,8 @@ def test_heart_codec_frame_padding_is_valid_at_180_second_limit(runtime):
 
 
 @pytest.mark.parametrize("model", ["ming3", "breeze2"])
-@pytest.mark.parametrize("mode", ["tts_limit", "tts_over"])
-def test_tts_accepts_five_minutes_but_rejects_longer_output(runtime, model, mode):
+@pytest.mark.parametrize("mode", ["tts_limit", "tts_over", "tts_long"])
+def test_tts_accepts_long_output_up_to_sixty_minutes(runtime, model, mode):
     runner, folder, _, _ = runtime
     config = json.loads(runner.runtime.read_text())
     config[model] = config["stub"]
@@ -173,7 +174,9 @@ def test_tts_accepts_five_minutes_but_rejects_longer_output(runtime, model, mode
     else:
         output = runner.run(model, {"test_mode": mode}, folder, timeout=20)
         with wave.open(str(output)) as handle:
-            assert handle.getnframes() / handle.getframerate() == 300
+            assert handle.getnframes() / handle.getframerate() == (
+                3600 if mode == "tts_limit" else 301
+            )
 
 
 def test_relative_job_directory_survives_worker_cwd_change(runtime, monkeypatch):

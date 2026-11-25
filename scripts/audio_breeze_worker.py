@@ -2,19 +2,23 @@
 
 import argparse
 import json
+import re
 import sys
+import tempfile
 import time
 import wave
 from pathlib import Path
 
 SOURCE_COMMIT = "daa6cb2efe5471f09369229f322d20bb956cb3c3"
 MODEL_REVISION = "3e28c5151381a722f1d8661b4118c298caa77aa4"
+SESSION_SECONDS = 120
 
 
 class SpeechSegments:
     def __init__(self, text, language):
         self.remaining = text.strip()
-        self.characters_per_second = 12.5 if language == "English" else 4.0
+        self.maximum_rate = 12.5 if language == "English" else 4.0
+        self.characters_per_second = self.maximum_rate
 
     def __iter__(self):
         return self
@@ -25,10 +29,18 @@ class SpeechSegments:
         if not self.remaining:
             raise StopIteration
         budget = max(24, min(600, round(self.characters_per_second * 30)))
-        part = next(
-            sentences(
-                [self.remaining], minimum=max(1, int(budget * 0.8)), maximum=int(budget * 1.15)
-            )
+        minimum, maximum = max(1, int(budget * 0.8)), int(budget * 1.15)
+        # 先完整句末，再找逗号等停顿；短句也可作为断点，避免硬切到下一句中间。
+        boundary = None
+        for pattern in (r"[。！？!?；;\n]|\.(?=\s|$)", r"[，,、：:]"):
+            ends = [m.end() for m in re.finditer(pattern, self.remaining) if m.end() <= maximum]
+            if ends:
+                boundary = next((end for end in ends if end >= minimum), ends[-1])
+                break
+        part = (
+            self.remaining[:boundary].strip()
+            if boundary
+            else next(sentences([self.remaining], minimum=minimum, maximum=maximum))
         )
         self.remaining = self.remaining[len(part) :].lstrip()
         return part
@@ -36,7 +48,9 @@ class SpeechSegments:
     def observe(self, characters, seconds):
         # 尾句和极短片段不足以代表稳定语速；使用相邻片段的平滑速度调整下一段。
         if seconds >= 5 and characters > 0:
-            self.characters_per_second = (self.characters_per_second + characters / seconds) / 2
+            self.characters_per_second = min(
+                self.maximum_rate, (self.characters_per_second + characters / seconds) / 2
+            )
 
 
 def run(request, *, engine_factory=None, continuation_factory=None):
@@ -64,6 +78,8 @@ def run(request, *, engine_factory=None, continuation_factory=None):
         continuation_factory = BreezeContinuation
     import torch
 
+    from minimax.audio_workflow import TTS_MAX_SECONDS
+
     cuda = torch.cuda.is_available()
     if cuda:
         torch.cuda.reset_peak_memory_stats()
@@ -86,15 +102,27 @@ def run(request, *, engine_factory=None, continuation_factory=None):
     )
     continuation = continuation_factory(engine.runtime)
     seed = int(request.get("seed", 42))
-    segments, frames = [], 0
+    segments, frames, session, session_start = [], 0, 0, 0
     rate = engine.runtime.sample_rate
     parts = SpeechSegments(text, request.get("language", "Chinese"))
     try:
-        with torch.inference_mode(), output.open("xb") as file, wave.open(file, "wb") as stream:
+        with (
+            tempfile.TemporaryDirectory(prefix="tts-reference-", dir=output.parent) as scratch,
+            torch.inference_mode(),
+            output.open("xb") as file,
+            wave.open(file, "wb") as stream,
+        ):
             stream.setparams((1, 2, rate, 0, "NONE", "not compressed"))
             for index, part in enumerate(parts):
                 inputs = None
-                if index == 0:
+                if index and (
+                    (frames - session_start) / rate >= SESSION_SECONDS
+                    or not continuation.has_capacity(part)
+                ):
+                    continuation.close()
+                    session += 1
+                    session_start = frames
+                if continuation.state is None:
                     native = {"id": "offline-tts", "text": part, "speaker": "S0"}
                     if instruction:
                         native["instruction"] = instruction
@@ -113,21 +141,31 @@ def run(request, *, engine_factory=None, continuation_factory=None):
                     )
                 before = continuation.state.cache_length if continuation.state else 0
                 segment_start = frames
+                anchor = [] if index == 0 and not reference else None
                 for chunk in continuation.stream("offline-tts", part, inputs, seed):
                     audio = engine.np.asarray(chunk.audio, dtype=engine.np.float32)
                     if audio.ndim != 1 or not audio.size or not engine.np.isfinite(audio).all():
                         raise ValueError("Breeze 输出了无效音频")
                     frames += audio.size
-                    if frames / rate > 300.1:
-                        raise ValueError("语音超过5分钟，请缩短台词后重试")
-                    stream.writeframes(
-                        (engine.np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
-                    )
+                    if frames / rate > TTS_MAX_SECONDS + 0.1:
+                        raise ValueError("语音超过60分钟，请缩短台词后重试")
+                    pcm = (engine.np.clip(audio, -1, 1) * 32767).astype("<i2").tobytes()
+                    stream.writeframes(pcm)
+                    if anchor is not None:
+                        anchor.append(pcm)
                 if frames == segment_start:
                     raise ValueError("Breeze 当前片段没有生成声音，请重试")
+                if anchor is not None:
+                    # 音色设计只在首段执行；后续新会话始终锚定这段，而非逐段漂移。
+                    reference, transcript = str(Path(scratch) / "voice.wav"), part
+                    with wave.open(reference, "wb") as handle:
+                        handle.setparams((1, 2, rate, 0, "NONE", "not compressed"))
+                        for pcm in anchor:
+                            handle.writeframes(pcm)
                 parts.observe(len(part), (frames - segment_start) / rate)
                 segments.append(
                     {
+                        "session": session,
                         "characters": len(part),
                         "seconds": (frames - segment_start) / rate,
                         "cache_before": before,
@@ -141,13 +179,16 @@ def run(request, *, engine_factory=None, continuation_factory=None):
         "source_commit": SOURCE_COMMIT,
         "model_revision": MODEL_REVISION,
         "mode": "voice_direction"
-        if reference and instruction
-        else ("voice_clone" if reference else "voice_design"),
+        if request.get("reference") and instruction
+        else ("voice_clone" if request.get("reference") else "voice_design"),
         "elapsed_seconds": time.monotonic() - started,
         "duration": frames / rate,
         "sample_rate": rate,
         "seed": seed,
         "execution": "continuation",
+        "sessions": session + 1,
+        "target_session_seconds": SESSION_SECONDS,
+        "voice_anchor": "external" if request.get("reference") else "first_segment",
         "target_segment_seconds": 30,
         "peak_allocated_mib": torch.cuda.max_memory_allocated() / 1024**2 if cuda else None,
         "peak_reserved_mib": torch.cuda.max_memory_reserved() / 1024**2 if cuda else None,

@@ -430,11 +430,11 @@ it("目标参考音使用统一上传进度，等待服务器响应期间允许�
   expect(screen.getByLabelText("目标参考音", { selector: "input" })).toBeEnabled();
 });
 
-it("Breeze 长语音显示约30秒自动续读和五分钟上限", async () => {
+it("Breeze 长语音显示标点分段和六十分钟上限", async () => {
   setup();
   await screen.findByLabelText("语音模型");
   fireEvent.change(screen.getByLabelText("语音模型"), { target: { value: "breeze2" } });
-  expect(screen.getByText(/最长生成 5 分钟/)).toBeInTheDocument();
-  expect(screen.getByText(/长台词按约 30 秒自动分段续读/)).toBeInTheDocument();
+  expect(screen.getByText(/总音频最长 60 分钟/)).toBeInTheDocument();
+  expect(screen.getByText(/优先按句号、其次按逗号.*约 30 秒一段/)).toBeInTheDocument();
   expect(screen.getByLabelText("台词")).toHaveAttribute("maxlength", "8000");
 });

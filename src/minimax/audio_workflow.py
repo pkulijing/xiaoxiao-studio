@@ -5,6 +5,8 @@ from pathlib import Path
 
 from minimax.repo_paths import main_checkout
 
+TTS_MAX_SECONDS = 3600
+
 MODEL_CAPABILITIES = [
     {
         "id": "ming3",

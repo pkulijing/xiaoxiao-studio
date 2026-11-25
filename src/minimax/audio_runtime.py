@@ -9,6 +9,7 @@ from contextlib import suppress
 from pathlib import Path
 
 from minimax.audio_media import AudioMedia
+from minimax.audio_workflow import TTS_MAX_SECONDS
 
 
 class AudioRunner:
@@ -25,7 +26,12 @@ class AudioRunner:
                 raise ValueError("声音转换需要源录音和目标参考音")
             source_duration = AudioMedia.inspect(Path(request["source"]), max_duration=600).duration
         if timeout is None:
-            timeout = max(900, source_duration * 8 + 300) if source_duration else 1800
+            if source_duration:
+                timeout = max(900, source_duration * 8 + 300)
+            elif model in {"ming3", "breeze2"}:
+                timeout = min(14400, max(1800, len(request.get("text", "")) * 4))
+            else:
+                timeout = 1800
         config = json.loads(self.runtime.read_text()).get(model, {})
         if not config.get("ready"):
             raise ValueError("语音模型尚未准备和验证完成")
@@ -76,8 +82,8 @@ class AudioRunner:
                     max_duration={
                         "meanvc2": 600.1,
                         "heartmula3": 180.1,
-                        "ming3": 300.1,
-                        "breeze2": 300.1,
+                        "ming3": TTS_MAX_SECONDS + 0.1,
+                        "breeze2": TTS_MAX_SECONDS + 0.1,
                     }.get(model, 180),
                     expected_duration=source_duration,
                 )

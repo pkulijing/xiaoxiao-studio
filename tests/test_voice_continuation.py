@@ -78,3 +78,57 @@ def test_native_capacity_error_clears_state_and_propagates():
     with pytest.raises(ValueError, match="context limit"):
         list(voice.stream("a", "第二句", None, 42))
     assert state.closed and voice.state is None
+
+
+@pytest.mark.parametrize("full", [False, True])
+def test_capacity_preflight_reserves_entire_decode_budget_without_discarding_state(
+    monkeypatch, full
+):
+    runtime = Runtime()
+    runtime.runtime = SimpleNamespace(config=SimpleNamespace(max_new_tokens=1500))
+
+    class ContextError(RuntimeError):
+        pass
+
+    voice = adapter(runtime)
+    monkeypatch.setitem(
+        voice.stream.__globals__,
+        "native_runtime",
+        lambda: SimpleNamespace(ContinuationContextError=ContextError),
+    )
+    list(voice.stream("a", "开头", {}, 42))
+    state = voice.state
+    checks = []
+
+    def preflight(state, text, **kwargs):
+        checks.append((state, text, kwargs))
+        if full:
+            raise ContextError("full")
+
+    runtime.preflight_continue = preflight
+    assert voice.has_capacity("下一句") == (not full)
+    assert checks == [(state, "下一句", {"estimated_audio_frames": 1500})]
+    assert voice.state is state and not state.closed
+
+
+def test_capacity_preflight_does_not_swallow_other_failures(monkeypatch):
+    runtime = Runtime()
+    runtime.runtime = SimpleNamespace(config=SimpleNamespace(max_new_tokens=1500))
+    voice = adapter(runtime)
+
+    class ContextError(RuntimeError):
+        pass
+
+    monkeypatch.setitem(
+        voice.stream.__globals__,
+        "native_runtime",
+        lambda: SimpleNamespace(ContinuationContextError=ContextError),
+    )
+    list(voice.stream("a", "开头", {}, 42))
+
+    def fail(*a, **kw):
+        raise RuntimeError("unexpected failure")
+
+    runtime.preflight_continue = fail
+    with pytest.raises(RuntimeError, match="unexpected failure"):
+        voice.has_capacity("下一句")

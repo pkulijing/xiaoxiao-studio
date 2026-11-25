@@ -78,6 +78,11 @@ def synthesis(tmp_path):
             self.closed = False
             self.samples = 24000
             self.fail = False
+            self.capacity = 100000
+            self.closes = 0
+
+        def has_capacity(self, text):
+            return self.state is None or self.state.cache_length < self.capacity
 
         def stream(self, turn, text, inputs, seed):
             calls.append((turn, text, inputs, seed, self.state))
@@ -90,6 +95,8 @@ def synthesis(tmp_path):
 
         def close(self):
             self.closed = True
+            self.closes += 1
+            self.state = None
 
     continuation = Continuation(engine.runtime)
     return request, engine, continuation, prepared, seeds, calls
@@ -143,7 +150,7 @@ def test_failure_closes_continuation_without_success_metadata(worker, synthesis,
     if problem == "failure":
         continuation.fail = True
     elif problem == "duration":
-        continuation.samples = 24000 * 301
+        continuation.samples = 24000 * 3601
     else:
         continuation.samples = 0
     with pytest.raises(ValueError):
@@ -195,3 +202,88 @@ def test_segment_budget_adapts_to_measured_speech_rate(worker):
     parts.observe(len(second), 10)
     third = next(parts)
     assert len(third) > len(second)
+
+
+@pytest.mark.parametrize("punctuation", ["，", ",", "；", ";"])
+def test_offline_segments_prefer_clause_boundary_over_cutting_mid_clause(worker, punctuation):
+    clause = "今天我们沿着河岸一起散步" * 2 + punctuation
+    text = clause * 20
+    parts = list(worker.SpeechSegments(text, "Chinese"))
+    assert "".join(parts) == text
+    assert all(part.endswith(punctuation) for part in parts)
+
+
+def test_offline_segments_prefer_sentence_end_before_comma(worker):
+    text = "甲" * 100 + "。" + "乙" * 20 + "，" + "丙" * 100
+    assert next(worker.SpeechSegments(text, "Chinese")) == "甲" * 100 + "。"
+
+
+def test_offline_segments_without_punctuation_are_bounded(worker):
+    parts = list(worker.SpeechSegments("甲" * 700, "Chinese"))
+    assert "".join(parts) == "甲" * 700
+    assert max(map(len, parts)) <= 138
+
+
+@pytest.mark.parametrize("external_reference", [False, True])
+def test_context_rollover_uses_fixed_voice_reference_and_preserves_every_segment(
+    worker, synthesis, external_reference
+):
+    request, engine, continuation, _, seeds, calls = synthesis
+    continuation.capacity = 200
+    if external_reference:
+        request.update(reference="/reference.wav", reference_text="固定参考台词")
+    natives, anchor_samples = [], []
+
+    def select(native):
+        natives.append(dict(native))
+        if native.get("ref_audio_path") and not external_reference:
+            with wave.open(native["ref_audio_path"]) as stream:
+                anchor_samples.append(stream.readframes(stream.getnframes()))
+        return "clone" if "ref_audio_path" in native else "design"
+
+    engine.select_template = select
+    invoke(worker, synthesis)
+    assert len(natives) >= 2
+    assert continuation.closes == len(natives)
+    assert len(seeds) == len(natives)
+    assert all(seed == request["seed"] for seed in seeds)
+    resumed = natives if external_reference else natives[1:]
+    assert len({native["ref_audio_path"] for native in resumed}) == 1
+    assert all(
+        native["ref_text"] == ("固定参考台词" if external_reference else calls[0][1])
+        for native in resumed
+    )
+    assert all(native["instruction"] == "温柔自然" for native in resumed)
+    if not external_reference:
+        assert anchor_samples and all(samples == anchor_samples[0] for samples in anchor_samples)
+        assert len(anchor_samples[0]) == 24000 * 2
+        assert not Path(resumed[0]["ref_audio_path"]).exists()
+    assert "".join(call[1] for call in calls) == request["text"]
+    metadata = json.loads(Path(request["metadata_output"]).read_text())
+    assert metadata["sessions"] == len(natives)
+    assert [part["session"] for part in metadata["segments"]] == [i // 2 for i in range(len(calls))]
+    with wave.open(request["output"]) as stream:
+        assert stream.getnframes() == len(calls) * 24000
+
+
+def test_worker_accepts_more_than_five_minutes(worker, synthesis):
+    request, _, continuation, *_ = synthesis
+    request["text"] = "这是完整的长语音。"
+    continuation.samples = 24000 * 301
+    invoke(worker, synthesis)
+    assert json.loads(Path(request["metadata_output"]).read_text())["duration"] == 301
+
+
+def test_sessions_restart_after_two_minutes_even_when_context_still_fits(worker, synthesis):
+    request, _, continuation, _, _, calls = synthesis
+    continuation.samples = 24000 * 61
+    invoke(worker, synthesis)
+    metadata = json.loads(Path(request["metadata_output"]).read_text())
+    assert metadata["sessions"] > 1
+    assert [part["session"] for part in metadata["segments"]] == [i // 2 for i in range(len(calls))]
+
+
+def test_abnormally_short_output_cannot_expand_chinese_segment_budget(worker):
+    parts = worker.SpeechSegments("甲" * 1000, "Chinese")
+    parts.observe(120, 5)
+    assert len(next(parts)) <= 138

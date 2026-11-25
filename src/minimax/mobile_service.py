@@ -25,6 +25,7 @@ from dotenv import set_key
 from PIL import Image, ImageOps, UnidentifiedImageError
 
 from minimax.audio_transcriber import AudioTranscriber
+from minimax.audio_workflow import TTS_MAX_SECONDS
 from minimax.avatar_chat import AvatarChat
 from minimax.comfy_progress import ComfyProgress
 from minimax.gpu_coordinator import gpu_operation
@@ -1416,7 +1417,7 @@ class MobileService:
                 path,
                 max_duration=600.1
                 if conversion
-                else (300.1 if job["workflow"] == "tts" else 180.1),
+                else (TTS_MAX_SECONDS + 0.1 if job["workflow"] == "tts" else 180.1),
                 expected_duration=job["music_seconds"]
                 if music and job.get("music_engine", "ace") == "ace"
                 else (expected_duration if conversion else None),
