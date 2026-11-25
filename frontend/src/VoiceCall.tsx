@@ -6,6 +6,7 @@ import { createJobId } from "./id";
 import { LlmUsageDetails } from "./LlmUsage";
 import { PromptOptimizer } from "./PromptOptimizer";
 import { readStored } from "./storage";
+import { VoiceDiagnostics } from "./VoiceDiagnostics";
 import { CharacterImage, VoiceImages } from "./VoiceImages";
 import { VoiceCapture } from "./voiceCapture";
 import { type VoiceAudioPacket, VoicePlayback } from "./voicePlayback";
@@ -59,6 +60,17 @@ type Runtime = {
   jobId: string;
 };
 
+function withDiagnosticErrors(job: Job, errors?: Map<string, string>): Job {
+  if (!errors?.size) return job;
+  return {
+    ...job,
+    chat_turns: job.chat_turns?.map((turn) => ({
+      ...turn,
+      llm_diagnostic_error: errors.get(turn.id) ?? turn.llm_diagnostic_error,
+    })),
+  };
+}
+
 function dispose(runtime: Runtime, end = false) {
   if (runtime.closed) return;
   if (runtime.ready) {
@@ -91,6 +103,7 @@ export function VoiceCall({
   onJob: (job: Job) => void;
   resumeJobId?: string | null;
 }) {
+  const diagnosticErrors = useRef(new Map<string, Map<string, string>>());
   const [draft, setDraft] = useState<Draft>(() => ({
     persona:
       "你是一位友善、自然的聊天伙伴。认真回应我的想法和感受，不知道时直接说明，不编造我的经历。",
@@ -393,7 +406,11 @@ export function VoiceCall({
               current.hasJob = true;
               if ((value.job.chat_revision ?? 0) < current.revision) return;
               current.revision = value.job.chat_revision ?? 0;
-              setJob(value.job as Job);
+              const receivedJob = withDiagnosticErrors(
+                value.job as Job,
+                diagnosticErrors.current.get(value.job.id),
+              );
+              setJob(receivedJob);
               setResumeId(value.job.id);
               try {
                 localStorage.setItem("voice-call-last-id", value.job.id);
@@ -401,7 +418,21 @@ export function VoiceCall({
                 /* 历史仍可恢复。 */
               }
               if (Array.isArray(value.job.chat_turns)) setTurns(value.job.chat_turns);
-              latestOnJob.current(value.job as Job);
+              latestOnJob.current(receivedJob);
+            } else if (value.type === "diagnostic_error") {
+              const message = typeof value.message === "string" ? value.message : "诊断采集失败";
+              setError(message);
+              if (typeof value.turn_id === "string") {
+                const errors =
+                  diagnosticErrors.current.get(current.jobId) ?? new Map<string, string>();
+                errors.set(value.turn_id, message);
+                diagnosticErrors.current.set(current.jobId, errors);
+                setJob((previous) =>
+                  previous?.id === current.jobId
+                    ? withDiagnosticErrors(previous, errors)
+                    : previous,
+                );
+              }
             } else if (
               value.type === "phase" &&
               (!value.turn_id || value.turn_id === current.turn)
@@ -719,6 +750,17 @@ export function VoiceCall({
       {error && <p role="alert">{error}</p>}
       {job && <VoiceImages job={job} />}
       <LlmUsageDetails turns={job?.chat_turns} />
+      {job && (
+        <VoiceDiagnostics
+          jobId={job.id}
+          turns={job.chat_turns}
+          unavailable={
+            job.hidden ||
+            job.delete_outputs_pending ||
+            (job.status === "deleted" && !job.cleanup_requested)
+          }
+        />
+      )}
       {job?.audio_protocol === 2 &&
         (uploadState?.confirmedSamples ?? job.input_samples ?? 0) > 0 && (
           <a href={`/api/voice-calls/${encodeURIComponent(job.id)}/recording.wav`}>
@@ -804,6 +846,15 @@ export function VoiceCallHistory({
       )}
       <VoiceImages job={job} />
       <LlmUsageDetails turns={job.chat_turns} />
+      <VoiceDiagnostics
+        jobId={job.id}
+        turns={job.chat_turns}
+        unavailable={
+          job.hidden ||
+          job.delete_outputs_pending ||
+          (job.status === "deleted" && !job.cleanup_requested)
+        }
+      />
       {job.prepare_seconds != null && (
         <p className="hint">本次准备 {job.prepare_seconds.toFixed(1)} 秒</p>
       )}

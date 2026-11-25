@@ -8,6 +8,7 @@ import httpx
 from openai import OpenAI
 
 from minimax.chat_history import cache_usage, context_limit
+from minimax.llm_diagnostics import LlmDiagnosticRequest
 from minimax.llm_policy import FREE_MODEL, PAID_MODEL, resolve_llm
 from minimax.voice_expression import VOICE_OUTPUT_PROMPT
 
@@ -56,6 +57,7 @@ class LlmTextSource:
         check=lambda: None,
         on_usage=lambda usage: None,
         voice_expression=False,
+        on_diagnostic=None,
     ):
         if persona is not None and (
             not isinstance(persona, str) or not 1 <= len(persona.strip()) <= 4000
@@ -87,6 +89,7 @@ class LlmTextSource:
             512 if voice_expression else 256,
             check,
             on_usage,
+            **({"on_diagnostic": on_diagnostic} if on_diagnostic is not None else {}),
         )
 
     def result_title(self, prompt, *, check=lambda: None):
@@ -116,6 +119,7 @@ class LlmTextSource:
         *,
         wait_budget=60,
         validator=None,
+        on_diagnostic=None,
     ):
         if not self.available:
             raise ValueError("请先在模型服务页面配置 LLM 密钥和渠道")
@@ -141,121 +145,137 @@ class LlmTextSource:
             usage, actual, provider = None, None, None
             pending, parts, length = "", [], 0
             rejected = False
-            try:
-                check()
-                with self.client(
-                    api_key=self.key,
-                    base_url=self.url,
-                    max_retries=0,
-                    timeout=httpx.Timeout(min(5, wait_budget)),
-                ) as client:
-                    started = self.clock()
-                    with client.chat.completions.create(
-                        model=model,
-                        messages=messages,
-                        stream=True,
-                        stream_options={"include_usage": True},
-                        max_tokens=max(2048, max_tokens)
-                        if routed and model != PAID_MODEL
-                        else max_tokens,
-                        extra_body=extra,
-                    ) as stream:
-                        spent += self.clock() - started
-                        if spent > wait_budget:
-                            raise ValueError(f"LLM网络等待超过{wait_budget}秒预算")
-                        iterator = iter(stream)
-                        while True:
-                            check()
-                            started = self.clock()
-                            try:
-                                event = next(iterator)
-                            except StopIteration:
-                                spent += self.clock() - started
-                                if spent > wait_budget:
-                                    raise ValueError(
-                                        f"LLM网络等待超过{wait_budget}秒预算"
-                                    ) from None
-                                break
+            request = {
+                "model": model,
+                "messages": messages,
+                "stream": True,
+                "stream_options": {"include_usage": True},
+                "max_tokens": max(2048, max_tokens)
+                if routed and model != PAID_MODEL
+                else max_tokens,
+                "extra_body": extra,
+            }
+            with LlmDiagnosticRequest(
+                on_diagnostic,
+                request,
+                provider=self.provider,
+                base_url=self.url,
+                secrets=(self.key,),
+            ) as trace:
+                try:
+                    check()
+                    with self.client(
+                        api_key=self.key,
+                        base_url=self.url,
+                        max_retries=0,
+                        timeout=httpx.Timeout(min(5, wait_budget)),
+                    ) as client:
+                        started = self.clock()
+                        with client.chat.completions.create(**request) as stream:
                             spent += self.clock() - started
                             if spent > wait_budget:
                                 raise ValueError(f"LLM网络等待超过{wait_budget}秒预算")
-                            if getattr(event, "error", None):
-                                raise ValueError("LLM 流内错误，已完成片段保留；没有自动重发")
-                            response_model = getattr(event, "model", None)
-                            if routed and response_model:
-                                if actual and response_model != actual:
-                                    raise ValueError("LLM 响应模型在流中变化，已停止接收")
-                                actual = response_model
-                                provider = getattr(event, "provider", None) or provider
-                            if event.usage is not None:
-                                usage = event.usage
-                            for choice in event.choices:
-                                if choice.index != 0:
-                                    continue
-                                if choice.delta.content:
-                                    part = choice.delta.content
-                                    length += len(part)
-                                    if length > 160000:
-                                        raise ValueError("LLM 正文过长，已停止接收")
-                                    content = content or bool(part.strip())
-                                    if validator:
-                                        parts.append(part)
-                                    elif routed and not emitted:
-                                        pending += part
-                                        if content:
+                            iterator = iter(stream)
+                            while True:
+                                check()
+                                started = self.clock()
+                                try:
+                                    event = next(iterator)
+                                except StopIteration:
+                                    spent += self.clock() - started
+                                    if spent > wait_budget:
+                                        raise ValueError(
+                                            f"LLM网络等待超过{wait_budget}秒预算"
+                                        ) from None
+                                    break
+                                spent += self.clock() - started
+                                if spent > wait_budget:
+                                    raise ValueError(f"LLM网络等待超过{wait_budget}秒预算")
+                                if getattr(event, "error", None):
+                                    raise ValueError("LLM 流内错误，已完成片段保留；没有自动重发")
+                                trace.chunk(event)
+                                response_model = getattr(event, "model", None)
+                                if routed and response_model:
+                                    if actual and response_model != actual:
+                                        raise ValueError("LLM 响应模型在流中变化，已停止接收")
+                                    actual = response_model
+                                    provider = getattr(event, "provider", None) or provider
+                                if event.usage is not None:
+                                    usage = event.usage
+                                for choice in event.choices:
+                                    if choice.index != 0:
+                                        continue
+                                    if choice.delta.content:
+                                        part = choice.delta.content
+                                        length += len(part)
+                                        if length > 160000:
+                                            raise ValueError("LLM 正文过长，已停止接收")
+                                        content = content or bool(part.strip())
+                                        if validator:
+                                            parts.append(part)
+                                        elif routed and not emitted:
+                                            pending += part
+                                            if content:
+                                                emitted = True
+                                                yield pending
+                                                pending = ""
+                                        else:
                                             emitted = True
-                                            yield pending
-                                            pending = ""
-                                    else:
-                                        emitted = True
-                                        yield part
-                                if choice.finish_reason is not None:
-                                    if choice.finish_reason != "stop":
-                                        raise ValueError("LLM正文未正常结束，已完成片段保留")
-                                    completed = True
-                if not completed or not content:
-                    rejected = True
-                    raise ValueError("LLM未返回完整正文，已完成片段保留")
-                if validator:
-                    try:
-                        validator("".join(parts))
-                    except (ValueError, TypeError):
+                                            yield part
+                                    if choice.finish_reason is not None:
+                                        if choice.finish_reason != "stop":
+                                            raise ValueError("LLM正文未正常结束，已完成片段保留")
+                                        completed = True
+                    if not completed or not content:
                         rejected = True
-                        raise ValueError("LLM 返回的结构化内容无效，原文保留") from None
-                    emitted = True
-                    yield "".join(parts)
-                return
-            except (ValueError, InterruptedError):
-                # 只补偿已确认结束且实际为免费的无效响应；网络失败可能已计费，不重放。
-                cost = getattr(usage, "cost", None)
-                known_free = (
-                    actual
-                    and actual not in {FREE_MODEL, PAID_MODEL}
-                    and (actual.endswith(":free") or type(cost) in {int, float} and cost == 0)
-                )
-                if not (
-                    routed
-                    and rejected
-                    and completed
-                    and not emitted
-                    and self.fallback
-                    and model != PAID_MODEL
-                    and known_free
-                    and spent < wait_budget
-                ):
-                    raise
-                model = PAID_MODEL
-                extra = {key: value for key, value in self.extra.items() if key != "models"}
-                extra["reasoning"] = {"effort": "none", "exclude": True}
-            except Exception as error:
-                raise ValueError("LLM请求失败，请检查服务端配置或稍后重试；没有自动重发") from error
-            finally:
-                summary = self.usage_summary(usage, actual=actual, provider=provider, spent=spent)
-                if routed:
-                    attempted.append(dict(summary))
-                    summary["attempts"] = list(attempted)
-                self.last_usage = summary
-                on_usage(summary)
+                        raise ValueError("LLM未返回完整正文，已完成片段保留")
+                    if validator:
+                        try:
+                            validator("".join(parts))
+                        except (ValueError, TypeError):
+                            rejected = True
+                            raise ValueError("LLM 返回的结构化内容无效，原文保留") from None
+                        emitted = True
+                        yield "".join(parts)
+                    trace.status = "completed"
+                    return
+                except (ValueError, InterruptedError) as error:
+                    trace.failed(error)
+                    # 只补偿已确认结束且实际为免费的无效响应；网络失败可能已计费，不重放。
+                    cost = getattr(usage, "cost", None)
+                    known_free = (
+                        actual
+                        and actual not in {FREE_MODEL, PAID_MODEL}
+                        and (actual.endswith(":free") or type(cost) in {int, float} and cost == 0)
+                    )
+                    if not (
+                        routed
+                        and rejected
+                        and completed
+                        and not emitted
+                        and self.fallback
+                        and model != PAID_MODEL
+                        and known_free
+                        and spent < wait_budget
+                    ):
+                        raise
+                    model = PAID_MODEL
+                    extra = {key: value for key, value in self.extra.items() if key != "models"}
+                    extra["reasoning"] = {"effort": "none", "exclude": True}
+                except Exception as error:
+                    trace.failed(error)
+                    raise ValueError(
+                        "LLM请求失败，请检查服务端配置或稍后重试；没有自动重发"
+                    ) from error
+                finally:
+                    summary = self.usage_summary(
+                        usage, actual=actual, provider=provider, spent=spent
+                    )
+                    if routed:
+                        attempted.append(dict(summary))
+                        summary["attempts"] = list(attempted)
+                    self.last_usage = summary
+                    on_usage(summary)
 
     def usage_summary(self, usage, *, actual=None, provider=None, spent=0):
         summary = cache_usage(usage)

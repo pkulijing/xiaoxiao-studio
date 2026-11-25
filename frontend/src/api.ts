@@ -70,6 +70,7 @@ export type Job = {
   id: string;
   hidden?: boolean;
   delete_outputs_pending?: boolean;
+  cleanup_requested?: boolean;
   workflow: Workflow;
   video_model?: VideoModel;
   video_steps?: number;
@@ -169,6 +170,7 @@ export type ChatTurn = {
   first_text_seconds?: number;
   first_chunk_seconds?: number;
   elapsed_seconds?: number;
+  llm_diagnostic_error?: string | null;
   llm_usage?: {
     model?: string | null;
     provider?: string | null;

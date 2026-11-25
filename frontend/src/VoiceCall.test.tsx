@@ -463,3 +463,45 @@ it("恢复待回答语音时同步当前轮次和回答保护状态", async () =
   expect(audio.begin).toHaveBeenCalledWith("restored");
   unmount();
 });
+
+it("诊断写入失败即时显示并跨后续job更新保留轮次警告", async () => {
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  const id = JSON.parse(socket.send.mock.calls[0][0]).id;
+  const job = {
+    id,
+    status: "running",
+    outputs: [],
+    inputs: [],
+    chat_turns: [{ id: "turn", user: "画图", reply: "好", chunks: [] }],
+  };
+  act(() => socket.message({ type: "job", job }));
+  act(() => socket.message({ type: "diagnostic_error", turn_id: "turn", message: "诊断存储失败" }));
+  expect(screen.getByText("诊断采集失败：诊断存储失败")).toBeInTheDocument();
+  act(() => {
+    socket.message({ type: "speech_start", turn_id: "next" });
+    socket.message({ type: "job", job: { ...job, chat_revision: 1 } });
+  });
+  expect(screen.getByText("诊断采集失败：诊断存储失败")).toBeInTheDocument();
+});
+
+it("仅删除生成文件后保留诊断查看入口，整对话删除后隐藏", () => {
+  const job = {
+    id: "files-only",
+    workflow: "voice_chat",
+    status: "deleted",
+    cleanup_requested: true,
+    hidden: false,
+    delete_outputs_pending: false,
+    inputs: [],
+    outputs: [],
+    chat_turns: [],
+  } as unknown as Job;
+  const { rerender } = render(<VoiceCallHistory job={job} />);
+  expect(screen.getByRole("button", { name: "调用诊断" })).toBeInTheDocument();
+  rerender(<VoiceCallHistory job={{ ...job, hidden: true }} />);
+  expect(screen.queryByRole("button", { name: "调用诊断" })).not.toBeInTheDocument();
+});

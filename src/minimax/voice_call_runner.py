@@ -250,6 +250,7 @@ class VoiceCallRunner:
                 persona=self.persona,
                 check=check,
                 voice_expression=True,
+                on_diagnostic=lambda event: emit({"event": "llm_diagnostic", "diagnostic": event}),
                 on_usage=lambda usage: emit({"event": "llm_usage", "usage": usage}),
             )
             clean = expression.fragments(raw)

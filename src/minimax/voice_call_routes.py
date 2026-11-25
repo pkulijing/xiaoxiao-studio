@@ -10,12 +10,25 @@ from itertools import chain
 from urllib.parse import urlsplit
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
-from starlette.responses import StreamingResponse
+from starlette.responses import JSONResponse, StreamingResponse
 
 from minimax.avatar_chat import AvatarChat
 
 
 def register_voice_call_routes(app, service):
+    @app.get("/api/voice-calls/{job_id}/diagnostics")
+    def diagnostics(job_id: str, turn_id: str | None = None, download: bool = False):
+        try:
+            result = service.voice_diagnostics.read(job_id, turn_id)
+        except KeyError as exc:
+            raise HTTPException(404, "通话不存在或已删除") from exc
+        except (sqlite3.Error, OSError) as exc:
+            raise HTTPException(503, "调用诊断存储暂不可用，请稍后重试") from exc
+        headers = {"Cache-Control": "no-store"}
+        if download:
+            headers["Content-Disposition"] = 'attachment; filename="voice-diagnostics.json"'
+        return JSONResponse(result, headers=headers)
+
     @app.post("/api/voice-calls/{job_id}/end")
     async def end_voice_call(job_id: str):
         return await asyncio.to_thread(service.voice_calls.end_session, job_id)

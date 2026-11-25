@@ -4,6 +4,7 @@ import json
 
 import httpx
 
+from minimax.llm_diagnostics import LlmDiagnosticRequest
 from minimax.llm_text import LlmTextSource
 
 IMAGE_TOOL = {
@@ -33,7 +34,9 @@ class VoiceAgentText(LlmTextSource):
             raise ValueError("LLM附加参数不能覆盖图片工具契约")
         self.submit, self.context = submit, context
 
-    def _stream(self, messages, max_tokens, check, on_usage=lambda usage: None):
+    def _stream(
+        self, messages, max_tokens, check, on_usage=lambda usage: None, *, on_diagnostic=None
+    ):
         if not self.available:
             raise ValueError("请先在模型服务页面配置 LLM 渠道和密钥")
         messages = [dict(message) for message in messages]
@@ -53,131 +56,145 @@ class VoiceAgentText(LlmTextSource):
                 api_key=self.key, base_url=self.url, max_retries=0, timeout=httpx.Timeout(5)
             ) as client:
                 for round_index in range(2):
-                    check()
-                    calls, content, finished = {}, "", None
-                    usage, actual, provider = None, None, None
-                    try:
-                        started = self.clock()
-                        stream = client.chat.completions.create(
-                            model=self.model,
-                            messages=messages,
-                            stream=True,
-                            stream_options={"include_usage": True},
-                            max_tokens=2048 if self.provider == "openrouter" else 1024,
-                            tools=[IMAGE_TOOL],
-                            tool_choice="auto" if round_index == 0 else "none",
-                            extra_body=self.extra,
-                        )
-                        spent += self.clock() - started
-                        with stream:
-                            iterator = iter(stream)
-                            while True:
-                                check()
-                                started = self.clock()
-                                try:
-                                    event = next(iterator)
-                                except StopIteration:
-                                    break
-                                spent += self.clock() - started
-                                if spent > 60:
-                                    raise ValueError("LLM网络等待超过60秒预算")
-                                if getattr(event, "error", None):
-                                    raise ValueError("LLM 流内错误，没有自动重发")
-                                response_model = getattr(event, "model", None)
-                                if self.provider == "openrouter" and response_model:
-                                    if actual and actual != response_model:
-                                        raise ValueError("LLM 响应模型在流中变化，已停止接收")
-                                    actual = response_model
-                                    provider = getattr(event, "provider", None) or provider
-                                if event.usage is not None:
-                                    usage = event.usage
-                                for choice in event.choices:
-                                    if choice.index != 0:
-                                        continue
-                                    if finished is not None:
-                                        raise ValueError("LLM结束后返回了额外内容")
-                                    if choice.delta.content:
-                                        text = choice.delta.content
-                                        total_text += len(text)
-                                        # 语气头与描写共用原始预算，口播仍由runner限制为240字。
-                                        if total_text > 2000:
-                                            raise ValueError("原始回复文字超出限制")
-                                        content += text
-                                        yield text
-                                    for delta in choice.delta.tool_calls or []:
-                                        if round_index or delta.index != 0:
-                                            raise ValueError("每轮最多调用一次图片工具")
-                                        call = calls.setdefault(
-                                            0,
-                                            {
-                                                "id": "",
-                                                "type": "function",
-                                                "function": {"name": "", "arguments": ""},
-                                            },
-                                        )
-                                        if delta.id:
-                                            call["id"] += delta.id
-                                        if delta.type and delta.type != "function":
-                                            raise ValueError("不支持的工具类型")
-                                        if delta.function:
-                                            call["function"]["name"] += delta.function.name or ""
-                                            call["function"]["arguments"] += (
-                                                delta.function.arguments or ""
-                                            )
-                                        if (
-                                            len(json.dumps(call, ensure_ascii=False).encode())
-                                            > 8192
-                                        ):
-                                            raise ValueError("图片工具参数过长")
-                                    if choice.finish_reason is not None:
-                                        finished = choice.finish_reason
-                    finally:
-                        self.last_usage = self.usage_summary(
-                            usage, actual=actual, provider=provider, spent=spent
-                        )
-                        on_usage(self.last_usage)
-                    check()
-                    if calls:
-                        if finished != "tool_calls":
-                            raise ValueError("图片工具调用未完整结束")
-                        call = calls[0]
-                        if (
-                            not call["id"]
-                            or len(call["id"]) > 256
-                            or call["function"]["name"] != "edit_character_image"
-                        ):
-                            raise ValueError("图片工具名称或编号无效")
-                        try:
-                            args = json.loads(call["function"]["arguments"])
-                        except (ValueError, TypeError) as error:
-                            raise ValueError("图片工具参数不是有效JSON") from error
-                        if (
-                            not isinstance(args, dict)
-                            or set(args) != {"prompt"}
-                            or not isinstance(args["prompt"], str)
-                            or not 1 <= len(args["prompt"].strip()) <= 1500
-                        ):
-                            raise ValueError("图片编辑指令格式或长度无效")
+                    request = {
+                        "model": self.model,
+                        "messages": messages,
+                        "stream": True,
+                        "stream_options": {"include_usage": True},
+                        "max_tokens": 2048 if self.provider == "openrouter" else 1024,
+                        "tools": [IMAGE_TOOL],
+                        "tool_choice": "auto" if round_index == 0 else "none",
+                        "extra_body": self.extra,
+                    }
+                    with LlmDiagnosticRequest(
+                        on_diagnostic,
+                        request,
+                        provider=self.provider,
+                        base_url=self.url,
+                        secrets=(self.key,),
+                    ) as trace:
                         check()
-                        receipt = self.submit(args["prompt"].strip())
-                        messages.extend(
-                            [
-                                {
-                                    "role": "assistant",
-                                    "content": content or None,
-                                    "tool_calls": [call],
-                                },
-                                {
-                                    "role": "tool",
-                                    "tool_call_id": call["id"],
-                                    "content": json.dumps(receipt, ensure_ascii=False),
-                                },
-                            ]
-                        )
-                    elif finished == "stop" and content.strip():
-                        return
-                    else:
-                        raise ValueError("LLM未返回完整正文或图片工具请求")
+                        calls, content, finished = {}, "", None
+                        usage, actual, provider = None, None, None
+                        try:
+                            started = self.clock()
+                            stream = client.chat.completions.create(**request)
+                            spent += self.clock() - started
+                            with stream:
+                                iterator = iter(stream)
+                                while True:
+                                    check()
+                                    started = self.clock()
+                                    try:
+                                        event = next(iterator)
+                                    except StopIteration:
+                                        break
+                                    spent += self.clock() - started
+                                    if spent > 60:
+                                        raise ValueError("LLM网络等待超过60秒预算")
+                                    trace.chunk(event)
+                                    if getattr(event, "error", None):
+                                        raise ValueError("LLM 流内错误，没有自动重发")
+                                    response_model = getattr(event, "model", None)
+                                    if self.provider == "openrouter" and response_model:
+                                        if actual and actual != response_model:
+                                            raise ValueError("LLM 响应模型在流中变化，已停止接收")
+                                        actual = response_model
+                                        provider = getattr(event, "provider", None) or provider
+                                    if event.usage is not None:
+                                        usage = event.usage
+                                    for choice in event.choices:
+                                        if choice.index != 0:
+                                            continue
+                                        if finished is not None:
+                                            raise ValueError("LLM结束后返回了额外内容")
+                                        if choice.delta.content:
+                                            text = choice.delta.content
+                                            total_text += len(text)
+                                            # 语气头与描写共用原始预算，口播仍由runner限制为240字。
+                                            if total_text > 2000:
+                                                raise ValueError("原始回复文字超出限制")
+                                            content += text
+                                            yield text
+                                        for delta in choice.delta.tool_calls or []:
+                                            if round_index or delta.index != 0:
+                                                raise ValueError("每轮最多调用一次图片工具")
+                                            call = calls.setdefault(
+                                                0,
+                                                {
+                                                    "id": "",
+                                                    "type": "function",
+                                                    "function": {"name": "", "arguments": ""},
+                                                },
+                                            )
+                                            if delta.id:
+                                                call["id"] += delta.id
+                                            if delta.type and delta.type != "function":
+                                                raise ValueError("不支持的工具类型")
+                                            if delta.function:
+                                                call["function"]["name"] += (
+                                                    delta.function.name or ""
+                                                )
+                                                call["function"]["arguments"] += (
+                                                    delta.function.arguments or ""
+                                                )
+                                            if (
+                                                len(json.dumps(call, ensure_ascii=False).encode())
+                                                > 8192
+                                            ):
+                                                raise ValueError("图片工具参数过长")
+                                        if choice.finish_reason is not None:
+                                            finished = choice.finish_reason
+                        finally:
+                            self.last_usage = self.usage_summary(
+                                usage, actual=actual, provider=provider, spent=spent
+                            )
+                            on_usage(self.last_usage)
+                        check()
+                        if calls:
+                            if finished != "tool_calls":
+                                raise ValueError("图片工具调用未完整结束")
+                            call = calls[0]
+                            if (
+                                not call["id"]
+                                or len(call["id"]) > 256
+                                or call["function"]["name"] != "edit_character_image"
+                            ):
+                                raise ValueError("图片工具名称或编号无效")
+                            try:
+                                args = json.loads(call["function"]["arguments"])
+                            except (ValueError, TypeError) as error:
+                                raise ValueError("图片工具参数不是有效JSON") from error
+                            if (
+                                not isinstance(args, dict)
+                                or set(args) != {"prompt"}
+                                or not isinstance(args["prompt"], str)
+                                or not 1 <= len(args["prompt"].strip()) <= 1500
+                            ):
+                                raise ValueError("图片编辑指令格式或长度无效")
+                            check()
+                            receipt = self.submit(args["prompt"].strip())
+                            trace.event("tool_result", call_id=call["id"], receipt=receipt)
+                            trace.status = "completed"
+                            messages.extend(
+                                [
+                                    {
+                                        "role": "assistant",
+                                        "content": content or None,
+                                        "tool_calls": [call],
+                                    },
+                                    {
+                                        "role": "tool",
+                                        "tool_call_id": call["id"],
+                                        "content": json.dumps(receipt, ensure_ascii=False),
+                                    },
+                                ]
+                            )
+                        elif finished == "stop" and content.strip():
+                            trace.status = "completed"
+                            return
+                        else:
+                            raise ValueError("LLM未返回完整正文或图片工具请求")
         except (ValueError, InterruptedError):
             raise
         except Exception as error:

@@ -40,6 +40,7 @@ from minimax.prompt_optimizer import PromptOptimizer
 from minimax.quark_drive import QuarkCLI, QuarkLibrary
 from minimax.result_names import ResultNames
 from minimax.voice_calls import VoiceCalls
+from minimax.voice_diagnostics import VoiceDiagnostics
 
 
 @dataclass
@@ -180,6 +181,7 @@ class MobileService:
         self.long_video = LongVideo(self)
         self.live_avatar = LiveAvatar(self)
         self.avatar_chat = AvatarChat(self)
+        self.voice_diagnostics = VoiceDiagnostics(self)
         self.voice_calls = VoiceCalls(self)
         from minimax.gpu_backends import service_backends
         from minimax.gpu_coordinator import GpuCoordinator
@@ -1509,6 +1511,13 @@ class MobileService:
 
     def _delete_job_outputs(self, job):
         results = []
+        if job["workflow"] == "voice_chat":
+            try:
+                self.voice_diagnostics.delete(job["id"])
+            except (sqlite3.Error, OSError):
+                results.append(
+                    {"id": job["id"], "deleted": False, "error": "调用诊断删除失败，请重试"}
+                )
         self._cleanup_prepared(job)
         if job.get("prepared_cleanup_error"):
             results.append(
@@ -1578,12 +1587,18 @@ class MobileService:
                 job["delete_outputs_pending"] = True
                 if job["status"] in self.ACTIVE or job_id in self.sending:
                     self._save(job, hidden=True)
+                    diagnostic_error = None
+                    if job["workflow"] == "voice_chat":
+                        try:
+                            self.voice_diagnostics.delete(job_id)
+                        except (sqlite3.Error, OSError):
+                            diagnostic_error = "调用诊断删除失败，后台清理将重试"
                     results.append(
                         {
                             "id": job_id,
-                            "deleted": True,
+                            "deleted": diagnostic_error is None,
                             "pending": True,
-                            "error": None,
+                            "error": diagnostic_error,
                             "file_results": [],
                         }
                     )

@@ -2,9 +2,11 @@
 
 import base64
 import queue
+import sqlite3
 import tempfile
 import threading
 import wave
+from contextlib import suppress
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -559,6 +561,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
 
         audio = bytearray()
         turn = None
+        diagnostic_failed = False
         status, error = "completed", None
         try:
             check()
@@ -585,9 +588,34 @@ class VoiceCallConnection(VoiceConnectionRecovery):
             self.phase("thinking", identifier)
 
             def emit(event):
+                nonlocal diagnostic_failed
                 with self.lock, self.service.lock:
                     job = self._job()
                     current = next(t for t in job["chat_turns"] if t["id"] == identifier)
+                    if event["event"] == "llm_diagnostic":
+                        if (
+                            not self.service.voice_diagnostics.record(
+                                self.job_id, identifier, event["diagnostic"]
+                            )
+                            and not job.get("hidden")
+                            and not job.get("delete_outputs_pending")
+                            and not diagnostic_failed
+                        ):
+                            diagnostic_failed = True
+                            current["llm_diagnostic_error"] = "调用诊断保存失败，部分记录可能缺失"
+                            # 诊断告警只发一次，且不经会因队列背压停止通话的push。
+                            if self.attached:
+                                with suppress(queue.Full):
+                                    self.events.put_nowait(
+                                        {
+                                            "type": "diagnostic_error",
+                                            "turn_id": identifier,
+                                            "message": current["llm_diagnostic_error"],
+                                        }
+                                    )
+                            with suppress(sqlite3.Error, OSError):
+                                self.service._save(job)
+                        return
                     if event["event"] == "llm_usage":
                         record_usage(current, event["usage"])
                         self.service._save(job)
