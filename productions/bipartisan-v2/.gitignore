@@ -1,0 +1,5 @@
+run.json
+run.tmp
+*.log
+discarded-*.json
+run.lock

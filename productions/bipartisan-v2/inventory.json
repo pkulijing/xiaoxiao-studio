@@ -1,0 +1,1141 @@
+{
+  "files": [
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assemble.py",
+      "bytes": 6819,
+      "sha256": "b4792ce81eaee28ebaeb9bd08836a4c8fc97f55566e65336dfdcffddf104359e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S05a.wav",
+      "bytes": 202904,
+      "sha256": "fd0ecc6917d2b21f885dc047f6000b138cb8f1c795ef277b3e6e29a48ba64c93"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S05b.wav",
+      "bytes": 229364,
+      "sha256": "9048429ffe1bda5953747c352e7771d2a210c4c00b98345ed6543cf519120297"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S06a.wav",
+      "bytes": 282284,
+      "sha256": "de14eada1c0f05927a3facbdeaf451940fdbd38a146d072193676904449534eb"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S06b.wav",
+      "bytes": 185264,
+      "sha256": "7da521ca72598390d7496bd256fdbd77e7ebdc3679d2645a746908e483725ad8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S06c.wav",
+      "bytes": 105884,
+      "sha256": "468adfce7f11c456176364e9d70e9f5031c15243aa6688b9b9afaaefacf2df8a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S07a.wav",
+      "bytes": 202904,
+      "sha256": "8da4136838801d24f2e438d0f4b83bc6f2f3375025391a77e49cef17ad7cdd43"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/audio_S07b.wav",
+      "bytes": 167624,
+      "sha256": "a29f585bf9c594c2b9c7d7b03ff8c43d09443dd9432a2a9bb6e4ac6c3a993b52"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/first-cast/audio_S05a.wav",
+      "bytes": 167624,
+      "sha256": "24f0c57341d12a18eb6a67bf8622861e7fe51242d30c8151f8067ffb58e9b92d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/first-cast/audio_S06a.wav",
+      "bytes": 255824,
+      "sha256": "6d4443a52c5384ee33ed0f33b38a5ef9063d7c8018a9cdede475240e796e8ac4"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/first-cast/audio_S06b.wav",
+      "bytes": 220544,
+      "sha256": "2eed272d538f836c7098366fdc966eb4c5e862323d64e53743282e6ac241ab4b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/first-cast/image_senator.png",
+      "bytes": 579490,
+      "sha256": "9898b1ff114a0759a8344b588571b6fa2a583b101844c3d6582a1c5c6512a9ca"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/first-cast/run.json",
+      "bytes": 30601,
+      "sha256": "21dfe380cf9af694c23cd77674b900c5e50e010abb4dad6299e4b6c83be29d3d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/first-cast/video_S05a.mp4",
+      "bytes": 137448,
+      "sha256": "e559d8005aeb755bfacec74c5a9b5aca7d46da410c28b1878b02e383518e97d8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/generic-voices/run.json",
+      "bytes": 41359,
+      "sha256": "fa05d89b98c0dfab6ca7ec72a91f1283a22f50ef78ddc26416f1cef73ff0412c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/generic-voices/video_S05b.mp4",
+      "bytes": 217233,
+      "sha256": "9c620e1a409ee02b1cafcab69a166e88ba28739925baf2bdd49db9499162ef00"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/image_adviser.png",
+      "bytes": 590884,
+      "sha256": "13d428736f06d95e1d9f5fe017d4e4dc06b19d6a7752fbe4653a51a4a346c8a4"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/image_pelosi.png",
+      "bytes": 585632,
+      "sha256": "62b3e788c32279afd050217bfc292bdb1a8014f9dfb32855f495f0f5f464be5c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/image_president.png",
+      "bytes": 590685,
+      "sha256": "fd095403b79fbaa0f686f492617741dff011f14077ab5c94d98c9e713f7d466e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S05a.wav",
+      "bytes": 154114,
+      "sha256": "5af6968af676d39931c1fadd31af804b1c84b60e9a86ddf52a51f03574c5adec"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S05b.wav",
+      "bytes": 241654,
+      "sha256": "635c68aec0f1d3094608d9f3f6fdc5a8768d60b54fec14cd3cf5a9f74025c9bd"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S06a.wav",
+      "bytes": 264546,
+      "sha256": "5730594970dd79b81c840e40b55eae1e826199a15c5b019d5e82b7e6b1374a27"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S06b.wav",
+      "bytes": 153202,
+      "sha256": "a31d36978125771b72d9d178adce05cff995d1105ec95a3e588671b63f7721fe"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S06c.wav",
+      "bytes": 167574,
+      "sha256": "f5120d6e12d50008c4faa4419029c826f5e85bae1b9c258f85695a8a396707de"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S07a.wav",
+      "bytes": 163640,
+      "sha256": "03cdf4dd62210d8d734c6b8a78219ad443afc835227614fd223dcec600765860"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/padded_S07b.wav",
+      "bytes": 146908,
+      "sha256": "1b3f1a9e935ad19efb90df51f744509a34906993ba8fcff54a0e168f0ed00c66"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/pelosi-reference.wav",
+      "bytes": 576078,
+      "sha256": "48032aeafb87ba5a0e333f740859b0fda4e6a461d2a9d8cbbceaa8557393b3de"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/pelosi-source.ogg",
+      "bytes": 4693844,
+      "sha256": "72e0392ef40a20626f8c5461266bf8db32a9c12d01c93cf12037ea7f79066c44"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/trump-reference.wav",
+      "bytes": 576078,
+      "sha256": "b6499bafe687670e0dfd022a7ec90c7a167b7228639fbf1b769a186e677c5cc0"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S05a.mp4",
+      "bytes": 205996,
+      "sha256": "98087a1f90e46b984e0c45b2ff3ca160f5a9d43ab60e69aad0fa9384f1c2d3bf"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S05b.mp4",
+      "bytes": 298715,
+      "sha256": "ebb403c534ca70685ef2def9360facd7d0077666a8327fda532546946ec4e752"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S06a.mp4",
+      "bytes": 274076,
+      "sha256": "49a897309093da705ad3b828c43d7094029344d27148d4bd936a7300c93c086c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S06b.mp4",
+      "bytes": 193940,
+      "sha256": "83ab5d2bab4881ea71043a5e6de5d130125c4b0b94c7a985a90a0d703a0ce842"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S06c.mp4",
+      "bytes": 206410,
+      "sha256": "e64667a8588f3b8f2cabd5f848ef72b2ea42b84572bf2cf68c56bfec38a0b989"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S07a.mp4",
+      "bytes": 209925,
+      "sha256": "43abe6f586dcea74493281485d864a212325a0ded19ccf874680403da2271a27"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/video_S07b.mp4",
+      "bytes": 201076,
+      "sha256": "656782c14cc3689535273e3aa340e5a8e0e809668af66dbd1f5c16e69e30780b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/voice_S05a.wav",
+      "bytes": 73644,
+      "sha256": "6b00e691288a2596d816732c5d373caf395e35fc7e0553d2b66aef7ed4eb0546"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/voice_S05b.wav",
+      "bytes": 83244,
+      "sha256": "0a73edc7d5e81cfaabb896921e5bb86ffb3c62a62aba3911fbb68249f1da92a1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/voice_S06b.wav",
+      "bytes": 67244,
+      "sha256": "49d5fd05bc179a56ca3d34c5637d866ab02110e7b426ef89fa7c18210a6ac387"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/voice_S06c.wav",
+      "bytes": 38444,
+      "sha256": "f083c959a07053e27e98910890d1d1df6b5fee8b89a10ed950c184ce215d2ace"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/assets/voice_S07b.wav",
+      "bytes": 60844,
+      "sha256": "469e243ba0aa8961d3dcaded108a13fdffa649f592b1840ba9c5b7670e8c3e4b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/S05b.jpg",
+      "bytes": 28511,
+      "sha256": "2d7cc197e4a5ef855bec1f7427fd07ae179c5991cac691e4461b672405c87808"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/S06a.jpg",
+      "bytes": 29228,
+      "sha256": "d278509d667177730c48edd7275eeb119901c4031099b7ffdd113e55e15f4b9d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/S06c.jpg",
+      "bytes": 27936,
+      "sha256": "3b1348dcf49c673ddce217ef9a1326763e8d37518244ee102a3b9de4f50f9a57"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_00.mp4",
+      "bytes": 372555,
+      "sha256": "c9f07a7c0bf27b705e29b7c07a030680b2730a1f2de2d2f19f7f4ac0d6a2cebe"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_01.mp4",
+      "bytes": 564114,
+      "sha256": "3fed0ccf5b351dd5e502767635a52a8807d1b650742bda58e4e4ceb318079623"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_02.mp4",
+      "bytes": 538793,
+      "sha256": "147295e90c1293b2f8becf8616f1ad50301ef6e76b8d8feb88bdf28ba39c7509"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_03.mp4",
+      "bytes": 359598,
+      "sha256": "eed6e82f2544a314db9f1f93bf0aa87fc83ef33a38f33ac47ea9992cc104da3b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_04.mp4",
+      "bytes": 398057,
+      "sha256": "fad2fb60e490e51c4b5586caab9603d99da458dab1797042332576b03c57d9cf"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_05.mp4",
+      "bytes": 394257,
+      "sha256": "d1895d4fa2c3c9623c5800f178f2036a8f1023343dffac6236c3f13dbc073c0d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/clip_06.mp4",
+      "bytes": 370663,
+      "sha256": "225181f7f070b78ec6340fefd7c97c2da8b296482e6bc47431dab2da3c55895c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/joined.mp4",
+      "bytes": 2989827,
+      "sha256": "527bafd64dd742beddcf4e55574d8c5fe18528e900150b6785cb6b4b000c7455"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/manifest.json",
+      "bytes": 3803,
+      "sha256": "3032436ce9a3efea4ddddcdd6fb205439eedf29b3f3d91a39f61ddbe9cb833d2"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/master.mp4",
+      "bytes": 3154599,
+      "sha256": "074f3d131b8df048ae04109c07e10f87bb5ed34a84b1ed3351ae0e3d53b45e8c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/poster.jpg",
+      "bytes": 31278,
+      "sha256": "dc457285b39079c15c5b32408527283c07a27241f92c4d5fb6a676ff136b208d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/preview.mp4",
+      "bytes": 3164905,
+      "sha256": "84bb99e6ca1e0338109dca6a04c029982103659508f27861e5d34acb60085e7a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/subtitles.ass",
+      "bytes": 1365,
+      "sha256": "0e6b980eb9e10eaf9fd780597a66d0efa5ba2651df092deaf553b097308a0087"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/output/subtitles.srt",
+      "bytes": 474,
+      "sha256": "376af62b80b5fea951c8c5628d2aa546e2c47424cb7e3695a0242ea5779f9ef7"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/produce.py",
+      "bytes": 9642,
+      "sha256": "0fd1a69ab027633465f45a8641173368cc590e352b63faeb171c12b13fd7a9ac"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/project.json",
+      "bytes": 6720,
+      "sha256": "690d481944b09fb434b6b3716fe239dd1e778bb59780f31d8a44be13d33c2a11"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/run.json",
+      "bytes": 56760,
+      "sha256": "02171b9361609b01ab678e6cd4db057f486b51e1561f7096ab181c7b262a3cc7"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/script.md",
+      "bytes": 12670,
+      "sha256": "08f71e0ea7cc79dfd615d54f8a4eafdc89b269d5823f587ebaae16867eb231f0"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan/viewer.html",
+      "bytes": 2349,
+      "sha256": "ca4e6d9a6b3405f4c84f3ad35c27330f521ce20280a38fe263ff05180ea276ca"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S01.wav",
+      "bytes": 423404,
+      "sha256": "467d9fca4dfd8d139a2fb22ef4d99db19e1d424d3b967d76d388839fcbe3152d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S02.wav",
+      "bytes": 564524,
+      "sha256": "12da8661e2848bd229033558a844e2efa17a5270b3f5f4199ec29cc1d4f77b25"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S03.wav",
+      "bytes": 388124,
+      "sha256": "dcc74612b219f4083e799021cacfe5cc92bd9ac243172e24629028c239dee1ef"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S04.wav",
+      "bytes": 308744,
+      "sha256": "d4e1c04e595e624a814aecec79ec14aa8a77772988ebcddde63b3e921da600db"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S05a.wav",
+      "bytes": 202904,
+      "sha256": "fd0ecc6917d2b21f885dc047f6000b138cb8f1c795ef277b3e6e29a48ba64c93"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S05b.wav",
+      "bytes": 229364,
+      "sha256": "9048429ffe1bda5953747c352e7771d2a210c4c00b98345ed6543cf519120297"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S06a.wav",
+      "bytes": 282284,
+      "sha256": "de14eada1c0f05927a3facbdeaf451940fdbd38a146d072193676904449534eb"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S06b.wav",
+      "bytes": 185264,
+      "sha256": "7da521ca72598390d7496bd256fdbd77e7ebdc3679d2645a746908e483725ad8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S06c.wav",
+      "bytes": 105884,
+      "sha256": "468adfce7f11c456176364e9d70e9f5031c15243aa6688b9b9afaaefacf2df8a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S07a.wav",
+      "bytes": 202904,
+      "sha256": "8da4136838801d24f2e438d0f4b83bc6f2f3375025391a77e49cef17ad7cdd43"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S07b.wav",
+      "bytes": 167624,
+      "sha256": "a29f585bf9c594c2b9c7d7b03ff8c43d09443dd9432a2a9bb6e4ac6c3a993b52"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/audio_S09.wav",
+      "bytes": 132344,
+      "sha256": "d229116a46e4fe2ef7587cfd80494a898f2785fb9a957384c4d2c38abcd7d0a4"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/broll_capitol.mp4",
+      "bytes": 1033919,
+      "sha256": "447007115adced65c88b8adbcc5993fea885ce49275e751085d872d9bf201f1b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/broll_datacenter.mp4",
+      "bytes": 2376606,
+      "sha256": "b38dc173894e4e62ea355d4188d1f3357a11df90b392149652e8d3f08a437063"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/broll_meeting.mp4",
+      "bytes": 725772,
+      "sha256": "18ab5a42f5e113ef99d85bef983be33fbe8b94bbc2dbe58f0665d87eaeefff52"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/broll_protest.mp4",
+      "bytes": 751950,
+      "sha256": "c107efdc20aa323a4b2f08d5bf4d1566fa6d6d771ae2871103bc2c192826890c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/broll_signing.mp4",
+      "bytes": 813620,
+      "sha256": "ab07cea9f70d8a878f639b7c63259b40d357ac47aee43abb9e1d10d3dd61820f"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-cast/audio_S05a.wav",
+      "bytes": 167624,
+      "sha256": "24f0c57341d12a18eb6a67bf8622861e7fe51242d30c8151f8067ffb58e9b92d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-cast/audio_S06a.wav",
+      "bytes": 255824,
+      "sha256": "6d4443a52c5384ee33ed0f33b38a5ef9063d7c8018a9cdede475240e796e8ac4"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-cast/audio_S06b.wav",
+      "bytes": 220544,
+      "sha256": "2eed272d538f836c7098366fdc966eb4c5e862323d64e53743282e6ac241ab4b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-cast/image_senator.png",
+      "bytes": 579490,
+      "sha256": "9898b1ff114a0759a8344b588571b6fa2a583b101844c3d6582a1c5c6512a9ca"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-cast/run.json",
+      "bytes": 30601,
+      "sha256": "21dfe380cf9af694c23cd77674b900c5e50e010abb4dad6299e4b6c83be29d3d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-cast/video_S05a.mp4",
+      "bytes": 137448,
+      "sha256": "e559d8005aeb755bfacec74c5a9b5aca7d46da410c28b1878b02e383518e97d8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/audio_S02.json",
+      "bytes": 2013,
+      "sha256": "44d3bfa8022465c89cdb45c82d6a636e8282d1b2cedb62c16133d909f3e86b3d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/audio_S02.wav",
+      "bytes": 635084,
+      "sha256": "3ceab3830f6a078966f4e476dd9cf07d652d77e24e6b506c4effa2499c0cb5e9"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/padded_S02.json",
+      "bytes": 490,
+      "sha256": "50f132f7b9a071ea9690f948ab19bea6405173f276f9601a76a57efe082df7d7"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/padded_S02.wav",
+      "bytes": 440338,
+      "sha256": "661c8a662e0bdc6c1c7d95d8bd42c2ab6b3c92f5ab134cb33c0c3f4cad9c92f8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/plate_meeting.json",
+      "bytes": 2371,
+      "sha256": "63941c985d22119f010d153e1d7a03760059264b87c1a542f09fbcb5b4f088e2"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/plate_meeting.png",
+      "bytes": 670929,
+      "sha256": "cc6f3b9b03f8d0a97ce0e473d2a90b5773b88f36cdd01263570005af91fdf6f1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/plate_signing.json",
+      "bytes": 2099,
+      "sha256": "c61f5438e54be1f694195486b4377cd1c9145ab784e9ae94d10169f194c30616"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/plate_signing.png",
+      "bytes": 764282,
+      "sha256": "70a84955af72546e196a6c29eba6588f46be32f2ecad775dc8f6f75b28c2cc13"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/video_S02.json",
+      "bytes": 1989,
+      "sha256": "44cf6b9fa5ad099d3eb6f853ea6a93bdd761084807967d3d13e0771eb5351a95"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/video_S02.mp4",
+      "bytes": 502012,
+      "sha256": "3b0a0d94c8a42d6274e7fecd2a1cfaf2b30bb5deb767689cd8f8ab44107d6227"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/voice_S02.json",
+      "bytes": 2171,
+      "sha256": "d1a05cee844ef7d2a2f6aa5580c63f6e078a8761aed3a8158e3d67537ff75b19"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/first-pass/voice_S02.wav",
+      "bytes": 230444,
+      "sha256": "ba27b3abe2bfd67f07a7c203b3823a22470cb1d21d53e2a57e434e6fce55c299"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/generic-voices/run.json",
+      "bytes": 41359,
+      "sha256": "fa05d89b98c0dfab6ca7ec72a91f1283a22f50ef78ddc26416f1cef73ff0412c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/generic-voices/video_S05b.mp4",
+      "bytes": 217233,
+      "sha256": "9c620e1a409ee02b1cafcab69a166e88ba28739925baf2bdd49db9499162ef00"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/graphic_end.png",
+      "bytes": 18530,
+      "sha256": "56aa394c3b09eed668f1d82125f16d75221b861fbfe8987dd71a912c925de220"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/graphic_news.png",
+      "bytes": 35831,
+      "sha256": "e8a4f894f2a2728a7a37000833e711f96e00b152442d295301aec2eb4a5e960c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/graphic_rejected.png",
+      "bytes": 13704,
+      "sha256": "ea63a5fa3d598e585446154532d93a3c88aa7dc4726eb350aa89a1828cca18e3"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/graphic_veto.png",
+      "bytes": 13092,
+      "sha256": "62204b8829c9ce6d775552aeea217ac4077aafa8b95c2057e510860804ad2a3c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/image_adviser.png",
+      "bytes": 933492,
+      "sha256": "46157072f3550d0cc5d126e42623b57e424740edf1c010729c174723b8d3ee2e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/image_canada.png",
+      "bytes": 817077,
+      "sha256": "6eba33464abef93bd15cdead0623e326e26524fc435fad60dac81ded4c5c0249"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/image_pelosi.png",
+      "bytes": 714527,
+      "sha256": "29207ceb74190d7929d117c48251381db323c41c9b6280c6a63becced22178ee"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/image_president.png",
+      "bytes": 769601,
+      "sha256": "8ec7bf2d2d895244d34a617b404ad250a273bd07b51821890b27fc6707fd2c2e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/map_source.json",
+      "bytes": 405,
+      "sha256": "54e4faff63719d155b01c64ffac7ffb061274d793a01308c5bada83bd2b18024"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S01.wav",
+      "bytes": 292216,
+      "sha256": "c3942f81709afecb06da5a71a3bf64ab7970da33f5172b1f19a233dba2dd783e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S02.wav",
+      "bytes": 397122,
+      "sha256": "337ec49054cb8e063480a0d42817d301688f4b9aa640cc141ee338b9a463bd38"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S03.wav",
+      "bytes": 281014,
+      "sha256": "4f811be07e5a4f25c6306b86bdd54d6a8b5379e13baeb3bb235f6040e5621c22"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S04.wav",
+      "bytes": 232822,
+      "sha256": "00683e13423ae2532a24266da59eaa1e8440128cabe98d2d7eb48c2013dc427d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S05a.wav",
+      "bytes": 154114,
+      "sha256": "5af6968af676d39931c1fadd31af804b1c84b60e9a86ddf52a51f03574c5adec"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S05b.wav",
+      "bytes": 241654,
+      "sha256": "635c68aec0f1d3094608d9f3f6fdc5a8768d60b54fec14cd3cf5a9f74025c9bd"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S06a.wav",
+      "bytes": 264546,
+      "sha256": "5730594970dd79b81c840e40b55eae1e826199a15c5b019d5e82b7e6b1374a27"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S06b.wav",
+      "bytes": 153202,
+      "sha256": "a31d36978125771b72d9d178adce05cff995d1105ec95a3e588671b63f7721fe"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S06c.wav",
+      "bytes": 167574,
+      "sha256": "f5120d6e12d50008c4faa4419029c826f5e85bae1b9c258f85695a8a396707de"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S07a.wav",
+      "bytes": 163640,
+      "sha256": "03cdf4dd62210d8d734c6b8a78219ad443afc835227614fd223dcec600765860"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S07b.wav",
+      "bytes": 146908,
+      "sha256": "1b3f1a9e935ad19efb90df51f744509a34906993ba8fcff54a0e168f0ed00c66"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/padded_S09.wav",
+      "bytes": 145692,
+      "sha256": "bc16d01cab55f6e6b75037831d6339548729eacd1924a1e6d870986616eff51f"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/pelosi-reference.wav",
+      "bytes": 576078,
+      "sha256": "48032aeafb87ba5a0e333f740859b0fda4e6a461d2a9d8cbbceaa8557393b3de"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/pelosi-source.ogg",
+      "bytes": 4693844,
+      "sha256": "72e0392ef40a20626f8c5461266bf8db32a9c12d01c93cf12037ea7f79066c44"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/plate_capitol.png",
+      "bytes": 826098,
+      "sha256": "43841419e6e974f32b1bc91dbf4e07b95e1e5c87faf0ef27d8120be98c07e345"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/plate_datacenter.png",
+      "bytes": 983536,
+      "sha256": "f76133b86af2a41490d48df68be9cf6c76cfc1094041310ee6f2b524987dd5f8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/plate_meeting.png",
+      "bytes": 827507,
+      "sha256": "f8ea75ef3a20866b507d821b22d4e963051f05cb5b9cbece867fa2ecc244e858"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/plate_protest.png",
+      "bytes": 810775,
+      "sha256": "33de038c424ce9315030dd244254c0e4eaa17318ab29a1d2c9400f82d49c24cb"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/plate_signing.png",
+      "bytes": 895614,
+      "sha256": "490eb658e7c62fec8c1034cc86eddb653e3a08e7470e5a9c67930e87aa97df82"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/score.wav",
+      "bytes": 11719724,
+      "sha256": "7b985ea97c2640cdc34792f47c4dd7bb26a0fcfd796ed130d447a90bc55e6a09"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/stamp.wav",
+      "bytes": 34638,
+      "sha256": "d6fda6316b3751ae1482ba1d9ff1865c197345bd16ec261179fbcbdf49eb4c61"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/trump-reference.wav",
+      "bytes": 576078,
+      "sha256": "b6499bafe687670e0dfd022a7ec90c7a167b7228639fbf1b769a186e677c5cc0"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S02.mp4",
+      "bytes": 567668,
+      "sha256": "29b1299d10b6ac28abb71cdf8c0362de8d8299c86c205a230f1ea6df09a80e7d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S03.mp4",
+      "bytes": 337701,
+      "sha256": "49c21decdc0c2b625099cce2046b028940c4e924a598de868a064fa492f3f378"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S04.mp4",
+      "bytes": 276181,
+      "sha256": "3c95891b72d5fca387c89ecb5442c14b0df039d55cf747d7af527ec3134b2a94"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S05a.mp4",
+      "bytes": 240665,
+      "sha256": "9309de9ed2096489621b9dda6b4ac4de096cf5a0d0f4ebfa26e4ef4b7dd03074"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S05b.mp4",
+      "bytes": 250405,
+      "sha256": "be29923f489726e6849d5b44604eb79c98517e67aeba602601bec50710627f65"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S06a.mp4",
+      "bytes": 364011,
+      "sha256": "dabc83f82d92dd7b90ef14896a05a3d4b0ae286e0daaf0f8eacc75e0e1df44ad"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S06b.mp4",
+      "bytes": 232413,
+      "sha256": "7ee80b924653ab89c6de3efb4424b27946649b18058a40e608d5a1574623c3f1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S06c.mp4",
+      "bytes": 161325,
+      "sha256": "d48cb522ca440112e47b1e92d3eddd87f2f15eed91d21da28c757d9a027c16ae"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S07a.mp4",
+      "bytes": 254620,
+      "sha256": "1ba565ff5f93fb675a552eeb549f5d53176268480614ea27e9b7328138ab7868"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S07b.mp4",
+      "bytes": 164076,
+      "sha256": "f4bfe4a897b3fa9fe3defc335a2acecb26f74951f56d4c5b1bb3cc3f4eaee29e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/video_S09.mp4",
+      "bytes": 151312,
+      "sha256": "e3e69ca215966ddcb401eef831b662ac8226940e5c9d85c71bad197b4840d477"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S02.wav",
+      "bytes": 204844,
+      "sha256": "c48c50b92d806c8b7e58ad719ae1ac135cc1c30ad31a7b0aac10823eccba9ca4"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S03.wav",
+      "bytes": 140844,
+      "sha256": "0c266a795874d6c3dc4a4b643d64f7beb13b721ac57b67280861af413bfad75c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S04.wav",
+      "bytes": 112044,
+      "sha256": "4d33c295303d73799c8be040ca08580745432c894bf6042bbf01eefc8ab6fdb8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S05a.wav",
+      "bytes": 73644,
+      "sha256": "6b00e691288a2596d816732c5d373caf395e35fc7e0553d2b66aef7ed4eb0546"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S05b.wav",
+      "bytes": 83244,
+      "sha256": "0a73edc7d5e81cfaabb896921e5bb86ffb3c62a62aba3911fbb68249f1da92a1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S06b.wav",
+      "bytes": 67244,
+      "sha256": "49d5fd05bc179a56ca3d34c5637d866ab02110e7b426ef89fa7c18210a6ac387"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S06c.wav",
+      "bytes": 38444,
+      "sha256": "f083c959a07053e27e98910890d1d1df6b5fee8b89a10ed950c184ce215d2ace"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/voice_S07b.wav",
+      "bytes": 60844,
+      "sha256": "469e243ba0aa8961d3dcaded108a13fdffa649f592b1840ba9c5b7670e8c3e4b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_adviser.json",
+      "bytes": 2955,
+      "sha256": "ebd8f64944d191a7c0c490c5247ad8c6875716fd907cb8928f61cbbc961b6d78"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_adviser.png",
+      "bytes": 590884,
+      "sha256": "13d428736f06d95e1d9f5fe017d4e4dc06b19d6a7752fbe4653a51a4a346c8a4"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_canada.json",
+      "bytes": 2397,
+      "sha256": "d1b93a6284611c244d74e61a62b5d71e453e37016398bc13afd2441247b68bd0"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_canada.png",
+      "bytes": 618702,
+      "sha256": "3d4e5ad2e66cb469077f4e744c76a7e77d230eaa4e9bf31ec64ee2820d3180e6"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_pelosi.json",
+      "bytes": 3101,
+      "sha256": "e8c89054dfe8ee6bea21f02368c345363b77903b27b8ce84f98425da5db7af67"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_pelosi.png",
+      "bytes": 585632,
+      "sha256": "62b3e788c32279afd050217bfc292bdb1a8014f9dfb32855f495f0f5f464be5c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_president.json",
+      "bytes": 2966,
+      "sha256": "cc3f2da261e522e2a59f592e133a74bf857c73b08a1ed120630aeda0190ba636"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/image_president.png",
+      "bytes": 590685,
+      "sha256": "fd095403b79fbaa0f686f492617741dff011f14077ab5c94d98c9e713f7d466e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_capitol.json",
+      "bytes": 1585,
+      "sha256": "a0e74bce8e418530c8f443808c7c4b1b4b1e37b584153b6a930709c287755f54"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_capitol.png",
+      "bytes": 628336,
+      "sha256": "1758d878864c4ee4a8b4ff156e3ace6e15ed65b483aebf358dadf5175983f723"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_datacenter.json",
+      "bytes": 1727,
+      "sha256": "31f83b110ecd8dad5183ed2c42abbdf3561dbcadc618ce8223c28952fa9f768d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_datacenter.png",
+      "bytes": 779264,
+      "sha256": "335c1ca67ed65007782510567f813366ae5aa7edde39d64042f6edefb1baf7ea"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_meeting.json",
+      "bytes": 2547,
+      "sha256": "2ac9cd78441698bc7c88b275e50e202a5eab622291a104b2787b25193c529ab1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_meeting.png",
+      "bytes": 643969,
+      "sha256": "12b1f362f2dafec3904b2ce28ab36dd1878071417ab58691b437504f2d104d98"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_protest.json",
+      "bytes": 1791,
+      "sha256": "dbcfc54a4aa0d1d97e70bdec14ae5256ad60329a3524ab084c510f3a1ab9ee0e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_protest.png",
+      "bytes": 781480,
+      "sha256": "2d29eebd9eee2eae695762ec32de46867f31fc6e6cc321c736f6ed667f7bd9d9"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_signing.json",
+      "bytes": 2504,
+      "sha256": "af44324408afbf71fd8c399f76497b244ef52e189c917bdfbc6c02183602621e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/plate_signing.png",
+      "bytes": 722218,
+      "sha256": "3b8a40343218639f17df89131ad81a6f177949cb230928e150526a9cc613e231"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S02.json",
+      "bytes": 1987,
+      "sha256": "d4bc7ddb0bd5bd51aad5a3352c62b9823ec4c8bc54ecffe31a639b0c89de47fd"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S02.mp4",
+      "bytes": 486630,
+      "sha256": "fc16dbe28e2ff65736cb36bab4170f214f435279f1546fae6066d690a6e0bcca"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S03.json",
+      "bytes": 1989,
+      "sha256": "a2d806cf12d2de51755735fbe19dbe6a630794e9866614482506df71f1f41d27"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S03.mp4",
+      "bytes": 340552,
+      "sha256": "d4abafcc2ac875557fbd6e4bc0ef063db155c16a314d8db7cfa0c0a5d109a0eb"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S04.json",
+      "bytes": 1989,
+      "sha256": "052f00e3703403ad26b9e7d76e642d0d8bf1340ef1fa620debee913d6ca64c77"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S04.mp4",
+      "bytes": 306506,
+      "sha256": "4b5e75bbddab037234a39b6654d6b2f7b8ecb1fb6928e63279aec7ae48318f42"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S05a.json",
+      "bytes": 1990,
+      "sha256": "91d31de4b371b7dab8b1e574a04ae63e26a608e565977ebf862c900f463286f0"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S05a.mp4",
+      "bytes": 205996,
+      "sha256": "98087a1f90e46b984e0c45b2ff3ca160f5a9d43ab60e69aad0fa9384f1c2d3bf"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S05b.json",
+      "bytes": 1990,
+      "sha256": "3350b07fb1565ca2581067e679551b3a5561e794d242cbe6852595cf96c129f6"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S05b.mp4",
+      "bytes": 298715,
+      "sha256": "ebb403c534ca70685ef2def9360facd7d0077666a8327fda532546946ec4e752"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S06a.json",
+      "bytes": 1980,
+      "sha256": "833a4a16463bec197923c6e9012fee13e4d9dc626bb800c5ccd49ed24d7f553d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S06a.mp4",
+      "bytes": 274076,
+      "sha256": "49a897309093da705ad3b828c43d7094029344d27148d4bd936a7300c93c086c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S06b.json",
+      "bytes": 1991,
+      "sha256": "b7e6403927f9986d2204778ca84b4dff2a6ff6dba631534156a597c3e12a63db"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S06b.mp4",
+      "bytes": 193940,
+      "sha256": "83ab5d2bab4881ea71043a5e6de5d130125c4b0b94c7a985a90a0d703a0ce842"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S06c.json",
+      "bytes": 1987,
+      "sha256": "34d456a4b350f0999bbe4d9e56482fec04031e674d582ea4781b51994772544e"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S06c.mp4",
+      "bytes": 206410,
+      "sha256": "e64667a8588f3b8f2cabd5f848ef72b2ea42b84572bf2cf68c56bfec38a0b989"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S07a.json",
+      "bytes": 1981,
+      "sha256": "baf0d8740a504b0a49bb71b083a2015ea6820439f5a80e1ff9e42ae252896c74"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S07a.mp4",
+      "bytes": 209925,
+      "sha256": "43abe6f586dcea74493281485d864a212325a0ded19ccf874680403da2271a27"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S07b.json",
+      "bytes": 1991,
+      "sha256": "ad7484e2cb7396430b861ca13f8083fa09c8bb0b418252d79a7797301a086182"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S07b.mp4",
+      "bytes": 201076,
+      "sha256": "656782c14cc3689535273e3aa340e5a8e0e809668af66dbd1f5c16e69e30780b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S09.json",
+      "bytes": 1982,
+      "sha256": "baf068749d29d91999351717cc036cdfb06308adf91aa18915cee942171d47b5"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/assets/zimage-pass/video_S09.mp4",
+      "bytes": 169794,
+      "sha256": "6329e049cbf8d615a259a192046b5ac4f3a95e49fcfdae161994fcfc7431f8d8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/edit.py",
+      "bytes": 14260,
+      "sha256": "f1ff49eaa87338e89a4264585f29f10ac6b3864494f6758dd3c78f3305e2298a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/graphics.py",
+      "bytes": 5222,
+      "sha256": "d2dd529ab99a505af7c4f70b1d892cf060fc7d28d1afd0120489feda383e26a8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/make.py",
+      "bytes": 4008,
+      "sha256": "afb5949e041d59f429c24f1c96b69332487b2ef3d73d853c33159107f4fc2ffb"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/dialogue_fx.wav",
+      "bytes": 17280044,
+      "sha256": "cf98a8718646973e72ad2174e1912facd3f97367c165f378a486054ff2a3e85a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/labels.ass",
+      "bytes": 950,
+      "sha256": "72dc7f2e1ddbf1a54b6723f6e0a0ff99fc17f47d7f99c2127bbc368b68a10eda"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/manifest.json",
+      "bytes": 7581,
+      "sha256": "917abf00017f32f685b84a276906d634f1f3c6d8ab9f2c23b8b7709c01745496"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/master.mp4",
+      "bytes": 14140835,
+      "sha256": "df636d191c2b9635959a3c3a3e3162f62308f232da2db8ab6a1e148496970f92"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/mix.wav",
+      "bytes": 17280078,
+      "sha256": "8c582c2ef8a71b80fdacbb6a5684c22cc47dbfca96d33e06e00f98dc1dc37266"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/picture.mp4",
+      "bytes": 10436843,
+      "sha256": "61258a10f5aaf9c6d9510e73aad8d8bba2c43d9c2b57f6ea74d75071dabc5634"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/poster.jpg",
+      "bytes": 71987,
+      "sha256": "6836bf77399e8eb12c2f69219303fc5a4a8bab29f9e7a3b8281397eac46775d9"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/preview.mp4",
+      "bytes": 14062796,
+      "sha256": "af74767631e8eed557e7806d334da56da05fa12f71f335bf5727cbe2379003c1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_00.mp4",
+      "bytes": 1023888,
+      "sha256": "49385c84a150e1afcffa1419c704f8c29176763766ecaf6632807933b56cc25b"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_01.mp4",
+      "bytes": 2356720,
+      "sha256": "33d3bf6615bf11d7abe697ad832a23ed9267c9137ff028796229d6014360bbc1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_02.mp4",
+      "bytes": 728048,
+      "sha256": "e4a23056c9df9fa02765b5c3d1472cd662cbe62045f5470b17f9b727ca372e59"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_03.mp4",
+      "bytes": 867168,
+      "sha256": "7343d48e8d522634bcaf4bbb34f055d096fabb08a448abd75746fddbafa800c7"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_04.mp4",
+      "bytes": 564801,
+      "sha256": "e7955ec9e853b2d5b70277d0f42ac780ffd8bc7f769a0f7704edad8edd2a6c8c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_05.mp4",
+      "bytes": 13806,
+      "sha256": "336d7bb9744f0e353eb2bc5d19c395a095a97d668b5c386f51d440acd9938781"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_06.mp4",
+      "bytes": 435895,
+      "sha256": "9f26bbbfa471a2d9da841d35153f9f83386b0b82341232dcd5de2598f1396f42"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_07.mp4",
+      "bytes": 15006,
+      "sha256": "fba847786925bc963c7c06d3023c2e419632a987f34f57323126fd89efec5c13"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_08.mp4",
+      "bytes": 665963,
+      "sha256": "2617c07b890dd729142b3f12195f78bcac6a590970355e7800f0d021d444b003"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_09.mp4",
+      "bytes": 347969,
+      "sha256": "dc1d1203f464dcc1adc0d65103788fe5b2fc34559ad7146a727e1ba03a13d44a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_10.mp4",
+      "bytes": 420494,
+      "sha256": "90cedc9f812c11e57cabffd0f9dd94e2669a147f3cd1684827927c9c6f5fba9a"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_11.mp4",
+      "bytes": 586300,
+      "sha256": "47e1ad8ef99b234062d5daea0027abe0ca171876565fa642c7bda51fc021b634"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_12.mp4",
+      "bytes": 333713,
+      "sha256": "d6647444e73fdd7ab510da85d1d5972f54b9f71396b30274844cf7b22c2eb154"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_13.mp4",
+      "bytes": 280910,
+      "sha256": "b97c69eaa70a1804d12dcd2d06a5f7f6a2992a0b5970381a97483dec6fba887d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_14.mp4",
+      "bytes": 389210,
+      "sha256": "01f30faa48b762dde779ef45c8d9f5c947586caaf6614e0b4d461e316189ef0c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_15.mp4",
+      "bytes": 262309,
+      "sha256": "89a98a596109540d5b05d63f1f174a08705c1dcdab089fa68affe6d57728c3eb"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_16.mp4",
+      "bytes": 759080,
+      "sha256": "0e68ddb77e5703bc961ef5e12cdcbd25a3f72e0037d1d93c2fe5700dc3bef414"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_17.mp4",
+      "bytes": 135761,
+      "sha256": "c1670dcf62bacc5fa587a3f457210b3b3ed194e5b98f4f21143680796ac342e8"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_18.mp4",
+      "bytes": 250317,
+      "sha256": "13e717de667e25c68a2a9b510105fddc1121ff7a39ed921fb6979dc5829dc49c"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/scene_19.mp4",
+      "bytes": 15183,
+      "sha256": "2697414a3f7ed00f1003c9012c8d64a6abaff4705fa2373285f28a8c682c8240"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/subtitles.ass",
+      "bytes": 2509,
+      "sha256": "3d499e74dde174c9b0ccec6f03e5ab08392faabd51a72c8d9e01765fd2d094c9"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/output/subtitles.srt",
+      "bytes": 1290,
+      "sha256": "ea871efb371d42f1b57d2215246361b2e0bf3a7ed35ee0f3a3ce554b48a9c427"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/project.json",
+      "bytes": 13544,
+      "sha256": "03a5cb69f1cbd3c2ac7689137b36511b0b99e661109324dbd71aef03f8e29252"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/run.json",
+      "bytes": 110325,
+      "sha256": "95b4e5101fcd0d4154843eb641707f9c8998f1c2a9486a6856971ad2036bfaf1"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/script.md",
+      "bytes": 12654,
+      "sha256": "0d66ef9a55ea73e505b18e0c7406bbdda07857f7f9d8bfdb5c41e152e7305b1d"
+    },
+    {
+      "path": "/home/jing/Developer/minimax/productions/bipartisan-full/viewer.html",
+      "bytes": 2418,
+      "sha256": "ced80b5e01bc555bb8940c16c852af4d1bfc6160b07ffe106c088f14438e8e04"
+    }
+  ],
+  "missing": [],
+  "scope": "Original local production projects; media decode and visual quality require further QA."
+}

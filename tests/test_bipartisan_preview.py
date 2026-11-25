@@ -7,7 +7,7 @@ from minimax.mobile_app import create_app
 from tests.test_mobile_service import setup as setup
 
 
-@pytest.mark.parametrize("film", ["bipartisan", "bipartisan-full"])
+@pytest.mark.parametrize("film", ["bipartisan", "bipartisan-full", "bipartisan-v2"])
 def test_preview_auth_missing_file_range_and_allowlist(setup, film):
     config, fake, _ = setup
     folder = config.data_dir / "productions" / film

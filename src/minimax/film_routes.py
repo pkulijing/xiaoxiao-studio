@@ -5,13 +5,19 @@ from fastapi.responses import FileResponse
 
 
 def register_film_routes(app, config):
-    films = {"bipartisan", "bipartisan-full"}
+    films = {"bipartisan", "bipartisan-full", "bipartisan-v2"}
     media_types = {
         "preview.mp4": "video/mp4",
         "master.mp4": "video/mp4",
         "subtitles.srt": "application/x-subrip",
         "manifest.json": "application/json",
         "poster.jpg": "image/jpeg",
+        "v2-preview.mp4": "video/mp4",
+        "v2-final.mp4": "video/mp4",
+        "v2-no-subs.mp4": "video/mp4",
+        "timeline.json": "application/json",
+        "sources.json": "application/json",
+        "qa.json": "application/json",
     }
 
     @app.get("/api/films/{film}")

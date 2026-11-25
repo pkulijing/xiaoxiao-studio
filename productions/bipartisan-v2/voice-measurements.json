@@ -1,0 +1,100 @@
+{
+  "N": {
+    "job_id": "425c89b9-f0cd-4659-90b4-eaea21bfe6ef",
+    "seconds": 3.6,
+    "pitch_median_hz": 133.3,
+    "peak": 0.348097026348114,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "P1": {
+    "job_id": "3c73690d-15ab-4d67-b50b-900a942c1f2a",
+    "seconds": 3.28,
+    "pitch_median_hz": 200.0,
+    "peak": 0.49497735500335693,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "T1": {
+    "job_id": "2d19f718-e7ec-43f6-ae83-2c4a192fbd31",
+    "seconds": 3.2,
+    "pitch_median_hz": 135.6,
+    "peak": 0.2027817964553833,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "T2": {
+    "job_id": "3c2d4fb1-56ac-4cea-8a11-3f998e7ce47c",
+    "seconds": 3.68,
+    "pitch_median_hz": 153.8,
+    "peak": 0.22935780882835388,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "R": {
+    "job_id": "73349e11-8a22-4a71-a733-5adb14e5dace",
+    "seconds": 0.56,
+    "pitch_median_hz": 119.4,
+    "peak": 0.28685426712036133,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "P2": {
+    "job_id": "b7e2cba3-0907-4215-82f8-e67ffc121e30",
+    "seconds": 1.6,
+    "pitch_median_hz": 216.2,
+    "peak": 0.3318604826927185,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "T3": {
+    "job_id": "ea466798-4327-4c89-9aca-c6f46c0684bb",
+    "seconds": 1.28,
+    "pitch_median_hz": 148.1,
+    "peak": 0.2352977991104126,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "A1": {
+    "job_id": "20ae665e-7863-44cc-bbab-015f5b927b31",
+    "seconds": 1.84,
+    "pitch_median_hz": 161.6,
+    "peak": 0.8282293081283569,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "P3": {
+    "job_id": "b7083e50-0a36-4de6-8132-623dc120bee0",
+    "seconds": 2.48,
+    "pitch_median_hz": 173.9,
+    "peak": 0.5157124400138855,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "T4": {
+    "job_id": "bd970bf7-4b36-4635-b32b-bb1cddb17dd0",
+    "seconds": 2.48,
+    "pitch_median_hz": 150.9,
+    "peak": 0.18661844730377197,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "A2": {
+    "job_id": "d5676890-efef-45e0-9aec-0333afbe2fe5",
+    "seconds": 1.04,
+    "pitch_median_hz": 119.4,
+    "peak": 0.8250869512557983,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "NEWS_A": {
+    "job_id": "28b8bbff-6ba9-47c4-882a-980fa5e14e6f",
+    "seconds": 6.24,
+    "pitch_median_hz": 142.9,
+    "peak": 0.6095985174179077,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "NEWS_B": {
+    "job_id": "f58344bb-9be5-46df-a096-aff69f0b6094",
+    "seconds": 6.0,
+    "pitch_median_hz": 181.8,
+    "peak": 0.19031667709350586,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  },
+  "PM": {
+    "job_id": "12ba95e5-f5c2-4295-9983-6d89708bfe93",
+    "seconds": 2.4,
+    "pitch_median_hz": 160.0,
+    "peak": 0.09764367341995239,
+    "note": "Pitch is only a gross mismatch diagnostic; identity, accent and delivery require separate auditory review."
+  }
+}

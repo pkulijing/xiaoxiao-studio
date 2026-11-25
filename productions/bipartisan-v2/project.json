@@ -1,0 +1,307 @@
+{
+  "title": "两党共识 · 65秒重剪 v2",
+  "fictional": true,
+  "origin": "user",
+  "api": "http://127.0.0.1:8189",
+  "configuration_file": "/home/jing/Developer/minimax/.env.local",
+  "target_seconds": 65,
+  "fps": 24,
+  "export_size": [
+    1920,
+    1080
+  ],
+  "generated_size": [
+    1024,
+    576
+  ],
+  "characters": {
+    "narrator": {
+      "seed": 6300,
+      "voice_prompt": "An American male narrator, clear neutral baritone, brisk concise dry political thriller narration. Natural speech, no impression of any real person.",
+      "reference": "assets/reference_voice_narrator.wav",
+      "reference_text": "Welcome back. It has been a long day. Tell me how you are feeling.",
+      "delivery": "Brisk concise male documentary narration."
+    },
+    "president": {
+      "seed": 6301,
+      "voice_prompt": "An older American man, low slightly gravelly resonant baritone, short firm declarative delivery, calm confidence. Brisk conversational pace. Generic fictional actor, no impersonation of a real voice.",
+      "voice_method": "Breeze TTS 2 with actual speaker audio reference",
+      "reference": "assets/reference_voice_president.wav",
+      "reference_text": "Fellow Americans. We have taken major steps during the first few weeks of my administration to remove wasteful regulations and get our people back to work. I've been saying I was going to do that.",
+      "delivery": "Speak in short firm declarative sentences with absolute calm confidence."
+    },
+    "pelosi": {
+      "seed": 6302,
+      "voice_prompt": "An elderly American woman, crisp slightly husky mid-low register, measured but concise skeptical delivery, dry seriousness. Generic fictional actor, no impersonation of a real voice.",
+      "voice_method": "Breeze TTS 2 with actual speaker audio reference",
+      "reference": "assets/reference_voice_pelosi.wav",
+      "reference_text": "Debbie Dingell, who has been his partner in so much of his life's work.",
+      "delivery": "Speak firmly, decisively and with complete self-confidence. These are categorical conclusions, not questions or tentative suggestions. Strong clear articulation, a final downward cadence, no hesitation, no breathy uncertainty. Preserve the reference speaker voice."
+    },
+    "adviser": {
+      "seed": 6303,
+      "voice_prompt": "A young American male, light clear baritone, polite thoughtful delivery, concise natural conversational pace. Generic fictional actor.",
+      "reference": "assets/reference_voice_adviser.wav",
+      "reference_text": "Mr. President... Ms. Pelosi... What about Canada?",
+      "delivery": "Polite cautious male adviser, sincere conversational delivery."
+    },
+    "anchor_a": {
+      "seed": 6304,
+      "voice_prompt": "An American male newsreader with a clear mid-low baritone, solemn authoritative and emphatically triumphant, like announcing an historic policy victory. Complete sentence with dignified pacing. Generic synthetic voice, no impression or cloning of any real broadcaster.",
+      "voice_method": "Breeze TTS 2 with actual speaker audio reference",
+      "reference": "assets/reference_voice_anchor_a.wav",
+      "reference_text": "first election. She will join us during this hour. And the newest entry in the Democratic winner's circle, new today, is 34-year-old Victoria Brodrick, who emerged victorious today in her Congressional campaign in Tennessee",
+      "delivery": "Solemn, authoritative, emphatically triumphant news delivery. Announce a historic victory, with deliberate clear diction and natural pauses."
+    },
+    "anchor_b": {
+      "seed": 6305,
+      "voice_prompt": "An American female newsreader with a clear confident mid register, strong crisp diction, solemn emphatically triumphant like announcing a historic industrial victory. Dignified pacing. Generic synthetic voice, no impression or cloning of any real broadcaster.",
+      "voice_method": "Breeze TTS 2 with actual speaker audio reference",
+      "reference": "assets/reference_voice_anchor_b.wav",
+      "reference_text": "All right, most 20 something starting their first jobs know that there is no such thing as an indispensable employee. But when you're as supercilious as former CBS anchor Scott Pelley, you",
+      "delivery": "Solemn, authoritative, emphatically triumphant news delivery. Announce a historic victory, with deliberate clear diction and natural pauses."
+    },
+    "canada": {
+      "seed": 6306,
+      "voice_prompt": "An older Canadian man with a dry warm baritone, mild incredulity and understated deadpan, unhurried natural speech. Generic fictional prime minister, no real person impression.",
+      "reference": "assets/reference_voice_canada_native.wav",
+      "reference_text": "of Buchenwald, the silent witness to humanity's deepest moral failure. Goethe understood that ideals must be fought for, that values do not defend themselves.",
+      "delivery": "Preserve the same native standard Canadian English accent and pronunciation as the reference. Speak a short, dry, mildly baffled question, naturally and clearly. Restrained deadpan delivery, without theatrical exaggeration."
+    }
+  },
+  "shots": [
+    {
+      "id": "N",
+      "character": "narrator",
+      "start": 0,
+      "end": 5,
+      "leading": 0.08,
+      "dialogue": "Washington has a problem: where to put America's next AI data centers.",
+      "subtitle_zh": "华盛顿遇到了难题：美国下一批 AI 数据中心该建在哪？"
+    },
+    {
+      "id": "P1",
+      "character": "pelosi",
+      "start": 5,
+      "end": 8.5,
+      "leading": 0.1,
+      "dialogue": "Keep them out of America. Protect our power bills.",
+      "subtitle_zh": "别建在美国，保住我们的电费。"
+    },
+    {
+      "id": "T1",
+      "character": "president",
+      "start": 8.5,
+      "end": 12,
+      "leading": 0.1,
+      "dialogue": "Absolutely not. American jobs, American soil.",
+      "subtitle_zh": "绝对不行。美国的工作，美国的土地。"
+    },
+    {
+      "id": "T2",
+      "character": "president",
+      "start": 12,
+      "end": 16.5,
+      "leading": 0.1,
+      "dialogue": "We build them here. Huge data centers, biggest in history.",
+      "subtitle_zh": "就在国内建。巨型数据中心，规模史无前例。"
+    },
+    {
+      "id": "R",
+      "character": "narrator",
+      "start": 17.1,
+      "end": 19,
+      "leading": 0.12,
+      "dialogue": "Rejected.",
+      "subtitle_zh": "国会：否决。"
+    },
+    {
+      "id": "P2",
+      "character": "pelosi",
+      "start": 19,
+      "end": 20.8,
+      "leading": 0.1,
+      "dialogue": "Outside America.",
+      "subtitle_zh": "必须建在美国境外。"
+    },
+    {
+      "id": "T3",
+      "character": "president",
+      "start": 20.8,
+      "end": 22.6,
+      "leading": 0.1,
+      "dialogue": "Inside America.",
+      "subtitle_zh": "必须建在美国境内。",
+      "video_seed": 6394,
+      "video_prompt": "The man clearly speaks the words Inside America, with visible natural articulation, opening his mouth and moving his lips and jaw in precise sync with the supplied speech. He speaks firmly and confidently. Preserve facial identity and the elderly age. Locked static camera, subtle blinking, one continuous shot, no cuts, no text or logos.",
+      "video_audio": "assets/driver_T3.wav",
+      "video_trim_start": 1.125
+    },
+    {
+      "id": "A1",
+      "character": "adviser",
+      "start": 22.6,
+      "end": 25.2,
+      "leading": 0.1,
+      "dialogue": "What about... Canada?",
+      "subtitle_zh": "那……加拿大呢？",
+      "delivery": "Match the original reference voice and its cautious suggestion. Say what about lightly and briefly, take a short natural pause, then place the clear primary sentence stress on CANADA. Canada is the new idea and the focus. Do not emphasize what or about. Natural male adviser, not shouting."
+    },
+    {
+      "id": "P3",
+      "character": "pelosi",
+      "start": 25.2,
+      "end": 28.5,
+      "leading": 0.1,
+      "dialogue": "It's outside of our country.",
+      "subtitle_zh": "加拿大在我们国家境外。"
+    },
+    {
+      "id": "T4",
+      "character": "president",
+      "start": 28.5,
+      "end": 32,
+      "leading": 0.1,
+      "dialogue": "Canada is our fifty-first state.",
+      "subtitle_zh": "加拿大就是我们的第五十一个州。",
+      "quote_source": "https://www.govinfo.gov/content/pkg/DCPD-202500246/html/DCPD-202500246.htm",
+      "quote_date": "2025-02-10",
+      "quote_kind": "User-approved satirical adaptation using is; not a verbatim historical quote"
+    },
+    {
+      "id": "A2",
+      "character": "adviser",
+      "start": 32,
+      "end": 34,
+      "leading": 0.1,
+      "dialogue": "Then you both win.",
+      "subtitle_zh": "那你们就都赢了。"
+    },
+    {
+      "id": "NEWS_A",
+      "character": "anchor_a",
+      "start": 39,
+      "end": 47,
+      "leading": 0.55,
+      "dialogue": "Democrats win: not one new data center on American soil!",
+      "subtitle_zh": "民主党大获全胜：美国本土一个新数据中心都没建！"
+    },
+    {
+      "id": "NEWS_B",
+      "character": "anchor_b",
+      "start": 47,
+      "end": 55,
+      "leading": 0.55,
+      "dialogue": "A historic Trump victory: America's AI industry comes home!",
+      "subtitle_zh": "特朗普的历史性胜利：美国 AI 产业回归本土！"
+    },
+    {
+      "id": "PM",
+      "character": "canada",
+      "start": 55,
+      "end": 63,
+      "leading": 2.4,
+      "dialogue": "Did anyone ask Canada?",
+      "subtitle_zh": "有人问过加拿大吗？",
+      "video_seed": 6396,
+      "video_prompt": "A solemn older Canadian man in a charcoal suit and green tie, serious and quietly baffled, never smiling or laughing. He holds a white cup slightly above the table. He lowers and sets the cup on the table slowly during the first two seconds, releases its handle, then looks straight into camera. His mouth articulates the supplied question precisely when the speech begins. Afterwards he keeps his lips closed and stares in silent disbelief with the exact same stern unsmiling expression, without showing teeth. Locked camera, restrained natural blinking, no cuts, preserve identity and room."
+    }
+  ],
+  "music_cuts_at": 55,
+  "news_ranges": [
+    [
+      39,
+      47
+    ],
+    [
+      47,
+      55
+    ]
+  ],
+  "map": {
+    "source": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "data_file": "../bipartisan-full/assets/countries.geojson",
+    "markers": [
+      {
+        "name": "CANADA IDC",
+        "lon": -85,
+        "lat": 51
+      }
+    ],
+    "identical_coordinates": true
+  },
+  "audio_model": "breeze2",
+  "lip_sync_model": "h3",
+  "music": {
+    "mode": "existing_recordings_only",
+    "political_theme": "Authentic House of Cards original soundtrack; verify source and usage terms",
+    "news_theme": "Authentic existing news background music; verify source and usage terms",
+    "generate_original_music": false,
+    "cut_at": 55,
+    "recordings": {
+      "political": {
+        "file": "assets/house_of_cards_songexploder.mp3",
+        "source_start": 817,
+        "timeline_range": [
+          0,
+          34
+        ]
+      },
+      "news": {
+        "file": "assets/news_sarabit.mp3",
+        "source_start": 0,
+        "timeline_range": [
+          34,
+          55
+        ]
+      }
+    }
+  },
+  "voice_sources": {
+    "narrator": {
+      "file": "assets/reference_voice_narrator.wav",
+      "transcript": "Welcome back. It has been a long day. Tell me how you are feeling.",
+      "mode": "fixed fictional speaker reference",
+      "model": "breeze2"
+    },
+    "president": {
+      "file": "assets/reference_voice_president.wav",
+      "transcript": "Fellow Americans. We have taken major steps during the first few weeks of my administration to remove wasteful regulations and get our people back to work. I've been saying I was going to do that.",
+      "mode": "actual speaker reference",
+      "model": "breeze2"
+    },
+    "pelosi": {
+      "file": "assets/reference_voice_pelosi.wav",
+      "transcript": "Debbie Dingell, who has been his partner in so much of his life's work.",
+      "mode": "actual speaker reference",
+      "model": "breeze2"
+    },
+    "adviser": {
+      "file": "assets/reference_voice_adviser.wav",
+      "transcript": "Mr. President... Ms. Pelosi... What about Canada?",
+      "mode": "fixed fictional speaker reference",
+      "model": "breeze2"
+    },
+    "anchor_a": {
+      "file": "assets/reference_voice_anchor_a.wav",
+      "transcript": "first election. She will join us during this hour. And the newest entry in the Democratic winner's circle, new today, is 34-year-old Victoria Brodrick, who emerged victorious today in her Congressional campaign in Tennessee",
+      "mode": "actual speaker reference",
+      "model": "breeze2"
+    },
+    "anchor_b": {
+      "file": "assets/reference_voice_anchor_b.wav",
+      "transcript": "All right, most 20 something starting their first jobs know that there is no such thing as an indispensable employee. But when you're as supercilious as former CBS anchor Scott Pelley, you",
+      "mode": "actual speaker reference",
+      "model": "breeze2"
+    },
+    "canada": {
+      "file": "assets/reference_voice_canada_native.wav",
+      "transcript": "of Buchenwald, the silent witness to humanity's deepest moral failure. Goethe understood that ideals must be fought for, that values do not defend themselves.",
+      "speaker": "Mark Carney",
+      "mode": "native Canadian English reference for fictional satirical prime minister",
+      "model": "breeze2",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Mark_Carney_speaks_to_the_European_Parliament,_2026.mp3"
+    }
+  },
+  "pending_voice_revision_ids": []
+}

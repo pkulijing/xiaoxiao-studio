@@ -1,0 +1,153 @@
+{
+  "portraits": [
+    {
+      "role": "trump",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Donald_Trump_official_portrait,_2025_(headshot).jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/f/f7/Donald_Trump_official_portrait%2C_2025_%28headshot%29.jpg",
+      "author": "Daniel Torok",
+      "license": "Public domain",
+      "downloaded_at": "2026-11-25T19:38:50.334369+00:00",
+      "local_path": "assets/reference_trump.jpg",
+      "status": "downloaded",
+      "changes": "Visual reference for fictional satirical dramatization; generated scene and lighting; new synthetic satirical dialogue generated using actual voice reference."
+    },
+    {
+      "role": "anchor_a",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Lawrence_O%27Donnell.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Lawrence_O%27Donnell.jpg",
+      "author": "David Shankbone",
+      "license": "CC BY 3.0",
+      "downloaded_at": "2026-11-25T19:38:53.151888+00:00",
+      "local_path": "assets/reference_anchor_a.jpg",
+      "status": "downloaded",
+      "changes": "Visual reference for fictional satirical dramatization; generated scene and lighting; new synthetic satirical dialogue generated using actual voice reference."
+    },
+    {
+      "role": "anchor_b",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Laura_Ingraham.jpg",
+      "download_url": "https://upload.wikimedia.org/wikipedia/commons/6/69/Laura_Ingraham.jpg?download=1",
+      "author": "Howard Brier (Howard N2GOT)",
+      "license": "CC BY 2.0",
+      "downloaded_at": "2026-11-25T19:38:53.589876+00:00",
+      "local_path": "assets/reference_anchor_b.jpg",
+      "status": "downloaded",
+      "changes": "Visual reference for fictional satirical dramatization; generated scene and lighting; new synthetic satirical dialogue generated using actual voice reference."
+    },
+    {
+      "role": "pelosi",
+      "source_url": "https://commons.wikimedia.org/wiki/File:Speaker-Pelosi-MD-Fire-Museum-40.jpg",
+      "author": "Baltimore County, Maryland",
+      "license": "Public domain, Public Domain Mark applied by author",
+      "photo_date": "2025-09-12",
+      "downloaded_at": "2026-11-25T19:47:37.880311+00:00",
+      "local_path": "assets/reference_pelosi_2025.jpg",
+      "changes": "Fictional satirical dramatization, preserving recent elderly appearance; new conference-room setting."
+    }
+  ],
+  "policy_sources": [
+    "https://openai.com/policies/service-terms/",
+    "https://openai.com/policies/usage-policies/",
+    "https://developers.openai.com/api/docs/guides/tools-image-generation"
+  ],
+  "tool": {
+    "name": "image_gen.imagegen",
+    "model": "not exposed by built-in tool",
+    "price": "not exposed by built-in tool; no separate API key used"
+  },
+  "voices": {
+    "president": {
+      "source": "https://commons.wikimedia.org/wiki/File:2017-02-17_President_Trump%27s_Weekly_Address.ogv",
+      "date": "2017-02-17",
+      "range_seconds": [
+        11,
+        23
+      ],
+      "reference": "assets/reference_voice_president.wav",
+      "method": "Breeze TTS 2 voice reference; user explicitly requested; synthetic fictional satire"
+    },
+    "pelosi": {
+      "source": "https://commons.wikimedia.org/wiki/File:House_Minority_Leader_Nancy_Pelosi_Congratulates_John_Dingell_on_50_Years_in_Congress.ogg",
+      "date": "2005-12-13",
+      "range_seconds": [
+        30,
+        42
+      ],
+      "reference": "assets/reference_voice_pelosi.wav",
+      "method": "Breeze TTS 2 voice reference; user explicitly requested; synthetic fictional satire"
+    },
+    "anchor_a": {
+      "source_url": "https://podcasts.apple.com/us/podcast/the-last-word-with-lawrence-odonnell/id1316084734",
+      "download_url": "https://dts.podtrac.com/redirect.mp3/pdst.fm/e/injector.simplecastaudio.com/e58558bd-da82-4643-9f1d-9a500dc933e2/episodes/6ec2a179-d140-4e00-a622-12527d89118d/audio/128/default.mp3?aid=rss_feed&awCollectionId=e58558bd-da82-4643-9f1d-9a500dc933e2&awEpisodeId=6ec2a179-d140-4e00-a622-12527d89118d&feed=lQR7LFLn",
+      "start": 180,
+      "seconds": 20,
+      "text": "first election. She will join us during this hour. And the newest entry in the Democratic winner's circle, new today, is 34-year-old Victoria Brodrick, who emerged victorious today in her Congressional campaign in Tennessee",
+      "copyright": "MS NOW / NBC News",
+      "license": "Publicly accessible official recording; reuse license not established; short voice reference only, no raw source audio included in film",
+      "method": "Breeze TTS 2 voice reference; user explicitly requested; synthetic fictional satire"
+    },
+    "anchor_b": {
+      "source_url": "https://www.foxnews.com/video/6397936631112",
+      "download_url": "https://vod.foxnews.com/media/v1/pmp4/static/clear/694940094001/fb99ab51-f878-4fbb-8f76-65b4507f4f22/15c466d8-f22a-46b5-8f2d-03967b16b759/main.mp4",
+      "start": 4,
+      "seconds": 14,
+      "text": "All right, most 20 something starting their first jobs know that there is no such thing as an indispensable employee. But when you're as supercilious as former CBS anchor Scott Pelley, you",
+      "copyright": "Fox News Network",
+      "license": "Publicly accessible official recording; reuse license not established; short voice reference only, no raw source audio included in film",
+      "method": "Breeze TTS 2 voice reference; user explicitly requested; synthetic fictional satire"
+    },
+    "fictional_characters": {
+      "adviser": "Original v1 fictional adviser sample, new Breeze synthesis",
+      "narrator": "Existing Breeze designed male sample, new Breeze synthesis"
+    },
+    "canada": {
+      "source_url": "https://commons.wikimedia.org/wiki/File:Mark_Carney_speaks_to_the_European_Parliament,_2026.mp3",
+      "publisher": "European Parliament",
+      "speaker": "Mark Carney",
+      "start": 120,
+      "seconds": 15,
+      "text": "of Buchenwald, the silent witness to humanity's deepest moral failure. Goethe understood that ideals must be fought for, that values do not defend themselves.",
+      "usage": "Standard Canadian English accent reference for fictional prime-minister satire",
+      "attribution": "© European Union 2026",
+      "terms": "European Parliament multimedia reuse legal notice; verify final use conditions",
+      "reference_text": "of Buchenwald, the silent witness to humanity's deepest moral failure. Goethe understood that ideals must be fought for, that values do not defend themselves.",
+      "method": "Breeze TTS 2, native Canadian English reference"
+    }
+  },
+  "map": {
+    "source": "Natural Earth",
+    "url": "https://www.naturalearthdata.com/about/terms-of-use/",
+    "license": "Public domain",
+    "markers": [
+      {
+        "country": "Canada",
+        "lon": -85,
+        "lat": 51
+      }
+    ],
+    "usage": "same base map and same marker across both anchor segments and definition comparison"
+  },
+  "music": {
+    "generated_score": "not used",
+    "political": {
+      "title": "House of Cards (Main Title Theme), season two version",
+      "composer": "Jeff Beal",
+      "publisher_source": "https://songexploder.net/jeff-beal",
+      "transcript": "https://songexploder.net/transcripts/house-of-cards-transcript.pdf",
+      "download_url": "https://dovetail.prxu.org/song-exploder/08501be9-a036-44ec-85d4-fc84544a7023/SongExploder7-JeffBeal-DT.mp3",
+      "source_start_seconds": 817,
+      "excerpt_seconds": 34,
+      "local_file": "assets/house_of_cards_songexploder.mp3",
+      "rights": "Copyrighted original score, publicly downloadable podcast source. Synchronization/republication permission not established; do not describe as royalty-free or cleared for commercial distribution."
+    },
+    "news": {
+      "title": "SaraBiT Media Official News Signature Theme",
+      "source_url": "https://media.sarabit.com/sarabit-media-music.html",
+      "download_url": "https://media.sarabit.com/music/SaraBiT-Media.mp3",
+      "local_file": "assets/news_sarabit.mp3",
+      "license": "Free use in video productions with attribution; no standalone redistribution, resale, exclusive ownership claims or Content ID registration.",
+      "credit": "Music: SaraBiT Media. Website: https://media.sarabit.com/",
+      "usage": "34–55 seconds; same eight-second phrase for both anchors"
+    },
+    "standalone_audio_served": false
+  }
+}

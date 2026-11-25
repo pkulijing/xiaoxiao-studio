@@ -719,6 +719,8 @@ function Studio() {
         {session?.authenticated && (
           <>
             {" · "}
+            <a href="/api/films/bipartisan-v2">两党共识 · 65秒重剪 v2 ↗</a>
+            {" · "}
             <a href="/api/films/bipartisan-full">两党共识 · 完整初版 ↗</a>
             {" · "}
             <a href="/api/films/bipartisan">核心样片 ↗</a>
