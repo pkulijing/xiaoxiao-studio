@@ -47,13 +47,23 @@ class ComfyGpuBackend:
             not isinstance(probe, dict)
             or any(
                 type(probe.get(key)) is not int or probe[key] < 0
-                for key in ("cached_models", "reserved_bytes", "free_bytes", "total_bytes")
+                for key in (
+                    "cached_models",
+                    "reserved_bytes",
+                    "allocated_bytes",
+                    "free_bytes",
+                    "total_bytes",
+                )
             )
+            or probe.get("allocator_backend") not in {"native", "cudaMallocAsync", "cpu"}
             or type(probe.get("release_pending")) is not bool
         ):
             raise ValueError("ComfyUI GPU状态扩展响应无效")
-        # 原生模型列表、allocator 缓存及未处理的释放标志都归入可回收缓存。
-        cached = probe["cached_models"] or probe["reserved_bytes"] or probe["release_pending"]
+        # cudaMallocAsync 的池和 cuBLAS workspace 可在模型卸载后继续占用显存；
+        # allocated/reserved 不是可卸载模型的计数。异步 allocator 以原生模型清空和
+        # /free 标志处理完毕确认卸载，显存预算仍由下一个运行时实际检查。
+        pool_cached = probe["reserved_bytes"] if probe["allocator_backend"] == "native" else 0
+        cached = probe["cached_models"] or pool_cached or probe["release_pending"]
         return {"state": "cached" if cached else "idle", "owner": "ComfyUI", **probe}
 
     def release(self):

@@ -9,7 +9,7 @@ def test_status_extension_reports_native_release_evidence_without_resetting_flag
     registered, flag_reads = [], []
     flags = {"unload_models": True}
 
-    def get_flags(*, reset):
+    def get_flags(*, reset=True):
         flag_reads.append(reset)
         return flags.copy()
 
@@ -19,6 +19,8 @@ def test_status_extension_reports_native_release_evidence_without_resetting_flag
         instance=SimpleNamespace(routes=routes, prompt_queue=SimpleNamespace(get_flags=get_flags))
     )
     memory = ModuleType("comfy.model_management")
+    memory.__file__ = "/tmp/comfy-fixture/comfy/model_management.py"
+    memory.soft_empty_cache = lambda: None
     memory.get_torch_device = lambda: SimpleNamespace(type="cuda")
     memory.get_free_memory = lambda _: 4 * 1024**3
     memory.get_total_memory = lambda _: 24 * 1024**3
@@ -26,7 +28,11 @@ def test_status_extension_reports_native_release_evidence_without_resetting_flag
     comfy = ModuleType("comfy")
     comfy.model_management = memory
     torch = ModuleType("torch")
-    torch.cuda = SimpleNamespace(memory_reserved=lambda _: 1024**3)
+    torch.cuda = SimpleNamespace(
+        memory_reserved=lambda _: 1024**3,
+        memory_allocated=lambda _: 512,
+        get_allocator_backend=lambda: "cudaMallocAsync",
+    )
     aiohttp = ModuleType("aiohttp")
     aiohttp.web = SimpleNamespace(json_response=lambda body: body)
     for name, value in {
@@ -46,6 +52,8 @@ def test_status_extension_reports_native_release_evidence_without_resetting_flag
     assert body == {
         "cached_models": 2,
         "reserved_bytes": 1024**3,
+        "allocated_bytes": 512,
+        "allocator_backend": "cudaMallocAsync",
         "free_bytes": 4 * 1024**3,
         "total_bytes": 24 * 1024**3,
         "release_pending": True,
@@ -57,3 +65,18 @@ def test_status_extension_reports_native_release_evidence_without_resetting_flag
     body = asyncio.run(module.gpu_status(None))
     assert body["cached_models"] == body["reserved_bytes"] == 0
     assert body["release_pending"] is False
+
+    # flags 已被原生执行线程取走，卸载仍在执行，不能提前确认。
+    flags["free_memory"] = True
+    module.observed_flags()
+    flags.clear()
+    assert asyncio.run(module.gpu_status(None))["release_pending"] is True
+    module.observed_empty_cache()  # 模型卸载函数内的清理不是最终完成。
+    assert asyncio.run(module.gpu_status(None))["release_pending"] is True
+    namespace = {"empty_cache": module.observed_empty_cache}
+    exec(
+        compile("def prompt_worker(): empty_cache()", "/tmp/comfy-fixture/main.py", "exec"),
+        namespace,
+    )
+    namespace["prompt_worker"]()
+    assert asyncio.run(module.gpu_status(None))["release_pending"] is False

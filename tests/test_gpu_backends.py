@@ -11,6 +11,8 @@ class Gateway:
         self.probe = {
             "cached_models": 1,
             "reserved_bytes": 100,
+            "allocated_bytes": 0,
+            "allocator_backend": "native",
             "release_pending": False,
             "free_bytes": 1000,
             "total_bytes": 2000,
@@ -97,3 +99,53 @@ def test_native_running_not_killed():
     with pytest.raises(ValueError):
         adapter.release()
     assert released == []
+
+
+@pytest.mark.parametrize(
+    "allocator,reserved,allocated,expected",
+    [
+        ("native", 32 * 1024**2, 0, "cached"),
+        ("native", 0, 0, "idle"),
+        ("cudaMallocAsync", 32 * 1024**2, 0, "idle"),
+        ("cudaMallocAsync", 32 * 1024**2, 8519680, "idle"),
+    ],
+)
+def test_allocator_pool_does_not_prove_models_are_cached(allocator, reserved, allocated, expected):
+    gateway = Gateway()
+    gateway.probe.update(
+        cached_models=0,
+        allocator_backend=allocator,
+        reserved_bytes=reserved,
+        allocated_bytes=allocated,
+    )
+    assert backend(gateway).snapshot()["state"] == expected
+
+
+@pytest.mark.parametrize(
+    "probe",
+    [
+        {"cached_models": 1},
+        {"release_pending": True},
+    ],
+)
+def test_async_allocator_still_requires_native_unload_evidence(probe):
+    gateway = Gateway()
+    gateway.probe.update(
+        cached_models=0,
+        reserved_bytes=33554432,
+        allocated_bytes=8519680,
+        allocator_backend="cudaMallocAsync",
+    )
+    gateway.probe.update(probe)
+    assert backend(gateway).snapshot()["state"] == "cached"
+
+
+def test_unknown_allocator_and_missing_allocation_field_fail_closed():
+    gateway = Gateway()
+    gateway.probe["allocator_backend"] = "future"
+    with pytest.raises(ValueError):
+        backend(gateway).snapshot()
+    gateway.probe["allocator_backend"] = "cudaMallocAsync"
+    del gateway.probe["allocated_bytes"]
+    with pytest.raises(ValueError):
+        backend(gateway).snapshot()

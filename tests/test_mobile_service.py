@@ -49,6 +49,8 @@ class FakeComfy:
             return {
                 "cached_models": 0,
                 "reserved_bytes": 0,
+                "allocated_bytes": 0,
+                "allocator_backend": "native",
                 "release_pending": False,
                 "free_bytes": 24 * 1024**3,
                 "total_bytes": 24 * 1024**3,
