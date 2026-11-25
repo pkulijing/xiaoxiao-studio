@@ -49,7 +49,7 @@ class NativeWorker:
 
     def close(self):
         with self.lock:
-            if self.closed:
+            if self.closed and (self.process is None or self.process.poll() is not None):
                 return
             self.closed = True
             process = self.process

@@ -108,6 +108,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         async def watch():
             while not stopped.is_set():
                 await asyncio.to_thread(service.refresh, stopped)
+                await asyncio.to_thread(service.gpu.tick)
                 for _ in range(20):
                     if stopped.is_set():
                         return
@@ -162,8 +163,22 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     @app.post("/api/lip-sync/release")
     def release_lip_sync():
-        service.lip_sync.release(comfy=True)
-        return {"message": "模型已释放，下次生成会重新加载。"}
+        state = release_resources()
+        return {"message": "空闲模型资源已确认释放，下次生成会重新加载。", "gpu": state}
+
+    def release_resources():
+        try:
+            return service.gpu.release()
+        except RuntimeError as error:
+            raise HTTPException(status_code=409, detail=str(error)) from error
+
+    @app.get("/api/gpu")
+    def gpu_status():
+        return service.gpu.snapshot()
+
+    @app.post("/api/gpu/release")
+    def release_gpu():
+        return release_resources()
 
     @app.get("/api/lip-sync/models")
     def lip_sync_models():

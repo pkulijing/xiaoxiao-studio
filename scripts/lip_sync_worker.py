@@ -83,15 +83,13 @@ class FlashHeadEngine:
             boxes, _scores = self.face(np.array(picture.convert("RGB")))
         if len(boxes) != 1:
             raise ValueError("请使用能检测到一张人脸的清晰单人人像；当前图片检测不到人脸或包含多人")
-        # 与主站共享显卡：只释放已确认空闲的 ComfyUI 模型缓存。
+        # 主站已协调运行时切换；worker只检查本次实际显存预算。
         sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
-        from minimax.gpu_readiness import comfy_request, ensure_gpu_ready
+        from minimax.gpu_readiness import ensure_gpu_memory
         from minimax.lip_sync_geometry import LipSyncGeometry
 
-        ensure_gpu_ready(
+        ensure_gpu_memory(
             lambda: self.torch.cuda.mem_get_info()[0],
-            lambda: comfy_request("/queue"),
-            lambda: comfy_request("/free", {"unload_models": True, "free_memory": False}),
             required_bytes=LipSyncGeometry.required_memory(width, height),
         )
         self.torch.cuda.reset_peak_memory_stats()

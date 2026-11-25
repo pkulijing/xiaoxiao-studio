@@ -142,7 +142,8 @@ def test_main_routes_authentication_and_csrf(setup, monkeypatch):
             "/api/lip-sync/release", headers={"x-csrf-token": login["csrf_token"]}
         )
         assert response.status_code == 200
-        assert released == [1]
+        assert released == []  # 没有已加载worker时重复释放应为空操作
+        assert response.json()["gpu"]["state"] == "idle"
 
 
 def test_main_http_submit_and_download(lip, setup, monkeypatch):

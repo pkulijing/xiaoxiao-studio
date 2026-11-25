@@ -10,6 +10,7 @@ from uuid import UUID
 
 from minimax.chat_avatar_runner import ChatAvatarRunner
 from minimax.chat_history import ChatHistory, record_usage
+from minimax.gpu_coordinator import gpu_operation
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 
 
@@ -78,6 +79,7 @@ class AvatarChat:
             raise ValueError("找不到可操作的数字人对话")
         return job
 
+    @gpu_operation
     def start(self, payload):
         service = self.service
         service.prepare_gpu_task({**payload, "workflow": "avatar_chat"})
@@ -140,7 +142,6 @@ class AvatarChat:
             self.runner.require_ready()
             if not self.runner.text_source().available:
                 raise ValueError("请先配置服务端DeepSeek地址、模型和密钥")
-            service.lip_sync.release()
             self.stop.clear()
             self.cancel.clear()
             self.wake.clear()
@@ -326,7 +327,11 @@ class AvatarChat:
         except Exception as exc:
             error = str(exc)[:1000]
         finally:
-            self.runner.close()
+            try:
+                self.runner.close()
+            except Exception as cleanup_error:
+                service.gpu.fail("avatar", cleanup_error)
+                error = "资源释放失败：" + str(cleanup_error)[:500]
             with service.lock:
                 job = service.get_job(job_id)
                 for turn in job["chat_turns"]:

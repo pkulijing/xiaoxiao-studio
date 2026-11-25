@@ -97,3 +97,25 @@ def test_closed_backend_never_starts_a_process(backend):
     with pytest.raises(InterruptedError):
         value.generate("task-1", "blue sweater", lambda: None)
     assert "argv" not in captured
+
+
+def test_failed_close_can_retry_owned_image_process(backend, monkeypatch):
+    import subprocess
+
+    value, _ = backend
+    calls = []
+    process = SimpleNamespace(pid=1234567, returncode=None)
+
+    def wait(timeout):
+        calls.append(timeout)
+        if len(calls) <= 2:
+            raise subprocess.TimeoutExpired("fixture", timeout)
+        process.returncode = 0
+        return 0
+
+    process.wait, process.poll = wait, lambda: process.returncode
+    value.process = process
+    with pytest.raises(subprocess.TimeoutExpired):
+        value.close()
+    value.close()
+    assert process.poll() == 0

@@ -45,6 +45,14 @@ class FakeComfy:
             return {key: self.records[key]} if key in self.records else {}
         if path == "/queue":
             return self.queue
+        if path == "/minimax/gpu":
+            return {
+                "cached_models": 0,
+                "reserved_bytes": 0,
+                "release_pending": False,
+                "free_bytes": 24 * 1024**3,
+                "total_bytes": 24 * 1024**3,
+            }
         if path == "/free":
             return {}
         raise AssertionError(path)

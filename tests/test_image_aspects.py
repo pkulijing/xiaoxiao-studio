@@ -99,9 +99,7 @@ def test_new_aspect_http_submission_and_history(setup, workflow, model):
 def test_unavailable_aspect_rejected_before_gpu(setup, monkeypatch, aspect):
     _, fake, service = setup
     yielded = []
-    monkeypatch.setattr(
-        service.voice_calls, "yield_for_task", lambda validate: (validate(), yielded.append(True))
-    )
+    monkeypatch.setattr(service.gpu, "prepare", lambda runtimes: yielded.append(True))
     with pytest.raises(ValueError):
         service.submit(job_payload(aspect=aspect))
     assert not fake.sent

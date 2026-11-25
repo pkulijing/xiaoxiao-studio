@@ -153,7 +153,7 @@ class VoiceImageBackend:
 
     def close(self):
         with self.lock:
-            if self.closed:
+            if self.closed and (self.process is None or self.process.poll() is not None):
                 return
             self.closed = True
             if self.process is not None:
@@ -165,5 +165,6 @@ class VoiceImageBackend:
                     with suppress(ProcessLookupError):
                         os.killpg(self.process.pid, signal.SIGKILL)
                     self.process.wait(timeout=3)
+                self.process = None
             if self.log:
                 self.log.close()

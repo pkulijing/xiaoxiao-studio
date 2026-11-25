@@ -11,6 +11,7 @@ from uuid import uuid4
 
 from minimax.avatar_chat import AvatarChat
 from minimax.chat_history import ChatHistory, record_usage
+from minimax.gpu_coordinator import gpu_operation
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 from minimax.voice_activity import VoiceActivity
 from minimax.voice_input_journal import VoiceInputJournal
@@ -54,6 +55,7 @@ class VoiceCalls(VoiceRecovery):
     def busy(self):
         return bool(self.current and (self.current.thread.is_alive() or self.current.cleanup_error))
 
+    @gpu_operation
     def start(self, payload):
         with self.transition:
             self.service.prepare_gpu_task({**payload, "workflow": "voice_chat"})
@@ -121,7 +123,6 @@ class VoiceCalls(VoiceRecovery):
             runner.require_ready()
             if not runner.text_source().available:
                 raise ValueError("请先配置服务端DeepSeek")
-            service.lip_sync.release()
             job = {
                 "id": identifier,
                 "workflow": "voice_chat",
@@ -243,7 +244,6 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 or job["hidden"]
                 or now - self.started >= 1800
                 or now - self.activity >= 600
-                or (self.detached_at is not None and now - self.detached_at >= 120)
             ):
                 raise InterruptedError("通话已结束")
 
@@ -512,12 +512,6 @@ class VoiceCallConnection(VoiceConnectionRecovery):
 
         if self.images:
             self.images.prepare(folder, self.service.file_path(job["avatar_id"]))
-            # 仅在原服务空闲时请求释放模型缓存；不修改原服务启动策略。
-            if self.service._queue_job_ids(self.service.gateway.request("GET", "/queue")):
-                raise ValueError("ComfyUI已有任务，请等待完成")
-            self.service.gateway.request(
-                "POST", "/free", {"unload_models": True, "free_memory": True}
-            )
         self.runner.prepare(job, folder, prepare_event, self.alive)
         self.recognition.thread.start()
         with self.lock, self.service.lock:

@@ -162,7 +162,7 @@ class VideoEngine:
         from flash_head.utils.cpu_face_handler import CPUFaceHandler
         from PIL import Image
 
-        from minimax.gpu_readiness import comfy_request, ensure_gpu_ready
+        from minimax.gpu_readiness import ensure_gpu_memory
         from minimax.live_audio import PcmChunks
 
         face = CPUFaceHandler(min_detection_confidence=0.5)
@@ -173,10 +173,8 @@ class VideoEngine:
                 raise ValueError("请使用能检测到一张人脸的清晰单人人像")
         finally:
             face.detector.close()
-        ensure_gpu_ready(
+        ensure_gpu_memory(
             lambda: torch.cuda.mem_get_info()[0],
-            lambda: comfy_request("/queue"),
-            lambda: comfy_request("/free", {"unload_models": True, "free_memory": True}),
         )
         self.np, self.torch, self.imageio, self.inference = np, torch, imageio, inference
         models = root / "models/SoulX-FlashHead-1_3B"

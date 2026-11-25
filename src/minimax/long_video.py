@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 from PIL import Image
 
+from minimax.gpu_coordinator import gpu_operation
 from minimax.media_probe import MediaProbe
 from minimax.mobile_workflows import MobileWorkflows
 
@@ -46,6 +47,7 @@ class LongVideo:
             raise ValueError("seed 必须为 0–4294967295 的整数")
         return result, mode, seed
 
+    @gpu_operation
     def submit(self, payload):
         service = self.service
         service.prepare_gpu_task({**payload, "workflow": "long_video"})
@@ -67,7 +69,6 @@ class LongVideo:
                 raise ValueError("请选择首帧图片")
             service.file_path(picture["id"])
             service.lip_sync.require_model("h3")
-            service.lip_sync.release()
             for item in segments:
                 item.update(status="pending", attempt=0, seed=(seed + item["index"]) % 2**32)
             job = {
@@ -391,6 +392,7 @@ class LongVideo:
                 job["error"] = f"本段结果或合成失败：{exc}"
             service._save(job)
 
+    @gpu_operation
     def action(self, job_id, action, index=None):
         service = self.service
         if action in {"resume", "redo"}:

@@ -8,6 +8,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 from uuid import UUID
 
+from minimax.gpu_coordinator import gpu_operation
 from minimax.live_avatar_runner import LiveAvatarRunner
 from minimax.media_probe import MediaProbe
 
@@ -80,6 +81,7 @@ class LiveAvatar:
                 self.cancel.set()
             return self.service.get_job(job_id)
 
+    @gpu_operation
     def submit(self, payload):
         service = self.service
         service.prepare_gpu_task({**payload, "workflow": "live_avatar"})
@@ -140,7 +142,6 @@ class LiveAvatar:
             self.runner.require_ready()
             if source == "llm" and not self.runner.text_source().available:
                 raise ValueError("请先在服务端配置LLM地址、模型和密钥")
-            service.lip_sync.release()
             self.cancel.clear()
             job = {
                 "id": job_id,
@@ -326,4 +327,7 @@ class LiveAvatar:
                 service._save(job)
         finally:
             if self._runner:
-                self._runner.close()
+                try:
+                    self._runner.close()
+                except Exception as error:
+                    service.gpu.fail("live", error)

@@ -127,7 +127,7 @@ def test_moss_head_swap_and_two_image_edit_share_native_edit_graph(setup):
 def test_optional_edit_reference_is_validated_before_yielding_gpu(setup, monkeypatch, model):
     _, _, service = setup
     a = service.upload(image_bytes(), "base.png")
-    monkeypatch.setattr(service.voice_calls, "yield_for_task", lambda validate: validate())
+    monkeypatch.setattr(service.gpu, "prepare", lambda runtimes: None)
     with pytest.raises(KeyError):
         service.prepare_gpu_task(
             job_payload(workflow="i2i", edit_model=model, target_id=a["id"], reference_id="missing")

@@ -19,6 +19,7 @@ import {
   type VideoModel,
   type Workflow,
 } from "./api";
+import { GpuStatus } from "./GpuStatus";
 import { createJobId } from "./id";
 import { imageAspects } from "./imageAspects";
 import { JobProgress } from "./JobProgress";
@@ -688,6 +689,7 @@ function Studio() {
           {theme === "system" ? "◐" : theme === "dark" ? "☀" : "☾"}
         </button>
       </header>
+      {session?.authenticated && <GpuStatus csrf={csrf} />}
       {message && (
         <div role="alert" className="alert">
           {message}

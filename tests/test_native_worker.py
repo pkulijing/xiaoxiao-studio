@@ -63,3 +63,29 @@ def test_closed_worker_cannot_restart(worker):
     native.close()
     with pytest.raises(RuntimeError):
         list(native.events({}))
+
+
+def test_failed_close_can_retry_unreaped_process(worker, monkeypatch):
+    import io
+    import subprocess
+    from types import SimpleNamespace
+
+    calls = []
+    process = SimpleNamespace(pid=1234567, returncode=None, stdin=io.BytesIO(), stdout=io.BytesIO())
+
+    def wait(timeout):
+        calls.append(timeout)
+        if len(calls) <= 2:
+            raise subprocess.TimeoutExpired("fixture", timeout)
+        process.returncode = 0
+        return 0
+
+    process.wait, process.poll = wait, lambda: process.returncode
+    monkeypatch.setattr("minimax.native_worker.os.killpg", lambda *_: None)
+    native = worker("")
+    native.process = process
+    with pytest.raises(subprocess.TimeoutExpired):
+        native.close()
+    native.close()
+    assert process.poll() == 0
+    assert process.stdout.closed

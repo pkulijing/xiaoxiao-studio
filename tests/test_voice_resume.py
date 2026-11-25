@@ -121,8 +121,12 @@ def test_paused_deadline_uses_explicit_clock_and_keeps_history(resumed):
     clock = [1000.0]
     service.config.monotonic = lambda: clock[0]
     call.detach(lease)
-    clock[0] += 121
-    call.wake.set()
+    service.gpu.tick()
+    clock[0] += 299
+    service.gpu.tick()
+    assert not runners[0].closed
+    clock[0] += 1
+    service.gpu.tick()
     call.wait()
     assert runners[0].closed
     job = service.get_job(call.job_id)
@@ -315,3 +319,19 @@ def test_long_video_history_reclaim_uses_per_segment_text_limit(long_video, acti
     result = service.long_video.action(job["id"], action, index=0 if action == "redo" else None)
     assert result["status"] == "queued" and not call.thread.is_alive()
     assert len(result["segments"]) == segment_count
+
+
+def test_brief_resume_between_ticks_restarts_cache_deadline(resumed):
+    service, _, manager, call, lease, runners = resumed
+    clock = [1000.0]
+    service.config.monotonic = lambda: clock[0]
+    call.detach(lease)
+    service.gpu.tick()
+    clock[0] = 1290
+    again, fresh = manager.connect({"type": "resume", "id": call.job_id})
+    assert again is call
+    call.detach(fresh)
+    service.gpu.tick()
+    clock[0] = 1300
+    service.gpu.tick()
+    assert not runners[0].closed

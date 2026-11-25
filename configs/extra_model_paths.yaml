@@ -81,3 +81,8 @@ sensenova_u1:
   base_path: /home/jing/Developer/minimax/models/SenseNova-U1
   checkpoints: checkpoints
   loras: loras
+
+# 当前树的只读 GPU 状态扩展，供主站确认原生异步卸载；不注册模型或另建服务。
+minimax_gpu_runtime:
+  base_path: .
+  custom_nodes: gpu_nodes

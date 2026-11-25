@@ -11,6 +11,7 @@ from uuid import UUID
 from PIL import Image, ImageOps
 
 from minimax.audio_media import AudioMedia
+from minimax.gpu_coordinator import gpu_operation
 from minimax.h3_talking_media import H3TalkingMedia
 from minimax.h3_talking_workflow import H3_TALKING_MAX_SECONDS, H3TalkingWorkflow
 
@@ -38,6 +39,7 @@ class MobileH3Talking:
             service._path({"kind": "input", "path": f"{job_id}/h3-audio.wav"}),
         )
 
+    @gpu_operation
     def submit(self, payload):
         service = self.service
         service.prepare_gpu_task({**payload, "workflow": "lip_sync"})
@@ -79,9 +81,6 @@ class MobileH3Talking:
             seed = secrets.randbelow(2**32) if seed is None else seed
             if type(seed) is not int or not 0 <= seed <= 2**32 - 1:
                 raise ValueError("seed 必须在 0 到 4294967295 之间")
-            # 在登记 H3 任务前释放空闲的 SoulX，不影响运行中的模型。
-            if self.parent._runner is not None:
-                self.parent._runner.release()
             job = {
                 "id": job_id,
                 "workflow": "lip_sync",

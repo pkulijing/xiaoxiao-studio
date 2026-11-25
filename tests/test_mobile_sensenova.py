@@ -63,9 +63,7 @@ def test_http_generation_edit_history_and_recovery(setup, workflow, second, corr
 def test_invalid_correction_rejected_before_gpu_yield(setup, monkeypatch, payload):
     _, fake, service = setup
     calls = []
-    monkeypatch.setattr(
-        service.voice_calls, "yield_for_task", lambda validate: (validate(), calls.append(True))
-    )
+    monkeypatch.setattr(service.gpu, "prepare", lambda runtimes: calls.append(True))
     with pytest.raises(ValueError):
         service.submit(job_payload(**payload))
     assert calls == []

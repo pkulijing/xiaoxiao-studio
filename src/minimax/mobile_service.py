@@ -27,6 +27,7 @@ from PIL import Image, ImageOps, UnidentifiedImageError
 from minimax.audio_transcriber import AudioTranscriber
 from minimax.avatar_chat import AvatarChat
 from minimax.comfy_progress import ComfyProgress
+from minimax.gpu_coordinator import gpu_operation
 from minimax.head_swap_media import HeadSwapMedia
 from minimax.live_avatar import LiveAvatar
 from minimax.long_video import LongVideo
@@ -180,6 +181,10 @@ class MobileService:
         self.live_avatar = LiveAvatar(self)
         self.avatar_chat = AvatarChat(self)
         self.voice_calls = VoiceCalls(self)
+        from minimax.gpu_backends import service_backends
+        from minimax.gpu_coordinator import GpuCoordinator
+
+        self.gpu = GpuCoordinator(service_backends(self), clock=lambda: config.monotonic())
         self.result_names = ResultNames(self)
         self.prompt_optimizer = PromptOptimizer(self)
         self.model_services = ModelServices(config)
@@ -682,8 +687,17 @@ class MobileService:
                 self.db.commit()
             return {"text": text}
 
+    @staticmethod
+    def gpu_runtimes(payload):
+        workflow = payload.get("workflow")
+        if workflow == "lip_sync" and payload.get("lip_sync_model", "soulx") != "h3":
+            return {"soulx"}
+        return {"voice_chat": {"voice"}, "live_avatar": {"live"}, "avatar_chat": {"avatar"}}.get(
+            workflow, {"comfy"}
+        )
+
     def prepare_gpu_task(self, payload, *, continuing=False):
-        """为新任务回收可让出的语音缓存；join期间不持有数据库锁。"""
+        """校验后由协调器让出缓存，等待时不持有数据库锁。"""
         if not hasattr(self, "voice_calls"):
             return
         if not continuing:
@@ -801,10 +815,13 @@ class MobileService:
                 for role in roles:
                     identifier = payload.get(role)
                     if not isinstance(identifier, str):
-                        raise ValueError("必要输入素材缺失")
+                        raise ValueError(
+                            "音频素材缺失" if workflow == "voice_convert" else "必要输入素材缺失"
+                        )
                     self.file_path(identifier)
 
-        self.voice_calls.yield_for_task(validate)
+        validate()
+        self.gpu.prepare(self.gpu_runtimes(payload))
 
     def music_capabilities(self):
         from minimax.music_workflow import music_capabilities
@@ -830,6 +847,7 @@ class MobileService:
                 row.update(available=False, reason="无法连接视频生成后端，请稍后重试")
             return result
 
+    @gpu_operation
     def submit(self, payload):
         from minimax.video_models import video_options
 
@@ -920,17 +938,6 @@ class MobileService:
                 )
                 if not capability.get("available"):
                     raise ValueError(capability.get("reason") or "音乐模型运行环境或权重尚未准备")
-            if self.avatar_chat.busy:
-                raise ValueError("数字人对话占用显卡，请先结束会话")
-            if self.voice_calls.busy:
-                raise ValueError("语音通话占用显卡，请先挂断")
-            if self.live_avatar.busy:
-                raise ValueError("持续口播正在生成，请先停止或等待完成")
-            if self.long_video.busy:
-                raise ValueError("长视频正在生成，请完成或停止后再提交其他任务")
-            if self.lip_sync.busy:
-                raise ValueError("对口型正在生成，请完成后再提交其他任务")
-            self.lip_sync.release()
             if (
                 self.db.execute(
                     "SELECT COUNT(*) FROM jobs WHERE status IN (?,?,?,?)",

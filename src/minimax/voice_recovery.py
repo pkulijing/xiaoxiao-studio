@@ -4,9 +4,11 @@ import queue
 from uuid import uuid4
 
 from minimax.avatar_chat import AvatarChat
+from minimax.gpu_coordinator import gpu_operation
 
 
 class VoiceRecovery:
+    @gpu_operation
     def connect(self, payload):
         with self.transition:
             kind = payload.get("type")
@@ -42,6 +44,7 @@ class VoiceRecovery:
                 raise ValueError("角色初始图缺失，不能恢复")
             return job
 
+    @gpu_operation
     def resume(self, payload):
         from minimax.voice_calls import VoiceCallConnection
 
@@ -59,8 +62,9 @@ class VoiceRecovery:
                     current.runner.close()
                     current.wait()
                 else:
+                    self.service.gpu.used({"voice"})
                     return current
-            self.yield_for_task(lambda: self._resume_job(identifier))
+            self.service.gpu.prepare({"voice"})
             with self.service.lock:
                 job = self._resume_job(identifier)
                 if (
@@ -85,7 +89,6 @@ class VoiceRecovery:
                 runner.require_ready()
                 if not runner.text_source().available:
                     raise ValueError("请先配置服务端DeepSeek")
-                self.service.lip_sync.release()
                 for turn in job["chat_turns"]:
                     if turn["status"] == "running":
                         turn.update(status="interrupted", error="上次运行已中断，未重发问题")
@@ -111,30 +114,6 @@ class VoiceRecovery:
                     runner.close()
                     raise
                 return call
-
-    def yield_for_task(self, validate):
-        """只回收已脱离页面且没有图片计算的运行，等待时不持有service锁。"""
-        with self.transition:
-            call = self.current
-            if call is None:
-                return
-            with call.lock:
-                if call.attached or not call.thread.is_alive():
-                    if call.cleanup_error:
-                        raise RuntimeError("上次通话资源未确认释放，请先处理错误")
-                    return
-                if call.image_running():
-                    raise ValueError("原对话的图片仍在生成，请等待完成或明确结束当前运行")
-                validate()
-                with self.service.lock:
-                    job = call._job()
-                    job["voice_state"] = "releasing"
-                    self.service._save(job)
-                call.end(preserve=True)
-            call.runner.close()
-            call.wait()
-            if call.cleanup_error:
-                raise RuntimeError("通话资源释放失败，新任务未启动")
 
     def end_session(self, identifier):
         identifier = AvatarChat.identifier(identifier)

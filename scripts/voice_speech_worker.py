@@ -191,12 +191,10 @@ def main():
                     raise ValueError("请先初始化模型")
                 import torch
 
-                from minimax.gpu_readiness import comfy_request, ensure_gpu_ready
+                from minimax.gpu_readiness import ensure_gpu_memory
 
-                ensure_gpu_ready(
+                ensure_gpu_memory(
                     lambda: torch.cuda.mem_get_info()[0],
-                    lambda: comfy_request("/queue"),
-                    lambda: comfy_request("/free", {"unload_models": True, "free_memory": True}),
                 )
                 engine = StreamingBreezeEngine(args.root, request)
                 emit({"event": "initialized"})

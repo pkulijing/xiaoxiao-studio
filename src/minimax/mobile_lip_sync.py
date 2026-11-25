@@ -9,6 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 from minimax.audio_media import AudioMedia
+from minimax.gpu_coordinator import gpu_operation
 from minimax.lip_sync import LipSyncRunner
 from minimax.lip_sync_geometry import LipSyncGeometry
 from minimax.lip_sync_models import lip_sync_models
@@ -50,23 +51,11 @@ class MobileLipSync:
             raise ValueError(selected.get("reason") or "所选口播模型尚未就绪")
 
     def release(self, *, comfy=False):
-        with self.service.lock:
-            if hasattr(self.service, "voice_calls") and self.service.voice_calls.busy:
-                raise ValueError("语音通话占用显卡，请先挂断")
-            if hasattr(self.service, "avatar_chat") and self.service.avatar_chat.busy:
-                raise ValueError("数字人对话占用显卡，请先结束会话")
-            if hasattr(self.service, "live_avatar") and self.service.live_avatar.busy:
-                raise ValueError("持续口播正在生成，请先停止或等待完成")
-            if self.busy:
-                raise ValueError("对口型正在生成，请完成后再释放模型")
-            if self._runner is not None:
-                self._runner.release()
-            if comfy:
-                if self.service._queue_job_ids(self.service.gateway.request("GET", "/queue")):
-                    raise ValueError("ComfyUI 正在生成，请完成后再释放模型")
-                self.service.gateway.request(
-                    "POST", "/free", {"unload_models": True, "free_memory": True}
-                )
+        return self.service.gpu.release()
+
+    def release_local(self):
+        if self._runner is not None:
+            self._runner.release()
 
     def close(self):
         with self.service.lock:
@@ -79,6 +68,7 @@ class MobileLipSync:
         if self.thread is not None:
             self.thread.join()
 
+    @gpu_operation
     def submit(self, payload):
         model = payload.get("lip_sync_model") or "soulx"
         if model not in {"soulx", "h3"}:
