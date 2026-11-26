@@ -14,7 +14,7 @@
 - 对上游节点提供可复现的补丁：本地加载、baddy、禁止下载及禁止静音伪成功。网页通过现有队列提交相同节点。
 - 使用 SNAC 1.2.1，与官方 24 kHz checkpoint 架构及配置一致；部署脚本将节点 requirements 中的旧版本固定值修正为 1.2.1。
 - mOrpheus 结果使用本地模型名与序号，不进入远端 LLM 语义命名队列，台词不会因命名功能外发。
-- 复用现有音频任务、GPU 协调与结果展示。mOrpheus 只提供英语、固定 baddy，不支持参考音克隆或音色设计。
+- 复用现有音频任务、GPU 协调与结果展示。当前接入仅开放已验证的英语与固定 baddy，不支持参考音克隆或音色设计。checkpoint 作者没有声明中文支持；这项集成限制不等同于已经验证模型绝对无法生成中文。中文及参考音克隆继续使用现有 Ming/Breeze。
 - 验收只使用普通英文对白与非性化情绪标签。下载需要网络，加载与推理不调用在线 API；离线验证与联网下载分开。
 - 首次 git fetch origin 因缺少 GitHub HTTPS 认证失败，按本地工作树、文档及分支编号开轮；不修改已有未提交工作。
 
@@ -60,5 +60,8 @@
 - 会话标题更新脚本运行失败（app-server daemon version 检查未通过），没有启动或修改额外服务，不影响功能。
 
 - 网页实际播放器已开始播放（duration=6.229333、readyState=4、paused=false、无媒体错误）；网页下载到 `~/Downloads/音频_mOrpheus语音合成_001.wav`，为 299052 字节 WAV。截图保存在 `/tmp/minimax-morpheus-web.jpg`。
-- 运行源码保留在 `codex/round64-morpheus-tts` 工作树。现有 minimax-web/minimax-comfy 服务通过各自 `~/.config/systemd/user/<service>.d/round64.conf` 使用本轮源码和工作流，不新增实例。主工作树存在用户原有未提交修改，未覆盖、未合入或清理工作树；该工作树仍是当前服务的源码依赖。
+- 开发验证期间，现有 minimax-web/minimax-comfy 服务曾通过本轮 round64.conf 指向工作树。用户调用 `/finish` 后，功能提交 `2c8ae5c` 已 FF 合入本地 master，主目录重新构建前端并幂等部署节点适配；仅删除本轮服务覆盖配置，两个现有服务及 ComfyUI 工作流入口均已恢复使用主 checkout，不再依赖开发工作树。未推送远端。
+- 切回主 checkout 后，再次通过网站 API 携带 development 标记提交任务 `ec90d607-9b57-485c-9eea-58883c0ce3d7`，成功生成 4.693 秒、24 kHz 单声道 WAV，225324 字节，任务及音频均归 development，且没有远端命名请求排队。
+- 主目录原有 models/.gitignore 权限变化、.codex-attachments/ 与 docs/design/短片制作流程沉淀.md 已独立备份并核对内容保持不变，未纳入本轮提交。主目录与开发工作树的 frontend/dist 全部六个文件内容一致，构建产物已保全。
+- 网页生成按钮仍未实点验收；已请求用户选择补做浏览器开发模式验收，或明确同意以已完成的网站 API 提交、网页播放和下载结果调整验收范围。得到答复前不将全部计划验收标记完成。
 - 审查发现的“仅 mOrpheus 就绪时，从声音转换返回 TTS 不初始化默认音色”已用先红后绿的组件测试修复；标签切换与模型选择统一初始化语言、音色和转换模式。
