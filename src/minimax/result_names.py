@@ -87,11 +87,17 @@ class ResultNames:
         if workflow == "lip_sync":
             label = "H3口播" if job.get("lip_sync_model") == "h3" else "SoulX口播"
         if workflow in {"tts", "voice_convert"}:
-            model = {"ming3": "Ming3", "breeze2": "Breeze2", "meanvc2": "MeanVC2"}.get(
-                job.get("audio_model"), ""
-            )
+            model = {
+                "ming3": "Ming3",
+                "breeze2": "Breeze2",
+                "meanvc2": "MeanVC2",
+                "morpheus": "mOrpheus",
+            }.get(job.get("audio_model"), "")
             label = model + ("换声" if workflow == "voice_convert" else "语音合成")
         prompt, stage = job.get("prompt") or "", ""
+        if workflow == "tts" and job.get("audio_model") == "morpheus":
+            # 该模型的交付契约为全本地；不把台词送入远端语义命名队列。
+            prompt = ""
         if workflow in {"voice_chat", "avatar_chat"}:
             prompt = ""
             if media == "图片" and workflow == "voice_chat":

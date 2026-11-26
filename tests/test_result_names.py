@@ -319,3 +319,13 @@ def test_interrupted_names_resume_after_restart(naming):
         assert restored._file(item["id"])["name"] == "图片_H3生图_雨夜街景_001.png"
     finally:
         restored.close()
+
+
+def test_morpheus_output_never_enters_remote_title_queue(naming):
+    service, source = naming
+    task = job(service, "tts", prompt="Private local speech test.", audio_model="morpheus")
+    result = output(service, task, "result_00001_.wav", "audio/wav")
+    assert result["name"] == "音频_mOrpheus语音合成_001.wav"
+    assert service.db.execute("SELECT COUNT(*) FROM result_titles").fetchone()[0] == 0
+    assert not service.result_names.process_one()
+    assert source.calls == []

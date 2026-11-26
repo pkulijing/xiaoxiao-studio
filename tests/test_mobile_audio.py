@@ -227,7 +227,7 @@ def test_audio_models_api_is_authenticated_and_lists_capabilities(setup):
         assert client.get("/api/audio/models").status_code == 401
         client.post("/api/login", json={"password": "test-password"})
         models = client.get("/api/audio/models").json()["models"]
-        assert {item["id"] for item in models} == {"ming3", "breeze2", "meanvc2"}
+        assert {item["id"] for item in models} == {"ming3", "breeze2", "morpheus", "meanvc2"}
         assert all(isinstance(item["available"], bool) for item in models)
         assert all("capabilities" in item for item in models)
 

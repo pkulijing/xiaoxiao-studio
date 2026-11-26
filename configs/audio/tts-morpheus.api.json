@@ -1,0 +1,37 @@
+{
+  "model": {
+    "class_type": "OrpheusModelLoader",
+    "inputs": {
+      "snac_model_path": "/home/jing/Developer/minimax/models/audio/snac_24khz",
+      "orpheus_model_path": "/home/jing/Developer/minimax/models/audio/morpheus"
+    }
+  },
+  "audio": {
+    "class_type": "OrpheusGenerate",
+    "inputs": {
+      "model": [
+        "model",
+        0
+      ],
+      "text": "Hello, this is a local speech test. <chuckle> Everything is running on this computer.",
+      "voice": "baddy",
+      "element": "none",
+      "element_position": "none",
+      "temperature": 0.6,
+      "top_p": 0.95,
+      "repetition_penalty": 1.1,
+      "max_new_tokens": 2700,
+      "seed": 42
+    }
+  },
+  "save": {
+    "class_type": "MinimaxSaveAudio",
+    "inputs": {
+      "audio": [
+        "audio",
+        0
+      ],
+      "filename_prefix": "development/orpheus/ComfyUI"
+    }
+  }
+}

@@ -228,6 +228,7 @@ export type AudioModel = {
   available: boolean;
   reason?: string;
   capabilities: {
+    max_text?: number;
     voice_design?: boolean;
     voices?: string[];
     languages?: string[];

@@ -199,7 +199,7 @@ export function AudioComposer({
       !sourceError &&
       !referenceError &&
       (draft.workflow === "tts"
-        ? draft.text.trim()
+        ? draft.text.trim() && draft.text.length <= (caps?.max_text ?? 8000)
         : draft.source && !draft.source.deleted && isAudio(draft.source)) &&
       (!caps?.reference_audio ||
         (caps.reference_audio_optional && !draft.reference) ||
@@ -217,6 +217,8 @@ export function AudioComposer({
       validationHint = sourceError || referenceError;
     } else if (draft.workflow === "tts" && !draft.text.trim()) {
       validationHint = "请填写要朗读的台词。";
+    } else if (draft.workflow === "tts" && draft.text.length > (caps?.max_text ?? 8000)) {
+      validationHint = `当前模型台词最多 ${caps?.max_text ?? 8000} 字符，请缩短台词。`;
     } else if (draft.workflow === "voice_convert" && (!draft.source || draft.source.deleted)) {
       validationHint = "请选择原录音。";
     } else if (caps?.reference_audio && !caps.reference_audio_optional && !draft.reference) {
@@ -322,17 +324,18 @@ export function AudioComposer({
             type="button"
             aria-pressed={draft.workflow === workflow}
             disabled={disabled || uploading}
-            onClick={() =>
+            onClick={() => {
+              const selected =
+                models.find((item) => item.workflow === workflow && item.available) ??
+                models.find((item) => item.workflow === workflow);
               patch({
                 workflow,
-                model:
-                  (
-                    models.find((item) => item.workflow === workflow && item.available) ??
-                    models.find((item) => item.workflow === workflow)
-                  )?.id ?? "",
-                voice: "",
-              })
-            }
+                model: selected?.id ?? "",
+                voice: selected?.capabilities.voices?.[0] ?? "",
+                language: selected?.capabilities.languages?.[0] ?? "Chinese",
+                mode: selected?.capabilities.conversion_modes?.[0] ?? "",
+              });
+            }}
           >
             {workflow === "tts" ? "文字生成语音" : "声音转换"}
           </button>
@@ -396,14 +399,20 @@ export function AudioComposer({
               <textarea
                 id="audio-text"
                 rows={5}
-                maxLength={8000}
+                maxLength={caps?.max_text ?? 8000}
                 required
                 value={draft.text}
                 onChange={(e) => patch({ text: e.target.value })}
-                placeholder="输入中文或英文台词…"
+                placeholder={
+                  draft.model === "morpheus"
+                    ? "输入英文台词，可使用 <laugh>、<chuckle>、<sigh>…"
+                    : "输入中文或英文台词…"
+                }
               />
               <p className="hint">
-                台词最多 8000 字符，总音频最长 60 分钟；实际时长由台词和语速决定。
+                {draft.model === "morpheus"
+                  ? "英语 · baddy 音色 · 最多 1000 字符。情绪标签直接写在台词中；长台词分段生成，接缝处语气可能变化。"
+                  : "台词最多 8000 字符，总音频最长 60 分钟；实际时长由台词和语速决定。"}
               </p>
               {draft.model === "breeze2" && (
                 <p className="hint">

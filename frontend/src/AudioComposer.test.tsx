@@ -26,6 +26,13 @@ const models: AudioModel[] = [
     capabilities: { reference_audio: true, reference_text: true },
   },
   {
+    id: "morpheus",
+    label: "mOrpheus · 3B",
+    workflow: "tts",
+    available: true,
+    capabilities: { languages: ["English"], voices: ["baddy"], max_text: 1000 },
+  },
+  {
     id: "meanvc2",
     label: "MeanVC2",
     workflow: "voice_convert",
@@ -49,10 +56,10 @@ afterEach(() => {
   cleanup();
   vi.restoreAllMocks();
 });
-function setup() {
+function setup(availableModels = models) {
   const onSubmit = vi.fn(async (_payload: Omit<JobPayload, "id">) => {});
   const fetch = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
-    if (url === "/api/audio/models") return Response.json({ models });
+    if (url === "/api/audio/models") return Response.json({ models: availableModels });
     if (String(url).endsWith("/transcript")) return Response.json({ text: "自动参考台词" });
     if (url === "/api/files" || url === "/api/audio/source") {
       const file = (options?.body as FormData).get("file") as File;
@@ -437,4 +444,55 @@ it("Breeze 长语音显示标点分段和六十分钟上限", async () => {
   expect(screen.getByText(/总音频最长 60 分钟/)).toBeInTheDocument();
   expect(screen.getByText(/优先按句号、其次按逗号.*约 30 秒一段/)).toBeInTheDocument();
   expect(screen.getByLabelText("台词")).toHaveAttribute("maxlength", "8000");
+});
+
+it("mOrpheus 复用 TTS 表单并提交固定音色，切换长草稿时阻止超限提交", async () => {
+  const { onSubmit } = setup();
+  await screen.findByLabelText("声音描述");
+  await userEvent.selectOptions(screen.getByLabelText("语音模型"), "morpheus");
+  expect(screen.queryByLabelText("声音描述")).not.toBeInTheDocument();
+  expect(screen.queryByLabelText("目标参考音")).not.toBeInTheDocument();
+  expect(screen.getByLabelText("预设音色")).toHaveValue("baddy");
+  expect(screen.getByLabelText("语言")).toHaveValue("English");
+  expect(screen.getByLabelText("台词")).toHaveAttribute("maxlength", "1000");
+  await userEvent.type(screen.getByLabelText("台词"), "Hello <chuckle> friend.");
+  await userEvent.click(screen.getByRole("button", { name: "生成语音" }));
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      workflow: "tts",
+      audio_model: "morpheus",
+      voice: "baddy",
+      language: "English",
+      prompt: "Hello <chuckle> friend.",
+      instruct: "",
+      reference_id: null,
+    }),
+  );
+  await userEvent.selectOptions(screen.getByLabelText("语音模型"), "ming3");
+  fireEvent.change(screen.getByLabelText("台词"), { target: { value: "a".repeat(1001) } });
+  await userEvent.selectOptions(screen.getByLabelText("语音模型"), "morpheus");
+  expect(screen.getByRole("button", { name: "生成语音" })).toBeDisabled();
+  expect(screen.getByText("当前模型台词最多 1000 字符，请缩短台词。")).toBeInTheDocument();
+});
+
+it("只有 mOrpheus 就绪时，从声音转换返回 TTS 会初始化语言和音色", async () => {
+  localStorage.setItem(
+    "studio-audio-draft",
+    JSON.stringify({
+      workflow: "voice_convert",
+      model: "meanvc2",
+      language: "Chinese",
+      voice: "",
+      text: "Hello.",
+    }),
+  );
+  setup(
+    models.map((model) => ({ ...model, available: ["morpheus", "meanvc2"].includes(model.id) })),
+  );
+  await screen.findByLabelText("语音模型");
+  await userEvent.click(screen.getByRole("button", { name: "文字生成语音" }));
+  expect(screen.getByLabelText("语音模型")).toHaveValue("morpheus");
+  expect(screen.getByLabelText("语言")).toHaveValue("English");
+  expect(screen.getByLabelText("预设音色")).toHaveValue("baddy");
+  expect(screen.getByRole("button", { name: "生成语音" })).toBeEnabled();
 });

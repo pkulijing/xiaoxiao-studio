@@ -1,0 +1,147 @@
+{
+  "id": "f150e435-2b67-494d-aa7d-58bcb305fec7",
+  "revision": 0,
+  "last_node_id": 3,
+  "last_link_id": 2,
+  "nodes": [
+    {
+      "id": 1,
+      "type": "OrpheusModelLoader",
+      "pos": [
+        20,
+        80
+      ],
+      "size": [
+        440,
+        130
+      ],
+      "flags": {},
+      "order": 0,
+      "mode": 0,
+      "inputs": [],
+      "outputs": [
+        {
+          "name": "model",
+          "type": "ORPHEUS_MODEL",
+          "links": [
+            1
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "OrpheusModelLoader"
+      },
+      "widgets_values": [
+        "/home/jing/Developer/minimax/models/audio/snac_24khz",
+        "/home/jing/Developer/minimax/models/audio/morpheus"
+      ]
+    },
+    {
+      "id": 2,
+      "type": "OrpheusGenerate",
+      "pos": [
+        510,
+        80
+      ],
+      "size": [
+        450,
+        490
+      ],
+      "flags": {},
+      "order": 1,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "model",
+          "type": "ORPHEUS_MODEL",
+          "link": 1
+        }
+      ],
+      "outputs": [
+        {
+          "name": "AUDIO",
+          "type": "AUDIO",
+          "links": [
+            2
+          ],
+          "slot_index": 0
+        }
+      ],
+      "properties": {
+        "Node name for S&R": "OrpheusGenerate"
+      },
+      "widgets_values": [
+        "Hello, this is a local speech test. <chuckle> Everything is running on this computer.",
+        "baddy",
+        "none",
+        "none",
+        0.6,
+        0.95,
+        1.1,
+        2700,
+        42,
+        "fixed"
+      ]
+    },
+    {
+      "id": 3,
+      "type": "MinimaxSaveAudio",
+      "pos": [
+        1010,
+        80
+      ],
+      "size": [
+        400,
+        220
+      ],
+      "flags": {},
+      "order": 2,
+      "mode": 0,
+      "inputs": [
+        {
+          "name": "audio",
+          "type": "AUDIO",
+          "link": 2
+        }
+      ],
+      "outputs": [],
+      "properties": {
+        "Node name for S&R": "MinimaxSaveAudio"
+      },
+      "widgets_values": [
+        "development/orpheus/ComfyUI"
+      ]
+    }
+  ],
+  "links": [
+    [
+      1,
+      1,
+      0,
+      2,
+      0,
+      "ORPHEUS_MODEL"
+    ],
+    [
+      2,
+      2,
+      0,
+      3,
+      0,
+      "AUDIO"
+    ]
+  ],
+  "groups": [],
+  "config": {},
+  "extra": {
+    "ds": {
+      "scale": 0.85,
+      "offset": [
+        30,
+        50
+      ]
+    }
+  },
+  "version": 0.4
+}

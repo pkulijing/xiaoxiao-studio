@@ -3,6 +3,7 @@
 import json
 from pathlib import Path
 
+from minimax.orpheus import MAX_TEXT, installed, model_paths
 from minimax.repo_paths import main_checkout
 
 TTS_MAX_SECONDS = 3600
@@ -33,6 +34,12 @@ MODEL_CAPABILITIES = [
             "instruct": True,
             "languages": ["Chinese", "English"],
         },
+    },
+    {
+        "id": "morpheus",
+        "label": "mOrpheus · 3B",
+        "workflow": "tts",
+        "capabilities": {"languages": ["English"], "voices": ["baddy"], "max_text": MAX_TEXT},
     },
     {
         "id": "meanvc2",
@@ -67,6 +74,8 @@ def audio_models(repo_root: Path) -> list[dict]:
             )
             and Path(item.get("model_root", "__missing__")).is_dir()
         )
+        if spec["id"] == "morpheus":
+            available = installed(repo_root)
         models.append(
             {
                 **spec,
@@ -110,10 +119,43 @@ class AudioWorkflow:
             raise ValueError("语音文本参数必须是字符串")
         if len(prompt) > 8000 or len(instruct) > 1000 or len(reference_text) > 2000:
             raise ValueError("语音文本过长，请拆成短段")
-        if voice:
-            raise ValueError("当前模型请通过音色描述或参考音频指定声音")
         if conversion_mode != "preserve":
             raise ValueError("当前换声只提供保留源表演的声音转换")
+        if audio_model == "morpheus":
+            if not prompt.strip() or len(prompt) > MAX_TEXT:
+                raise ValueError(f"mOrpheus 台词须为 1–{MAX_TEXT} 字符")
+            if language != "English" or voice not in {"", "baddy"}:
+                raise ValueError("mOrpheus 仅支持英语和 baddy 音色")
+            if reference or target or instruct or reference_text:
+                raise ValueError("mOrpheus 不支持参考音克隆或声音描述，请直接在台词中使用情绪标签")
+            model, codec = model_paths(self.repo_root)
+            return {
+                "model": {
+                    "class_type": "OrpheusModelLoader",
+                    "inputs": {"snac_model_path": str(codec), "orpheus_model_path": str(model)},
+                },
+                "audio": {
+                    "class_type": "OrpheusGenerate",
+                    "inputs": {
+                        "model": ["model", 0],
+                        "text": prompt.strip(),
+                        "voice": "baddy",
+                        "element": "none",
+                        "element_position": "none",
+                        "temperature": 0.6,
+                        "top_p": 0.95,
+                        "repetition_penalty": 1.1,
+                        "max_new_tokens": 2700,
+                        "seed": seed,
+                    },
+                },
+                "save": {
+                    "class_type": "MinimaxSaveAudio",
+                    "inputs": {"audio": ["audio", 0], "filename_prefix": prefix},
+                },
+            }
+        if voice:
+            raise ValueError("当前模型请通过音色描述或参考音频指定声音")
         graph = {}
         inputs = {
             "audio_model": audio_model,

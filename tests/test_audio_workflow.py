@@ -50,3 +50,41 @@ def test_long_tts_script_limit(tmp_path, length):
 def test_invalid_inputs(tmp_path, kwargs):
     with pytest.raises(ValueError):
         AudioWorkflow(tmp_path).build("tts", prefix="mobile/job", **kwargs)
+
+
+def test_morpheus_uses_upstream_nodes_and_fixed_speaker(tmp_path):
+    graph = AudioWorkflow(tmp_path).build(
+        "tts",
+        audio_model="morpheus",
+        prompt="Hello <chuckle> friend.",
+        language="English",
+        voice="baddy",
+        seed=17,
+        prefix="development/test",
+    )
+    assert graph["audio"]["class_type"] == "OrpheusGenerate"
+    assert graph["audio"]["inputs"]["voice"] == "baddy"
+    assert graph["audio"]["inputs"]["seed"] == 17
+    assert graph["model"]["class_type"] == "OrpheusModelLoader"
+    assert graph["audio"]["inputs"]["model"] == ["model", 0]
+    assert graph["save"]["inputs"]["audio"] == ["audio", 0]
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"language": "Chinese"},
+        {"voice": "tara"},
+        {"instruct": "whisper"},
+        {"reference": "reference.wav"},
+        {"prompt": "a" * 1001},
+    ],
+)
+def test_morpheus_rejects_unsupported_controls(tmp_path, kwargs):
+    with pytest.raises(ValueError):
+        AudioWorkflow(tmp_path).build(
+            "tts",
+            audio_model="morpheus",
+            prefix="development/test",
+            **({"prompt": "Hello", "language": "English", "voice": "baddy"} | kwargs),
+        )
