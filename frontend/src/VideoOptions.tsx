@@ -3,10 +3,14 @@ import { request, type VideoModel } from "./api";
 
 export const videoModelNames: Record<VideoModel, string> = {
   h3: "MiniMax H3 INT8",
+  sulphur3_int8: "Sulphur-3 INT8（RL版）",
   flash_int8: "HyperFlow Flash INT8（实验）",
   flash_q8: "HyperFlow Flash Q8_0（实验）",
   flash_q4: "HyperFlow Flash Q4_K_M（实验）",
 };
+export function isFlashModel(model: VideoModel) {
+  return model === "flash_int8" || model === "flash_q8" || model === "flash_q4";
+}
 type Capability = { id: VideoModel; available: boolean; reason?: string };
 
 export function VideoOptions({
@@ -15,12 +19,16 @@ export function VideoOptions({
   onModel,
   onSteps,
   onReady,
+  workflow = "i2v",
+  disabled = false,
 }: {
   model: VideoModel;
   steps: number;
   onModel: (value: VideoModel) => void;
   onSteps: (value: number) => void;
   onReady: (value: boolean) => void;
+  workflow?: "i2v" | "long_video";
+  disabled?: boolean;
 }) {
   const [models, setModels] = useState<Capability[] | null>(null);
   const [error, setError] = useState("");
@@ -46,26 +54,32 @@ export function VideoOptions({
     void model;
     onReady(ready);
   }, [model, ready, onReady]);
+  const modelId = workflow === "long_video" ? "long-video-model" : "video-model";
   return (
     <>
-      <label htmlFor="video-model">视频模型</label>
+      <label htmlFor={modelId}>视频模型</label>
       <select
-        id="video-model"
+        id={modelId}
         value={model}
+        disabled={disabled}
         onChange={(event) => onModel(event.target.value as VideoModel)}
       >
-        {(Object.entries(videoModelNames) as [VideoModel, string][]).map(([id, label]) => (
-          <option key={id} value={id}>
-            {label}
-          </option>
-        ))}
+        {(Object.entries(videoModelNames) as [VideoModel, string][]).map(
+          ([id, label]) =>
+            (workflow !== "long_video" || !isFlashModel(id)) && (
+              <option key={id} value={id}>
+                {label}
+              </option>
+            ),
+        )}
       </select>
-      {model !== "h3" && (
+      {isFlashModel(model) && (
         <>
           <label htmlFor="video-steps">Flash采样步数</label>
           <select
             id="video-steps"
             value={steps}
+            disabled={disabled}
             onChange={(event) => onSteps(Number(event.target.value))}
           >
             <option value={4}>4 步 · 预览</option>
@@ -75,14 +89,6 @@ export function VideoOptions({
           <p className="hint">
             实验模型 · 5–8秒；人物与音画效果待对照验证。指定配音请使用语音生视频。
           </p>
-          {!ready && (
-            <p className="error-text">
-              {error || selected?.reason || (models ? "该模型尚未就绪" : "正在核对模型状态…")}
-            </p>
-          )}
-          <button type="button" className="quiet" onClick={() => setRevision((value) => value + 1)}>
-            刷新模型状态
-          </button>
           <p className="hint">
             <a
               href="https://huggingface.co/VideoRebirthAI/hyperflow-h3-flash/blob/main/LICENSE"
@@ -90,8 +96,8 @@ export function VideoOptions({
               rel="noreferrer"
             >
               MiniMax H3 模型许可
-            </a>{" "}
-            ·{" "}
+            </a>
+            {" · "}
             <a
               href="https://github.com/Video-Rebirth/ComfyUI-HyperFlow-Flash"
               target="_blank"
@@ -100,6 +106,39 @@ export function VideoOptions({
               HyperFlow 节点（GPL-3.0）
             </a>
           </p>
+        </>
+      )}
+      {model === "sulphur3_int8" && (
+        <p className="hint">
+          正式 RL 版 · INT8 ConvRot · 固定20步。复用 H3 音视频生成；指定配音请使用语音生视频。{" "}
+          <a href="https://huggingface.co/SulphurAI/Sulphur-3" target="_blank" rel="noreferrer">
+            模型说明与许可
+          </a>
+          {" · "}
+          <a
+            href="https://huggingface.co/n3k0d3v/Sulphur3-INT8-ConvRot"
+            target="_blank"
+            rel="noreferrer"
+          >
+            量化来源
+          </a>
+        </p>
+      )}
+      {model !== "h3" && (
+        <>
+          {!ready && (
+            <p className="error-text">
+              {error || selected?.reason || (models ? "该模型尚未就绪" : "正在核对模型状态…")}
+            </p>
+          )}
+          <button
+            type="button"
+            className="quiet"
+            disabled={disabled}
+            onClick={() => setRevision((value) => value + 1)}
+          >
+            刷新模型状态
+          </button>
         </>
       )}
     </>

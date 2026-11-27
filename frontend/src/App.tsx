@@ -43,7 +43,7 @@ import {
   readStored,
 } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
-import { VideoOptions, videoModelNames } from "./VideoOptions";
+import { isFlashModel, VideoOptions, videoModelNames } from "./VideoOptions";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
 const statusNames: Record<Job["status"], string> = {
@@ -620,7 +620,7 @@ function Studio() {
   }
   const validSeed = seed.trim() === "" || (/^\d+$/.test(seed) && Number(seed) <= 4294967295);
   const validSeconds =
-    Number.isInteger(seconds) && seconds >= (videoModel === "h3" ? 2 : 5) && seconds <= 8;
+    Number.isInteger(seconds) && seconds >= (isFlashModel(videoModel) ? 5 : 2) && seconds <= 8;
   const ready = isGeneration
     ? Boolean(prompt.trim())
     : workflow === "video_head_swap"
@@ -885,10 +885,15 @@ function Studio() {
                     setAspect(job.aspect ?? "portrait");
                   }
                   setFast(job.fast ?? true);
+                  if (job.workflow === "long_video") {
+                    setTarget(
+                      job.inputs.find((file) => file.id === job.target_id && !file.deleted) ?? null,
+                    );
+                  }
                   if (job.workflow === "i2v") {
                     setVideoModel(job.video_model ?? "h3");
                     setVideoSteps(
-                      job.video_model && job.video_model !== "h3" ? (job.video_steps ?? 6) : 6,
+                      isFlashModel(job.video_model ?? "h3") ? (job.video_steps ?? 6) : 6,
                     );
                     setSeconds(job.seconds ?? 5);
                   }
@@ -1152,6 +1157,7 @@ function Studio() {
                 />
               ) : workflow === "long_video" ? (
                 <LongVideoComposer
+                  initialJob={linkedJob?.workflow === "long_video" ? linkedJob : null}
                   csrf={csrf}
                   disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                   image={target}
@@ -1244,7 +1250,7 @@ function Studio() {
                             ? {
                                 seconds,
                                 video_model: videoModel,
-                                ...(videoModel !== "h3" ? { video_steps: videoSteps } : {}),
+                                ...(isFlashModel(videoModel) ? { video_steps: videoSteps } : {}),
                               }
                             : {}),
                         },
@@ -1512,7 +1518,7 @@ function Studio() {
                             onModel={(model) => {
                               setVideoModel(model);
                               setVideoReady(false);
-                              if (model !== "h3" && seconds < 5) setSeconds(5);
+                              if (isFlashModel(model) && seconds < 5) setSeconds(5);
                               setLinkedJob(null);
                             }}
                           />
@@ -1522,7 +1528,7 @@ function Studio() {
                             value={seconds}
                             onChange={(e) => setSeconds(Number(e.target.value))}
                           >
-                            {(videoModel === "h3" ? [2, 3, 4, 5, 6, 7, 8] : [5, 6, 7, 8]).map(
+                            {(isFlashModel(videoModel) ? [5, 6, 7, 8] : [2, 3, 4, 5, 6, 7, 8]).map(
                               (value) => (
                                 <option key={value} value={value}>
                                   {value} 秒
@@ -1783,7 +1789,7 @@ function Studio() {
                           ? ` · ${job.lip_sync_model === "h3" ? "MiniMax H3" : "SoulX Pro"}`
                           : ""}
                         {job.workflow === "i2v" ? ` · ${job.seconds ?? 5} 秒` : ""}
-                        {job.workflow === "i2v"
+                        {["i2v", "long_video"].includes(job.workflow)
                           ? ` · ${videoModelNames[job.video_model ?? "h3"]} · ${job.video_steps ?? 20}步`
                           : ""}
                       </span>
@@ -2108,6 +2114,26 @@ function Studio() {
                         复用人脸参考参数
                       </button>
                     )}
+                    {job.workflow === "long_video" && (
+                      <button
+                        type="button"
+                        className="quiet"
+                        disabled={busy || Boolean(pendingSubmission)}
+                        onClick={() => {
+                          setWorkflow("long_video");
+                          setDomain("video");
+                          setView("studio");
+                          setTarget(
+                            job.inputs.find((file) => file.id === job.target_id && !file.deleted) ??
+                              null,
+                          );
+                          setLinkedJob({ ...job });
+                          window.scrollTo({ top: 0, behavior: "smooth" });
+                        }}
+                      >
+                        复用长视频参数
+                      </button>
+                    )}
                     {job.workflow === "i2v" && (
                       <>
                         <p className="hint">
@@ -2129,9 +2155,7 @@ function Studio() {
                             setView("studio");
                             setVideoModel(job.video_model ?? "h3");
                             setVideoSteps(
-                              job.video_model && job.video_model !== "h3"
-                                ? (job.video_steps ?? 6)
-                                : 6,
+                              isFlashModel(job.video_model ?? "h3") ? (job.video_steps ?? 6) : 6,
                             );
                             setSeconds(job.seconds ?? 5);
                             setPrompt(job.prompt);

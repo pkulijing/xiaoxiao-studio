@@ -12,6 +12,7 @@ from PIL import Image
 from minimax.gpu_coordinator import gpu_operation
 from minimax.media_probe import MediaProbe
 from minimax.mobile_workflows import MobileWorkflows
+from minimax.video_models import video_options
 
 
 class LongVideo:
@@ -50,6 +51,11 @@ class LongVideo:
     @gpu_operation
     def submit(self, payload):
         service = self.service
+        video_model, video_steps = video_options(
+            "long_video",
+            video_model=payload.get("video_model", "h3"),
+            video_steps=payload.get("video_steps"),
+        )
         service.prepare_gpu_task({**payload, "workflow": "long_video"})
         with service.lock:
             job_id = str(UUID(payload["id"]))
@@ -68,12 +74,15 @@ class LongVideo:
             if picture["media_type"] != "image/png":
                 raise ValueError("请选择首帧图片")
             service.file_path(picture["id"])
-            service.lip_sync.require_model("h3")
+            if video_model == "h3":
+                service.lip_sync.require_model("h3")
             for item in segments:
                 item.update(status="pending", attempt=0, seed=(seed + item["index"]) % 2**32)
             job = {
                 "id": job_id,
                 "workflow": "long_video",
+                "video_model": video_model,
+                "video_steps": video_steps,
                 "prompt": "\n".join(item["prompt"] for item in segments),
                 "seed": seed,
                 "seconds": sum(item["seconds"] for item in segments),
@@ -113,6 +122,8 @@ class LongVideo:
             tuple(job["source_size"]),
             segment["seconds"],
             f"minimax-mobile/{job['id']}/result_s{index}_a{attempt}",
+            video_model=job.get("video_model", "h3"),
+            video_steps=job.get("video_steps"),
         )
         if job["continuity"] == "reference":
             graph["anchor_end"] = {
@@ -408,6 +419,12 @@ class LongVideo:
                     type(index) is not int or not 0 <= index < len(previous["segments"])
                 ):
                     raise ValueError("分段编号无效")
+                video_options(
+                    "long_video",
+                    video_model=previous.get("video_model", "h3"),
+                    video_steps=previous.get("video_steps"),
+                )
+                service.require_video_model(previous.get("video_model", "h3"))
             service.prepare_gpu_task(previous, continuing=True)
         with service.lock:
             job = service.get_job(job_id)

@@ -2013,3 +2013,78 @@ it.each(["sensenova", "i2i"])("SenseNova %s 优化 Prompt 使用正确模型", a
     task: workflow === "i2i" ? "edit" : "image",
   });
 });
+
+it("Sulphur 图生视频从网站提交2秒，展示结果并复用模型", async () => {
+  const api = mockApi();
+  const fallback = api.getMockImplementation();
+  let created: Job | null = null;
+  api.mockImplementation(async (url, options) => {
+    if (url === "/api/video/capabilities")
+      return Response.json({ models: [{ id: "sulphur3_int8", available: true }] });
+    if (url === "/api/jobs" && options?.method === "POST") {
+      created = {
+        ...JSON.parse(String(options.body)),
+        status: "completed",
+        video_steps: 20,
+        inputs: [{ id: "picture", name: "first.png", width: 1024, height: 576, deleted: false }],
+        outputs: [
+          {
+            id: "sulphur-output",
+            name: "result.mp4",
+            media_type: "video/mp4",
+            width: 1024,
+            height: 576,
+            deleted: false,
+          },
+        ],
+        created_at: "2026-11-27",
+        error: null,
+      } as Job;
+      return Response.json(created);
+    }
+    if (created && (url === "/api/jobs" || String(url).startsWith("/api/jobs?")))
+      return historyResponse({ jobs: [created] });
+    return fallback?.(url, options) as Promise<Response>;
+  });
+  localStorage.setItem(
+    "studio-draft",
+    JSON.stringify({
+      workflow: "i2v",
+      video_model: "sulphur3_int8",
+      video_steps: 6,
+      prompt: "clap",
+      aspect: "landscape",
+      seed: "42",
+      seconds: 2,
+    }),
+  );
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({
+      target: { id: "picture", name: "first.png", width: 1024, height: 576, deleted: false },
+      reference: null,
+    }),
+  );
+  render(<App />);
+  const submit = await screen.findByRole("button", { name: "生成视频" });
+  await waitFor(() => expect(submit).toBeEnabled());
+  expect(screen.queryByLabelText("Flash采样步数")).not.toBeInTheDocument();
+  await userEvent.click(submit);
+  expect(await screen.findByRole("link", { name: "下载视频 ↓" })).toHaveAttribute(
+    "href",
+    "/api/files/sulphur-output?download=true",
+  );
+  const sent = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(sent?.[1]?.body))).toMatchObject({
+    workflow: "i2v",
+    video_model: "sulphur3_int8",
+    seconds: 2,
+    seed: 42,
+  });
+  expect(JSON.parse(String(sent?.[1]?.body))).not.toHaveProperty("video_steps");
+  await userEvent.click(screen.getByRole("button", { name: "复用视频参数" }));
+  expect(screen.getByLabelText("视频模型")).toHaveValue("sulphur3_int8");
+  expect(screen.getByLabelText("视频长度")).toHaveValue("2");
+});

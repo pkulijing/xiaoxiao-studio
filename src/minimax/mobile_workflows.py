@@ -326,15 +326,18 @@ class MobileWorkflows:
         video_steps: int | None = None,
     ) -> dict:
         # 普通网站时长已由build校验；本辅助图还服务LongVideo既有的10秒分镜。
-        if video_model != "h3":
-            video_model, video_steps = video_options(
-                "i2v", video_model=video_model, video_steps=video_steps, seconds=seconds
-            )
+        video_model, video_steps = video_options(
+            "long_video" if seconds == 10 else "i2v",
+            video_model=video_model,
+            video_steps=video_steps,
+            seconds=seconds,
+        )
         scale = min(1.0, 1024 / max(target_size))
         # 与上传时的整数像素缩放一致，再按最近 32 倍数对齐，平手向上。
         width, height = (max(32, ((round(side * scale) + 16) // 32) * 32) for side in target_size)
         graph = H3TextToVideo(
             prompt=prompt,
+            unet_name=VIDEO_MODELS[video_model]["filename"],
             seed=seed,
             width=width,
             height=height,
@@ -343,7 +346,7 @@ class MobileWorkflows:
             steps=20,
             filename_prefix=prefix,
         ).build()
-        if video_model != "h3":
+        if VIDEO_MODELS[video_model]["family"] == "flash":
             graph["6"] = {
                 "class_type": "HyperFlowLoader",
                 "inputs": {"unet_name": VIDEO_MODELS[video_model]["filename"]},

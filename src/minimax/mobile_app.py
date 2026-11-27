@@ -50,7 +50,7 @@ class JobRequest(BaseModel):
     edit_model: Literal["qwen", "moss", "h3_image", "sensenova"] = "qwen"
     edit_task: Literal["edit", "identity"] = "edit"
     seconds: int = Field(default=5, ge=2, le=8, strict=True)
-    video_model: Literal["h3", "flash_int8", "flash_q8", "flash_q4"] = "h3"
+    video_model: Literal["h3", "sulphur3_int8", "flash_int8", "flash_q8", "flash_q4"] = "h3"
     video_steps: int | None = Field(default=None, strict=True)
     segments: list[SegmentRequest] | None = Field(default=None, min_length=1, max_length=30)
     continuity: Literal["tail", "reference"] = "tail"

@@ -90,3 +90,25 @@ it("缺少节点时显示原因并禁用生成，不把文件存在当可运行"
   expect(await screen.findByText("ComfyUI-GGUF 节点尚未加载")).toBeInTheDocument();
   expect(onReady).toHaveBeenLastCalledWith(false);
 });
+
+it("Sulphur 使用普通20步配置，并等待后端就绪", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi
+      .fn()
+      .mockResolvedValue(Response.json({ models: [{ id: "sulphur3_int8", available: true }] })),
+  );
+  const onReady = vi.fn();
+  render(
+    <VideoOptions
+      model={"sulphur3_int8" as VideoModel}
+      steps={6}
+      onModel={vi.fn()}
+      onSteps={vi.fn()}
+      onReady={onReady}
+    />,
+  );
+  expect(screen.getByLabelText("视频模型")).toHaveValue("sulphur3_int8");
+  expect(screen.queryByLabelText("Flash采样步数")).not.toBeInTheDocument();
+  await waitFor(() => expect(onReady).toHaveBeenLastCalledWith(true));
+});

@@ -1,23 +1,34 @@
-"""网站 I2V 的模型契约；Flash 仅复用官方节点，不重写量化与采样内核。"""
+"""网站视频模型契约；复用 ComfyUI 原生 H3 与官方 Flash 节点。"""
 
 import math
+
+from minimax.h3_workflow import H3TextToVideo
 
 VIDEO_MODELS = {
     "h3": {
         "label": "MiniMax H3 INT8",
         "filename": "minimax_h3_fl2va_pruned_int8_convrot.safetensors",
+        "family": "h3",
+    },
+    "sulphur3_int8": {
+        "label": "Sulphur-3 INT8（RL版）",
+        "filename": "sulphur3-int8-convrot.safetensors",
+        "family": "h3",
     },
     "flash_int8": {
         "label": "HyperFlow Flash INT8（实验）",
         "filename": "minimax_h3_fl2va_hyperflow_flash_14b-int8_convrot.safetensors",
+        "family": "flash",
     },
     "flash_q8": {
         "label": "HyperFlow Flash Q8_0（实验）",
         "filename": "minimax_h3_fl2va_hyperflow_flash_14b-Q8_0.gguf",
+        "family": "flash",
     },
     "flash_q4": {
         "label": "HyperFlow Flash Q4_K_M（实验）",
         "filename": "minimax_h3_fl2va_hyperflow_flash_14b-Q4_K_M.gguf",
+        "family": "flash",
     },
 }
 
@@ -25,32 +36,72 @@ VIDEO_MODELS = {
 def video_options(workflow, *, video_model="h3", video_steps=None, seconds=5):
     if not isinstance(video_model, str) or video_model not in VIDEO_MODELS:
         raise ValueError("请选择支持的视频模型")
-    if workflow != "i2v":
+    if workflow not in {"i2v", "long_video"}:
         if video_model != "h3" or video_steps is not None:
-            raise ValueError("视频模型与步数仅用于图生视频")
+            raise ValueError("视频模型与步数仅用于图生视频或分段长视频")
         return video_model, 20
-    steps = (20 if video_model == "h3" else 6) if video_steps is None else video_steps
-    if type(steps) is not int or steps not in ((20,) if video_model == "h3" else (4, 6, 8)):
+    flash = VIDEO_MODELS[video_model]["family"] == "flash"
+    if workflow == "long_video" and flash:
+        raise ValueError("分段长视频请选择 H3 或 Sulphur-3")
+    steps = (6 if flash else 20) if video_steps is None else video_steps
+    if type(steps) is not int or steps not in ((4, 6, 8) if flash else (20,)):
         raise ValueError("H3 固定20步，Flash 请选择4、6或8步")
-    minimum = 2 if video_model == "h3" else 5
+    if workflow == "long_video":
+        # 分段时长由 LongVideo.validate 逐段验证，不以请求默认 seconds 限制总长。
+        return video_model, steps
+    minimum = 5 if flash else 2
     if type(seconds) is not int or not minimum <= seconds <= 8:
         raise ValueError(f"该视频模型支持 {minimum} 至 8 秒的整数时长")
     return video_model, steps
+
+
+def _filenames(info, node, field):
+    try:
+        names = info[node]["input"]["required"][field][0]
+        return names if isinstance(names, list) else []
+    except (KeyError, TypeError, IndexError):
+        return []
 
 
 def video_capabilities(info):
     """只根据运行中 ComfyUI 的节点与文件枚举判断就绪，不触发权重加载。"""
     rows = []
     info = info if isinstance(info, dict) else {}
-    try:
-        names = info["HyperFlowLoader"]["input"]["required"]["unet_name"][0]
-        if not isinstance(names, list):
-            names = []
-    except (KeyError, TypeError, IndexError):
-        names = []
+    names = _filenames(info, "HyperFlowLoader", "unet_name")
     for identifier, spec in VIDEO_MODELS.items():
         reason = None
-        if identifier != "h3":
+        if identifier == "sulphur3_int8":
+            required = {
+                "UNETLoader",
+                "CLIPLoader",
+                "VAELoader",
+                "MiniMaxH3ImageToVideo",
+                "MiniMaxH3AddGuide",
+                "RandomNoise",
+                "KSamplerSelect",
+                "BasicScheduler",
+                "BasicGuider",
+                "SamplerCustomAdvanced",
+                "VAEDecode",
+                "VAEDecodeAudio",
+                "CreateVideo",
+                "SaveVideo",
+                "LoadImage",
+                "ImageScale",
+                "ImageFromBatch",
+                "TrimAudioDuration",
+                "SaveImage",
+            }
+            if not required <= info.keys():
+                reason = "ComfyUI 缺少 Sulphur-3 所需的 H3 视频节点"
+            elif spec["filename"] not in _filenames(info, "UNETLoader", "unet_name"):
+                reason = "Sulphur-3 权重尚未下载校验完成或未被 ComfyUI 识别"
+            elif H3TextToVideo.clip_name not in _filenames(info, "CLIPLoader", "clip_name") or not {
+                H3TextToVideo.video_vae,
+                H3TextToVideo.audio_vae,
+            } <= set(_filenames(info, "VAELoader", "vae_name")):
+                reason = "H3 文本编码器或音视频 VAE 尚未就绪"
+        elif spec["family"] == "flash":
             if not {"HyperFlowLoader", "HyperFlowSigmas"} <= info.keys():
                 reason = "HyperFlow 节点尚未加载；请等待安装并重启后再试"
             elif identifier in {"flash_q8", "flash_q4"} and "UnetLoaderGGUF" not in info:

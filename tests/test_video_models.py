@@ -86,7 +86,11 @@ def test_capabilities_require_nodes_weights_and_gguf_backend():
     assert rows["flash_int8"]["available"]
     assert not rows["flash_q8"]["available"]
     info["UnetLoaderGGUF"] = {}
-    assert all(row["available"] for row in video_capabilities(info)["models"])
+    assert all(
+        row["available"]
+        for row in video_capabilities(info)["models"]
+        if row["id"].startswith("flash_")
+    )
     missing = {row["id"]: row for row in video_capabilities({})["models"]}
     assert not missing["flash_int8"]["available"]
     assert missing["flash_int8"]["reason"]

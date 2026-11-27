@@ -24,7 +24,7 @@ export type Workflow =
   | "voice_convert";
 export type HistoryWorkflow = Workflow | "image_generation";
 export type EditModel = "qwen" | "moss" | "h3_image" | "sensenova";
-export type VideoModel = "h3" | "flash_int8" | "flash_q8" | "flash_q4";
+export type VideoModel = "h3" | "sulphur3_int8" | "flash_int8" | "flash_q8" | "flash_q4";
 export type MusicEngine = "ace" | "minimax3" | "yue2" | "heartmula3";
 export type MusicModel = {
   id: MusicEngine;

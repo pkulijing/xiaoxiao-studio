@@ -850,6 +850,13 @@ class MobileService:
                 row.update(available=False, reason="无法连接视频生成后端，请稍后重试")
             return result
 
+    def require_video_model(self, model):
+        if model == "h3":
+            return
+        capability = next(row for row in self.video_capabilities()["models"] if row["id"] == model)
+        if not capability["available"]:
+            raise ValueError(capability["reason"])
+
     @gpu_operation
     def submit(self, payload):
         from minimax.video_models import video_options
@@ -866,11 +873,7 @@ class MobileService:
                     return self.get_job(payload["id"])
                 except KeyError:
                     pass
-            capability = next(
-                row for row in self.video_capabilities()["models"] if row["id"] == video_model
-            )
-            if not capability["available"]:
-                raise ValueError(capability["reason"])
+            self.require_video_model(video_model)
         self.workflows.validate_self_correction(
             payload.get("workflow"),
             payload.get("edit_model", "qwen"),
