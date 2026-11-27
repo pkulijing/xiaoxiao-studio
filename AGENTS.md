@@ -2,6 +2,8 @@
 
 项目背景、目录结构与技术约束见 [CLAUDE.md](CLAUDE.md)，开发时须同时遵循。
 
+模型下载优先使用 ModelScope；需要从 HF 下载时，使用项目内的 [hf-download skill](.agents/skills/hf-download/SKILL.md)。
+
 ## 功能交付与网站集成
 
 - 本项目开发中已验证可用的功能，都必须集成到项目网站，提供可发现、可操作的页面入口，让用户能在网站上使用。
