@@ -256,8 +256,24 @@ bash scripts/run_mobile.sh
 本机访问 `http://localhost:8189/`；本机现有配置同时支持手机经 Tailscale 访问
 `http://100.70.15.109:8189/`。监听地址与允许的主机名在 `.env.local` 配置，程序不会修改网络设置。
 完整启动、连接与清理范围见[手机网页使用说明](docs/9-手机远程生图与换脸/使用说明.md)。
-使用网站时，网页与 ComfyUI 均需保持运行；后台部署应使用独立进程，
-手动使用上述命令启动时，需要保持对应终端打开。
+本机网页与 ComfyUI 已交给 systemd 用户服务管理：开机启动，无需先登录桌面；
+进程退出后等待 10 秒自动重启，日志写入 journal，不再依赖启动终端或 Coding Agent 会话。
+网页地址、口令与任务库继续使用现有配置。配置源位于 `configs/systemd/`，
+安装到 `~/.config/systemd/user/`；本机已为 `jing` 启用 linger。
+这两份配置面向 `~/Developer/minimax`，网页 PATH 中固定了本机 Node 24.11.1，
+迁移目录或升级 Node 后需同步更新并执行 `systemctl --user daemon-reload`。
+
+- 查看状态：`systemctl --user status minimax-web minimax-comfyui`
+- 查看日志：`journalctl --user -u minimax-web -u minimax-comfyui -n 100 --no-pager`
+- 手动停止：`systemctl --user stop minimax-web minimax-comfyui`（明确停止后不会自动拉起，重启电脑后仍会启动）
+- 重新启动：`systemctl --user start minimax-web minimax-comfyui`
+- 取消自启并停止：`systemctl --user disable --now minimax-web minimax-comfyui`
+
+默认网页配置直接使用已安装的 `.venv` 和已构建的 `frontend/dist`，启动时不联网安装依赖或重新构建。
+本机已有的 `minimax-web.service.d/` 开发覆盖配置予以保留；实际工作目录与启动命令以
+`systemctl --user cat minimax-web` 为准，切换开发树后需检查覆盖配置是否仍指向存在的目录。
+更新前端后先在 `frontend/` 执行 `npm run build`，再执行 `systemctl --user restart minimax-web`；
+更新 Python 依赖时先在项目根执行 `uv sync`。手动运行启动脚本前先停止对应服务，避免端口冲突。
 
 ## MOSS 生图对照
 
