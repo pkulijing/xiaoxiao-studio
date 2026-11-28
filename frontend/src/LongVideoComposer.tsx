@@ -18,7 +18,7 @@ type Draft = {
 
 function fromJob(job: Job): Draft {
   const segments = job.segments ?? [];
-  const prompts = segments.map((segment) => segment.prompt);
+  const prompts = segments.map((segment) => segment.prompt ?? job.prompt);
   const multiline = prompts.some((prompt) => /[\r\n]/.test(prompt));
   return {
     video_model: job.video_model === "sulphur3_int8" ? "sulphur3_int8" : "h3",

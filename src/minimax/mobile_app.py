@@ -73,6 +73,10 @@ class LongVideoAction(BaseModel):
     index: int | None = Field(default=None, ge=0, le=29, strict=True)
 
 
+class HeadSwapAction(BaseModel):
+    action: Literal["stop", "resume"]
+
+
 class DeleteRequest(BaseModel):
     ids: list[str] = Field(min_length=1, max_length=100)
 
@@ -241,13 +245,19 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         or not hmac.compare_digest(request.headers.get("x-csrf-token", ""), csrf)
                     ):
                         return JSONResponse({"detail": "请刷新页面后重试"}, status_code=403)
-                    if request.url.path in {"/api/audio/reference", "/api/audio/source"}:
+                    if request.url.path in {
+                        "/api/audio/reference",
+                        "/api/audio/source",
+                        "/api/video-head-swaps/source",
+                    }:
                         # UploadFile 原生落临时文件；仅计数，不把长媒体额外缓存进内存。
                         receive = request._receive
                         received = 0
                         limit = (
                             service.MAX_AUDIO_SOURCE_BYTES
                             if request.url.path == "/api/audio/source"
+                            else service.segmented_head_swap.MAX_BYTES
+                            if request.url.path == "/api/video-head-swaps/source"
                             else AudioReference.MAX_BYTES
                         ) + 65536
 
@@ -444,6 +454,23 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     @app.post("/api/long-videos/{job_id}/action")
     def long_video_action(job_id: str, body: LongVideoAction):
         return public_job(service.long_video.action(job_id, body.action, body.index))
+
+    @app.post("/api/video-head-swaps/source")
+    def upload_head_swap_source(file: UploadFile):
+        from minimax.audio_source_routes import SourceTooLargeError
+
+        try:
+            return service.segmented_head_swap.upload(file.file, file.filename)
+        except SourceTooLargeError as exc:
+            raise HTTPException(status_code=413, detail=str(exc)) from exc
+        except ValueError as exc:
+            raise HTTPException(status_code=400, detail=str(exc)) from exc
+        finally:
+            file.file.close()
+
+    @app.post("/api/video-head-swaps/{job_id}/action")
+    def head_swap_action(job_id: str, body: HeadSwapAction):
+        return public_job(service.segmented_head_swap.action(job_id, body.action))
 
     @app.post("/api/assets/video")
     def upload_video_asset(file: UploadFile):

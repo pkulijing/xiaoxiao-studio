@@ -43,6 +43,7 @@ import {
   readStored,
 } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
+import { VideoHeadSwapControls } from "./VideoHeadSwapControls";
 import { isFlashModel, VideoOptions, videoModelNames } from "./VideoOptions";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
@@ -559,14 +560,14 @@ function Studio() {
     if (video ? !/\.mp4$/i.test(file.name) : !supportedImage) {
       report(
         video
-          ? "请上传 MP4 视频（2～8 秒）。"
+          ? "请上传 MP4 视频（2～300 秒）。"
           : "请上传 JPEG、PNG 或 WebP 图片；HEIC 请先转换格式。",
       );
       return;
     }
     // Android 相册提供的临时 File 可能在读取 size 后无法上传；图片大小交给后端校验。
-    if (video && file.size > 20 * 1024 * 1024) {
-      report("视频不能超过 20 MiB，请先压缩视频。");
+    if (video && file.size > 200 * 1024 * 1024) {
+      report("视频不能超过 200 MiB，请先压缩视频。");
       return;
     }
     setUploading(kind);
@@ -588,9 +589,15 @@ function Studio() {
           file.name.match(/\.(jpe?g|png|webp)$/i)?.[1]?.toLowerCase() ??
           "jpg");
       body.append("file", file, `upload.${extension}`);
-      const image = await uploadMedia("/files", body, csrf, controller.signal, (progress) => {
-        if (uploadController.current === controller) setUploadProgress(progress);
-      });
+      const image = await uploadMedia(
+        video ? "/video-head-swaps/source" : "/files",
+        body,
+        csrf,
+        controller.signal,
+        (progress) => {
+          if (uploadController.current === controller) setUploadProgress(progress);
+        },
+      );
       if (uploadController.current !== controller || controller.signal.aborted) return;
       if (video) setVideoTarget(image);
       else if (kind === "target") setTarget(image);
@@ -1326,15 +1333,21 @@ function Studio() {
                   ) : workflow === "video_head_swap" ? (
                     <>
                       <p className="workflow-note">
-                        替换整颗头部，保留身体动作、场景和原音轨。生成通常需要数分钟。
+                        替换整颗头部，保留身体动作、场景和原音轨。超过 8
+                        秒自动分段处理，完成后合并为完整视频。
                       </p>
                       <div className="uploads">
-                        {imageInput("target", "原视频", "MP4 · 2～8 秒 · 最大 20 MiB", videoTarget)}
+                        {imageInput(
+                          "target",
+                          "原视频",
+                          "MP4 · 2～300 秒 · 最大 200 MiB",
+                          videoTarget,
+                        )}
                         {imageInput("reference", "参考人像", "脸部、头发与人物外貌", reference)}
                       </div>
                       <p className="hint">
-                        原视频可有声或无声。参考图支持 JPEG、PNG、WebP，最大 20
-                        MB。生成式换头可能改变画面细节。
+                        原视频可有声或无声。各段使用同一参考人像，段落交界可能存在外貌变化。参考图支持
+                        JPEG、PNG、WebP，最大 20 MB。生成式换头可能改变画面细节。
                       </p>
                     </>
                   ) : workflow === "qwen" ? (
@@ -1845,6 +1858,22 @@ function Studio() {
                         }}
                       />
                     )}
+                    {job.workflow === "video_head_swap" && Boolean(job.segments?.length) && (
+                      <VideoHeadSwapControls
+                        job={job}
+                        disabled={busy}
+                        onAction={(kind) =>
+                          action(async () => {
+                            const updated = await request<Job>(
+                              `/video-head-swaps/${encodeURIComponent(job.id)}/action`,
+                              csrf,
+                              { method: "POST", body: JSON.stringify({ action: kind }) },
+                            );
+                            history.updateJob(updated);
+                          })
+                        }
+                      />
+                    )}
                     {job.workflow === "long_video" && (
                       <LongVideoControls
                         job={job}
@@ -1905,7 +1934,9 @@ function Studio() {
                           <p className="hint" style={{ overflowWrap: "anywhere" }}>
                             {file.name}
                           </p>
-                          {(job.workflow === "long_video" || job.workflow === "live_avatar") &&
+                          {["long_video", "live_avatar", "video_head_swap"].includes(
+                            job.workflow,
+                          ) &&
                             file.id === job.final_id && (
                               <p className="hint">合并成片 · {job.seconds} 秒</p>
                             )}

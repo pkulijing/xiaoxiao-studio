@@ -40,6 +40,7 @@ from minimax.origins import Origins
 from minimax.prompt_optimizer import PromptOptimizer
 from minimax.quark_drive import QuarkCLI, QuarkLibrary
 from minimax.result_names import ResultNames
+from minimax.segmented_head_swap import SegmentedHeadSwap
 from minimax.voice_calls import VoiceCalls
 from minimax.voice_diagnostics import VoiceDiagnostics
 
@@ -180,6 +181,7 @@ class MobileService:
         self.prune_empty_job_directories()
         self.lip_sync = MobileLipSync(self)
         self.long_video = LongVideo(self)
+        self.segmented_head_swap = SegmentedHeadSwap(self)
         self.live_avatar = LiveAvatar(self)
         self.avatar_chat = AvatarChat(self)
         self.voice_diagnostics = VoiceDiagnostics(self)
@@ -468,7 +470,9 @@ class MobileService:
 
                 AudioMedia.inspect(path, max_duration=600.1)
             if media_type == "video":
-                HeadSwapMedia.inspect(path)
+                from minimax.segmented_head_swap_media import SegmentedHeadSwapMedia
+
+                SegmentedHeadSwapMedia.inspect(path)
             return self._public_file(row)
 
     def unused_uploads(self, origin="user"):
@@ -486,7 +490,7 @@ class MobileService:
             job["chat_revision"] = job.get("chat_revision", 0) + 1
         if job["status"] not in self.ACTIVE or hidden:
             self.progress.discard(job["id"])
-            if job["workflow"] == "long_video":
+            if job["workflow"] == "long_video" or SegmentedHeadSwap.is_job(job):
                 for segment in job["segments"]:
                     if segment.get("backend_id"):
                         self.progress.discard(segment["backend_id"])
@@ -906,6 +910,10 @@ class MobileService:
             return self.long_video.submit(payload)
         if payload.get("workflow") == "lip_sync":
             return self.lip_sync.submit(payload)
+        if payload.get("workflow") == "video_head_swap" and self.segmented_head_swap.is_long(
+            payload
+        ):
+            return self.segmented_head_swap.submit(payload)
         self.prepare_gpu_task(payload)
         if (
             payload.get("workflow") == "tts"
@@ -1186,6 +1194,11 @@ class MobileService:
             job = snapshot
             if job["workflow"] in {"live_avatar", "avatar_chat", "voice_chat"}:
                 continue
+            if self.segmented_head_swap.is_job(job):
+                if stopped is not None and stopped.is_set():
+                    return
+                self.segmented_head_swap.refresh(job)
+                continue
             if job["workflow"] == "long_video":
                 if stopped is not None and stopped.is_set():
                     return
@@ -1361,6 +1374,8 @@ class MobileService:
                 self._output_file(job, f"{job['id']}/{path.name}")
 
     def _output_file(self, job, relative):
+        if self.segmented_head_swap.is_job(job):
+            return self.segmented_head_swap.register(job, relative)
         if job["workflow"] == "live_avatar":
             return self.live_avatar.register(job, relative)
         if job["workflow"] == "long_video":
@@ -1475,6 +1490,9 @@ class MobileService:
         return self._path({"kind": "input", "path": f"{job['id']}/source.mp4"})
 
     def _cleanup_prepared(self, job):
+        if self.segmented_head_swap.is_job(job):
+            self.segmented_head_swap.cleanup(job)
+            return
         if job["workflow"] == "long_video":
             self.long_video.cleanup(job)
             return

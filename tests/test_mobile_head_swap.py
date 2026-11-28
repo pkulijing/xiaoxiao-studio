@@ -17,7 +17,7 @@ def media(monkeypatch):
     from minimax.head_swap_media import HeadSwapMedia, VideoInfo
 
     info = VideoInfo(64, 32, 2.0, False, 48, 56)
-    monkeypatch.setattr(HeadSwapMedia, "inspect", lambda path: info)
+    monkeypatch.setattr(HeadSwapMedia, "inspect", lambda path, **kwargs: info)
 
     def prepare(source, destination):
         destination.parent.mkdir(parents=True, exist_ok=True)
@@ -63,7 +63,7 @@ def test_corrupt_video_upload_leaves_no_file_or_asset(setup, monkeypatch, media)
 
     config, _, service = setup
 
-    def invalid(path):
+    def invalid(path, **kwargs):
         raise ValueError("视频损坏")
 
     monkeypatch.setattr(HeadSwapMedia, "inspect", invalid)

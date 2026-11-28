@@ -1,4 +1,4 @@
-"""手动上传长视频只登记资产，换头仍按短片限制校验。"""
+"""手动上传长视频只登记资产，选择换头后自动分段。"""
 
 import subprocess
 
@@ -70,6 +70,8 @@ def test_manual_video_upload_keeps_name_origin_and_does_not_create_job(setup, tm
             ),
             headers=headers,
         )
-        assert job.status_code == 409
-        assert "2～8" in job.json()["detail"]
-        assert not fake.sent
+        assert job.status_code == 200, job.text
+        assert job.json()["status"] == "queued"
+        assert sum(s["frames"] for s in job.json()["segments"]) == 27 * 24
+        assert job.json()["target_id"] == file["id"]
+        assert len(fake.sent) == 1

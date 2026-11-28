@@ -159,7 +159,9 @@ class ComfyProgress:
             or (job["workflow"] == "lip_sync" and job.get("lip_sync_model") != "h3")
         ):
             return None
-        if job["workflow"] == "long_video":
+        if job["workflow"] == "long_video" or (
+            job["workflow"] == "video_head_swap" and job.get("segments")
+        ):
             try:
                 segment = job["segments"][job["current_index"]]
                 job = {**job, "id": segment["backend_id"]}

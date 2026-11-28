@@ -82,11 +82,17 @@ export type Job = {
   lip_sync_model?: "soulx" | "h3";
   segments?: {
     index: number;
-    prompt: string;
+    prompt?: string;
     seconds: number;
     status: string;
+    start_frame?: number;
+    frames?: number;
+    attempt?: number;
+    seed?: number;
+    backend_id?: string;
     file_id?: string;
   }[];
+  current_index?: number;
   continuity?: "tail" | "reference";
   final_id?: string;
   revision?: number;

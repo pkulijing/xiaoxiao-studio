@@ -6,7 +6,8 @@ import pytest
 from minimax.comfy_progress import ComfyProgress
 
 
-def test_long_video_progress_uses_current_segment_identity():
+@pytest.mark.parametrize("workflow", ["long_video", "video_head_swap"])
+def test_long_video_progress_uses_current_segment_identity(workflow):
     progress = ComfyProgress("http://127.0.0.1:8188", clock=lambda: 0)
     progress.set_connected(True)
     progress.consume(
@@ -16,7 +17,7 @@ def test_long_video_progress_uses_current_segment_identity():
         }
     )
     parent = job(
-        workflow="long_video",
+        workflow=workflow,
         current_index=1,
         segments=[{"backend_id": "segment-one"}, {"backend_id": "segment-two"}],
     )

@@ -175,6 +175,7 @@ def service_backends(service):
                     for job in service.active_jobs()
                 )
                 or service.long_video.busy
+                or service.segmented_head_swap.busy
                 or service.lip_sync.h3.busy
             )
 
@@ -193,7 +194,11 @@ def service_backends(service):
         "comfy": ComfyGpuBackend(
             service.gateway,
             active=comfy_active,
-            exclusive=lambda: service.long_video.busy or service.lip_sync.h3.busy,
+            exclusive=lambda: (
+                service.long_video.busy
+                or service.segmented_head_swap.busy
+                or service.lip_sync.h3.busy
+            ),
         ),
         "soulx": WorkerGpuBackend(
             lambda: service.lip_sync, owner="SoulX对口型", release=service.lip_sync.release_local
