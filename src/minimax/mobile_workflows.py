@@ -389,8 +389,9 @@ class MobileWorkflows:
             not isinstance(info, VideoInfo)
             or any(type(n) is not int or n <= 0 or n % 32 for n in (info.width, info.height))
             or max(info.width, info.height) > 1024
-            or not 48 <= info.frame_count <= 192
-            or info.sample_frames != info.frame_count + (5 - info.frame_count % 17) % 17
+            or not 1 <= info.frame_count <= 192
+            or info.sample_frames
+            != max(48, info.frame_count) + (5 - max(48, info.frame_count) % 17) % 17
             or abs(info.duration - info.frame_count / 24) > 1e-6
         ):
             raise ValueError("视频尚未完成归一化")
@@ -405,7 +406,7 @@ class MobileWorkflows:
             prompt,
             width=info.width,
             height=info.height,
-            seconds=info.frame_count / 24,
+            seconds=max(48, info.frame_count) / 24,
             seed=seed,
             turbo=None,
             filename_prefix=prefix,

@@ -43,6 +43,7 @@ import {
   readStored,
 } from "./storage";
 import { useStudioJobs } from "./useStudioJobs";
+import { VideoClipMaker } from "./VideoClipMaker";
 import { VideoHeadSwapControls } from "./VideoHeadSwapControls";
 import { isFlashModel, VideoOptions, videoModelNames } from "./VideoOptions";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
@@ -165,6 +166,7 @@ function Studio() {
   const [videoTarget, setVideoTarget] = useState<ImageFile | null>(
     () => readSelection().videoTarget ?? null,
   );
+  const [videoClip, setVideoClip] = useState<{ source?: ImageFile } | null>(null);
   const [reference, setReference] = useState<ImageFile | null>(() => readSelection().reference);
   const [lipAudio, setLipAudio] = useState<ImageFile | null>(
     () => readSelection().lipAudio ?? null,
@@ -203,6 +205,15 @@ function Studio() {
     void domain;
     pauseAudioPlayers();
   }, [view, domain]);
+  useEffect(() => {
+    if (
+      view !== "studio" ||
+      domain !== "video" ||
+      workflow !== "video_head_swap" ||
+      !session?.authenticated
+    )
+      setVideoClip(null);
+  }, [view, domain, workflow, session?.authenticated]);
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
@@ -560,7 +571,7 @@ function Studio() {
     if (video ? !/\.mp4$/i.test(file.name) : !supportedImage) {
       report(
         video
-          ? "请上传 MP4 视频（2～300 秒）。"
+          ? "请上传 MP4 视频，可整段使用或自由截取。"
           : "请上传 JPEG、PNG 或 WebP 图片；HEIC 请先转换格式。",
       );
       return;
@@ -672,7 +683,28 @@ function Studio() {
         progress={uploading === kind ? uploadProgress : null}
         onCancel={() => uploadController.current?.abort()}
         feedback={uploadFeedback?.kind === kind ? uploadFeedback.text : undefined}
-      />
+      >
+        {video && (
+          <>
+            <button
+              type="button"
+              disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+              onClick={() => setVideoClip({})}
+            >
+              从本地视频截取
+            </button>
+            {image && !image.deleted && (
+              <button
+                type="button"
+                disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                onClick={() => setVideoClip({ source: image })}
+              >
+                截取已选视频
+              </button>
+            )}
+          </>
+        )}
+      </MediaInput>
     );
   }
   return (
@@ -1340,7 +1372,7 @@ function Studio() {
                         {imageInput(
                           "target",
                           "原视频",
-                          "MP4 · 2～300 秒 · 最大 200 MiB",
+                          "MP4 · 整段处理或自由截取 · 上传最大 200 MiB",
                           videoTarget,
                         )}
                         {imageInput("reference", "参考人像", "脸部、头发与人物外貌", reference)}
@@ -2327,6 +2359,24 @@ function Studio() {
           </footer>
         </main>
       )}
+      {session?.authenticated &&
+        view === "studio" &&
+        domain === "video" &&
+        workflow === "video_head_swap" &&
+        videoClip && (
+          <VideoClipMaker
+            key={videoClip.source?.id ?? "local"}
+            csrf={csrf}
+            source={videoClip.source}
+            onClose={() => setVideoClip(null)}
+            onSelect={(clip) => {
+              setVideoTarget(clip);
+              setVideoClip(null);
+              filesChanged();
+              setNotice("已使用截取的视频，可继续视频换头。");
+            }}
+          />
+        )}
       {session?.authenticated && picker && (
         <Assets
           csrf={csrf}

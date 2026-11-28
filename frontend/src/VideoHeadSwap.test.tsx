@@ -323,7 +323,7 @@ it("长视频从原入口上传至专用接口并提交完整原片", async () =
   restoreHeadDraft();
   render(<App />);
   await screen.findByLabelText("原视频预览");
-  expect(screen.getByText("MP4 · 2～300 秒 · 最大 200 MiB")).toBeInTheDocument();
+  expect(screen.getByText("MP4 · 整段处理或自由截取 · 上传最大 200 MiB")).toBeInTheDocument();
   const file = new File(["clip"], "long.mp4", { type: "video/mp4" });
   Object.defineProperty(file, "size", { value: 30 * 1024 * 1024 });
   await userEvent.upload(document.getElementById("target") as HTMLInputElement, file);
@@ -459,4 +459,21 @@ it("合并成片置顶并可播放下载", async () => {
     "/api/files/final?download=true",
   );
   expect(screen.queryByRole("button", { name: "继续分段处理或重新合并" })).not.toBeInTheDocument();
+});
+
+it("整段长片保留选择，并提供本地和已选视频的自由截取入口", async () => {
+  restoreHeadDraft();
+  localStorage.setItem(
+    "studio-selection",
+    JSON.stringify({ target: null, reference: image, videoTarget: { ...video, duration: 650 } }),
+  );
+  mockApi();
+  render(<App />);
+  await screen.findByLabelText("原视频预览");
+  expect(screen.getByRole("button", { name: "开始视频换头" })).toBeEnabled();
+  expect(screen.getByRole("button", { name: "从本地视频截取" })).toBeEnabled();
+  await userEvent.click(screen.getByRole("button", { name: "截取已选视频" }));
+  expect(await screen.findByRole("dialog", { name: "截取视频" })).toBeInTheDocument();
+  expect(screen.getByLabelText("开始时间（秒）")).toHaveValue(0);
+  expect(screen.getByLabelText("结束时间（秒）")).toHaveValue(650);
 });

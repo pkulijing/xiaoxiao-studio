@@ -343,3 +343,28 @@ def test_long_source_receive_limit_and_origin_validation(segmented, monkeypatch)
             headers={**headers, "X-MiniMax-Origin": "invalid"},
         )
         assert response.status_code == 422
+
+
+def test_single_frame_source_uses_padded_model_and_returns_one_frame(segmented, monkeypatch):
+    env = segmented
+    mock_media(monkeypatch)
+    monkeypatch.setattr(
+        "minimax.head_swap_media.HeadSwapMedia.inspect",
+        lambda *a, **kw: VideoInfo(64, 32, 1 / 24, False, 1, 56),
+    )
+
+    def prepare(source, destination, segment):
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        destination.write_bytes(b"prepared")
+        return VideoInfo(64, 32, 1 / 24, False, 1, 56)
+
+    monkeypatch.setattr("minimax.segmented_head_swap_media.SegmentedHeadSwapMedia.prepare", prepare)
+    job = env.service.submit(env.payload)
+    assert job["status"] == "queued", job
+    assert job["video_frames"] == 1
+    graph = env.fake.sent[0]["prompt"]
+    assert graph["104"]["inputs"]["length"] == 56
+    assert graph["trim_frames"]["inputs"]["length"] == 1
+    job = complete_segment(env, job)
+    assert job["status"] == "completed", job
+    assert job["seconds"] == 1 / 24

@@ -39,7 +39,7 @@ class SegmentedHeadSwap:
 
     def is_long(self, payload):
         info = self.source(payload)
-        return info.duration > 8.001 or info.frame_count > 192
+        return info.duration < 2 or info.duration > 8.001 or info.frame_count > 192
 
     def submit(self, payload):
         service = self.service

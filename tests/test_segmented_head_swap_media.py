@@ -70,6 +70,8 @@ def trim(path, output, frames):
 @pytest.mark.parametrize(
     "frames,expected",
     [
+        (1, [1]),
+        (47, [47]),
         (48, [48]),
         (192, [192]),
         (193, [120, 73]),
@@ -77,6 +79,7 @@ def trim(path, output, frames):
         (287, [120, 167]),
         (288, [120, 120, 48]),
         (7200, [120] * 60),
+        (7320, [120] * 61),
     ],
 )
 def test_plan_covers_every_frame_once(frames, expected):
@@ -90,7 +93,9 @@ def test_plan_covers_every_frame_once(frames, expected):
     assert all(s["seconds"] == s["frames"] / 24 for s in plan)
 
 
-@pytest.mark.parametrize("seconds,valid", [(1.95, False), (2, True), (300, True), (300.05, False)])
+@pytest.mark.parametrize(
+    "seconds,valid", [(1 / 24, True), (1.95, True), (2, True), (300, True), (300.05, True)]
+)
 def test_inspect_exact_duration_bounds(tmp_path, seconds, valid):
     source = video(tmp_path / "source.mp4", seconds)
     if valid:

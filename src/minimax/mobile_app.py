@@ -22,6 +22,7 @@ from minimax.mobile_service import MobileConfig, MobileService
 from minimax.model_service_routes import register_model_service_routes
 from minimax.prompt_optimization_routes import register_prompt_optimization_routes
 from minimax.quark_routes import register_quark_routes
+from minimax.video_clip_routes import register_video_clip_routes
 from minimax.voice_call_routes import register_voice_call_routes
 
 
@@ -159,6 +160,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)
+    register_video_clip_routes(app, service)
     register_voice_call_routes(app, service)
     register_prompt_optimization_routes(app, service)
     register_model_service_routes(app, service)
@@ -249,6 +251,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         "/api/audio/reference",
                         "/api/audio/source",
                         "/api/video-head-swaps/source",
+                        "/api/video/clip",
                     }:
                         # UploadFile 原生落临时文件；仅计数，不把长媒体额外缓存进内存。
                         receive = request._receive
@@ -257,7 +260,8 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                             service.MAX_AUDIO_SOURCE_BYTES
                             if request.url.path == "/api/audio/source"
                             else service.segmented_head_swap.MAX_BYTES
-                            if request.url.path == "/api/video-head-swaps/source"
+                            if request.url.path
+                            in {"/api/video-head-swaps/source", "/api/video/clip"}
                             else AudioReference.MAX_BYTES
                         ) + 65536
 

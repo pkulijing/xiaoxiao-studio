@@ -14,13 +14,13 @@ class SegmentedHeadSwapMedia:
 
     @staticmethod
     def inspect(path: Path) -> VideoInfo:
-        return HeadSwapMedia.inspect(path, min_seconds=2, max_seconds=300)
+        return HeadSwapMedia.inspect(path, min_seconds=1 / 24 - 1e-6, max_seconds=math.inf)
 
     @staticmethod
     def plan(info: VideoInfo) -> list[dict]:
         frames = info.frame_count
-        if not isinstance(frames, int) or frames < 48 or frames > 7200:
-            raise ValueError("视频帧数须在 48～7200 之间")
+        if not isinstance(frames, int) or frames < 1:
+            raise ValueError("视频至少须包含一帧")
         counts = [frames] if frames <= 192 else [120] * (frames // 120)
         if frames > 192 and frames % 120:
             tail = frames % 120
@@ -58,14 +58,15 @@ class SegmentedHeadSwapMedia:
         content_width, content_height = (
             max(2, math.floor(side * scale / 2) * 2) for side in (info.width, info.height)
         )
-        sample_frames = frames + (5 - frames % 17) % 17
+        model_frames = max(48, frames)
+        sample_frames = model_frames + (5 - model_frames % 17) % 17
         # 先在整段原片的 24fps 时间线上取帧，再独立补足模型要求的尾帧。
         filters = (
             f"fps=24,tpad=stop_mode=clone:stop_duration=1,"
             f"trim=start_frame={start}:end_frame={start + frames},setpts=PTS-STARTPTS,"
             f"scale={content_width}:{content_height},setsar=1,"
             f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,"
-            f"tpad=stop_mode=clone:stop_duration=1,trim=end_frame={sample_frames}"
+            f"tpad=stop_mode=clone:stop_duration=3,trim=end_frame={sample_frames}"
         )
         try:
             with tempfile.TemporaryDirectory(prefix=".head-swap-", dir=destination.parent) as work:
@@ -124,7 +125,7 @@ class SegmentedHeadSwapMedia:
     ) -> None:
         if output.exists() or output.is_symlink():
             raise FileExistsError(output)
-        if not paths or type(frames) is not int or not 48 <= frames <= 7200:
+        if not paths or type(frames) is not int or frames < 1:
             raise ValueError("成片片段或帧数无效")
         try:
             videos = [
@@ -219,7 +220,8 @@ class SegmentedHeadSwapMedia:
 
     @staticmethod
     def _run(args: list[str]) -> None:
-        subprocess.run(args, capture_output=True, check=True, timeout=120)
+        duration = float(args[args.index("-t") + 1]) if "-t" in args else 0
+        subprocess.run(args, capture_output=True, check=True, timeout=max(120, duration * 2))
 
     @staticmethod
     def _verify(path: Path, frames: int, width: int, height: int, audio: bool) -> None:

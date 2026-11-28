@@ -10,7 +10,8 @@ export function uploadMedia(
     | "/assets/video"
     | "/audio/source"
     | "/audio/reference"
-    | "/video-head-swaps/source",
+    | "/video-head-swaps/source"
+    | "/video/clip",
   body: FormData,
   csrf: string | null,
   signal: AbortSignal,
