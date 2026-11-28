@@ -17,6 +17,7 @@ from minimax.gpu_coordinator import gpu_operation
 from minimax.llm_text import DEFAULT_CHAT_PERSONA
 from minimax.voice_activity import VoiceActivity
 from minimax.voice_input_journal import VoiceInputJournal
+from minimax.voice_ramble import VoiceRamble
 from minimax.voice_recognition import VoiceRecognition
 from minimax.voice_recovery import VoiceConnectionRecovery, VoiceRecovery
 
@@ -84,6 +85,16 @@ class VoiceCalls(VoiceRecovery):
             identifier = AvatarChat.identifier(payload.get("id"))
             if service.db.execute("SELECT 1 FROM jobs WHERE id=?", (identifier,)).fetchone():
                 raise ValueError("通话编号已使用，请重新开始")
+            conversation_mode = payload.get("conversation_mode", "dialogue")
+            topic = payload.get("topic", "")
+            if not isinstance(conversation_mode, str) or conversation_mode not in {
+                "dialogue",
+                "ramble",
+            }:
+                raise ValueError("通话模式无效")
+            ramble = conversation_mode == "ramble"
+            if ramble and (not isinstance(topic, str) or not 1 <= len(topic.strip()) <= 500):
+                raise ValueError("碎碎念主题须为1–500字")
             persona = payload.get("persona", DEFAULT_CHAT_PERSONA)
             instruct = payload.get("instruct", "")
             mode = payload.get("voice_mode", "description")
@@ -102,6 +113,8 @@ class VoiceCalls(VoiceRecovery):
             agent = payload.get("image_agent", False)
             if type(agent) is not bool:
                 raise ValueError("图片Agent模式无效")
+            if ramble and agent:
+                raise ValueError("碎碎念模式不支持图片Agent")
             avatar = None
             if agent:
                 avatar = service._file(AvatarChat.identifier(payload.get("avatar_id")))
@@ -122,13 +135,18 @@ class VoiceCalls(VoiceRecovery):
             if service._queue_job_ids(service.gateway.request("GET", "/queue")):
                 raise ValueError("ComfyUI已有任务，请等待完成")
             runner = (self.agent_factory if agent else self.factory)(service.config.repo_root)
-            runner.require_ready()
+            runner.require_ready(ramble=True) if ramble else runner.require_ready()
             if not runner.text_source().available:
                 raise ValueError("请先配置服务端DeepSeek")
             job = {
                 "id": identifier,
                 "workflow": "voice_chat",
-                "prompt": "语音图片Agent" if agent else "语音通话",
+                "prompt": ("碎碎念：" + topic.strip())
+                if ramble
+                else ("语音图片Agent" if agent else "语音通话"),
+                "conversation_mode": conversation_mode,
+                "topic": topic.strip() if ramble else "",
+                "ramble_paused": False,
                 "image_agent": agent,
                 "avatar_id": avatar["id"] if avatar else None,
                 "image_tasks": [],
@@ -176,7 +194,7 @@ class VoiceCalls(VoiceRecovery):
                 self.current.wait()
 
 
-class VoiceCallConnection(VoiceConnectionRecovery):
+class VoiceCallConnection(VoiceRamble, VoiceConnectionRecovery):
     MAX_TURNS = 60
 
     def __init__(self, service, job_id, runner):
@@ -206,6 +224,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
 
             self.images = VoiceImages(self)
         self.init_recovery()
+        self.init_ramble()
 
     def push(self, event):
         with self.lock:
@@ -270,6 +289,8 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         with self.lock:
             self.check_lease(lease)
             self.alive()
+            if self.ramble:
+                raise ValueError("碎碎念模式不接收麦克风输入")
             if not self.ready:
                 return
             if not isinstance(pcm, bytes) or len(pcm) % 2 or len(pcm) > 65536:
@@ -367,6 +388,8 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         with self.lock:
             self.check_lease(lease)
             self.alive()
+            if self.ramble:
+                raise ValueError("碎碎念模式不接收麦克风输入")
             if stream != self.audio_stream:
                 raise ValueError("录音流不一致，请刷新后继续")
             journal = self.service.voice_calls.journal
@@ -388,7 +411,9 @@ class VoiceCallConnection(VoiceConnectionRecovery):
             self.check_lease(lease)
             self.alive()
             kind = value.get("type")
-            if kind == "mute":
+            if kind in {"ramble_ready", "ramble_pause", "ramble_continue"}:
+                self.ramble_control(kind, value.get("control_id"))
+            elif kind == "mute":
                 if type(value.get("muted")) is not bool:
                     raise ValueError("静音状态无效")
                 self.muted = value["muted"]
@@ -397,6 +422,8 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                 self.vad.reset()
                 self.push({"type": "input_gap"})
             elif kind == "text":
+                if self.ramble:
+                    raise ValueError("碎碎念模式只需设置主题")
                 text = value.get("text")
                 identifier = AvatarChat.identifier(value.get("id"))
                 if not self.ready or not isinstance(text, str) or not 1 <= len(text.strip()) <= 500:
@@ -424,6 +451,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                                 and samples > 0
                             )
                             self.service._save(job)
+                            self.wake.set()
                             break
             elif kind == "end":
                 self.end()
@@ -515,7 +543,8 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         if self.images:
             self.images.prepare(folder, self.service.file_path(job["avatar_id"]))
         self.runner.prepare(job, folder, prepare_event, self.alive)
-        self.recognition.thread.start()
+        if not self.ramble:
+            self.recognition.thread.start()
         with self.lock, self.service.lock:
             self.alive()
             self.ready = True
@@ -527,6 +556,7 @@ class VoiceCallConnection(VoiceConnectionRecovery):
         while True:
             self.alive()
             with self.lock:
+                self.schedule_ramble()
                 can_answer = (
                     self.attached
                     and not self.recognition.queue
@@ -723,6 +753,10 @@ class VoiceCallConnection(VoiceConnectionRecovery):
                     self.service._save(job)
                 if error and status == "failed":
                     self.push({"type": "error", "turn_id": identifier, "message": error})
+                if self.ramble and status == "failed":
+                    job["ramble_paused"] = True
+                    self.service._save(job)
+                    self.ramble_state()
                 self.push({"type": "turn_end", "turn_id": identifier, "status": status})
                 self._snapshot()
                 self.activity = self.service.config.monotonic()

@@ -174,3 +174,15 @@ def test_voice_expression_prompt_is_explicit_and_does_not_change_other_chat():
     assert "response_format" not in calls[0]
     list(llm.chat([{"role": "user", "content": "你好"}]))
     assert "<voice>" not in calls[1]["messages"][0]["content"]
+
+
+def test_ramble_uses_listener_prompt_without_dialogue_instruction():
+    llm, calls = source([chunk("下雨天最适合赖床。"), chunk(reason="stop")])
+    assert list(
+        llm.chat([{"role": "user", "content": "下雨天"}], ramble=True, voice_expression=True)
+    )
+    prompt = calls[0]["messages"][0]["content"]
+    assert "听众只给主题、无需回应" in prompt
+    assert "不要留下问题等待听众接话" in prompt
+    assert "面对面聊天" not in prompt
+    assert "<voice>" in prompt

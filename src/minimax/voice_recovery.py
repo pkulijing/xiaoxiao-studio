@@ -86,7 +86,9 @@ class VoiceRecovery:
                 runner = (self.agent_factory if job.get("image_agent") else self.factory)(
                     self.service.config.repo_root
                 )
-                runner.require_ready()
+                runner.require_ready(ramble=True) if job.get(
+                    "conversation_mode"
+                ) == "ramble" else runner.require_ready()
                 if not runner.text_source().available:
                     raise ValueError("请先配置服务端DeepSeek")
                 for turn in job["chat_turns"]:
@@ -150,6 +152,8 @@ class VoiceConnectionRecovery:
             raise InterruptedError("连接已被新的恢复连接接管")
 
     def _interrupt_detached_turn(self):
+        if getattr(self, "ramble", False):
+            self.ramble_enabled = False
         self.latest = str(uuid4())
         self.answer_epoch += 1
         self.pending = None
@@ -158,7 +162,10 @@ class VoiceConnectionRecovery:
         job = self._job()
         if job["chat_turns"]:
             turn = job["chat_turns"][-1]
-            if turn["status"] in {"running", "completed"} and not turn.get("heard_complete"):
+            if (
+                turn["status"] in {"running", "completed"}
+                or (getattr(self, "ramble", False) and turn["status"] == "waiting")
+            ) and not turn.get("heard_complete"):
                 turn.update(status="interrupted", error="页面连接已断开，未播完回答已停止")
         return job
 

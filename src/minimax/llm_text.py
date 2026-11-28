@@ -57,6 +57,7 @@ class LlmTextSource:
         check=lambda: None,
         on_usage=lambda usage: None,
         voice_expression=False,
+        ramble=False,
         on_diagnostic=None,
     ):
         if persona is not None and (
@@ -81,7 +82,15 @@ class LlmTextSource:
                 {
                     "role": "system",
                     "content": ((persona.strip() + "\n\n") if persona is not None else "")
-                    + "你正在与用户面对面聊天。请按上述人物设定直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。"
+                    + (
+                        "你正在进行碎碎念，听众只给主题、无需回应。按人设自然地说下去，"
+                        "每段展开一个新细节、观察、故事或相关联想，偶尔跑题后自然绕回主题。"
+                        "参考前文避免重复，不反复开场、总结或询问是否继续，不虚构听众的回应。"
+                        "可以自问自答，但不要留下问题等待听众接话。"
+                        "每段80–160字，最多200字，用口语短句；不用标题、Markdown、舞台指令或思考过程。"
+                        if ramble
+                        else "你正在与用户面对面聊天。请按上述人物设定直接自然回答，用一到三句口语，尽量60字以内，最多120字；不用标题、Markdown、舞台指令或思考过程。"
+                    )
                     + (VOICE_OUTPUT_PROMPT if voice_expression else ""),
                 },
                 *messages,

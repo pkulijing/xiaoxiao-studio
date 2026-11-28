@@ -184,3 +184,48 @@ def test_socket_accepts_bunched_audio_without_wall_clock_dropping(setup):
             assert app.state.service.voice_calls.journal.size(call.job_id) == 168 * 2560
             ws.send_json({"type": "end"})
             assert call.stop.wait(3)
+
+
+def test_socket_ramble_without_audio_starts_and_continues_after_played(setup):
+    from tests.test_voice_ramble import RambleRunner
+
+    config, gateway, _ = setup
+    app = create_app(config, gateway, poll=False)
+    runner = RambleRunner()
+    app.state.service.voice_calls.factory = lambda _: runner
+    with TestClient(app) as client:
+        csrf = client.post("/api/login", json={"password": config.password}).json()["csrf_token"]
+        with client.websocket_connect(
+            "/api/voice-calls/ws", headers={"origin": "http://testserver"}
+        ) as ws:
+            ws.send_json(
+                start_config(
+                    type="start",
+                    id=str(uuid4()),
+                    csrf=csrf,
+                    instruct="自然女声",
+                    conversation_mode="ramble",
+                    topic="下雨天",
+                    origin="development",
+                )
+            )
+            while True:
+                event = ws.receive_json()
+                if event["type"] == "phase" and event["phase"] == "ready":
+                    break
+            ws.send_json({"type": "ramble_ready"})
+            for index in range(2):
+                while True:
+                    event = ws.receive_json()
+                    if event["type"] == "turn_end":
+                        assert event["status"] == "completed"
+                        break
+                if index == 0:
+                    ws.send_json({"type": "played", "turn_id": event["turn_id"], "samples": 4800})
+            call = app.state.service.voice_calls.current
+            job = client.get("/api/jobs/" + call.job_id).json()
+            assert job["origin"] == "development" and job["conversation_mode"] == "ramble"
+            assert len(job["chat_turns"]) == 2 and all(t["automatic"] for t in job["chat_turns"])
+            assert app.state.service.voice_calls.journal.size(call.job_id) == 0
+            ws.send_json({"type": "end"})
+            assert call.stop.wait(3)

@@ -14,6 +14,7 @@ const audio = vi.hoisted(() => ({
   push: vi.fn(),
   stop: vi.fn(),
   close: vi.fn(),
+  stored: [] as { flags: number; pcm: ArrayBuffer }[],
   packet: null as ((data: ArrayBuffer) => void) | null,
 }));
 vi.mock("./voiceInputStore", () => ({
@@ -23,7 +24,9 @@ vi.mock("./voiceInputStore", () => ({
       this.value = { stream, next: 0, acknowledged: -1, samples: 0, frames: [] };
       return this.value;
     }
-    async put() {}
+    async put(_job: string, frame: { flags: number; pcm: ArrayBuffer }) {
+      audio.stored.push(frame);
+    }
     async acknowledge() {}
   },
 }));
@@ -81,6 +84,7 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   Socket.instances = [];
+  audio.stored = [];
   vi.stubGlobal("WebSocket", Socket);
   vi.stubGlobal("AudioContext", vi.fn());
   vi.stubGlobal("isSecureContext", true);
@@ -504,4 +508,110 @@ it("仅删除生成文件后保留诊断查看入口，整对话删除后隐藏"
   expect(screen.getByRole("button", { name: "调用诊断" })).toBeInTheDocument();
   rerender(<VoiceCallHistory job={{ ...job, hidden: true }} />);
   expect(screen.queryByRole("button", { name: "调用诊断" })).not.toBeInTheDocument();
+});
+
+it("碎碎念只给主题就开始，不依赖麦克风，并支持暂停继续", async () => {
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: undefined });
+  vi.stubGlobal("isSecureContext", false);
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.selectOptions(screen.getByLabelText("通话模式"), "ramble");
+  await userEvent.type(screen.getByLabelText("碎碎念主题"), "下雨天不想上班");
+  await userEvent.click(screen.getByRole("button", { name: "开始碎碎念" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  expect(JSON.parse(socket.send.mock.calls[0][0])).toMatchObject({
+    conversation_mode: "ramble",
+    topic: "下雨天不想上班",
+    image_agent: false,
+  });
+  expect(audio.captureStart).not.toHaveBeenCalled();
+  act(() => socket.message({ type: "phase", phase: "ready" }));
+  expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: "ramble_ready", control_id: 0 }));
+  await userEvent.click(screen.getByRole("button", { name: "暂停碎碎念" }));
+  expect(audio.stop).toHaveBeenCalled();
+  expect(socket.send).toHaveBeenCalledWith(JSON.stringify({ type: "ramble_pause", control_id: 1 }));
+  act(() => socket.message({ type: "ramble_state", paused: true, control_id: 1 }));
+  await userEvent.click(screen.getByRole("button", { name: "继续碎碎念" }));
+  expect(socket.send).toHaveBeenCalledWith(
+    JSON.stringify({ type: "ramble_continue", control_id: 2 }),
+  );
+});
+
+it("碎碎念页面退出不制造录音边界包", async () => {
+  const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.selectOptions(screen.getByLabelText("通话模式"), "ramble");
+  await userEvent.type(screen.getByLabelText("碎碎念主题"), "雨天");
+  await userEvent.click(screen.getByRole("button", { name: "开始碎碎念" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  act(() => socket.message({ type: "phase", phase: "ready" }));
+  unmount();
+  await act(async () => {});
+  expect(audio.stored).toHaveLength(0);
+});
+
+it("普通语音通话断线期间仍然暂存采音", async () => {
+  const { unmount } = render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  act(() => socket.message({ type: "phase", phase: "ready" }));
+  await act(async () => audio.packet?.(new ArrayBuffer(3200)));
+  expect(audio.stored).toHaveLength(1);
+  act(() => {
+    socket.readyState = 3;
+    socket.onclose?.();
+  });
+  await act(async () => audio.packet?.(new ArrayBuffer(3200)));
+  expect(audio.stored).toHaveLength(2);
+  unmount();
+});
+
+it("迟到的就绪确认不能覆盖刚执行的碎碎念暂停", async () => {
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.selectOptions(screen.getByLabelText("通话模式"), "ramble");
+  await userEvent.type(screen.getByLabelText("碎碎念主题"), "雨天");
+  await userEvent.click(screen.getByRole("button", { name: "开始碎碎念" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  act(() => socket.message({ type: "phase", phase: "ready" }));
+  await userEvent.click(screen.getByRole("button", { name: "暂停碎碎念" }));
+  audio.begin.mockClear();
+  act(() => {
+    socket.message({ type: "ramble_state", paused: false, control_id: 0 });
+    socket.message({ type: "speech_start", turn_id: "stale", automatic: true });
+    socket.message({
+      type: "audio",
+      turn_id: "stale",
+      pcm: "AAAA",
+      sample_rate: 24000,
+      sequence: 0,
+    });
+  });
+  expect(screen.getByRole("button", { name: "继续碎碎念" })).toBeInTheDocument();
+  expect(audio.begin).not.toHaveBeenCalled();
+  expect(audio.push).not.toHaveBeenCalled();
+});
+
+it("等待碎碎念控制确认时不重复发送继续", async () => {
+  render(<VoiceCall csrf="csrf" disabled={false} onJob={vi.fn()} />);
+  await userEvent.selectOptions(screen.getByLabelText("通话模式"), "ramble");
+  await userEvent.type(screen.getByLabelText("碎碎念主题"), "雨天");
+  await userEvent.click(screen.getByRole("button", { name: "开始碎碎念" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  const socket = Socket.instances[0];
+  act(() => socket.open());
+  act(() => socket.message({ type: "phase", phase: "ready" }));
+  await userEvent.click(screen.getByRole("button", { name: "暂停碎碎念" }));
+  act(() => socket.message({ type: "ramble_state", paused: true, control_id: 1 }));
+  await userEvent.dblClick(screen.getByRole("button", { name: "继续碎碎念" }));
+  expect(
+    socket.send.mock.calls.filter(
+      ([raw]) => typeof raw === "string" && JSON.parse(raw).type === "ramble_continue",
+    ),
+  ).toHaveLength(1);
 });

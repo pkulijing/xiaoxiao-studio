@@ -40,31 +40,34 @@ class VoiceCallRunner:
         ).expanduser()
         return python, model
 
-    def require_ready(self):
+    def require_ready(self, *, ramble=False):
         asr_python, asr_model = self.asr_paths()
         required = [
             self.root / "third_party/audio-breeze/.venv/bin/python",
-            asr_python,
             self.root / "models/audio/breeze2/config.json",
-            *(
-                asr_model / "model_0.6B" / name
-                for name in ("conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx")
-            ),
-            *(
-                asr_model / "tokenizer" / name
-                for name in (
-                    "vocab.json",
-                    "merges.txt",
-                    "tokenizer_config.json",
-                    "config.json",
-                    "chat_template.json",
-                    "preprocessor_config.json",
-                )
-            ),
             self.repo / "scripts/voice_speech_worker.py",
-            self.repo / "scripts/voice_asr_worker.py",
             self.repo / "scripts/live_avatar_worker.py",
         ]
+        if not ramble:
+            required += [
+                asr_python,
+                self.repo / "scripts/voice_asr_worker.py",
+                *(
+                    asr_model / "model_0.6B" / name
+                    for name in ("conv_frontend.onnx", "encoder.int8.onnx", "decoder.int8.onnx")
+                ),
+                *(
+                    asr_model / "tokenizer" / name
+                    for name in (
+                        "vocab.json",
+                        "merges.txt",
+                        "tokenizer_config.json",
+                        "config.json",
+                        "chat_template.json",
+                        "preprocessor_config.json",
+                    )
+                ),
+            ]
         if any(not path.is_file() for path in required):
             raise ValueError("本地语音通话的识别、合成模型或运行环境尚未准备完成")
 
@@ -119,6 +122,7 @@ class VoiceCallRunner:
             if self.closing:
                 raise InterruptedError("语音通话已结束")
         self.folder, self.persona = Path(folder), job.get("persona")
+        self.ramble = job.get("conversation_mode") == "ramble"
         self.folder.mkdir(parents=True, exist_ok=True)
         reference = None
         if job.get("voice_mode") == "reference":
@@ -126,9 +130,10 @@ class VoiceCallRunner:
             reference = self.folder / "voice-reference-input.wav"
             AudioMedia.prepare(Path(job["_reference_path"]), reference, max_duration=30)
             check()
-        self.asr = self._worker("asr", self.folder)
-        emit({"event": "phase", "phase": "loading_asr"})
-        list(self.asr.events({"action": "init"}, check=check))
+        if not self.ramble:
+            self.asr = self._worker("asr", self.folder)
+            emit({"event": "phase", "phase": "loading_asr"})
+            list(self.asr.events({"action": "init"}, check=check))
         self.speech = self._worker("speech", self.folder)
         emit({"event": "phase", "phase": "loading_voice"})
         list(
@@ -250,6 +255,7 @@ class VoiceCallRunner:
                 persona=self.persona,
                 check=check,
                 voice_expression=True,
+                **({"ramble": True} if self.ramble else {}),
                 on_diagnostic=lambda event: emit({"event": "llm_diagnostic", "diagnostic": event}),
                 on_usage=lambda usage: emit({"event": "llm_usage", "usage": usage}),
             )

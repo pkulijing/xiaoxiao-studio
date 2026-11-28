@@ -112,6 +112,9 @@ export type Job = {
   input_samples?: number;
   audio_protocol?: number;
   audio_stream?: string;
+  conversation_mode?: "dialogue" | "ramble";
+  topic?: string;
+  ramble_paused?: boolean;
   voice_state?: "connected" | "paused" | "releasing" | "cold";
   persona?: string;
   voice_mode?: "reference" | "description";
@@ -160,6 +163,7 @@ export type Job = {
   outputs: ImageFile[];
 };
 export type ChatTurn = {
+  automatic?: boolean;
   id: string;
   user: string;
   reply: string;

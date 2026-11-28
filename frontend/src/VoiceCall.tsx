@@ -32,6 +32,8 @@ const phaseNames: Record<string, string> = {
   reconnecting: "网络连接中断，录音正在本地暂存，正在重连",
 };
 type Draft = {
+  conversationMode: "dialogue" | "ramble";
+  topic: string;
   persona: string;
   mode: "reference" | "description";
   instruct: string;
@@ -41,8 +43,20 @@ type Draft = {
   imageAgent: boolean;
   avatar: ImageFile | null;
 };
-type Turn = { id: string; user: string; reply: string; status: string; voice_instruction?: string };
+type Turn = {
+  id: string;
+  user: string;
+  reply: string;
+  status: string;
+  voice_instruction?: string;
+  automatic?: boolean;
+};
 type Runtime = {
+  ramble: boolean;
+  rambleReady: boolean;
+  rambleControl: number;
+  ramblePending: boolean;
+  ramblePaused: boolean;
   capture: VoiceCapture;
   upload: VoiceUpload;
   player: VoicePlayback;
@@ -73,7 +87,7 @@ function withDiagnosticErrors(job: Job, errors?: Map<string, string>): Job {
 
 function dispose(runtime: Runtime, end = false) {
   if (runtime.closed) return;
-  if (runtime.ready) {
+  if (runtime.ready && !runtime.ramble) {
     runtime.capture.flush();
     runtime.upload.boundary();
   }
@@ -105,6 +119,8 @@ export function VoiceCall({
 }) {
   const diagnosticErrors = useRef(new Map<string, Map<string, string>>());
   const [draft, setDraft] = useState<Draft>(() => ({
+    conversationMode: "dialogue",
+    topic: "",
     persona:
       "你是一位友善、自然的聊天伙伴。认真回应我的想法和感受，不知道时直接说明，不编造我的经历。",
     mode: "description",
@@ -119,6 +135,8 @@ export function VoiceCall({
   const [phase, setPhase] = useState("ended");
   const [active, setActive] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [ramblePaused, setRamblePaused] = useState(false);
+  const [ramblePending, setRamblePending] = useState(false);
   const [error, setError] = useState("");
   const [inputNotice, setInputNotice] = useState("");
   const [uploadState, setUploadState] = useState<UploadState | null>(null);
@@ -204,13 +222,19 @@ export function VoiceCall({
       /* 草稿持久化失败不影响通话。 */
     }
   }, [draft]);
-  const unavailable = !globalThis.isSecureContext
-    ? "麦克风需要 HTTPS 或本机 localhost；请在安全地址打开语音通话。"
-    : !navigator.mediaDevices?.getUserMedia ||
-        typeof AudioContext === "undefined" ||
-        typeof WebSocket === "undefined"
-      ? "当前浏览器不支持语音通话，请使用支持麦克风的现代浏览器。"
-      : "";
+  const rambling = active
+    ? (runtime.current?.ramble ?? draft.conversationMode === "ramble")
+    : draft.conversationMode === "ramble";
+  function unavailableFor(ramble: boolean) {
+    if (typeof AudioContext === "undefined" || typeof WebSocket === "undefined")
+      return "当前浏览器不支持语音播放，请使用现代浏览器。";
+    if (!ramble && !globalThis.isSecureContext)
+      return "麦克风需要 HTTPS 或本机 localhost；请在安全地址打开语音通话。";
+    if (!ramble && !navigator.mediaDevices?.getUserMedia)
+      return "当前浏览器不支持语音通话，请使用支持麦克风的现代浏览器。";
+    return "";
+  }
+  const unavailable = unavailableFor(draft.conversationMode === "ramble");
   const referenceOK =
     draft.reference &&
     !draft.reference.deleted &&
@@ -224,7 +248,9 @@ export function VoiceCall({
     !imageBusy &&
     draft.persona.trim() &&
     (draft.mode === "reference" ? referenceOK : instruct.trim()) &&
-    (!draft.imageAgent ||
+    (draft.conversationMode !== "ramble" || draft.topic.trim()) &&
+    (draft.conversationMode === "ramble" ||
+      !draft.imageAgent ||
       (draft.avatar && !draft.avatar.deleted && draft.avatar.media_type === "image/png"));
   function patch(value: Partial<Draft>) {
     setDraft((old) => ({ ...old, ...value }));
@@ -255,11 +281,12 @@ export function VoiceCall({
     });
   }
   async function start(target?: string) {
+    const ramble = (target ? job?.conversation_mode : draft.conversationMode) === "ramble";
     if (
       (runtime.current && !runtime.current.closed) ||
       disabled ||
       (!target && !valid) ||
-      unavailable ||
+      unavailableFor(ramble) ||
       releasing
     )
       return;
@@ -274,7 +301,9 @@ export function VoiceCall({
       setTurns([]);
       setJob(null);
     }
-    setPhase("microphone");
+    setRamblePaused(Boolean(target && job?.ramble_paused));
+    setRamblePending(false);
+    setPhase(ramble ? "connecting" : "microphone");
     let current: Runtime;
     const send = (message: unknown) => {
       if (!current.closed && current.socket?.readyState === 1)
@@ -311,6 +340,11 @@ export function VoiceCall({
       upload.push(packet, current.generating || player.playing ? 2 : 0);
     });
     current = {
+      ramble,
+      rambleReady: false,
+      rambleControl: 0,
+      ramblePending: false,
+      ramblePaused: Boolean(target && job?.ramble_paused),
       capture,
       upload,
       player,
@@ -333,8 +367,10 @@ export function VoiceCall({
       if (current.closed) return;
       await player.unlock();
       if (current.closed) return;
-      await capture.start();
-      capture.mute(current.inputPaused);
+      if (!ramble) {
+        await capture.start();
+        capture.mute(current.inputPaused);
+      }
       if (current.closed || !mounted.current) return;
       setPhase("connecting");
       const connect = () => {
@@ -363,12 +399,14 @@ export function VoiceCall({
                   audio_stream: upload.stream,
                   id: identifier,
                   csrf,
+                  conversation_mode: ramble ? "ramble" : "dialogue",
+                  topic: ramble ? draft.topic.trim() : "",
                   persona: draft.persona,
                   voice_mode: draft.mode,
                   instruct,
                   reference_id: draft.mode === "reference" ? draft.reference?.id : null,
                   reference_text: draft.mode === "reference" ? draft.referenceText : "",
-                  image_agent: draft.imageAgent,
+                  image_agent: !ramble && draft.imageAgent,
                   avatar_id: draft.imageAgent ? draft.avatar?.id : null,
                 },
           );
@@ -379,6 +417,12 @@ export function VoiceCall({
           upload.disconnect();
           player.stop();
           current.generating = false;
+          current.rambleReady = false;
+          if (current.ramble) {
+            current.ready = false;
+            current.ramblePending = false;
+            if (mounted.current) setRamblePending(false);
+          }
           if (current.connectTimer) clearTimeout(current.connectTimer);
           if (mounted.current) setPhase("reconnecting");
           current.retryTimer = setTimeout(connect, 1000);
@@ -419,6 +463,20 @@ export function VoiceCall({
               }
               if (Array.isArray(value.job.chat_turns)) setTurns(value.job.chat_turns);
               latestOnJob.current(receivedJob);
+            } else if (value.type === "ramble_state" && current.ramble) {
+              if (value.control_id !== undefined && value.control_id !== current.rambleControl)
+                return;
+              if (value.control_id === current.rambleControl) {
+                current.ramblePending = false;
+                setRamblePending(false);
+              }
+              current.ramblePaused = value.paused === true;
+              setRamblePaused(current.ramblePaused);
+              if (current.ramblePaused) {
+                player.stop();
+                current.turn = null;
+                current.generating = false;
+              }
             } else if (value.type === "diagnostic_error") {
               const message = typeof value.message === "string" ? value.message : "诊断采集失败";
               setError(message);
@@ -444,6 +502,10 @@ export function VoiceCall({
                 );
               } else if (value.phase === "ready") {
                 current.ready = true;
+                if (current.ramble && !current.rambleReady) {
+                  current.rambleReady = true;
+                  send({ type: "ramble_ready", control_id: current.rambleControl });
+                }
                 if (!current.player.playing) setPhase("ready");
               } else setPhase(value.phase);
             } else if (value.type === "input_gap") {
@@ -454,15 +516,17 @@ export function VoiceCall({
               player.begin(value.turn_id);
               if (current.generating) setPhase("thinking");
             } else if (value.type === "speech_start") {
+              if (current.ramble && current.ramblePaused) return;
+              if (value.automatic) editTurn(value.turn_id, { automatic: true });
               setInputNotice("");
               const previousTurn = current.turn;
               if (previousTurn && (current.generating || player.playing))
                 editTurn(previousTurn, { status: "interrupted" });
               current.turn = value.turn_id;
-              current.generating = false;
+              current.generating = value.automatic === true;
               player.begin(value.turn_id);
               setError("");
-              setPhase("listening");
+              setPhase(value.automatic ? "thinking" : "listening");
             } else if (value.type === "transcript") {
               editTurn(value.turn_id, { user: value.text });
               if (value.turn_id === current.turn) {
@@ -531,10 +595,40 @@ export function VoiceCall({
   return (
     <section className="panel voice-call" aria-label="语音通话">
       <h2>语音通话</h2>
-      <p className="hint">开始后直接说话，说完会自动回答；它回答时你也可以开口打断。</p>
+      <label htmlFor="conversation-mode">通话模式</label>
+      <select
+        id="conversation-mode"
+        value={active ? (rambling ? "ramble" : "dialogue") : draft.conversationMode}
+        disabled={active}
+        onChange={(event) =>
+          patch({ conversationMode: event.target.value === "ramble" ? "ramble" : "dialogue" })
+        }
+      >
+        <option value="dialogue">语音对话</option>
+        <option value="ramble">碎碎念模式</option>
+      </select>
+      <p className="hint">
+        {rambling
+          ? "给个主题，听它一直聊。无需麦克风，也不用你接话。"
+          : "开始后直接说话，说完会自动回答；它回答时你也可以开口打断。"}
+      </p>
+      {draft.conversationMode === "ramble" && !active && (
+        <>
+          <label htmlFor="ramble-topic">碎碎念主题</label>
+          <textarea
+            id="ramble-topic"
+            value={draft.topic}
+            maxLength={500}
+            placeholder="比如：下雨天不想上班"
+            onChange={(event) => patch({ topic: event.target.value })}
+          />
+          <p className="hint">每次连接最多30分钟，每条会话最多60段。可随时暂停，继续时接着聊。</p>
+        </>
+      )}
       <p className="hint">
         每轮回答会根据聊天内容调整语气，同一轮保持稳定；动作和心理描写不会朗读。
       </p>
+      {active && rambling && job?.topic && <p>正在聊：{job.topic}</p>}
       {loadingRecovery && <output>正在读取原对话…</output>}
       {!active && resumeId && job && (
         <section aria-label="恢复原对话">
@@ -547,10 +641,12 @@ export function VoiceCall({
           <button
             type="button"
             className="primary"
-            disabled={disabled || releasing || Boolean(unavailable)}
+            disabled={
+              disabled || releasing || Boolean(unavailableFor(job.conversation_mode === "ramble"))
+            }
             onClick={() => void start(resumeId)}
           >
-            继续通话
+            {job.conversation_mode === "ramble" ? "恢复碎碎念" : "继续通话"}
           </button>
           {job.status === "running" && (
             <button type="button" disabled={releasing} onClick={() => void releaseSaved()}>
@@ -559,17 +655,19 @@ export function VoiceCall({
           )}
         </section>
       )}
-      <label htmlFor="voice-image-agent" className="check-label">
-        <input
-          id="voice-image-agent"
-          type="checkbox"
-          checked={draft.imageAgent}
-          disabled={active || imageBusy}
-          onChange={(event) => patch({ imageAgent: event.target.checked })}
-        />
-        图片Agent模式
-      </label>
-      {draft.imageAgent && !active && (
+      {!rambling && (
+        <label htmlFor="voice-image-agent" className="check-label">
+          <input
+            id="voice-image-agent"
+            type="checkbox"
+            checked={draft.imageAgent}
+            disabled={active || imageBusy}
+            onChange={(event) => patch({ imageAgent: event.target.checked })}
+          />
+          图片Agent模式
+        </label>
+      )}
+      {!rambling && draft.imageAgent && !active && (
         <CharacterImage
           csrf={csrf}
           image={draft.avatar}
@@ -644,9 +742,11 @@ export function VoiceCall({
           }
         />
         <p className="hint">
-          通话识别使用本地 Qwen3-ASR
-          0.6B（中文、CPU），声音使用本地模型；人设、问题文字和字符预算内的对话发送至已配置的
-          DeepSeek。 默认保留 10000 字符，超过后按整轮收缩；图片本身不发送。
+          {rambling
+            ? "碎碎念不录音，声音使用本地模型；"
+            : "通话识别使用本地 Qwen3-ASR 0.6B（中文、CPU），声音使用本地模型；"}
+          人设、主题或问题文字及字符预算内的对话发送至已配置的
+          LLM。默认保留10000字符，超过后按整轮收缩。
         </p>
         <PromptOptimizer
           id="voice-instruct"
@@ -664,7 +764,17 @@ export function VoiceCall({
         />
       </details>
       <output className="voice-call-state">
-        {muted ? "麦克风已静音" : (phaseNames[phase] ?? phase)}
+        {rambling && active
+          ? ramblePaused
+            ? "碎碎念已暂停"
+            : phase === "ready"
+              ? "准备接着聊…"
+              : phase === "replying"
+                ? "正在碎碎念"
+                : (phaseNames[phase] ?? phase)
+          : muted
+            ? "麦克风已静音"
+            : (phaseNames[phase] ?? phase)}
       </output>
       <div className="batch-actions">
         {!active ? (
@@ -674,24 +784,52 @@ export function VoiceCall({
             disabled={disabled || !valid || Boolean(unavailable)}
             onClick={() => void start()}
           >
-            开始语音通话
+            {draft.conversationMode === "ramble" ? "开始碎碎念" : "开始语音通话"}
           </button>
         ) : (
           <>
-            <button
-              type="button"
-              onClick={() => {
-                const next = !muted;
-                if (runtime.current) {
-                  runtime.current.userMuted = next;
-                  runtime.current.capture.mute(next || runtime.current.inputPaused);
-                  if (next) runtime.current.upload.boundary();
-                }
-                setMuted(next);
-              }}
-            >
-              {muted ? "取消静音" : "静音麦克风"}
-            </button>
+            {rambling ? (
+              <button
+                type="button"
+                disabled={!runtime.current?.ready || ramblePending}
+                onClick={() => {
+                  const current = runtime.current;
+                  if (current?.socket?.readyState !== 1 || current.ramblePending) return;
+                  current.ramblePending = true;
+                  setRamblePending(true);
+                  if (!ramblePaused) {
+                    current.ramblePaused = true;
+                    current.turn = null;
+                    current.generating = false;
+                    current.player.stop();
+                    setRamblePaused(true);
+                  }
+                  current.socket.send(
+                    JSON.stringify({
+                      type: ramblePaused ? "ramble_continue" : "ramble_pause",
+                      control_id: ++current.rambleControl,
+                    }),
+                  );
+                }}
+              >
+                {ramblePaused ? "继续碎碎念" : "暂停碎碎念"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !muted;
+                  if (runtime.current) {
+                    runtime.current.userMuted = next;
+                    runtime.current.capture.mute(next || runtime.current.inputPaused);
+                    if (next) runtime.current.upload.boundary();
+                  }
+                  setMuted(next);
+                }}
+              >
+                {muted ? "取消静音" : "静音麦克风"}
+              </button>
+            )}
             <button type="button" className="danger" onClick={hangup}>
               挂断
             </button>
@@ -728,7 +866,7 @@ export function VoiceCall({
           秒未确认上传，网络恢复后按顺序补传。
         </output>
       )}
-      {active && uploadState && (
+      {active && !rambling && uploadState && (
         <details>
           <summary>通话状态</summary>
           <p>
@@ -771,10 +909,14 @@ export function VoiceCall({
         <section ref={transcript} className="chat-transcript" aria-label="本次通话字幕">
           {turns.map((turn) => (
             <div className="chat-turn" key={turn.id}>
-              <p>
-                <strong>我：</strong>
-                <span>{turn.user || "正在听…"}</span>
-              </p>
+              {turn.automatic ? (
+                <p className="hint">自动续讲</p>
+              ) : (
+                <p>
+                  <strong>我：</strong>
+                  <span>{turn.user || "正在听…"}</span>
+                </p>
+              )}
               {turn.reply && (
                 <p>
                   <strong>对方：</strong>
@@ -787,7 +929,7 @@ export function VoiceCall({
           ))}
         </section>
       )}
-      {active && (
+      {active && !rambling && (
         <details>
           <summary>文字补充或纠错</summary>
           <label htmlFor="voice-text">补充问题</label>
@@ -828,6 +970,7 @@ export function VoiceCallHistory({
 }) {
   return (
     <section aria-label="语音通话记录">
+      {job.conversation_mode === "ramble" && <p>碎碎念主题：{job.topic}</p>}
       {job.audio_protocol === 2 &&
         (job.input_samples ?? 0) > 0 &&
         !job.hidden &&
@@ -867,10 +1010,14 @@ export function VoiceCallHistory({
       </details>
       {job.chat_turns?.map((turn, index) => (
         <div className="chat-turn" key={turn.id}>
-          <p>
-            <strong>我：</strong>
-            {turn.user}
-          </p>
+          {turn.automatic ? (
+            <p className="hint">自动续讲 · 第{index + 1}段</p>
+          ) : (
+            <p>
+              <strong>我：</strong>
+              {turn.user}
+            </p>
+          )}
           <p>
             <strong>对方：</strong>
             {turn.reply}

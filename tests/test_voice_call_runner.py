@@ -312,3 +312,34 @@ def test_image_tool_round_trip_preserves_first_delivery_without_speaking_headers
     spoken = "".join(e["text"] for e in events if e["event"] == "text")
     assert "<" not in spoken and "温柔" not in spoken and "轻快" not in spoken
     assert "正在为你准备照片。" in spoken
+
+
+def test_ramble_prepares_only_speech_and_forwards_mode(tmp_path, monkeypatch):
+    monkeypatch.setattr("minimax.voice_call_runner.main_checkout", lambda _: tmp_path)
+    runner = VoiceCallRunner(tmp_path)
+    speech = Worker("speech")
+    kinds, options = [], []
+
+    def worker(kind, folder):
+        kinds.append(kind)
+        assert kind == "speech"
+        return speech
+
+    monkeypatch.setattr(runner, "_worker", worker)
+
+    def chat(*args, **kwargs):
+        options.append(kwargs)
+        return iter(["下雨天的被窝总有一种特别的吸引力。"])
+
+    monkeypatch.setattr(runner, "text_source", lambda: SimpleNamespace(chat=chat))
+    runner.prepare(
+        {"persona": "朋友", "instruct": "自然", "conversation_mode": "ramble"},
+        tmp_path,
+        lambda _: None,
+        lambda: None,
+    )
+    runner.answer(
+        [{"role": "user", "content": "下雨天"}], lambda _: None, lambda: None, lambda: None
+    )
+    assert kinds == ["speech"] and options[0]["ramble"] is True
+    assert not hasattr(runner, "asr")

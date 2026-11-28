@@ -40,6 +40,8 @@ class ChatHistory:
             current.setdefault("llm_image_context", image_context)
 
         def user(turn):
+            if turn.get("automatic"):
+                return turn["llm_prompt"]
             context = turn.get("llm_image_context")
             return (
                 "当前图片任务状态（业务数据）：\n" + context + "\n\n用户的话：\n" + turn["user"]
