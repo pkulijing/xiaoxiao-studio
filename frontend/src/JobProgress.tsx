@@ -19,13 +19,21 @@ function duration(seconds: number) {
 
 export function JobProgress({ job, now }: { job: Job; now?: number }) {
   const [clock, setClock] = useState(Date.now);
-  const active = ["submitting", "queued", "running", "unknown"].includes(job.status);
+  const active = ["waiting", "submitting", "queued", "running", "unknown"].includes(job.status);
   useEffect(() => {
     if (!active || now !== undefined) return;
     const timer = window.setInterval(() => setClock(Date.now()), 1000);
     return () => window.clearInterval(timer);
   }, [active, now]);
   if (!active) return null;
+  if (job.status === "waiting")
+    return (
+      <section className="job-progress" aria-label="任务等待状态">
+        <p>等待执行{job.queue_position != null && ` · 队列第 ${job.queue_position} 位`}</p>
+        {job.waiting_reason && <p className="hint">{job.waiting_reason}</p>}
+        <p className="hint">轮到后会自动开始，可以放心离开页面。</p>
+      </section>
+    );
   if (job.workflow === "voice_chat")
     return (
       <div className="job-progress">

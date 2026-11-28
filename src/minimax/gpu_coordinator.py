@@ -6,6 +6,18 @@ from contextlib import contextmanager, suppress
 from functools import wraps
 
 
+class GpuBusyError(ValueError):
+    """已确认资源仍被占用，可等待后重试。"""
+
+
+class GpuUnavailableError(ValueError):
+    """资源状态未知或释放失败，须先核对。"""
+
+
+class GpuReleaseError(RuntimeError):
+    """资源让出未得到确认。"""
+
+
 def gpu_operation(method):
     """覆盖校验到任务注册的整个区间；嵌套入口复用同一次预约。"""
 
@@ -13,7 +25,7 @@ def gpu_operation(method):
     def wrapped(self, *args, **kwargs):
         service = getattr(self, "service", self)
         # 已登记的提交是幂等读取，不等待另一个线程的网络提交或释放。
-        if method.__name__ == "submit" or (
+        if method.__name__ in {"submit", "_submit_now"} or (
             method.__name__ == "start" and type(self).__name__ == "AvatarChat"
         ):
             payload = args[0] if args else kwargs.get("payload", {})
@@ -44,7 +56,7 @@ class GpuCoordinator:
     @contextmanager
     def operation(self, action):
         if not self._transition.acquire(blocking=False):
-            raise ValueError("GPU正在协调提交或释放，请稍后重试")
+            raise GpuBusyError("GPU正在协调提交或释放，请稍后重试")
         nested = getattr(self._local, "depth", 0)
         self._local.depth = nested + 1
         if not nested:
@@ -118,12 +130,12 @@ class GpuCoordinator:
         observed = self._observe(submitting=runtimes)
         with self._lock:
             if self._errors:
-                raise ValueError("上次GPU资源释放失败，请先在GPU状态中重试释放")
+                raise GpuUnavailableError("上次GPU资源释放失败，请先在GPU状态中重试释放")
         for name, item in observed.items():
             if item["state"] in {"unknown", "release_failed"}:
-                raise ValueError(item.get("error") or f"{name} GPU状态未知，请稍后重试")
+                raise GpuUnavailableError(item.get("error") or f"{name} GPU状态未知，请稍后重试")
             if item["state"] == "running" and (name not in runtimes or item.get("exclusive")):
-                raise ValueError(
+                raise GpuBusyError(
                     f"{item.get('owner') or name}正在使用GPU（已有生成任务或对话），请先完成或结束"
                 )
         for name, item in observed.items():
@@ -146,7 +158,7 @@ class GpuCoordinator:
             with self._lock:
                 self._errors[name] = str(error)[:500]
                 self._last_release = {"runtime": name, "state": "failed", "error": str(error)[:500]}
-            raise RuntimeError(f"GPU资源释放失败：{error}") from error
+            raise GpuReleaseError(f"GPU资源释放失败：{error}") from error
         else:
             with self._lock:
                 self._errors.pop(name, None)

@@ -94,10 +94,12 @@ def test_real_controller_entry_streams_registers_audio_and_gates_gpu(call):
     assert job["workflow"] == "voice_chat" and len(job["outputs"]) == 1
     assert job["outputs"][0]["media_type"] == "audio/wav"
     assert runner.histories == [[{"role": "user", "content": "你好"}]]
-    with pytest.raises(ValueError):
-        service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    waiting = service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    assert waiting["status"] == "waiting"
     service.refresh()
+    assert service.get_job(waiting["id"])["status"] == "waiting"
     assert service.get_job(connection.job_id)["status"] == "running"
+    assert not runner.closed
 
 
 def test_eight_turns_retain_early_input_and_persist_usage(call, monkeypatch):

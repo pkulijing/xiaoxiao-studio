@@ -49,6 +49,8 @@ import { isFlashModel, VideoOptions, videoModelNames } from "./VideoOptions";
 import { VoiceCall, VoiceCallHistory } from "./VoiceCall";
 
 const statusNames: Record<Job["status"], string> = {
+  waiting: "等待执行",
+  cancelled: "已取消",
   submitting: "正在提交",
   queued: "排队中",
   running: "正在生成",
@@ -95,7 +97,7 @@ const submitNames: Record<Workflow, string> = {
   voice_convert: "开始声音转换",
   music: "生成音乐",
 };
-const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
+const activeStatuses = new Set(["waiting", "submitting", "queued", "running", "unknown"]);
 const editModelNames: Record<EditModel, string> = {
   qwen: "千问",
   moss: "MOSS",
@@ -555,7 +557,11 @@ function Studio() {
     }
     setLinkedJob(null);
     history.showLatest();
-    setNotice("任务已提交，锁屏或关闭页面后可回来查看。");
+    setNotice(
+      job.status === "waiting"
+        ? `任务已加入队列，等待执行${job.queue_position != null ? `（第 ${job.queue_position} 位）` : ""}。锁屏或关闭页面后可回来查看。`
+        : "任务已提交，锁屏或关闭页面后可回来查看。",
+    );
   }
   async function upload(file: File | undefined, kind: "target" | "reference") {
     if (!file || uploadController.current || busyRef.current || pendingRef.current) return;
@@ -737,7 +743,19 @@ function Studio() {
           </button>
         </div>
       )}
-      {notice && <output className="notice">{notice}</output>}
+      {notice && (
+        <output className="notice submission-feedback" aria-live="polite">
+          {notice}
+          <button
+            type="button"
+            className="quiet"
+            aria-label="关闭通知"
+            onClick={() => setNotice("")}
+          >
+            ×
+          </button>
+        </output>
+      )}
       {deletionResults.length > 0 && (
         <section className="notice" aria-label="逐项清理结果">
           <strong>清理结果</strong>
@@ -1850,6 +1868,25 @@ function Studio() {
                             : statusNames[job.status]}
                       </span>
                     </div>
+                    {job.status === "waiting" && (
+                      <button
+                        type="button"
+                        disabled={busy}
+                        onClick={() =>
+                          void action(async () => {
+                            const updated = await request<Job>(
+                              `/jobs/${encodeURIComponent(job.id)}/cancel`,
+                              csrf,
+                              { method: "POST", body: "{}" },
+                            );
+                            history.updateJob(updated);
+                            setNotice("已取消等待任务。");
+                          })
+                        }
+                      >
+                        取消等待
+                      </button>
+                    )}
                     {job.workflow === "live_avatar" && (
                       <LiveAvatarPlayer
                         job={job}
@@ -1890,38 +1927,43 @@ function Studio() {
                         }}
                       />
                     )}
-                    {job.workflow === "video_head_swap" && Boolean(job.segments?.length) && (
-                      <VideoHeadSwapControls
-                        job={job}
-                        disabled={busy}
-                        onAction={(kind) =>
-                          action(async () => {
-                            const updated = await request<Job>(
-                              `/video-head-swaps/${encodeURIComponent(job.id)}/action`,
-                              csrf,
-                              { method: "POST", body: JSON.stringify({ action: kind }) },
-                            );
-                            history.updateJob(updated);
-                          })
-                        }
-                      />
-                    )}
-                    {job.workflow === "long_video" && (
-                      <LongVideoControls
-                        job={job}
-                        disabled={busy}
-                        onAction={(kind, index) =>
-                          action(async () => {
-                            const updated = await request<Job>(
-                              `/long-videos/${job.id}/action`,
-                              csrf,
-                              { method: "POST", body: JSON.stringify({ action: kind, index }) },
-                            );
-                            history.updateJob(updated);
-                          })
-                        }
-                      />
-                    )}
+                    {job.workflow === "video_head_swap" &&
+                      job.status !== "waiting" &&
+                      job.status !== "cancelled" &&
+                      Boolean(job.segments?.length) && (
+                        <VideoHeadSwapControls
+                          job={job}
+                          disabled={busy}
+                          onAction={(kind) =>
+                            action(async () => {
+                              const updated = await request<Job>(
+                                `/video-head-swaps/${encodeURIComponent(job.id)}/action`,
+                                csrf,
+                                { method: "POST", body: JSON.stringify({ action: kind }) },
+                              );
+                              history.updateJob(updated);
+                            })
+                          }
+                        />
+                      )}
+                    {job.workflow === "long_video" &&
+                      job.status !== "waiting" &&
+                      job.status !== "cancelled" && (
+                        <LongVideoControls
+                          job={job}
+                          disabled={busy}
+                          onAction={(kind, index) =>
+                            action(async () => {
+                              const updated = await request<Job>(
+                                `/long-videos/${job.id}/action`,
+                                csrf,
+                                { method: "POST", body: JSON.stringify({ action: kind, index }) },
+                              );
+                              history.updateJob(updated);
+                            })
+                          }
+                        />
+                      )}
                     {(job.workflow === "tts" || job.workflow === "voice_convert") && (
                       <div className="audio-comparison">
                         {job.inputs

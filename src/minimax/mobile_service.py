@@ -193,6 +193,9 @@ class MobileService:
         self.result_names = ResultNames(self)
         self.prompt_optimizer = PromptOptimizer(self)
         self.model_services = ModelServices(config)
+        from minimax.task_queue import TaskQueue
+
+        self.task_queue = TaskQueue(self)
         self.quark = QuarkLibrary(
             config.data_dir / "quark", QuarkCLI(config.quark_cli, config.quark_node)
         )
@@ -491,7 +494,7 @@ class MobileService:
         if job["status"] not in self.ACTIVE or hidden:
             self.progress.discard(job["id"])
             if job["workflow"] == "long_video" or SegmentedHeadSwap.is_job(job):
-                for segment in job["segments"]:
+                for segment in job.get("segments", []):
                     if segment.get("backend_id"):
                         self.progress.discard(segment["backend_id"])
         self.db.execute(
@@ -515,6 +518,12 @@ class MobileService:
             if row is None:
                 raise KeyError("找不到任务")
             job = json.loads(row["body"])
+            queue = getattr(self, "task_queue", None)
+            if job["status"] in {"waiting", "cancelled"} and queue is not None:
+                if queue.handing_off(job_id):
+                    raise KeyError("等待任务正在交接")
+                if job["status"] == "waiting":
+                    job["queue_position"] = queue.position(job_id)
             job["origin"] = row["origin"]
             if job.get("workflow") == "i2i":
                 job.setdefault("edit_model", "qwen")
@@ -537,15 +546,18 @@ class MobileService:
                 for row in self.db.execute("SELECT id FROM jobs WHERE hidden=0 ORDER BY rowid DESC")
             ]
 
-    def active_jobs(self, *, visible_only=False, origin="all"):
+    def active_jobs(self, *, visible_only=False, origin="all", include_waiting=False):
         self.origins.validate(origin, allow_all=True)
         with self.lock:
+            statuses = sorted(self.ACTIVE | ({"waiting"} if include_waiting else set()))
             rows = self.db.execute(
-                "SELECT id FROM jobs WHERE status IN (?,?,?,?)"
+                "SELECT id FROM jobs WHERE status IN ("
+                + ",".join("?" * len(statuses))
+                + ")"
                 + (" AND hidden=0" if visible_only else "")
                 + (" AND origin=?" if origin != "all" else "")
                 + " ORDER BY rowid DESC",
-                (*sorted(self.ACTIVE), *((origin,) if origin != "all" else ())),
+                (*statuses, *((origin,) if origin != "all" else ())),
             ).fetchall()
             return [self.get_job(row["id"]) for row in rows]
 
@@ -707,7 +719,7 @@ class MobileService:
         """校验后由协调器让出缓存，等待时不持有数据库锁。"""
         if not hasattr(self, "voice_calls"):
             return
-        if not continuing:
+        if not continuing and not self.task_queue.handing_off(payload.get("id")):
             with self.lock:
                 if (
                     isinstance(payload.get("id"), str)
@@ -717,118 +729,118 @@ class MobileService:
                 ):
                     return
 
-        def validate():
-            if not isinstance(payload.get("id"), str) or str(UUID(payload["id"])) != payload["id"]:
-                raise ValueError("任务ID格式无效")
-            workflow = payload.get("workflow")
-            if not isinstance(workflow, str) or workflow not in self.WORKFLOWS:
-                raise ValueError("不支持的任务类型")
-            image_workflows = {
-                "moss",
-                "h3_image",
-                "z_image",
-                "sensenova",
-                "qwen",
-                "i2i",
-                "i2v",
-                "video_head_swap",
-            }
-            if workflow in image_workflows:
-                aspect = payload.get("aspect", "square")
-                if not isinstance(aspect, str) or aspect not in self.workflows.ASPECTS:
-                    raise ValueError("请选择支持的画面比例")
-                if type(payload.get("fast", True)) is not bool:
-                    raise ValueError("快速模式必须为布尔值")
-            if workflow in image_workflows | {"tts", "voice_convert", "long_video"} or (
-                workflow == "lip_sync" and payload.get("lip_sync_model") == "h3"
-            ):
-                seed = payload.get("seed")
-                if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
-                    raise ValueError("seed 必须在 0 到 4294967295 之间")
-            prompt = payload.get("prompt", "")
-            if workflow == "music":
-                from minimax.music_workflow import MusicWorkflow
-
-                MusicWorkflow.options(payload)
-            if workflow != "long_video" and (
-                not isinstance(prompt, str)
-                or len(prompt) > 8000
-                or (
-                    workflow
-                    in {
-                        "moss",
-                        "h3_image",
-                        "z_image",
-                        "sensenova",
-                        "i2i",
-                        "i2v",
-                        "tts",
-                        "live_avatar",
-                    }
-                    and not prompt.strip()
-                )
-            ):
-                raise ValueError("提示词为空或长度无效")
-            mode = None
-            if workflow in {"voice_chat", "avatar_chat", "live_avatar"}:
-                if workflow == "live_avatar":
-                    mode = payload.get("voice_mode") or "description"
-                elif workflow == "avatar_chat":
-                    mode = payload.get("voice_mode") or (
-                        "reference" if payload.get("reference_id") else "description"
-                    )
-                else:
-                    mode = payload.get("voice_mode", "description")
-                instruct = payload.get("instruct", "")
-                if (
-                    workflow in {"avatar_chat", "live_avatar"}
-                    and mode == "reference"
-                    and instruct is None
-                ):
-                    instruct = ""
-                if (
-                    not isinstance(mode, str)
-                    or mode not in {"reference", "description"}
-                    or not isinstance(instruct, str)
-                    or len(instruct) > 1000
-                    or (mode == "description" and not instruct.strip())
-                ):
-                    raise ValueError("声音配置无效")
-            roles = []
-            if workflow in {
-                "qwen",
-                "i2i",
-                "i2v",
-                "video_head_swap",
-                "avatar_chat",
-                "live_avatar",
-                "long_video",
-                "lip_sync",
-                "voice_convert",
-            }:
-                roles.append("target_id")
-            if (
-                workflow in {"qwen", "video_head_swap", "lip_sync", "voice_convert"}
-                or mode == "reference"
-            ):
-                roles.append("reference_id")
-            if workflow == "i2i" and payload.get("reference_id") is not None:
-                roles.append("reference_id")
-            if payload.get("image_agent"):
-                roles.append("avatar_id")
-            if workflow == "long_video":
-                self.long_video.validate(payload)
-            with self.lock:
-                for role in roles:
-                    identifier = payload.get(role)
-                    if not isinstance(identifier, str):
-                        raise ValueError(
-                            "音频素材缺失" if workflow == "voice_convert" else "必要输入素材缺失"
-                        )
-                    self.file_path(identifier)
-
-        validate()
+        self.validate_gpu_task(payload)
         self.gpu.prepare(self.gpu_runtimes(payload))
+
+    def validate_gpu_task(self, payload):
+        if not isinstance(payload.get("id"), str) or str(UUID(payload["id"])) != payload["id"]:
+            raise ValueError("任务ID格式无效")
+        workflow = payload.get("workflow")
+        if not isinstance(workflow, str) or workflow not in self.WORKFLOWS:
+            raise ValueError("不支持的任务类型")
+        image_workflows = {
+            "moss",
+            "h3_image",
+            "z_image",
+            "sensenova",
+            "qwen",
+            "i2i",
+            "i2v",
+            "video_head_swap",
+        }
+        if workflow in image_workflows:
+            aspect = payload.get("aspect", "square")
+            if not isinstance(aspect, str) or aspect not in self.workflows.ASPECTS:
+                raise ValueError("请选择支持的画面比例")
+            if type(payload.get("fast", True)) is not bool:
+                raise ValueError("快速模式必须为布尔值")
+        if workflow in image_workflows | {"tts", "voice_convert", "long_video"} or (
+            workflow == "lip_sync" and payload.get("lip_sync_model") == "h3"
+        ):
+            seed = payload.get("seed")
+            if seed is not None and (type(seed) is not int or not 0 <= seed < 2**32):
+                raise ValueError("seed 必须在 0 到 4294967295 之间")
+        prompt = payload.get("prompt", "")
+        if workflow == "music":
+            from minimax.music_workflow import MusicWorkflow
+
+            MusicWorkflow.options(payload)
+        if workflow != "long_video" and (
+            not isinstance(prompt, str)
+            or len(prompt) > 8000
+            or (
+                workflow
+                in {
+                    "moss",
+                    "h3_image",
+                    "z_image",
+                    "sensenova",
+                    "i2i",
+                    "i2v",
+                    "tts",
+                    "live_avatar",
+                }
+                and not prompt.strip()
+            )
+        ):
+            raise ValueError("提示词为空或长度无效")
+        mode = None
+        if workflow in {"voice_chat", "avatar_chat", "live_avatar"}:
+            if workflow == "live_avatar":
+                mode = payload.get("voice_mode") or "description"
+            elif workflow == "avatar_chat":
+                mode = payload.get("voice_mode") or (
+                    "reference" if payload.get("reference_id") else "description"
+                )
+            else:
+                mode = payload.get("voice_mode", "description")
+            instruct = payload.get("instruct", "")
+            if (
+                workflow in {"avatar_chat", "live_avatar"}
+                and mode == "reference"
+                and instruct is None
+            ):
+                instruct = ""
+            if (
+                not isinstance(mode, str)
+                or mode not in {"reference", "description"}
+                or not isinstance(instruct, str)
+                or len(instruct) > 1000
+                or (mode == "description" and not instruct.strip())
+            ):
+                raise ValueError("声音配置无效")
+        roles = []
+        if workflow in {
+            "qwen",
+            "i2i",
+            "i2v",
+            "video_head_swap",
+            "avatar_chat",
+            "live_avatar",
+            "long_video",
+            "lip_sync",
+            "voice_convert",
+        }:
+            roles.append("target_id")
+        if (
+            workflow in {"qwen", "video_head_swap", "lip_sync", "voice_convert"}
+            or mode == "reference"
+        ):
+            roles.append("reference_id")
+        if workflow == "i2i" and payload.get("reference_id") is not None:
+            roles.append("reference_id")
+        if payload.get("image_agent"):
+            roles.append("avatar_id")
+        if workflow == "long_video":
+            self.long_video.validate(payload)
+        with self.lock:
+            for role in roles:
+                identifier = payload.get(role)
+                if not isinstance(identifier, str):
+                    raise ValueError(
+                        "音频素材缺失" if workflow == "voice_convert" else "必要输入素材缺失"
+                    )
+                self.file_path(identifier)
 
     def music_capabilities(self):
         from minimax.music_workflow import music_capabilities
@@ -861,8 +873,18 @@ class MobileService:
         if not capability["available"]:
             raise ValueError(capability["reason"])
 
-    @gpu_operation
     def submit(self, payload):
+        if isinstance(payload.get("id"), str):
+            try:
+                return self.get_job(payload["id"])
+            except KeyError:
+                pass
+        if payload.get("workflow") in {"voice_chat", "avatar_chat", "live_avatar"}:
+            return self._submit_now(payload)
+        return self.task_queue.submit(payload)
+
+    @gpu_operation
+    def _submit_now(self, payload):
         from minimax.video_models import video_options
 
         video_model, video_steps = video_options(
@@ -1276,6 +1298,9 @@ class MobileService:
                 if row["id"] not in self.sending:
                     self._delete_job_outputs(self.get_job(row["id"]))
 
+        if stopped is None or not stopped.is_set():
+            self.task_queue.dispatch()
+
     @staticmethod
     def _queue_job_ids(queue):
         # 不完整的队列响应不能充当「已不在队列」的证据。
@@ -1514,7 +1539,7 @@ class MobileService:
     def _other_refs(self, file_id, excluding=None):
         for ref in self.db.execute("SELECT job FROM refs WHERE file=?", (file_id,)):
             job = self.get_job(ref[0])
-            released = job["status"] == "deleted" or (
+            released = job["status"] in {"deleted", "cancelled"} or (
                 job.get("cleanup_requested") and job["status"] not in self.ACTIVE
             )
             if ref[0] != excluding and not released:
@@ -1606,6 +1631,8 @@ class MobileService:
                         }
                     )
                     continue
+                if job["status"] == "waiting":
+                    job = self.task_queue.cancel(job_id)
                 job["delete_outputs_pending"] = True
                 if job["status"] in self.ACTIVE or job_id in self.sending:
                     self._save(job, hidden=True)
@@ -1633,8 +1660,8 @@ class MobileService:
         return (
             self.db.execute(
                 "SELECT 1 FROM refs JOIN jobs ON jobs.id=refs.job "
-                "WHERE file=? AND jobs.status IN (?,?,?,?) LIMIT 1",
-                (file_id, *sorted(self.ACTIVE)),
+                "WHERE file=? AND jobs.status IN (?,?,?,?,?) LIMIT 1",
+                (file_id, *sorted(self.ACTIVE | {"waiting"})),
             ).fetchone()
             is not None
         )

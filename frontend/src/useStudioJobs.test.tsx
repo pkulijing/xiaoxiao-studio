@@ -420,3 +420,40 @@ it.each(["moss", "h3_image", "z_image", "sensenova"] as const)(
     expect(result.current.hasNew).toBe(true);
   },
 );
+
+it("等待任务离开活动列表仍补查，转运行后继续轮询直到取消", async () => {
+  const timer = vi.spyOn(window, "setInterval");
+  let status: Job["status"] = "waiting";
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url) => {
+    if (url === "/api/jobs/active") return Response.json({ jobs: [] });
+    if (url === "/api/jobs/tracked")
+      return Response.json({ ...job(status), revision: status === "waiting" ? 1 : 2 });
+    return Response.json({
+      jobs: [{ ...job("waiting"), revision: 1 }],
+      total: 1,
+      page: 1,
+      snapshot: 1,
+    });
+  });
+  const changed = vi.fn();
+  const { result } = renderHook(() => useStudioJobs(true, null, vi.fn(), changed, true));
+  await waitFor(() => expect(result.current.jobs[0]?.status).toBe("waiting"));
+  const poll = timer.mock.calls.find((call) => call[1] === 4000)?.[0] as () => Promise<void>;
+  status = "running";
+  await act(async () => {
+    await poll();
+  });
+  expect(result.current.latestJob("tracked")?.status).toBe("running");
+  expect(changed).not.toHaveBeenCalled();
+  status = "cancelled";
+  await act(async () => {
+    await poll();
+  });
+  expect(result.current.latestJob("tracked")?.status).toBe("cancelled");
+  expect(changed).toHaveBeenCalledTimes(1);
+  const before = api.mock.calls.filter(([url]) => url === "/api/jobs/tracked").length;
+  await act(async () => {
+    await poll();
+  });
+  expect(api.mock.calls.filter(([url]) => url === "/api/jobs/tracked")).toHaveLength(before);
+});

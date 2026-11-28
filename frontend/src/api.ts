@@ -69,6 +69,8 @@ export type Job = {
   };
   id: string;
   hidden?: boolean;
+  queue_position?: number;
+  waiting_reason?: string;
   delete_outputs_pending?: boolean;
   cleanup_requested?: boolean;
   workflow: Workflow;
@@ -152,6 +154,8 @@ export type Job = {
   fast?: boolean;
   self_correction?: boolean;
   status:
+    | "waiting"
+    | "cancelled"
     | "submitting"
     | "queued"
     | "running"

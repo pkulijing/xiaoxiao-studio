@@ -111,9 +111,10 @@ def test_paused_image_task_is_not_silently_preempted(resumed):
         thread=SimpleNamespace(is_alive=lambda: True), stop=lambda: None, close=lambda: None
     )
     call.detach(lease)
-    with pytest.raises(ValueError, match="图片|生成"):
-        service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    waiting = service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    assert waiting["status"] == "waiting"
     assert not runners[0].closed
+    assert call.thread.is_alive()
 
 
 def test_paused_deadline_uses_explicit_clock_and_keeps_history(resumed):
@@ -143,9 +144,11 @@ def test_release_failure_does_not_start_new_task(resumed, monkeypatch):
 
     monkeypatch.setattr(runners[0], "close", fail)
     try:
-        with pytest.raises(RuntimeError):
-            service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+        waiting = service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+        assert waiting["status"] == "waiting"
+        assert "fixture release failed" in waiting["waiting_reason"]
         assert gateway.sent == []
+        assert not runners[0].closed
     finally:
         monkeypatch.setattr(runners[0], "close", original)
 

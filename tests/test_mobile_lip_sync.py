@@ -56,10 +56,11 @@ def test_main_job_lifecycle_idempotency_deletion_and_recovery(lip, setup):
     service.refresh()
     assert service.get_job(job["id"])["status"] == "running"
     assert not fake.sent
-    with pytest.raises(ValueError, match="对口型"):
-        service.submit({**payload, "id": job_payload()["id"]})
-    with pytest.raises(ValueError, match="对口型"):
-        service.submit(job_payload())
+    for body in ({**payload, "id": job_payload()["id"]}, job_payload()):
+        waiting = service.submit(body)
+        assert waiting["status"] == "waiting"
+        assert len(calls) == 1 and not fake.sent
+        service.task_queue.cancel(waiting["id"])
     with pytest.raises(ValueError, match="对口型"):
         service.lip_sync.release()
     assert service.delete_assets([payload["target_id"]])["results"][0]["deleted"] is False
@@ -172,8 +173,9 @@ def test_main_http_submit_and_download(lip, setup, monkeypatch):
 def test_lip_sync_waits_for_existing_comfy_jobs(lip):
     service, payload, _, _, calls = lip
     service.submit(job_payload())
-    with pytest.raises(ValueError, match="已有生成任务"):
-        service.submit(payload)
+    waiting = service.submit(payload)
+    assert waiting["status"] == "waiting"
+    assert len(waiting["inputs"]) == 2
     assert calls == []
 
 

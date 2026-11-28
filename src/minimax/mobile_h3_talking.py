@@ -11,7 +11,7 @@ from uuid import UUID
 from PIL import Image, ImageOps
 
 from minimax.audio_media import AudioMedia
-from minimax.gpu_coordinator import gpu_operation
+from minimax.gpu_coordinator import GpuBusyError, gpu_operation
 from minimax.h3_talking_media import H3TalkingMedia
 from minimax.h3_talking_workflow import H3_TALKING_MAX_SECONDS, H3TalkingWorkflow
 
@@ -54,12 +54,12 @@ class MobileH3Talking:
             except KeyError:
                 pass
             if self.parent.busy:
-                raise ValueError("对口型正在生成，请完成后再提交")
+                raise GpuBusyError("对口型正在生成，请完成后再提交")
             if service.active_jobs():
-                raise ValueError("已有生成任务，请完成或核对状态后再运行对口型")
+                raise GpuBusyError("已有生成任务，请完成或核对状态后再运行对口型")
             self.parent.require_model("h3")
             if service._queue_job_ids(service.gateway.request("GET", "/queue")):
-                raise ValueError("ComfyUI 已有任务，请等待完成后运行 H3 对口型")
+                raise GpuBusyError("ComfyUI 已有任务，请等待完成后运行 H3 对口型")
             picture_id, audio_id = payload.get("target_id"), payload.get("reference_id")
             if not picture_id or not audio_id:
                 raise ValueError("请先选择人物图片和语音")

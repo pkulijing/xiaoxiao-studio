@@ -78,3 +78,17 @@ it("已用时间持续更新，卸载后清理计时器", () => {
     vi.useRealTimers();
   }
 });
+
+it("等待执行只显示队列与阻塞原因，不显示采样进度", () => {
+  const { rerender } = render(
+    <JobProgress
+      job={{ ...job, status: "waiting", queue_position: 2, waiting_reason: "正在等待当前任务完成" }}
+    />,
+  );
+  expect(screen.getByText("等待执行 · 队列第 2 位")).toBeInTheDocument();
+  expect(screen.getByText("正在等待当前任务完成")).toBeInTheDocument();
+  expect(screen.queryByRole("progressbar")).not.toBeInTheDocument();
+  expect(screen.queryByText(/65%|采样|最近更新/)).not.toBeInTheDocument();
+  rerender(<JobProgress job={{ ...job, status: "cancelled" }} />);
+  expect(screen.queryByText(/等待执行|正在生成/)).not.toBeInTheDocument();
+});

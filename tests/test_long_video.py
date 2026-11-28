@@ -104,8 +104,9 @@ def test_long_video_unknown_submission_is_not_resent(long_video, monkeypatch):
 def test_long_video_blocks_other_generations(long_video):
     _, _, service, payload = long_video
     service.submit(payload)
-    with pytest.raises(ValueError):
-        service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    waiting = service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    assert waiting["status"] == "waiting"
+    assert waiting["queue_position"] == 1
 
 
 def test_long_video_resume_does_not_resubmit_unknown_task(long_video):

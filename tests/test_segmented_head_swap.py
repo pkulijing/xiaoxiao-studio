@@ -169,8 +169,10 @@ def test_long_swap_reserves_gpu_between_segments(segmented, monkeypatch):
     env = segmented
     job = env.service.submit(env.payload)
     env.fake.queue = {"queue_running": [], "queue_pending": []}
-    with pytest.raises(ValueError, match="GPU|任务|换头"):
-        env.service.submit(job_payload())
+    waiting = env.service.submit(job_payload())
+    assert waiting["status"] == "waiting"
+    assert waiting["queue_position"] == 1
+    assert len(env.fake.sent) == 1
     assert env.service.get_job(job["id"])["status"] == "queued"
 
 

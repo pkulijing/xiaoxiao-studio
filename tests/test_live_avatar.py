@@ -78,8 +78,9 @@ def test_main_entry_persists_chunks_and_final_once(live, setup):
     assert service.get_job(job["id"])["status"] == "running"
     with pytest.raises(ValueError):
         service.submit({**payload, "id": str(uuid4())})
-    with pytest.raises(ValueError):
-        service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    waiting = service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    assert waiting["status"] == "waiting"
+    service.task_queue.cancel(waiting["id"])
     assert not service.delete_assets([payload["target_id"]])["results"][0]["deleted"]
     proceed.set()
     service.live_avatar.wait()

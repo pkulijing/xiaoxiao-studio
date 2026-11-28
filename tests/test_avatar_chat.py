@@ -163,20 +163,23 @@ def test_interrupt_discards_pending_output_and_does_not_close_models(chat):
 
 
 def test_session_owns_gpu_until_ended(chat):
-    service, payload, *_ = chat
+    service, payload, runner, *_ = chat
     start(chat)
-    for body in (
-        {"id": str(uuid4()), "workflow": "moss", "prompt": "fox"},
-        {
-            "id": str(uuid4()),
-            "workflow": "live_avatar",
-            "target_id": payload["target_id"],
-            "prompt": "hi",
-            "instruct": "voice",
-        },
-    ):
-        with pytest.raises(ValueError):
-            service.submit(body)
+    waiting = service.submit({"id": str(uuid4()), "workflow": "moss", "prompt": "fox"})
+    assert waiting["status"] == "waiting"
+    assert runner.closed == 0
+    with pytest.raises(ValueError):
+        service.submit(
+            {
+                "id": str(uuid4()),
+                "workflow": "live_avatar",
+                "target_id": payload["target_id"],
+                "prompt": "hi",
+                "instruct": "voice",
+            }
+        )
+    assert service.get_job(waiting["id"])["status"] == "waiting"
+    assert runner.closed == 0
 
 
 def test_restart_never_replays_chat(chat, setup):

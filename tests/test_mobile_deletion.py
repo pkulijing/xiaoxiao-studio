@@ -160,7 +160,7 @@ def test_snapshot_read_before_submit_finishes_cannot_release_picture(setup):
             assert release.wait(timeout=5)
             original(method, path, body)
             raise httpx.ReadTimeout("队列已接受，响应超时")
-        if path == "/queue" and not release.is_set():
+        if path == "/queue" and entered.is_set() and not release.is_set():
             snapshot = {"queue_running": [], "queue_pending": []}
             release.set()
             assert future is not None

@@ -9,6 +9,7 @@ from uuid import UUID, uuid4
 
 import httpx
 
+from minimax.gpu_coordinator import GpuBusyError
 from minimax.media_probe import MediaProbe
 from minimax.segmented_head_swap_media import SegmentedHeadSwapMedia
 
@@ -56,7 +57,7 @@ class SegmentedHeadSwap:
             if service.active_jobs() or service._queue_job_ids(
                 service.gateway.request("GET", "/queue")
             ):
-                raise ValueError("已有生成任务，请等待完成或核对状态")
+                raise GpuBusyError("已有生成任务，请等待完成或核对状态")
             reference = service._file(payload.get("reference_id"))
             if reference["media_type"] != "image/png":
                 raise ValueError("参考人像请选择图片")

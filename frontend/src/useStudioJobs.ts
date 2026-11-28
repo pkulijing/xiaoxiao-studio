@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ApiError, type HistoryWorkflow, type Job, type OriginFilter, request } from "./api";
 
-const activeStatuses = new Set(["submitting", "queued", "running", "unknown"]);
+const activeStatuses = new Set(["waiting", "submitting", "queued", "running", "unknown"]);
 type HistoryPage = { jobs: Job[]; total: number; page: number; snapshot: number };
 
 export function useStudioJobs(

@@ -497,6 +497,26 @@ footer button {
 .notice {
   color: var(--accent);
 }
+.submission-feedback {
+  position: fixed;
+  z-index: 50;
+  bottom: max(16px, env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, calc(100% - 32px));
+  box-sizing: border-box;
+  margin: 0;
+  background: var(--surface);
+  box-shadow: 0 6px 30px #0004;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  justify-content: space-between;
+}
+.submission-feedback button {
+  flex-shrink: 0;
+  padding: 4px 10px;
+}
 .login {
   max-width: 520px;
   margin: 60px auto;

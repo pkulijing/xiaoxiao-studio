@@ -401,7 +401,10 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     def active_jobs(origin: Literal["user", "development", "all"] = "user"):
         return {
             "jobs": [
-                public_job(job) for job in service.active_jobs(visible_only=True, origin=origin)
+                public_job(job)
+                for job in service.active_jobs(
+                    visible_only=True, origin=origin, include_waiting=True
+                )
             ]
         }
 
@@ -411,6 +414,10 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
         if job["hidden"]:
             raise KeyError("任务已删除")
         return public_job(job)
+
+    @app.post("/api/jobs/{job_id}/cancel")
+    def cancel_waiting(job_id: str):
+        return public_job(service.task_queue.cancel(job_id))
 
     @app.post("/api/jobs/delete")
     def delete_jobs(body: DeleteRequest):

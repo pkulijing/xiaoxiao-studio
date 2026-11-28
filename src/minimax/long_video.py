@@ -9,7 +9,7 @@ from uuid import UUID, uuid4
 import httpx
 from PIL import Image
 
-from minimax.gpu_coordinator import gpu_operation
+from minimax.gpu_coordinator import GpuBusyError, gpu_operation
 from minimax.media_probe import MediaProbe
 from minimax.mobile_workflows import MobileWorkflows
 from minimax.video_models import video_options
@@ -67,9 +67,9 @@ class LongVideo:
                 pass
             segments, mode, seed = self.validate(payload)
             if service.active_jobs():
-                raise ValueError("已有生成任务，请等待完成或核对状态")
+                raise GpuBusyError("已有生成任务，请等待完成或核对状态")
             if service._queue_job_ids(service.gateway.request("GET", "/queue")):
-                raise ValueError("ComfyUI 已有任务，请等待完成")
+                raise GpuBusyError("ComfyUI 已有任务，请等待完成")
             picture = service._file(payload.get("target_id"))
             if picture["media_type"] != "image/png":
                 raise ValueError("请选择首帧图片")

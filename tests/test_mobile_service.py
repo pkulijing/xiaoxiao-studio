@@ -119,7 +119,10 @@ def test_unavailable_flash_rejects_before_gpu_preparation(setup, monkeypatch):
     monkeypatch.setattr(fake, "request", lambda *args, **kwargs: {})
     monkeypatch.setattr(service, "prepare_gpu_task", lambda *args: pytest.fail("不应触碰GPU"))
     with pytest.raises(ValueError, match="节点尚未加载"):
-        service.submit(job_payload(workflow="i2v", video_model="flash_int8"))
+        target = service.upload(image_bytes(), "source.png")
+        service.submit(
+            job_payload(workflow="i2v", video_model="flash_int8", target_id=target["id"])
+        )
 
 
 def test_history_snapshot_pagination_and_active_queries(setup, monkeypatch):
@@ -325,13 +328,20 @@ def test_roundtrip_and_restart(setup):
     assert restored.delete_job_files(job["id"])["deleted"]
 
 
-def test_unknown_submission_never_resubmits_or_allows_delete(setup):
+def test_unknown_submission_never_resubmits_or_allows_delete(setup, monkeypatch):
     _, fake, service = setup
-    fake.fail = True
+    original = fake.request
+
+    def fail_prompt(method, path, payload=None):
+        if path == "/prompt":
+            raise httpx.ConnectError("offline during submission")
+        return original(method, path, payload)
+
+    monkeypatch.setattr(fake, "request", fail_prompt)
     payload = job_payload()
     job = service.submit(payload)
     assert job["status"] == "unknown"
-    fake.fail = False
+    monkeypatch.setattr(fake, "request", original)
     service.submit(payload)
     assert fake.sent == []
     with pytest.raises(ValueError):
@@ -469,7 +479,14 @@ def test_delete_permission_failure_is_retryable_and_preserves_other_files(setup,
 
 def test_invalid_success_reply_is_unknown_and_cannot_delete(setup, monkeypatch):
     _, fake, service = setup
-    monkeypatch.setattr(fake, "request", lambda *args: {"prompt_id": str(uuid4())})
+    original = fake.request
+    monkeypatch.setattr(
+        fake,
+        "request",
+        lambda method, path, payload=None: (
+            {"prompt_id": str(uuid4())} if path == "/prompt" else original(method, path, payload)
+        ),
+    )
     job = service.submit(job_payload())
     assert job["status"] == "unknown"
     with pytest.raises(ValueError):

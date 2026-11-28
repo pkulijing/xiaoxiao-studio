@@ -82,8 +82,10 @@ def test_h3_main_lifecycle_idempotency_persistence_and_recovery(h3):
     assert len(service.submit(payload)["inputs"]) == 2
     assert len(fake.sent) == 1 and fake.sent[0]["prompt_id"] == job["id"]
     assert fake.sent[0]["prompt"]["32"]["inputs"]["audio"] == ["31", 0]
-    with pytest.raises(ValueError, match="对口型"):
-        service.submit(job_payload())
+    waiting = service.submit(job_payload())
+    assert waiting["status"] == "waiting"
+    assert len(fake.sent) == 1
+    service.task_queue.cancel(waiting["id"])
     with pytest.raises(ValueError):
         service.lip_sync.release()
     restored = MobileService(config, fake)
@@ -109,7 +111,7 @@ def test_h3_extended_audio_submits_and_collects_without_truncation(h3, audio, se
     assert service.file_path(result["outputs"][0]["id"]).read_bytes() == b"final-video"
 
 
-@pytest.mark.parametrize("case", ["too_long", "model", "unavailable", "seed", "busy", "external"])
+@pytest.mark.parametrize("case", ["too_long", "model", "unavailable", "seed"])
 def test_h3_rejects_before_registering_or_submitting(h3, audio, case):
     _, fake, service, payload, caps = h3
     if case == "too_long":
@@ -120,14 +122,27 @@ def test_h3_rejects_before_registering_or_submitting(h3, audio, case):
         caps[1]["available"] = False
     elif case == "seed":
         payload["seed"] = -1
-    elif case == "busy":
-        service.submit(job_payload())
-    else:
-        fake.queue["queue_running"] = [[0, "external-id"]]
     before = len(service.list_jobs())
     with pytest.raises(ValueError):
         service.submit(payload)
     assert len(service.list_jobs()) == before
+
+
+@pytest.mark.parametrize("external", [False, True])
+def test_h3_waits_for_existing_tasks_before_preparing(h3, external):
+    _, fake, service, payload, _ = h3
+    if external:
+        fake.queue["queue_running"] = [[0, "external-id"]]
+    else:
+        service.submit(job_payload())
+    before = len(fake.sent)
+    job = service.submit(payload)
+    assert job["status"] == "waiting"
+    assert len(job["inputs"]) == 2
+    assert job["graph"] == {}
+    assert not (service.roots["input"] / job["id"]).exists()
+    assert len(fake.sent) == before
+    service.task_queue.cancel(job["id"])
 
 
 def test_h3_uncertain_submission_is_not_resent_or_failed_on_restart(h3, monkeypatch):

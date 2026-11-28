@@ -9,7 +9,7 @@ from pathlib import Path
 from uuid import UUID
 
 from minimax.audio_media import AudioMedia
-from minimax.gpu_coordinator import gpu_operation
+from minimax.gpu_coordinator import GpuBusyError, gpu_operation
 from minimax.lip_sync import LipSyncRunner
 from minimax.lip_sync_geometry import LipSyncGeometry
 from minimax.lip_sync_models import lip_sync_models
@@ -89,9 +89,9 @@ class MobileLipSync:
                 pass
             self.require_model("soulx")
             if self.busy:
-                raise ValueError("对口型正在生成，请完成后再提交")
+                raise GpuBusyError("对口型正在生成，请完成后再提交")
             if service.active_jobs():
-                raise ValueError("已有生成任务，请完成或核对状态后再运行对口型")
+                raise GpuBusyError("已有生成任务，请完成或核对状态后再运行对口型")
             picture_id, audio_id = payload.get("target_id"), payload.get("reference_id")
             if not picture_id or not audio_id:
                 raise ValueError("请先选择人物图片和语音")

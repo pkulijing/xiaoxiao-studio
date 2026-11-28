@@ -49,6 +49,10 @@ class Origins:
         return row["origin"]
 
     def insert_job(self, job):
+        queue = getattr(self.service, "task_queue", None)
+        if queue is not None and queue.handing_off(job["id"]):
+            queue.register(job)
+            return
         self.service.db.execute(
             "INSERT INTO jobs(id,body,status,origin) VALUES(?,?,?,?)",
             (job["id"], json.dumps(job, ensure_ascii=False), job["status"], self.current()),

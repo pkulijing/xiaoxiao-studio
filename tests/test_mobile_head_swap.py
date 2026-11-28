@@ -139,11 +139,11 @@ def test_prepare_failure_is_tracked_and_cleans_partial_file(setup, media, monkey
         raise ValueError("归一化失败")
 
     monkeypatch.setattr(HeadSwapMedia, "prepare", broken)
-    with pytest.raises(ValueError, match="归一化"):
-        submit(service, video, image)
+    job = submit(service, video, image)
     assert not fake.sent
-    job = service.list_jobs()[0]
+    assert service.list_jobs()[0]["id"] == job["id"]
     assert job["status"] == "failed"
+    assert "归一化" in job["error"]
     assert job["id"] not in service.sending
     assert not (config.comfy_dir / "input" / job["prepared_video"]).exists()
 
@@ -274,8 +274,12 @@ def test_rejected_comfy_submission_immediately_reclaims_prepared(setup, media, m
     config, fake, service = setup
     video, image = inputs(service)
 
-    def reject(*args):
-        raise MobileRejected("invalid node")
+    original = fake.request
+
+    def reject(method, path, payload=None):
+        if path == "/prompt":
+            raise MobileRejected("invalid node")
+        return original(method, path, payload)
 
     monkeypatch.setattr(fake, "request", reject)
     job = submit(service, video, image)
