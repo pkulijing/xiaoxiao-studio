@@ -78,4 +78,4 @@ bash scripts/run_mobile.sh
 
 模型、第三方节点和生成内容各有适用条件，仓库公开不代表所有能力均可商用。例如 Breeze 与 mOrpheus 的当前接入权重带有非商业使用限制；使用前请核对相应模型的原始许可及功能文档。
 
-[未关闭需求与讨论](https://github.com/pkulijing/minimax/issues?q=is%3Aissue%20is%3Aopen) · [开发约定与项目结构](CLAUDE.md) · [实现与验收记录](docs/)
+[未关闭需求与讨论](https://github.com/pkulijing/xiaoxiao-studio/issues?q=is%3Aissue%20is%3Aopen) · [开发约定与项目结构](CLAUDE.md) · [实现与验收记录](docs/)
