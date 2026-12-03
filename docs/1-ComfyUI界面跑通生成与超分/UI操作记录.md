@@ -429,10 +429,18 @@ widget.options = { min: 0.1, max: 16, round: 0.1, step2: 0.1, precision: 1 }
 `comfy_extras/nodes_minimax_h3.py:184-187`：
 
 ```python
-io.Autogrow.Input("ref_videos", optional=True,
-    template=io.Autogrow.TemplatePrefix(
-        input=io.Image.Input("ref_video", tooltip="Reference video frames at 24 fps (2-15s)"),
-        prefix="ref_video_", min=0, max=3)),
+(
+    io.Autogrow.Input(
+        "ref_videos",
+        optional=True,
+        template=io.Autogrow.TemplatePrefix(
+            input=io.Image.Input("ref_video", tooltip="Reference video frames at 24 fps (2-15s)"),
+            prefix="ref_video_",
+            min=0,
+            max=3,
+        ),
+    ),
+)
 ```
 
 它要的是**帧序列（IMAGE batch）**，而 `LoadVideo`（`comfy_extras/nodes_video.py:220`）输出的是

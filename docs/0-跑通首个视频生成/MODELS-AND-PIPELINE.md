@@ -204,12 +204,12 @@ ComfyUI 源码里对此有明确注释（`comfy/ldm/minimax/model.py:438`）：
 
 ```python
 if self.use_adaln_curves:
-    table = cast_to(self.adaln_t_table, device=device)     # [1025, 8]
-    pos = t_vals.clamp(0.0, 1.0) * (table.shape[0] - 1)    # t∈[0,1] → 分数索引
-    i0  = pos.floor().long().clamp(max=table.shape[0] - 2)
-    t_emb = torch.lerp(table[i0], table[i0+1], (pos-i0).unsqueeze(1))  # 相邻两行插值
+    table = cast_to(self.adaln_t_table, device=device)  # [1025, 8]
+    pos = t_vals.clamp(0.0, 1.0) * (table.shape[0] - 1)  # t∈[0,1] → 分数索引
+    i0 = pos.floor().long().clamp(max=table.shape[0] - 2)
+    t_emb = torch.lerp(table[i0], table[i0 + 1], (pos - i0).unsqueeze(1))  # 相邻两行插值
 else:
-    t_emb = self.time_embedder(t_vals).to(dtype)           # 原始路径
+    t_emb = self.time_embedder(t_vals).to(dtype)  # 原始路径
 ```
 
 **账算得上**：
@@ -232,10 +232,10 @@ else:
 顺带说明一件事：ComfyUI 是**从权重形状自动检测**这一切的，不读任何配置文件（`comfy/model_detection.py:375-385`）：
 
 ```python
-table_key = '{}adaln_t_table'.format(key_prefix)
+table_key = "{}adaln_t_table".format(key_prefix)
 if table_key in state_dict_keys:
-    dit_config["adaln_curve_grid"] = table[0]   # 1025
-    dit_config["time_embed_dim"]   = table[1]   # 8
+    dit_config["adaln_curve_grid"] = table[0]  # 1025
+    dit_config["time_embed_dim"] = table[1]  # 8
 else:
     ...  # 走原始 TimeEmbedder 路径
 ```
@@ -433,7 +433,9 @@ return {"samples": NestedTensor((video, audio))}
 
 ```python
 def align_frame_count(n):
-    while n % 17 != 5: n += 1          # 帧数必须 ≡ 5 (mod 17)
+    while n % 17 != 5:
+        n += 1  # 帧数必须 ≡ 5 (mod 17)
+
 
 def video_latent_t(frame_count):
     return 2 if frame_count <= 5 else ((frame_count - 5) // 17) * 5 + 2
@@ -502,8 +504,8 @@ sigma_shifted = s·σ / (1 + (s-1)·σ)
 **最精巧的一处：音频和视频跑在不同的时间轴上。**
 
 ```python
-sigma_shift_video = 12.0     # 采样器看到的调度
-sigma_shift_audio = 3.0      # 音频流内部的调度
+sigma_shift_video = 12.0  # 采样器看到的调度
+sigma_shift_audio = 3.0  # 音频流内部的调度
 ```
 
 DiT 从采样器只收到**视频的 sigma**，内部把它反解回共享的基准网格，再按音频的 shift 重新映射，得到音频流该用的时间步。而返回的音频速度要乘一个雅可比修正 `d(σ_audio)/d(σ_video)`：

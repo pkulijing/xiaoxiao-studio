@@ -72,8 +72,8 @@ return comfy.ops.linear_input_act(self.fc2, self.fc1(x), "swiglu")
 而 `linear_input_act`（`comfy/ops.py`）第一件事就是检查 layout，不是 INT8 就掉头：
 
 ```python
-if (... or weight._layout_cls != "TensorWiseINT8Layout" or ...):
-    return linear(INPUT_ACT_EAGER[input_act](x))   # 退回：先算 swiglu 再 linear
+if ... or weight._layout_cls != "TensorWiseINT8Layout" or ...:
+    return linear(INPUT_ACT_EAGER[input_act](x))  # 退回：先算 swiglu 再 linear
 ```
 
 ComfyUI 的注释说明了收益来源：INT8 linear 反正要量化输入，逐元素激活可以搭车挤进同一个 kernel，不必把全尺寸中间结果写进 HBM 再读回。**走 fp8 时每个 transformer block 都要多一次完整的 HBM 往返**，H3 层数多，逐层累积。
