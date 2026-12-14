@@ -47,6 +47,10 @@ class TaskQueueValidation:
             raise ValueError("不支持的等待任务类型")
         payload = deepcopy(payload)
         workflow = payload["workflow"]
+        if workflow in {"tts", "voice_convert"}:
+            from minimax.speech_delivery import speech_format
+
+            payload["audio_format"] = speech_format(payload.get("audio_format", "wav"))
         seed = payload.get("seed")
         if seed is None:
             seed = secrets.randbelow(2**32)

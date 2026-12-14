@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Assets } from "./Assets";
 import { AudioComposer } from "./AudioComposer";
 import { AudioPlayer, pauseAudioPlayers } from "./AudioPlayer";
+import { AudioTools } from "./AudioTools";
 import { ChatComposer, ChatPanel } from "./AvatarChat";
 import {
   ApiError,
@@ -19,6 +20,7 @@ import {
   type VideoModel,
   type Workflow,
 } from "./api";
+import { type AudioFormat, readAudioFormat, saveAudioFormat } from "./audioFormat";
 import { GpuStatus } from "./GpuStatus";
 import { createJobId } from "./id";
 import { imageAspects } from "./imageAspects";
@@ -192,7 +194,8 @@ function Studio() {
   useEffect(() => {
     localStorage.setItem("studio-domain", domain);
   }, [domain]);
-  const [audioView, setAudioView] = useState<"compose" | "call">("compose");
+  const [audioView, setAudioView] = useState<"compose" | "call" | "tools">("compose");
+  const [audioFormat, setAudioFormat] = useState<AudioFormat>(readAudioFormat);
   const [audioWorkflow, setAudioWorkflow] = useState<"tts" | "voice_convert">(() =>
     readStored<{ workflow?: "tts" | "voice_convert" }>("studio-audio-draft")?.workflow ===
     "voice_convert"
@@ -1020,6 +1023,24 @@ function Studio() {
               </section>
             )}
             {domain === "audio" && view === "studio" && (
+              <section className="panel">
+                <label htmlFor="speech-save-format">语音保存格式</label>
+                <select
+                  id="speech-save-format"
+                  value={audioFormat}
+                  onChange={(event) => {
+                    const format = event.target.value as AudioFormat;
+                    setAudioFormat(format);
+                    saveAudioFormat(format);
+                  }}
+                >
+                  <option value="mp3">MP3（体积小，默认）</option>
+                  <option value="wav">WAV（无损）</option>
+                </select>
+                <p className="hint">用于之后生成的语音、声音转换和新通话的保存结果。</p>
+              </section>
+            )}
+            {domain === "audio" && view === "studio" && (
               <nav className="tabs" aria-label="语音功能">
                 <button
                   type="button"
@@ -1041,10 +1062,24 @@ function Studio() {
                 >
                   语音通话
                 </button>
+                <button
+                  type="button"
+                  aria-pressed={audioView === "tools"}
+                  onClick={() => {
+                    setLinkedJob(null);
+                    setAudioView("tools");
+                  }}
+                >
+                  音频工具
+                </button>
               </nav>
+            )}
+            {domain === "audio" && view === "studio" && audioView === "tools" && (
+              <AudioTools csrf={csrf} onChanged={filesChanged} />
             )}
             {domain === "audio" && view === "studio" && audioView === "call" && (
               <VoiceCall
+                audioFormat={audioFormat}
                 csrf={csrf}
                 resumeJobId={voiceResumeId}
                 disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
@@ -1070,7 +1105,7 @@ function Studio() {
                   action(async () => {
                     if (pendingRef.current) return;
                     const id = createJobId();
-                    const pending = { id, payload: { ...payload, id } };
+                    const pending = { id, payload: { ...payload, audio_format: audioFormat, id } };
                     savePending(pending);
                     await sendPending(pending, true);
                   })

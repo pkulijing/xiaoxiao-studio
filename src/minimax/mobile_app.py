@@ -17,6 +17,8 @@ from starlette.middleware.trustedhost import TrustedHostMiddleware
 from minimax.audio_reference import AudioReference
 from minimax.audio_reference_routes import register_audio_reference_routes
 from minimax.audio_source_routes import register_audio_source_routes
+from minimax.audio_tools import AudioTools
+from minimax.audio_tools_routes import register_audio_tools_routes
 from minimax.film_routes import register_film_routes
 from minimax.mobile_service import MobileConfig, MobileService
 from minimax.model_service_routes import register_model_service_routes
@@ -39,6 +41,7 @@ class JobRequest(BaseModel):
     seed: int | None = Field(default=None, ge=0, le=4294967295, strict=True)
     target_id: str | None = None
     reference_id: str | None = None
+    audio_format: Literal["mp3", "wav"] = "mp3"
     audio_model: str | None = None
     lip_sync_model: str | None = None
     language: str = Field(default="Chinese", max_length=64)
@@ -160,6 +163,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)
+    register_audio_tools_routes(app, service)
     register_video_clip_routes(app, service)
     register_voice_call_routes(app, service)
     register_prompt_optimization_routes(app, service)
@@ -250,6 +254,8 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                     if request.url.path in {
                         "/api/audio/reference",
                         "/api/audio/source",
+                        "/api/audio/tools/convert",
+                        "/api/audio/tools/merge",
                         "/api/video-head-swaps/source",
                         "/api/video/clip",
                     }:
@@ -257,7 +263,9 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                         receive = request._receive
                         received = 0
                         limit = (
-                            service.MAX_AUDIO_SOURCE_BYTES
+                            AudioTools.MAX_BYTES + 1024 * 1024 - 65536
+                            if request.url.path.startswith("/api/audio/tools/")
+                            else service.MAX_AUDIO_SOURCE_BYTES
                             if request.url.path == "/api/audio/source"
                             else service.segmented_head_swap.MAX_BYTES
                             if request.url.path

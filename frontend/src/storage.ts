@@ -15,6 +15,7 @@ export type JobPayload = {
   fast: boolean;
   self_correction?: boolean;
   audio_model?: string;
+  audio_format?: "mp3" | "wav";
   music_mode?: "song" | "instrumental";
   music_engine?: MusicEngine;
   comparison_case?: string;

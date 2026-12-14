@@ -65,6 +65,9 @@ class VoiceCalls(VoiceRecovery):
             return self._start(payload)
 
     def _start(self, payload):
+        from minimax.speech_delivery import speech_format
+
+        audio_format = speech_format(payload.get("audio_format", "wav"))
         service = self.service
         with service.lock:
             if (
@@ -160,6 +163,7 @@ class VoiceCalls(VoiceRecovery):
                 "reference_id": reference["id"] if reference else None,
                 "reference_text": text.strip() if reference else "",
                 "audio_model": "breeze2",
+                "audio_format": audio_format,
                 "created_at": datetime.fromtimestamp(service.config.clock(), UTC).isoformat(),
                 "error": None,
                 "graph": {},
@@ -717,6 +721,37 @@ class VoiceCallConnection(VoiceRamble, VoiceConnectionRecovery):
         except Exception as exc:
             status, error = "failed", str(exc)[:1000]
         finally:
+            prepared_relative = None
+            prepared_info = None
+            save_error = None
+            if turn is not None and audio:
+                with self.service.lock:
+                    job_snapshot = dict(self._job())
+                    relative = f"{self.job_id}/result_voice_{identifier}.wav"
+                    path = self.service._path({"kind": "output", "path": relative})
+                try:
+                    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+                    with wave.open(str(path), "wb") as output:
+                        output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
+                        output.writeframes(audio)
+                    if not (
+                        job_snapshot.get("cleanup_requested")
+                        or job_snapshot.get("delete_outputs_pending")
+                    ):
+                        from minimax.speech_delivery import prepare_speech_output
+
+                        path = prepare_speech_output(job_snapshot, path)
+                        if path.suffix == ".mp3":
+                            from minimax.audio_media import AudioMedia
+
+                            prepared_info = AudioMedia.inspect(
+                                path, max_duration=60.2, min_duration=0
+                            )
+                            if (prepared_info.sample_rate, prepared_info.channels) != (24000, 1):
+                                raise ValueError("通话音频格式或时长无效")
+                    prepared_relative = str(path.relative_to(self.service.roots["output"]))
+                except (OSError, ValueError) as exc:
+                    save_error = "保存语音失败：" + str(exc)[:900]
             with self.lock, self.service.lock:
                 self.processing = False
                 job = self._job()
@@ -730,16 +765,23 @@ class VoiceCallConnection(VoiceRamble, VoiceConnectionRecovery):
                     ):
                         status, error = "interrupted", "回答已打断"
                     if audio:
-                        relative = f"{self.job_id}/result_voice_{identifier}.wav"
-                        path = self.service._path({"kind": "output", "path": relative})
-                        path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
-                        with wave.open(str(path), "wb") as output:
-                            output.setparams((1, 2, 24000, 0, "NONE", "not compressed"))
-                            output.writeframes(audio)
-                        file = self.service._output_file(job, relative)
-                        current["chunks"] = [
-                            {"index": 0, "file_id": file["id"], "seconds": len(audio) / 48000}
-                        ]
+                        if save_error is not None:
+                            status, error = "failed", save_error
+                        elif prepared_relative is not None:
+                            try:
+                                file = self.service._output_file(
+                                    job, prepared_relative, audio_info=prepared_info
+                                )
+                                if file is not None:
+                                    current["chunks"] = [
+                                        {
+                                            "index": 0,
+                                            "file_id": file["id"],
+                                            "seconds": len(audio) / 48000,
+                                        }
+                                    ]
+                            except (OSError, ValueError) as exc:
+                                status, error = "failed", "保存语音失败：" + str(exc)[:900]
                     current.update(
                         status=status,
                         error=error,

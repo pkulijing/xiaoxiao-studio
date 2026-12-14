@@ -79,6 +79,7 @@ it("四区导航共享语音任务历史，音频可播放下载，切换保留�
     ([url, opts]) => url === "/api/jobs" && opts?.method === "POST",
   );
   expect(calls).toHaveLength(1);
+  expect(JSON.parse(String(calls[0][1]?.body))).toMatchObject({ audio_format: "mp3" });
   expect(new Headers(calls[0][1]?.headers).get("X-CSRF-Token")).toBe("csrf");
   await userEvent.click(screen.getByRole("button", { name: "图片" }));
   expect(screen.getByLabelText("画面描述")).toHaveValue("图片草稿");
@@ -147,4 +148,57 @@ it("语音区能发现通话入口，切换到通话无需选择人物图片", a
   expect(screen.queryByLabelText("对话人物图片")).not.toBeInTheDocument();
   await userEvent.click(screen.getByRole("button", { name: "语音制作" }));
   expect(screen.queryByRole("button", { name: "开始语音通话" })).not.toBeInTheDocument();
+});
+
+it("语音保存默认MP3，可切换WAV并在重新打开后保留", async () => {
+  localStorage.setItem("studio-domain", "audio");
+  const api = vi.spyOn(globalThis, "fetch").mockImplementation(async (url, options) => {
+    const path = String(url);
+    if (path === "/api/session") return Response.json({ authenticated: true, csrf_token: "csrf" });
+    if (path === "/api/health") return Response.json({ comfy_available: true });
+    if (path === "/api/audio/models")
+      return Response.json({
+        models: [
+          {
+            id: "ming3",
+            label: "Ming",
+            workflow: "tts",
+            available: true,
+            capabilities: { voice_design: true },
+          },
+        ],
+      });
+    if (path === "/api/jobs" && options?.method === "POST")
+      return Response.json({
+        ...JSON.parse(String(options.body)),
+        status: "completed",
+        inputs: [],
+        outputs: [],
+        created_at: "2026-12-14T00:00:00Z",
+      });
+    if (path === "/api/jobs/active") return Response.json({ jobs: [] });
+    if (path.startsWith("/api/jobs"))
+      return Response.json({ jobs: [], total: 0, page: 1, page_size: 12, snapshot: 1 });
+    throw new Error(path);
+  });
+  const { unmount } = render(<App />);
+  expect(await screen.findByLabelText("语音保存格式")).toHaveValue("mp3");
+  await userEvent.selectOptions(screen.getByLabelText("语音保存格式"), "wav");
+  await userEvent.type(await screen.findByLabelText("台词"), "你好");
+  await userEvent.type(screen.getByLabelText("声音描述"), "温柔女声");
+  await userEvent.click(screen.getByRole("button", { name: "生成语音" }));
+  await waitFor(() =>
+    expect(
+      api.mock.calls.some(([url, options]) => url === "/api/jobs" && options?.method === "POST"),
+    ).toBe(true),
+  );
+  const submission = api.mock.calls.find(
+    ([url, options]) => url === "/api/jobs" && options?.method === "POST",
+  );
+  expect(JSON.parse(String(submission?.[1]?.body))).toMatchObject({ audio_format: "wav" });
+  unmount();
+  render(<App />);
+  expect(await screen.findByLabelText("语音保存格式")).toHaveValue("wav");
+  await userEvent.click(screen.getByRole("button", { name: "音频工具" }));
+  expect(screen.getByRole("button", { name: "WAV 转 MP3" })).toBeInTheDocument();
 });

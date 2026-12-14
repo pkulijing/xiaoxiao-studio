@@ -885,6 +885,10 @@ class MobileService:
 
     @gpu_operation
     def _submit_now(self, payload):
+        from minimax.speech_delivery import speech_format
+
+        if payload.get("workflow") in {"tts", "voice_convert"}:
+            speech_format(payload.get("audio_format", "wav"))
         from minimax.video_models import video_options
 
         video_model, video_steps = video_options(
@@ -1127,6 +1131,7 @@ class MobileService:
             if workflow in {"tts", "voice_convert"}:
                 job.update(
                     audio_options,
+                    audio_format=payload.get("audio_format", "wav"),
                     target_id=payload.get("target_id"),
                     reference_id=payload.get("reference_id"),
                 )
@@ -1398,7 +1403,7 @@ class MobileService:
             for path in directory.glob(f"result_*.{suffix}"):
                 self._output_file(job, f"{job['id']}/{path.name}")
 
-    def _output_file(self, job, relative):
+    def _output_file(self, job, relative, *, audio_info=None):
         if self.segmented_head_swap.is_job(job):
             return self.segmented_head_swap.register(job, relative)
         if job["workflow"] == "live_avatar":
@@ -1406,6 +1411,33 @@ class MobileService:
         if job["workflow"] == "long_video":
             return self.long_video.register(job, relative)
         path = self._path({"kind": "output", "path": relative})
+        cleanup_pending = bool(job.get("cleanup_requested") or job.get("delete_outputs_pending"))
+        conversion = job["workflow"] == "voice_convert"
+        expected_duration = job.get("source_duration")
+        if (
+            conversion
+            and expected_duration is None
+            and job.get("target_id")
+            and not cleanup_pending
+        ):
+            from minimax.audio_media import AudioMedia
+
+            expected_duration = AudioMedia.inspect(
+                self.file_path(job["target_id"]), max_duration=600
+            ).duration
+        if (
+            job["workflow"] in {"tts", "voice_convert", "voice_chat"}
+            and not cleanup_pending
+            and path.suffix == ".wav"
+        ):
+            from minimax.speech_delivery import prepare_speech_output
+
+            path = (
+                prepare_speech_output(job, path, expected_duration)
+                if conversion
+                else prepare_speech_output(job, path)
+            )
+            relative = str(path.relative_to(self.roots["output"]))
         video = job["workflow"] in {"i2v", "video_head_swap", "lip_sync"}
         agent_image = (
             job["workflow"] == "voice_chat" and job.get("image_agent") and path.suffix == ".png"
@@ -1432,14 +1464,23 @@ class MobileService:
             return
         if job["workflow"] == "voice_chat" and audio:
             # 流式回答被打断后可短于300ms，按已写入的PCM样本计时。
-            with wave.open(str(path), "rb") as stream:
-                if (stream.getnchannels(), stream.getsampwidth(), stream.getframerate()) != (
-                    1,
-                    2,
-                    24000,
-                ) or not 0 < stream.getnframes() <= 60 * 24000:
+            if path.suffix == ".mp3":
+                if audio_info is None:
+                    from minimax.audio_media import AudioMedia
+
+                    audio_info = AudioMedia.inspect(path, max_duration=60.2, min_duration=0)
+                if (audio_info.sample_rate, audio_info.channels) != (24000, 1):
                     raise ValueError("通话音频格式或时长无效")
-                duration = stream.getnframes() / 24000
+                duration = audio_info.duration
+            else:
+                with wave.open(str(path), "rb") as stream:
+                    if (stream.getnchannels(), stream.getsampwidth(), stream.getframerate()) != (
+                        1,
+                        2,
+                        24000,
+                    ) or not 0 < stream.getnframes() <= 60 * 24000:
+                        raise ValueError("通话音频格式或时长无效")
+                    duration = stream.getnframes() / 24000
             self.db.execute(
                 "UPDATE files SET duration=?,sample_rate=24000,channels=1 WHERE id=?",
                 (duration, file["id"]),
@@ -1449,21 +1490,20 @@ class MobileService:
         if audio:
             from minimax.audio_media import AudioMedia
 
-            conversion = job["workflow"] == "voice_convert"
             music = job["workflow"] == "music"
-            expected_duration = job.get("source_duration")
-            if conversion and expected_duration is None and job.get("target_id"):
-                expected_duration = AudioMedia.inspect(
-                    self.file_path(job["target_id"]), max_duration=600
-                ).duration
+            mp3_margin = 0.2 if path.suffix == ".mp3" and not music else 0.0
             info = AudioMedia.validate_output(
                 path,
-                max_duration=600.1
-                if conversion
-                else (TTS_MAX_SECONDS + 0.1 if job["workflow"] == "tts" else 180.1),
+                max_duration=(
+                    600.1
+                    if conversion
+                    else (TTS_MAX_SECONDS + 0.1 if job["workflow"] == "tts" else 180.1)
+                )
+                + mp3_margin,
                 expected_duration=job["music_seconds"]
                 if music and job.get("music_engine", "ace") == "ace"
                 else (expected_duration if conversion else None),
+                duration_tolerance=0.25 + mp3_margin,
             )
             if music:
                 from minimax.music_workflow import MUSIC_MODELS

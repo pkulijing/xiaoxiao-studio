@@ -17,9 +17,10 @@ unzip -qo vendor/jump3r-sources.jar -d build/vendor
 find build/vendor/de/sciss/jump3r/mp3 build/vendor/de/sciss/jump3r/mpg -name '*.java' | LC_ALL=C sort > build/vendor-sources.txt
 find src -name '*.java' | LC_ALL=C sort > build/app-sources.txt
 javac -encoding UTF-8 -source 8 -target 8 -bootclasspath "$platform:$bt/core-lambda-stubs.jar" -d build/classes @build/vendor-sources.txt @build/app-sources.txt
-javac -encoding UTF-8 -cp build/classes -d build/test tests/EncoderTest.java tests/ResultDeliveryTest.java
+javac -encoding UTF-8 -cp build/classes -d build/test tests/EncoderTest.java tests/ResultDeliveryTest.java tests/AudioPipelineTest.java
 java -cp build/classes:build/test cn.minimax.videomp3.EncoderTest build/qa
 java -cp build/classes:build/test cn.minimax.videomp3.ResultDeliveryTest build/qa
+java -cp build/classes:build/test cn.minimax.videomp3.AudioPipelineTest build/qa
 jar cf build/classes.jar -C build/classes .
 "$bt/d8" --release --min-api 26 --lib "$platform" --output build/dex build/classes.jar
 "$bt/aapt2" compile --dir res -o build/resources.zip

@@ -14,6 +14,6 @@ for (const filename of ["video-mp3.apk", "video-mp3-source.zip"]) {
   fs.copyFileSync(path.join(android, "build", filename), path.join(destination, filename));
 }
 const apk = fs.readFileSync(path.join(destination, "video-mp3.apk"));
-const metadata = { version: "1.0.0", bytes: apk.length, sha256: createHash("sha256").update(apk).digest("hex") };
+const metadata = { version: "1.1.0", bytes: apk.length, sha256: createHash("sha256").update(apk).digest("hex") };
 fs.writeFileSync(path.join(root, "frontend/src/videoMp3Release.json"), `${JSON.stringify(metadata, null, 2)}\n`);
 console.log(`Website APK ready: ${metadata.bytes} bytes, SHA-256 ${metadata.sha256}`);

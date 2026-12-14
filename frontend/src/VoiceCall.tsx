@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AudioPlayer } from "./AudioPlayer";
 import { ApiError, type ImageFile, isAudio, type Job, request, submissionOrigin } from "./api";
+import { type AudioFormat, readAudioFormat } from "./audioFormat";
 import { ChatVoiceReference } from "./ChatVoiceReference";
 import { createJobId } from "./id";
 import { LlmUsageDetails } from "./LlmUsage";
@@ -107,11 +108,13 @@ function dispose(runtime: Runtime, end = false) {
 }
 
 export function VoiceCall({
+  audioFormat = readAudioFormat(),
   csrf,
   disabled,
   onJob,
   resumeJobId = null,
 }: {
+  audioFormat?: AudioFormat;
   csrf: string | null;
   disabled: boolean;
   onJob: (job: Job) => void;
@@ -394,6 +397,7 @@ export function VoiceCall({
                 }
               : {
                   type: "start",
+                  audio_format: audioFormat,
                   origin: submissionOrigin(),
                   audio_protocol: 2,
                   audio_stream: upload.stream,

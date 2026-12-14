@@ -10,6 +10,7 @@ import android.provider.OpenableColumns;
 import android.view.*;
 import android.widget.*;
 import java.io.*;
+import java.util.*;
 import java.util.concurrent.*;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -18,6 +19,13 @@ public final class MainActivity extends Activity {
     private final ExecutorService worker = Executors.newSingleThreadExecutor();
     private final AtomicBoolean cancel = new AtomicBoolean();
     private Uri source, saved;
+    private final ArrayList<Uri> sources = new ArrayList<>();
+    private final ArrayList<String> names = new ArrayList<>();
+    private int mode;
+    private boolean wav;
+    private RadioGroup modes, formats;
+
+    private LinearLayout files;
     private File result;
     private String sourceName = "", outputName = "声音.mp3";
     private boolean busy;
@@ -37,29 +45,47 @@ public final class MainActivity extends Activity {
         ScrollView scroll = new ScrollView(this);
         scroll.setFillViewport(true); scroll.addView(root); setContentView(scroll);
         TextView title = text("声音提取", 30); root.addView(title);
-        root.addView(text("视频转 MP3 · 完全离线", 17));
-        root.addView(text("只去掉画面，保留原视频里的说话声、音乐和其他声音。视频不会上传。", 15));
+        root.addView(text("视频提取 · WAV 转 MP3 · 音频合并 · 完全离线", 17));
+        root.addView(text("所有处理都在手机上完成，不上传，不使用模型。", 15));
+        modes = new RadioGroup(this);
+        String[] labels = {"视频转 MP3", "WAV 转 MP3", "MP3 / WAV 合并"};
+        for (int i=0;i<labels.length;i++) { RadioButton option = new RadioButton(this); option.setText(labels[i]); option.setTextColor(0xffe3e9ef); option.setId(100+i); modes.addView(option); }
+        modes.check(100); root.addView(modes);
+        modes.setOnCheckedChangeListener((group,id) -> { mode=id-100; clearSelection(); update(); });
+        formats = new RadioGroup(this); formats.setOrientation(LinearLayout.HORIZONTAL);
+        RadioButton mp3 = new RadioButton(this); mp3.setId(200); mp3.setText("MP3 · 128 kbps"); mp3.setTextColor(0xffe3e9ef); formats.addView(mp3);
+        RadioButton wavOption = new RadioButton(this); wavOption.setId(201); wavOption.setText("WAV · PCM16"); wavOption.setTextColor(0xffe3e9ef); formats.addView(wavOption);
+        formats.check(200); root.addView(formats);
+        formats.setOnCheckedChangeListener((group,id) -> { wav=id==201; clearResult(); update(); });
         choose = button(root, "选择视频", v -> pick());
         filename = text("还没有选择视频", 16); root.addView(filename);
+        files = new LinearLayout(this); files.setOrientation(LinearLayout.VERTICAL); root.addView(files);
         convert = button(root, "转换为 MP3", v -> convert());
         progress = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(100); root.addView(progress, new LinearLayout.LayoutParams(-1, dp(12)));
         status = text("选择一个带声音的本地视频即可开始。", 15); root.addView(status);
         cancelButton = button(root, "取消转换", v -> { cancel.set(true); status.setText("正在取消…"); });
-        play = button(root, "试听 MP3", v -> preview());
-        save = button(root, "保存 MP3 到手机", v -> saveAs());
-        share = button(root, "分享已保存的 MP3", v -> share());
-        root.addView(text("转换时请保持本页打开。默认取第一条音轨，输出 128 kbps MP3；不改变播放速度。支持系统能解码的单声道和立体声音轨。", 14));
+        play = button(root, "试听音频", v -> preview());
+        save = button(root, "保存音频到手机", v -> saveAs());
+        share = button(root, "分享已保存的音频", v -> share());
+        root.addView(text("处理时请保持本页打开。合并按列表顺序拼接，不加间隔。统一为 44.1 kHz 立体声；支持系统能解码的 MP3、WAV 及视频音轨，原文件保留。MP3 会重新有损编码。", 14));
         button(root, "关于与开源许可", v -> licenses());
         if (state != null) {
-            source = uri(state.getString("source")); saved = uri(state.getString("saved"));
+            mode = state.getInt("mode",0); modes.check(100+mode);
+            wav = state.getBoolean("wav"); formats.check(wav ? 201 : 200);
+            ArrayList<String> restored = state.getStringArrayList("sources");
+            ArrayList<String> restoredNames = state.getStringArrayList("names");
+            if (restored != null && restoredNames != null && restored.size() == restoredNames.size()) {
+                for(String value : restored) sources.add(Uri.parse(value)); names.addAll(restoredNames);
+            }
+            source = sources.isEmpty() ? null : sources.get(0); saved = uri(state.getString("saved"));
             sourceName = state.getString("name", ""); outputName = state.getString("output", "声音.mp3");
             String cache = state.getString("result");
             if (cache != null) {
                 File candidate = new File(getCacheDir(), new File(cache).getName());
                 if (candidate.isFile() && candidate.length() > 0) result = candidate;
             }
-            if (result != null) status.setText("MP3 已就绪，可以试听或保存。");
+            if (result != null) status.setText("音频已就绪，可以试听或保存。");
             else if (state.getBoolean("busy")) status.setText("上次转换已中断，请重新转换。");
         } else acceptShare(getIntent());
         update();
@@ -76,8 +102,26 @@ public final class MainActivity extends Activity {
         return button;
     }
     private void update() {
-        filename.setText(source == null ? "还没有选择视频" : sourceName);
-        choose.setEnabled(!busy); convert.setEnabled(source != null && !busy);
+        source = sources.isEmpty() ? null : sources.get(0);
+        filename.setText(sources.isEmpty() ? "还没有选择文件" : mode == 2 ? "已选择 " + sources.size() + " 个文件，按下列顺序合并" : names.get(0));
+        choose.setText(mode == 0 ? "选择视频" : mode == 1 ? "选择 WAV" : "添加 MP3 / WAV（可多选）");
+        choose.setEnabled(!busy); convert.setEnabled(!sources.isEmpty() && (mode != 2 || sources.size() >= 2) && !busy);
+        convert.setText(mode == 2 ? "按顺序合并为 " + (wav ? "WAV" : "MP3") : "转换为 MP3");
+        formats.setVisibility(mode == 2 ? View.VISIBLE : View.GONE);
+        for (int i=0;i<modes.getChildCount();i++) modes.getChildAt(i).setEnabled(!busy);
+        for (int i=0;i<formats.getChildCount();i++) formats.getChildAt(i).setEnabled(!busy);
+        files.removeAllViews();
+        if (mode == 2) for (int i=0;i<sources.size();i++) {
+            final int index=i;
+            LinearLayout row = new LinearLayout(this); row.setOrientation(LinearLayout.VERTICAL);
+            row.addView(text((i+1)+". "+names.get(i),15));
+            LinearLayout actions = new LinearLayout(this);
+            Button up=button(actions,"上移",v -> move(index,-1)); up.setEnabled(!busy && i>0);
+            Button down=button(actions,"下移",v -> move(index,1)); down.setEnabled(!busy && i<sources.size()-1);
+            Button remove=button(actions,"移除",v -> { sources.remove(index); names.remove(index); clearResult(); update(); }); remove.setEnabled(!busy);
+            for(int j=0;j<actions.getChildCount();j++) actions.getChildAt(j).setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));
+            row.addView(actions); files.addView(row);
+        }
         cancelButton.setVisibility(busy ? View.VISIBLE : View.GONE);
         play.setEnabled(result != null && !busy); save.setEnabled(result != null && !busy);
         share.setEnabled(saved != null && !busy);
@@ -85,7 +129,9 @@ public final class MainActivity extends Activity {
         else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
     private void pick() {
-        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType("video/*");
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT).setType(mode == 0 ? "video/*" : "audio/*");
+        if (mode != 0) intent.putExtra(Intent.EXTRA_MIME_TYPES, mode == 1 ? new String[]{"audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"} : new String[]{"audio/mpeg", "audio/mp3", "audio/wav", "audio/x-wav", "audio/wave", "audio/vnd.wave"});
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, mode == 2);
         intent.addCategory(Intent.CATEGORY_OPENABLE); startActivityForResult(intent, PICK);
     }
     @Override protected void onNewIntent(Intent intent) {
@@ -94,38 +140,61 @@ public final class MainActivity extends Activity {
         setIntent(intent); acceptShare(intent); update();
     }
     private void acceptShare(Intent intent) {
-        if (Intent.ACTION_SEND.equals(intent.getAction())) {
+        if (Intent.ACTION_SEND_MULTIPLE.equals(intent.getAction())) {
+            ArrayList<Uri> values=intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+            if(values != null) { modes.check(102); clearSelection(); for(Uri value:values) if(value!=null && "content".equals(value.getScheme())) select(value); }
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
             Uri value = intent.getParcelableExtra(Intent.EXTRA_STREAM);
-            if (value != null && "content".equals(value.getScheme())) select(value);
+            if (value != null && "content".equals(value.getScheme())) {
+                String type=intent.getType();
+                modes.check(type!=null && type.startsWith("audio/") ? (type.contains("wav") || type.contains("wave") ? 101 : 102) : 100);
+                clearSelection(); select(value);
+            }
         }
     }
-    private void select(Uri value) {
-        stopPlayer();
-        if (result != null) result.delete();
-        result = null; saved = null; source = value; sourceName = "已选择的视频";
-        try (Cursor cursor = getContentResolver().query(value, new String[]{OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (cursor != null && cursor.moveToFirst()) sourceName = cursor.getString(0);
-        } catch (Exception ignored) { }
-        if (sourceName == null || sourceName.trim().isEmpty()) sourceName = "视频";
-        String base = sourceName.replaceAll("[\\p{Cntrl}/\\\\]", "_");
-        int dot = base.lastIndexOf('.'); if (dot > 0) base = base.substring(0, dot);
-        if (base.length() > 100) base = base.substring(0, 100);
-        outputName = base + ".mp3";
-        progress.setProgress(0); status.setText("已选择视频，点击转换即可。原视频会保留。"); update();
+    private void clearResult() {
+        stopPlayer(); if(result != null) result.delete(); result=null; saved=null;
     }
+    private void clearSelection() {
+        clearResult(); sources.clear(); names.clear(); source=null; wav=false;
+        if(formats != null) formats.check(200);
+    }
+    private void move(int index,int direction) {
+        Collections.swap(sources,index,index+direction); Collections.swap(names,index,index+direction); clearResult(); update();
+    }
+    private void select(Uri value) {
+        if(mode != 2) { sources.clear(); names.clear(); }
+        clearResult();
+        String name="已选择的文件";
+        try(Cursor cursor=getContentResolver().query(value,new String[]{OpenableColumns.DISPLAY_NAME},null,null,null)) {
+            if(cursor != null && cursor.moveToFirst()) {
+                String display = cursor.getString(0);
+                if(display != null && !display.trim().isEmpty()) name=display.trim();
+            }
+        } catch(Exception ignored) {}
+        sources.add(value); names.add(name); source=sources.get(0); sourceName=names.get(0);
+        progress.setProgress(0); status.setText(mode == 2 ? "可以继续添加、调整顺序或移除文件。至少选择两个音频。" : "已选择文件，点击转换即可。原文件会保留。"); update();
+    }
+    private String mime() { return outputName.endsWith(".wav") ? "audio/wav" : "audio/mpeg"; }
     private void convert() {
-        if (busy || source == null) return;
+        if (busy || source == null || (mode == 2 && sources.size() < 2)) return;
         stopPlayer();
         if (result != null) result.delete();
         result = null; saved = null;
         busy = true; cancel.set(false); progress.setProgress(0); progress.setIndeterminate(false);
         status.setText("正在读取音轨…"); update();
-        final Uri input = source;
+        final ArrayList<Uri> input = new ArrayList<>(sources);
+        final boolean outputWav = mode == 2 && wav;
+        String base = mode == 2 ? "合并音频" : sourceName.replaceAll("[\\p{Cntrl}/\\\\]", "_").trim();
+        int dot=base.lastIndexOf('.'); if(dot>0) base=base.substring(0,dot).trim();
+        if(base.isEmpty() || base.startsWith(".")) base="已选择的文件";
+        if(base.length()>100) base=base.substring(0,100);
+        outputName=base+(outputWav ? ".wav" : ".mp3");
         worker.execute(() -> {
             File target = null;
             try {
-                target = File.createTempFile("audio-", ".mp3", getCacheDir());
-                Converter.convert(getApplicationContext(), input, target, cancel,
+                target = File.createTempFile("audio-", outputWav ? ".wav" : ".mp3", getCacheDir());
+                Converter.convert(getApplicationContext(), input, target, outputWav, cancel,
                     percent -> ui(() -> { progress.setProgress(percent); status.setText("正在转换 " + percent + "%"); }));
                 final File completed = target;
                 runOnUiThread(new ResultDelivery(completed, () -> destroyed, output -> {
@@ -134,30 +203,38 @@ public final class MainActivity extends Activity {
                 }));
             } catch (Exception error) {
                 if (target != null) target.delete();
-                ui(() -> { busy = false; progress.setProgress(0); status.setText(cancel.get() ? "已取消，原视频未改动。" : "转换失败：" + message(error)); update(); });
+                ui(() -> { busy = false; progress.setProgress(0); status.setText(cancel.get() ? "已取消，原文件未改动。" : "转换失败：" + message(error)); update(); });
             }
         });
     }
     private void ui(Runnable action) { runOnUiThread(() -> { if (!destroyed) action.run(); }); }
     private String message(Exception error) {
-        if (error instanceof SecurityException) return "无法访问文件，请重新选择视频或保存位置。";
-        String detail = error.getMessage(); return detail == null ? "无法处理此文件，请换一个视频重试。" : detail;
+        if (error instanceof SecurityException) return "无法访问文件，请重新选择文件或保存位置。";
+        String detail = error.getMessage(); return detail == null ? "无法处理此文件，请换一个文件重试。" : detail;
     }
     private void saveAs() {
         stopPlayer();
-        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType("audio/mpeg");
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT).setType(mime());
         intent.addCategory(Intent.CATEGORY_OPENABLE); intent.putExtra(Intent.EXTRA_TITLE, outputName);
         startActivityForResult(intent, SAVE);
     }
     @Override protected void onActivityResult(int request, int code, Intent data) {
         super.onActivityResult(request, code, data);
-        if (code != RESULT_OK || data == null || data.getData() == null) return;
+        if (code != RESULT_OK || data == null) return;
         Uri value = data.getData();
         if (request == PICK) {
-            try { getContentResolver().takePersistableUriPermission(value, Intent.FLAG_GRANT_READ_URI_PERMISSION); }
-            catch (SecurityException ignored) { }
-            select(value);
-        } else if (request == SAVE && result != null) {
+            ArrayList<Uri> picked = new ArrayList<>();
+            if(data.getClipData() != null) {
+                for(int i=0;i<data.getClipData().getItemCount();i++) {
+                    Uri itemUri=data.getClipData().getItemAt(i).getUri();
+                    if(itemUri != null) picked.add(itemUri);
+                }
+            } else if(value != null) picked.add(value);
+            for(Uri item : picked) {
+                try { getContentResolver().takePersistableUriPermission(item, Intent.FLAG_GRANT_READ_URI_PERMISSION); } catch(SecurityException ignored) {}
+                select(item); if(mode != 2) break;
+            }
+        } else if (request == SAVE && result != null && value != null) {
             busy = true; cancel.set(false); status.setText("正在保存…"); update();
             final File input = result;
             worker.execute(() -> {
@@ -172,7 +249,7 @@ public final class MainActivity extends Activity {
                         }
                     }
                     if (cancel.get()) throw new CancellationException();
-                    ui(() -> { saved = value; busy = false; status.setText("MP3 已保存，可以在所选位置找到，也可以直接分享。"); update(); });
+                    ui(() -> { saved = value; busy = false; status.setText("音频已保存，可以在所选位置找到，也可以直接分享。"); update(); });
                 } catch (Exception error) {
                     try { android.provider.DocumentsContract.deleteDocument(getContentResolver(), value); } catch (Exception ignored) { }
                     ui(() -> { busy = false; status.setText(cancel.get() ? "已取消保存，可重新选择位置。" : "保存失败：" + message(error)); update(); });
@@ -190,15 +267,15 @@ public final class MainActivity extends Activity {
             play.setText("正在准备试听…"); player.prepareAsync();
         } catch (Exception error) { stopPlayer(); status.setText("试听失败：" + message(error)); }
     }
-    private void stopPlayer() { if (player != null) { player.release(); player = null; } if (play != null) play.setText("试听 MP3"); }
+    private void stopPlayer() { if (player != null) { player.release(); player = null; } if (play != null) play.setText("试听音频"); }
     private void share() {
         stopPlayer();
-        Intent intent = new Intent(Intent.ACTION_SEND).setType("audio/mpeg");
+        Intent intent = new Intent(Intent.ACTION_SEND).setType(mime());
         intent.putExtra(Intent.EXTRA_STREAM, saved);
-        intent.setClipData(ClipData.newRawUri("MP3", saved));
+        intent.setClipData(ClipData.newRawUri("音频", saved));
         intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-        try { startActivity(Intent.createChooser(intent, "分享 MP3")); }
-        catch (ActivityNotFoundException error) { status.setText("没有可接收 MP3 的应用，请从保存位置打开。"); }
+        try { startActivity(Intent.createChooser(intent, "分享音频")); }
+        catch (ActivityNotFoundException error) { status.setText("没有可接收音频的应用，请从保存位置打开。"); }
     }
     private void licenses() {
         try (InputStream in = getAssets().open("LICENSE.txt")) {
@@ -211,7 +288,9 @@ public final class MainActivity extends Activity {
     }
     @Override protected void onSaveInstanceState(Bundle state) {
         super.onSaveInstanceState(state);
-        if (source != null) state.putString("source", source.toString());
+        ArrayList<String> values=new ArrayList<>(); for(Uri item:sources) values.add(item.toString());
+        state.putStringArrayList("sources",values); state.putStringArrayList("names",new ArrayList<>(names));
+        state.putInt("mode",mode); state.putBoolean("wav",wav);
         if (saved != null) state.putString("saved", saved.toString());
         if (result != null) state.putString("result", result.getName());
         state.putString("name", sourceName); state.putString("output", outputName); state.putBoolean("busy", busy);

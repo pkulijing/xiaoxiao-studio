@@ -1056,3 +1056,27 @@ fieldset {
   color: var(--accent);
   border-color: var(--accent);
 }
+
+.audio-tool-files {
+  padding-left: 1.5rem;
+}
+.audio-tool-files li {
+  padding: 0.5rem 0;
+  overflow-wrap: anywhere;
+}
+.audio-tool-files .batch-actions {
+  margin-top: 0.4rem;
+}
+.audio-tool-result {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+.audio-tool-result > * {
+  min-width: 0;
+  max-width: 100%;
+}
+.audio-tool-result audio {
+  width: 100%;
+  max-width: 100%;
+}

@@ -20,10 +20,18 @@ class AudioInfo:
 class AudioMedia:
     @classmethod
     def validate_output(
-        cls, path: Path, *, max_duration: float = 180, expected_duration: float | None = None
+        cls,
+        path: Path,
+        *,
+        max_duration: float = 180,
+        expected_duration: float | None = None,
+        duration_tolerance: float = 0.25,
     ) -> AudioInfo:
         info = cls.inspect(path, max_duration=max_duration)
-        if expected_duration is not None and abs(info.duration - expected_duration) > 0.25:
+        if (
+            expected_duration is not None
+            and abs(info.duration - expected_duration) > duration_tolerance
+        ):
             raise ValueError("换声输出时长与源录音不一致，可能缺失尾部")
         try:
             result = subprocess.run(
@@ -64,7 +72,11 @@ class AudioMedia:
 
     @staticmethod
     def inspect(
-        path: Path, *, max_duration: float = 180, browser_recording: bool = False
+        path: Path,
+        *,
+        max_duration: float = 180,
+        browser_recording: bool = False,
+        min_duration: float = 0.3,
     ) -> AudioInfo | None:
         try:
             result = subprocess.run(
@@ -110,8 +122,14 @@ class AudioMedia:
                 sample_rate,
                 channels,
             )
-            if not math.isfinite(info.duration) or not 0.3 <= info.duration <= max_duration:
-                raise ValueError(f"音频时长须为 0.3～{max_duration:g} 秒")
+            if (
+                not math.isfinite(info.duration)
+                or not min_duration <= info.duration <= max_duration
+                or info.duration <= 0
+            ):
+                if min_duration > 0:
+                    raise ValueError(f"音频时长须为 {min_duration:g}～{max_duration:g} 秒")
+                raise ValueError(f"音频时长须大于 0 且不超过 {max_duration:g} 秒")
             return info
         except (OSError, subprocess.SubprocessError, KeyError, TypeError, OverflowError) as exc:
             raise ValueError("音频无法读取，请上传有效的 WAV、MP3 或 FLAC") from exc

@@ -14,8 +14,8 @@ export function MobileTools() {
         <section className="panel tool-hero">
           <span className="eyebrow">OFFLINE · ANDROID · MP3</span>
           <h1>把视频，变成随身听。</h1>
-          <p>声音提取 · 一个只做视频转 MP3 的手机小工具。</p>
-          <p className="muted">在手机本地处理，无需登录、无需联网，视频不用上传。</p>
+          <p>声音提取 · 视频提取、WAV 转 MP3、MP3 / WAV 合并，一个离线小工具。</p>
+          <p className="muted">在手机本地处理，无需登录、无需联网，视频和音频不用上传。</p>
           <a className="tool-download" href="/tools/video-mp3/video-mp3.apk" download>
             下载 Android APK · {Math.ceil(release.bytes / 1024)} KB ↓
           </a>
@@ -48,6 +48,15 @@ export function MobileTools() {
               </p>
             </li>
           </ol>
+        </section>
+        <section className="panel">
+          <h2>WAV 转 MP3，也能把几段声音接起来。</h2>
+          <p>在「WAV 转 MP3」中选择 WAV 文件，转换、试听后保存或分享。</p>
+          <p>
+            在「音频合并」中添加多段 MP3 /
+            WAV，可以混合选择、调整顺序和移除；按顺序拼接，不叠加、不加间隔。输出可选 MP3 或 WAV。
+          </p>
+          <p>这些功能只做普通音频编解码，不调用模型。合并会统一采样率和声道，原文件保留。</p>
         </section>
         <section className="panel">
           <h2>简单，也有边界。</h2>

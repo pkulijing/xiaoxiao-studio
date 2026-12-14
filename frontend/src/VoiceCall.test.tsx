@@ -107,6 +107,7 @@ it("开发模式的新通话首帧携带来源", async () => {
   expect(JSON.parse(Socket.instances[0].send.mock.calls[0][0])).toMatchObject({
     type: "start",
     origin: "development",
+    audio_format: "mp3",
   });
 });
 
@@ -614,4 +615,15 @@ it("等待碎碎念控制确认时不重复发送继续", async () => {
       ([raw]) => typeof raw === "string" && JSON.parse(raw).type === "ramble_continue",
     ),
   ).toHaveLength(1);
+});
+
+it("新通话按用户选择保存WAV", async () => {
+  render(<VoiceCall csrf="csrf" audioFormat="wav" disabled={false} onJob={vi.fn()} />);
+  await userEvent.click(screen.getByRole("button", { name: "开始语音通话" }));
+  await waitFor(() => expect(Socket.instances).toHaveLength(1));
+  act(() => Socket.instances[0].open());
+  expect(JSON.parse(Socket.instances[0].send.mock.calls[0][0])).toMatchObject({
+    type: "start",
+    audio_format: "wav",
+  });
 });
