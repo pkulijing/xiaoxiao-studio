@@ -27,6 +27,7 @@ class TaskQueueValidation:
             "i2i",
             "i2v",
             "video_head_swap",
+            "video_motion_transfer",
             "tts",
             "voice_convert",
             "long_video",
@@ -93,7 +94,9 @@ class TaskQueueValidation:
                 else row["media_type"] != media
             ):
                 raise ValueError(
-                    "原片请选择视频，参考人像请选择图片"
+                    "动作视频请选择视频，角色图片请选择图片"
+                    if workflow == "video_motion_transfer"
+                    else "原片请选择视频，参考人像请选择图片"
                     if workflow == "video_head_swap"
                     else "请选择音频输入"
                     if media == "audio"
@@ -125,6 +128,7 @@ class TaskQueueValidation:
             "long_video": ("target_id",),
             "lip_sync": ("target_id",),
             "video_head_swap": ("reference_id",),
+            "video_motion_transfer": ("reference_id",),
         }.get(workflow, ())
         if workflow == "i2i" and payload.get("reference_id") is not None:
             image_roles += ("reference_id",)
@@ -150,6 +154,26 @@ class TaskQueueValidation:
                     info.has_audio,
                     frames,
                     frames + (5 - frames % 17) % 17,
+                ),
+            )
+        elif workflow == "video_motion_transfer":
+            from minimax.motion_transfer_media import MotionTransferMedia
+
+            service.require_motion_transfer()
+            source = read("target_id", "video/mp4")
+            info = MotionTransferMedia.inspect(source)
+            width, height = MotionTransferMedia.target_size(info.width, info.height)
+            self._build(
+                payload,
+                paths,
+                rows,
+                video_info=VideoInfo(
+                    width,
+                    height,
+                    info.frame_count / MotionTransferMedia.FPS,
+                    info.has_audio,
+                    info.frame_count,
+                    info.sample_frames,
                 ),
             )
         elif workflow == "long_video":

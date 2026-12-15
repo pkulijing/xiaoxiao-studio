@@ -101,6 +101,7 @@ class MobileWorkflows:
             "i2i",
             "i2v",
             "video_head_swap",
+            "video_motion_transfer",
         }:
             raise ValueError("不支持的工作流")
         if aspect not in self.ASPECTS:
@@ -208,6 +209,9 @@ class MobileWorkflows:
         if workflow == "video_head_swap":
             self._validate_image_path(reference)
             return self._head_swap(prompt, seed, target, reference, video_info, prefix)
+        if workflow == "video_motion_transfer":
+            self._validate_image_path(reference)
+            return self._motion_transfer(prompt, seed, target, reference, video_info, prefix)
         if workflow in {"i2i", "i2v"}:
             if not prompt.strip():
                 raise ValueError("请填写编辑指令或视频描述")
@@ -420,3 +424,25 @@ class MobileWorkflows:
             del graph["91"]["inputs"]["audio"]
         graph["92"]["inputs"].update(format="mp4", codec={"codec": "h264"})
         return graph
+
+    def _motion_transfer(self, prompt, seed, target, reference, info, prefix):
+        from minimax.motion_transfer_media import MotionTransferMedia
+        from minimax.wan_animate_workflow import WanAnimateWorkflow
+
+        if (
+            not isinstance(info, VideoInfo)
+            or any(type(n) is not int or n <= 0 or n % 16 for n in (info.width, info.height))
+            or info.width * info.height > MotionTransferMedia.MAX_AREA
+            or not 1 <= info.frame_count <= MotionTransferMedia.MAX_FRAMES
+            or info.sample_frames != MotionTransferMedia.align_frames(info.frame_count)
+            or abs(info.duration - info.frame_count / MotionTransferMedia.FPS) > 1e-6
+        ):
+            raise ValueError("动作迁移视频尚未完成归一化")
+        return WanAnimateWorkflow(
+            video=target,
+            reference=reference,
+            video_info=info,
+            prompt=prompt,
+            seed=seed,
+            filename_prefix=prefix,
+        ).build()

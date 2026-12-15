@@ -64,6 +64,7 @@ class ResultNames:
             "qwen": "千问换头",
             "i2v": "H3图生视频",
             "video_head_swap": "H3换头",
+            "video_motion_transfer": "动作迁移",
             "long_video": "H3长视频",
             "live_avatar": "SoulX持续口播",
             "avatar_chat": "SoulX数字人对话",

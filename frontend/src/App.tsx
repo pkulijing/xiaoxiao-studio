@@ -72,6 +72,7 @@ const workflowNames: Record<Workflow, string> = {
   i2i: "图片编辑",
   i2v: "图生视频",
   video_head_swap: "视频换头",
+  video_motion_transfer: "动作迁移",
   lip_sync: "语音驱动人像",
   long_video: "分段长视频",
   live_avatar: "持续口播",
@@ -90,6 +91,7 @@ const submitNames: Record<Workflow, string> = {
   i2i: "开始编辑",
   i2v: "生成视频",
   video_head_swap: "开始视频换头",
+  video_motion_transfer: "开始动作迁移",
   lip_sync: "生成对口型视频",
   long_video: "生成分段长视频",
   live_avatar: "开始持续口播",
@@ -138,6 +140,15 @@ function Studio() {
   );
   const [prompt, setPrompt] = useState(draft?.prompt ?? "");
   const [headSwapDescription, setHeadSwapDescription] = useState(draft?.headSwapDescription ?? "");
+  const [motionTransferPrompt, setMotionTransferPrompt] = useState(
+    draft?.motionTransferPrompt ?? "",
+  );
+  const [motionTransferCapability, setMotionTransferCapability] = useState<{
+    available: boolean;
+    reason?: string | null;
+  } | null>(null);
+  const [motionTransferCapError, setMotionTransferCapError] = useState("");
+  const [motionTransferCapRev, setMotionTransferCapRev] = useState(0);
   const [aspect, setAspect] = useState(draft?.aspect ?? "portrait");
   const [seed, setSeed] = useState(draft?.seed ?? "");
   const [fast, setFast] = useState(draft?.fast ?? true);
@@ -183,6 +194,7 @@ function Studio() {
     return [
       "i2v",
       "video_head_swap",
+      "video_motion_transfer",
       "lip_sync",
       "long_video",
       "live_avatar",
@@ -210,15 +222,42 @@ function Studio() {
     void domain;
     pauseAudioPlayers();
   }, [view, domain]);
+  const isVideoTargetWorkflow =
+    workflow === "video_head_swap" || workflow === "video_motion_transfer";
   useEffect(() => {
     if (
       view !== "studio" ||
       domain !== "video" ||
-      workflow !== "video_head_swap" ||
+      !isVideoTargetWorkflow ||
       !session?.authenticated
     )
       setVideoClip(null);
-  }, [view, domain, workflow, session?.authenticated]);
+  }, [view, domain, isVideoTargetWorkflow, session?.authenticated]);
+  useEffect(() => {
+    void motionTransferCapRev;
+    if (
+      view !== "studio" ||
+      domain !== "video" ||
+      workflow !== "video_motion_transfer" ||
+      !session?.authenticated
+    )
+      return;
+    const controller = new AbortController();
+    setMotionTransferCapError("");
+    request<{ available: boolean; reason?: string | null }>("/motion-transfer/capabilities", null, {
+      signal: controller.signal,
+    })
+      .then((res) => {
+        if (!controller.signal.aborted) setMotionTransferCapability(res);
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setMotionTransferCapability(null);
+          setMotionTransferCapError("暂时无法核对动作迁移后端，可稍后刷新状态。");
+        }
+      });
+    return () => controller.abort();
+  }, [view, domain, workflow, session?.authenticated, motionTransferCapRev]);
   const [picker, setPicker] = useState<"target" | "reference" | null>(null);
   const [assetRevision, setAssetRevision] = useState(0);
   const [linkedJob, setLinkedJob] = useState<Job | null>(null);
@@ -404,6 +443,7 @@ function Studio() {
         workflow,
         prompt,
         headSwapDescription,
+        motionTransferPrompt,
         aspect,
         seed,
         fast,
@@ -421,6 +461,7 @@ function Studio() {
     workflow,
     prompt,
     headSwapDescription,
+    motionTransferPrompt,
     aspect,
     seed,
     fast,
@@ -548,7 +589,10 @@ function Studio() {
         pending.payload.workflow,
       )
     ) {
-      if (pending.payload.workflow === "video_head_swap")
+      if (
+        pending.payload.workflow === "video_head_swap" ||
+        pending.payload.workflow === "video_motion_transfer"
+      )
         setVideoTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       else setTarget((current) => (current?.id === pending.payload.target_id ? null : current));
       setReference((current) => (current?.id === pending.payload.reference_id ? null : current));
@@ -568,7 +612,7 @@ function Studio() {
   }
   async function upload(file: File | undefined, kind: "target" | "reference") {
     if (!file || uploadController.current || busyRef.current || pendingRef.current) return;
-    const video = kind === "target" && workflow === "video_head_swap";
+    const video = kind === "target" && isVideoTargetWorkflow;
     const report = (text: string) => {
       setMessage(text);
       setUploadFeedback({ kind, text });
@@ -638,7 +682,7 @@ function Studio() {
     }
   }
   function clearInput(kind: "target" | "reference") {
-    if (kind === "target" && workflow === "video_head_swap") setVideoTarget(null);
+    if (kind === "target" && isVideoTargetWorkflow) setVideoTarget(null);
     else if (kind === "target") setTarget(null);
     else {
       setReference(null);
@@ -659,13 +703,23 @@ function Studio() {
             !reference.deleted &&
             reference.media_type !== "video/mp4",
         )
-      : workflow === "qwen"
-        ? Boolean(target && reference)
-        : Boolean(
-            target &&
-              prompt.trim() &&
-              (workflow !== "i2v" || (validSeconds && (videoModel === "h3" || videoReady))),
-          );
+      : workflow === "video_motion_transfer"
+        ? Boolean(
+            motionTransferCapability?.available === true &&
+              videoTarget &&
+              !videoTarget.deleted &&
+              videoTarget.media_type === "video/mp4" &&
+              reference &&
+              !reference.deleted &&
+              reference.media_type !== "video/mp4",
+          )
+        : workflow === "qwen"
+          ? Boolean(target && reference)
+          : Boolean(
+              target &&
+                prompt.trim() &&
+                (workflow !== "i2v" || (validSeconds && (videoModel === "h3" || videoReady))),
+            );
   const passwordLength = Array.from(newPassword).length;
   const validNewPassword =
     passwordLength >= 6 && passwordLength <= 128 && newPassword === confirmPassword;
@@ -675,7 +729,7 @@ function Studio() {
     description: string,
     image: ImageFile | null,
   ) {
-    const video = kind === "target" && workflow === "video_head_swap";
+    const video = kind === "target" && isVideoTargetWorkflow;
     return (
       <MediaInput
         id={kind}
@@ -979,6 +1033,7 @@ function Studio() {
                         : [
                               "i2v",
                               "video_head_swap",
+                              "video_motion_transfer",
                               "lip_sync",
                               "long_video",
                               "live_avatar",
@@ -1140,6 +1195,7 @@ function Studio() {
                     ? [
                         "i2v",
                         "video_head_swap",
+                        "video_motion_transfer",
                         "lip_sync",
                         "long_video",
                         "live_avatar",
@@ -1305,25 +1361,26 @@ function Studio() {
                           prompt:
                             workflow === "video_head_swap"
                               ? headSwapDescription.trim()
-                              : workflow === "qwen"
-                                ? ""
-                                : prompt.trim(),
+                              : workflow === "video_motion_transfer"
+                                ? motionTransferPrompt.trim()
+                                : workflow === "qwen"
+                                  ? ""
+                                  : prompt.trim(),
                           aspect,
                           seed: seed ? Number(seed) : null,
-                          target_id:
-                            workflow === "video_head_swap"
-                              ? (videoTarget?.id ?? null)
-                              : !isGeneration
-                                ? (target?.id ?? null)
-                                : null,
+                          target_id: isVideoTargetWorkflow
+                            ? (videoTarget?.id ?? null)
+                            : !isGeneration
+                              ? (target?.id ?? null)
+                              : null,
                           reference_id:
                             workflow === "qwen" ||
-                            workflow === "video_head_swap" ||
+                            isVideoTargetWorkflow ||
                             (workflow === "i2i" && editTask === "edit")
                               ? (reference?.id ?? null)
                               : null,
                           fast:
-                            workflow === "video_head_swap" ||
+                            isVideoTargetWorkflow ||
                             workflow === "h3_image" ||
                             (workflow === "i2i" &&
                               editModel !== "qwen" &&
@@ -1414,6 +1471,45 @@ function Studio() {
                           </option>
                         ))}
                       </select>
+                    </>
+                  ) : workflow === "video_motion_transfer" ? (
+                    <>
+                      <p className="workflow-note">
+                        把原视频中的全身动作与表情迁移到参考角色上（Wan-Animate-2 本地生成，支持
+                        1～3.4 秒片段，长视频请先点「截取视频」）。
+                      </p>
+                      {(motionTransferCapError ||
+                        (motionTransferCapability && !motionTransferCapability.available)) && (
+                        <output className="hint">
+                          {motionTransferCapError ||
+                            motionTransferCapability?.reason ||
+                            "动作迁移后端尚未准备就绪。"}{" "}
+                          <button
+                            type="button"
+                            className="quiet"
+                            onClick={() => setMotionTransferCapRev((value) => value + 1)}
+                          >
+                            刷新状态
+                          </button>
+                        </output>
+                      )}
+                      <div className="uploads">
+                        {imageInput(
+                          "target",
+                          "动作原视频",
+                          "MP4 · 1～3.4 秒（更长视频可点击下方截取）",
+                          videoTarget,
+                        )}
+                        {imageInput(
+                          "reference",
+                          "角色图片",
+                          "人物正面照或全身/半身角色图",
+                          reference,
+                        )}
+                      </div>
+                      <p className="hint">
+                        原视频可有声或无声，输出保留原音轨并自动对齐 24fps 帧率与显存安全分辨率。
+                      </p>
                     </>
                   ) : workflow === "video_head_swap" ? (
                     <>
@@ -1655,6 +1751,19 @@ function Studio() {
                           value={headSwapDescription}
                           onChange={(e) => setHeadSwapDescription(e.target.value)}
                           placeholder="仅在需要额外外貌约束时填写"
+                        />
+                      </>
+                    )}
+                    {workflow === "video_motion_transfer" && (
+                      <>
+                        <label htmlFor="motion-transfer-prompt">场景与人物补充（可选）</label>
+                        <p className="hint">留空将使用内置动作迁移默认描述，无需手动编写提示词。</p>
+                        <textarea
+                          id="motion-transfer-prompt"
+                          rows={3}
+                          value={motionTransferPrompt}
+                          onChange={(e) => setMotionTransferPrompt(e.target.value)}
+                          placeholder="例如：舞台追光背景，人物穿着参考图服装"
                         />
                       </>
                     )}
@@ -2104,32 +2213,47 @@ function Studio() {
                                   : "打开原图 ↗"}
                             </a>
                           </div>
-                          {file.media_type === "video/mp4" && (
-                            <button
-                              type="button"
-                              className="reuse"
-                              disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
-                              onClick={() =>
-                                void action(async () => {
-                                  const video = await request<ImageFile>(
-                                    `/files/${file.id}/reuse?media_type=video`,
-                                    csrf,
-                                    { method: "POST" },
-                                  );
-                                  setVideoTarget(video);
-                                  setLinkedJob(null);
-                                  setView("studio");
-                                  setWorkflow("video_head_swap");
-                                  setDomain("video");
-                                  setPrompt("");
-                                  setNotice("已设为换头原视频，请选择参考人像并填写外貌特征。");
-                                  window.scrollTo({ top: 0, behavior: "smooth" });
-                                })
-                              }
-                            >
-                              用于视频换头 →
-                            </button>
-                          )}
+                          {file.media_type === "video/mp4" &&
+                            (
+                              [
+                                [
+                                  "video_head_swap",
+                                  "用于视频换头 →",
+                                  "已设为换头原视频，请选择参考人像并填写外貌特征。",
+                                ],
+                                [
+                                  "video_motion_transfer",
+                                  "用于动作迁移 →",
+                                  "已设为动作原视频，请选择角色图片（1～3.4 秒）。",
+                                ],
+                              ] as const
+                            ).map(([targetWorkflow, buttonLabel, noticeText]) => (
+                              <button
+                                key={targetWorkflow}
+                                type="button"
+                                className="reuse"
+                                disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
+                                onClick={() =>
+                                  void action(async () => {
+                                    const video = await request<ImageFile>(
+                                      `/files/${file.id}/reuse?media_type=video`,
+                                      csrf,
+                                      { method: "POST" },
+                                    );
+                                    setVideoTarget(video);
+                                    setLinkedJob(null);
+                                    setView("studio");
+                                    setWorkflow(targetWorkflow);
+                                    setDomain("video");
+                                    setPrompt("");
+                                    setNotice(noticeText);
+                                    window.scrollTo({ top: 0, behavior: "smooth" });
+                                  })
+                                }
+                              >
+                                {buttonLabel}
+                              </button>
+                            ))}
                           {isAudio(file) && (
                             <button
                               type="button"
@@ -2439,7 +2563,7 @@ function Studio() {
       {session?.authenticated &&
         view === "studio" &&
         domain === "video" &&
-        workflow === "video_head_swap" &&
+        isVideoTargetWorkflow &&
         videoClip && (
           <VideoClipMaker
             key={videoClip.source?.id ?? "local"}
@@ -2450,19 +2574,23 @@ function Studio() {
               setVideoTarget(clip);
               setVideoClip(null);
               filesChanged();
-              setNotice("已使用截取的视频，可继续视频换头。");
+              setNotice(
+                workflow === "video_motion_transfer"
+                  ? "已使用截取的视频，可继续动作迁移。"
+                  : "已使用截取的视频，可继续视频换头。",
+              );
             }}
           />
         )}
       {session?.authenticated && picker && (
         <Assets
           csrf={csrf}
-          selectionType={picker === "target" && workflow === "video_head_swap" ? "video" : "image"}
+          selectionType={picker === "target" && isVideoTargetWorkflow ? "video" : "image"}
           revision={assetRevision}
           onChanged={assetsChanged}
           onClose={() => setPicker(null)}
           onSelect={(image) => {
-            if (picker === "target" && workflow === "video_head_swap") setVideoTarget(image);
+            if (picker === "target" && isVideoTargetWorkflow) setVideoTarget(image);
             else if (picker === "target") setTarget(image);
             else {
               setReference(image);

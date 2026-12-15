@@ -14,6 +14,7 @@ export type Workflow =
   | "i2i"
   | "i2v"
   | "video_head_swap"
+  | "video_motion_transfer"
   | "lip_sync"
   | "long_video"
   | "live_avatar"

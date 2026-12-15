@@ -86,3 +86,11 @@ sensenova_u1:
 minimax_gpu_runtime:
   base_path: .
   custom_nodes: gpu_nodes
+
+# Wan Animate 2（原生 WanAnimate2ToVideo，INT8 ConvRot）
+wan_animate_2:
+  base_path: /home/jing/Developer/minimax/models/Wan-Animate-2
+  diffusion_models: diffusion_models
+  text_encoders: text_encoders
+  clip_vision: clip_vision
+  vae: vae

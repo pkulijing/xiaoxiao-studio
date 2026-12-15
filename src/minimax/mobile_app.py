@@ -161,6 +161,10 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     def video_capabilities():
         return service.video_capabilities()
 
+    @app.get("/api/motion-transfer/capabilities")
+    def motion_transfer_capabilities():
+        return service.motion_transfer_capabilities()
+
     register_audio_reference_routes(app, service)
     register_audio_source_routes(app, service)
     register_audio_tools_routes(app, service)

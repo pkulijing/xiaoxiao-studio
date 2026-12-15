@@ -66,6 +66,7 @@ export type ComposerDraft = {
   video_model?: VideoModel;
   video_steps?: number;
   headSwapDescription?: string;
+  motionTransferPrompt?: string;
   generation_model?: "moss" | "h3_image" | "z_image" | "sensenova";
   head_swap_model?: EditModel;
   workflow: Workflow;

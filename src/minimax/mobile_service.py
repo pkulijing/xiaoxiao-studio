@@ -103,6 +103,7 @@ class MobileService:
         "i2i",
         "i2v",
         "video_head_swap",
+        "video_motion_transfer",
         "tts",
         "voice_convert",
         "voice_chat",
@@ -747,6 +748,7 @@ class MobileService:
             "i2i",
             "i2v",
             "video_head_swap",
+            "video_motion_transfer",
         }
         if workflow in image_workflows:
             aspect = payload.get("aspect", "square")
@@ -815,6 +817,7 @@ class MobileService:
             "i2i",
             "i2v",
             "video_head_swap",
+            "video_motion_transfer",
             "avatar_chat",
             "live_avatar",
             "long_video",
@@ -823,7 +826,8 @@ class MobileService:
         }:
             roles.append("target_id")
         if (
-            workflow in {"qwen", "video_head_swap", "lip_sync", "voice_convert"}
+            workflow
+            in {"qwen", "video_head_swap", "video_motion_transfer", "lip_sync", "voice_convert"}
             or mode == "reference"
         ):
             roles.append("reference_id")
@@ -873,6 +877,19 @@ class MobileService:
         if not capability["available"]:
             raise ValueError(capability["reason"])
 
+    def motion_transfer_capabilities(self):
+        from minimax.wan_animate_workflow import wan_animate_capabilities
+
+        try:
+            return wan_animate_capabilities(self.gateway.request("GET", "/object_info"))
+        except (httpx.HTTPError, OSError, ValueError):
+            return wan_animate_capabilities({})
+
+    def require_motion_transfer(self):
+        capability = self.motion_transfer_capabilities()
+        if not capability.get("available"):
+            raise ValueError(capability.get("reason") or "动作迁移模型尚未准备")
+
     def submit(self, payload):
         if isinstance(payload.get("id"), str):
             try:
@@ -904,6 +921,13 @@ class MobileService:
                 except KeyError:
                     pass
             self.require_video_model(video_model)
+        if payload.get("workflow") == "video_motion_transfer":
+            if isinstance(payload.get("id"), str):
+                try:
+                    return self.get_job(payload["id"])
+                except KeyError:
+                    pass
+            self.require_motion_transfer()
         self.workflows.validate_self_correction(
             payload.get("workflow"),
             payload.get("edit_model", "qwen"),
@@ -1000,10 +1024,10 @@ class MobileService:
             paths = {}
             target_size = None
             reference_size = None
-            if workflow in {"qwen", "i2i", "i2v", "video_head_swap"}:
+            if workflow in {"qwen", "i2i", "i2v", "video_head_swap", "video_motion_transfer"}:
                 roles = (
                     ("target_id", "reference_id")
-                    if workflow in {"qwen", "video_head_swap"}
+                    if workflow in {"qwen", "video_head_swap", "video_motion_transfer"}
                     else ("target_id",)
                 )
                 if workflow == "i2i" and payload.get("reference_id") is not None:
@@ -1013,14 +1037,15 @@ class MobileService:
                     if not file_id:
                         raise ValueError("请上传所需的输入图片")
                     row = self._file(file_id)
+                    is_video_target = workflow in {"video_head_swap", "video_motion_transfer"}
                     expected_type = (
-                        "video/mp4"
-                        if workflow == "video_head_swap" and key == "target_id"
-                        else "image/png"
+                        "video/mp4" if is_video_target and key == "target_id" else "image/png"
                     )
                     if row["kind"] not in {"input", "output"} or row["media_type"] != expected_type:
                         raise ValueError(
-                            "原片请选择视频，参考人像请选择图片"
+                            "动作视频请选择视频，角色图片请选择图片"
+                            if workflow == "video_motion_transfer"
+                            else "原片请选择视频，参考人像请选择图片"
                             if workflow == "video_head_swap"
                             else "只能使用图片作为输入"
                         )
@@ -1075,7 +1100,7 @@ class MobileService:
                     input_ids.append(file_id)
             graph = (
                 {}
-                if workflow == "video_head_swap"
+                if workflow in {"video_head_swap", "video_motion_transfer"}
                 else self.workflows.build(
                     workflow,
                     prompt=prompt,
@@ -1146,7 +1171,7 @@ class MobileService:
                     job["comparison_case"] = payload["comparison_case"]
             if source_duration is not None:
                 job["source_duration"] = source_duration
-            if workflow == "video_head_swap":
+            if workflow in {"video_head_swap", "video_motion_transfer"}:
                 job["prepared_video"] = f"minimax-mobile/{job_id}/source.mp4"
             self.origins.insert_job(job)
             for file_id in set(input_ids):
@@ -1154,12 +1179,19 @@ class MobileService:
             self.db.commit()
             self.sending.add(job_id)
         try:
-            if workflow == "video_head_swap":
+            if workflow in {"video_head_swap", "video_motion_transfer"}:
                 # 路径和引用已持久化，耗时媒体处理不占用会话与任务读取锁。
                 try:
                     prepared = self._prepared_path(job)
                     prepared.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
-                    info = HeadSwapMedia.prepare(self.file_path(payload["target_id"]), prepared)
+                    if workflow == "video_motion_transfer":
+                        from minimax.motion_transfer_media import MotionTransferMedia
+
+                        info = MotionTransferMedia.prepare(
+                            self.file_path(payload["target_id"]), prepared
+                        )
+                    else:
+                        info = HeadSwapMedia.prepare(self.file_path(payload["target_id"]), prepared)
                     graph = self.workflows.build(
                         workflow,
                         prompt=prompt,
@@ -1242,7 +1274,10 @@ class MobileService:
                 sending_at_read = job["id"] in self.sending
                 if (
                     sending_at_read
-                    and (job["workflow"] == "video_head_swap" or self.lip_sync.h3.is_job(job))
+                    and (
+                        job["workflow"] in {"video_head_swap", "video_motion_transfer"}
+                        or self.lip_sync.h3.is_job(job)
+                    )
                     and not job["graph"]
                 ):
                     # 本地预处理还没发送，ComfyUI 空历史不是失联证据。
@@ -1375,7 +1410,7 @@ class MobileService:
             return
         expected = f"minimax-mobile/{job['id']}"
         outputs = record.get("outputs", {})
-        if job["workflow"] == "video_head_swap":
+        if job["workflow"] in {"video_head_swap", "video_motion_transfer"}:
             outputs = {"92": outputs["92"]} if "92" in outputs else {}
         for value in outputs.values():
             for image in value.get("images", []) + value.get("audio", []):
@@ -1395,7 +1430,14 @@ class MobileService:
             else (
                 ("mp4",)
                 if job["workflow"]
-                in {"i2v", "video_head_swap", "lip_sync", "long_video", "live_avatar"}
+                in {
+                    "i2v",
+                    "video_head_swap",
+                    "video_motion_transfer",
+                    "lip_sync",
+                    "long_video",
+                    "live_avatar",
+                }
                 else ("png",)
             )
         )
@@ -1438,7 +1480,7 @@ class MobileService:
                 else prepare_speech_output(job, path)
             )
             relative = str(path.relative_to(self.roots["output"]))
-        video = job["workflow"] in {"i2v", "video_head_swap", "lip_sync"}
+        video = job["workflow"] in {"i2v", "video_head_swap", "video_motion_transfer", "lip_sync"}
         agent_image = (
             job["workflow"] == "voice_chat" and job.get("image_agent") and path.suffix == ".png"
         )
@@ -1519,7 +1561,7 @@ class MobileService:
             )
             self.db.commit()
             return
-        if job["workflow"] == "video_head_swap":
+        if job["workflow"] in {"video_head_swap", "video_motion_transfer"}:
             width, height, duration = MediaProbe.head_swap(
                 path, expected_frames=job["video_frames"], expected_audio=job["video_has_audio"]
             )
