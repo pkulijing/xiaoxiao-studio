@@ -100,3 +100,44 @@ def test_workflow_rejects_invalid_video_geometry(info):
             reference="minimax-mobile/ref.png",
             video_info=info,
         ).build()
+
+
+def test_workflow_build_continue_motion_and_tail_prefix():
+    assert "SaveImage" in REQUIRED_NODES
+    info = VideoInfo(480, 768, 80 / 24, False, 80, 81)
+    graph = WanAnimateWorkflow(
+        video="minimax-mobile/job/source_s1_a0.mp4",
+        reference="minimax-mobile/ref.png",
+        video_info=info,
+        filename_prefix="minimax-mobile/job/result_s1_a0",
+        continue_motion="minimax-mobile/job/tail_s0_a0_00001_.png [output]",
+        tail_prefix="minimax-mobile/job/tail_s1_a0",
+    ).build()
+    assert graph["27"] == {
+        "class_type": "LoadImage",
+        "inputs": {"image": "minimax-mobile/job/tail_s0_a0_00001_.png [output]"},
+    }
+    assert graph["16"]["inputs"]["continue_motion"] == ["27", 0]
+    assert graph["16"]["inputs"]["video_frame_offset"] == 0
+    assert graph["16"]["inputs"]["length"] == 81
+    assert graph["26"]["inputs"]["batch_index"] == 1
+    assert graph["26"]["inputs"]["length"] == 80
+    assert graph["tail"] == {
+        "class_type": "ImageFromBatch",
+        "inputs": {"image": ["26", 0], "batch_index": 79, "length": 1},
+    }
+    assert graph["save_tail"] == {
+        "class_type": "SaveImage",
+        "inputs": {"images": ["tail", 0], "filename_prefix": "minimax-mobile/job/tail_s1_a0"},
+    }
+
+
+def test_workflow_continue_motion_rejects_overflow_frame_count():
+    info = VideoInfo(480, 768, 81 / 24, False, 81, 81)
+    with pytest.raises(ValueError, match="输出帧数"):
+        WanAnimateWorkflow(
+            video="minimax-mobile/job/source_s1_a0.mp4",
+            reference="minimax-mobile/ref.png",
+            video_info=info,
+            continue_motion="minimax-mobile/job/tail_s0_a0_00001_.png [output]",
+        ).build()

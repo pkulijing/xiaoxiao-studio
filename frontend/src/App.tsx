@@ -1476,7 +1476,7 @@ function Studio() {
                     <>
                       <p className="workflow-note">
                         把原视频中的全身动作与表情迁移到参考角色上（Wan-Animate-2 本地生成，支持
-                        1～3.4 秒片段，长视频请先点「截取视频」）。
+                        1～60 秒；超过 3.4 秒将自动分段续接并保留原音轨）。
                       </p>
                       {(motionTransferCapError ||
                         (motionTransferCapability && !motionTransferCapability.available)) && (
@@ -1497,7 +1497,7 @@ function Studio() {
                         {imageInput(
                           "target",
                           "动作原视频",
-                          "MP4 · 1～3.4 秒（更长视频可点击下方截取）",
+                          "MP4 · 1～60 秒（超过 3.4 秒自动分段续接，也支持截取片段）",
                           videoTarget,
                         )}
                         {imageInput(
@@ -2071,17 +2071,27 @@ function Studio() {
                         }}
                       />
                     )}
-                    {job.workflow === "video_head_swap" &&
+                    {(job.workflow === "video_head_swap" ||
+                      job.workflow === "video_motion_transfer") &&
                       job.status !== "waiting" &&
                       job.status !== "cancelled" &&
                       Boolean(job.segments?.length) && (
                         <VideoHeadSwapControls
                           job={job}
                           disabled={busy}
+                          label={
+                            job.workflow === "video_motion_transfer"
+                              ? "动作迁移分段进度"
+                              : "换头分段进度"
+                          }
                           onAction={(kind) =>
                             action(async () => {
+                              const endpoint =
+                                job.workflow === "video_motion_transfer"
+                                  ? "video-motion-transfers"
+                                  : "video-head-swaps";
                               const updated = await request<Job>(
-                                `/video-head-swaps/${encodeURIComponent(job.id)}/action`,
+                                `/${endpoint}/${encodeURIComponent(job.id)}/action`,
                                 csrf,
                                 { method: "POST", body: JSON.stringify({ action: kind }) },
                               );
@@ -2152,11 +2162,18 @@ function Studio() {
                           <p className="hint" style={{ overflowWrap: "anywhere" }}>
                             {file.name}
                           </p>
-                          {["long_video", "live_avatar", "video_head_swap"].includes(
-                            job.workflow,
-                          ) &&
+                          {[
+                            "long_video",
+                            "live_avatar",
+                            "video_head_swap",
+                            "video_motion_transfer",
+                          ].includes(job.workflow) &&
                             file.id === job.final_id && (
-                              <p className="hint">合并成片 · {job.seconds} 秒</p>
+                              <p className="hint">
+                                合并成片 ·{" "}
+                                {job.seconds != null ? Number(job.seconds.toFixed(1)) : job.seconds}{" "}
+                                秒
+                              </p>
                             )}
                           {isAudio(file) ? (
                             <>
@@ -2224,7 +2241,7 @@ function Studio() {
                                 [
                                   "video_motion_transfer",
                                   "用于动作迁移 →",
-                                  "已设为动作原视频，请选择角色图片（1～3.4 秒）。",
+                                  "已设为动作原视频，请选择角色图片（支持 1～60 秒，超长可截取）。",
                                 ],
                               ] as const
                             ).map(([targetWorkflow, buttonLabel, noticeText]) => (

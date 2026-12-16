@@ -135,4 +135,126 @@ describe("动作迁移网页入口", () => {
       "true",
     );
   });
+
+  it("分段动作迁移展示进度、停止与继续操作以及合并成片置顶", async () => {
+    const seg1 = { ...video, id: "seg-1", name: "seg1.mp4", duration: 3.375 };
+    const final = { ...video, id: "final-1", name: "final.mp4", duration: 9 };
+    const job = {
+      id: "motion-seg",
+      workflow: "video_motion_transfer",
+      prompt: "",
+      status: "running",
+      seconds: 9,
+      final_id: "final-1",
+      inputs: [video, image],
+      outputs: [seg1],
+      seed: 42,
+      created_at: "2026-01-01",
+      error: null,
+      current_index: 1,
+      segments: [
+        {
+          index: 0,
+          start_frame: 0,
+          frames: 81,
+          overlap: 0,
+          seconds: 3.375,
+          status: "completed",
+          attempt: 0,
+          seed: 42,
+          file_id: "seg-1",
+        },
+        {
+          index: 1,
+          start_frame: 81,
+          frames: 80,
+          overlap: 1,
+          seconds: 80 / 24,
+          status: "running",
+          attempt: 0,
+          seed: 42,
+        },
+      ],
+    };
+
+    const fetchSpy = mockMotionApi({ available: true, jobs: [job] });
+    const fallback = fetchSpy.getMockImplementation();
+    fetchSpy.mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/video-motion-transfers/motion-seg/action") {
+        const body = JSON.parse(String(init?.body));
+        return Response.json({
+          ...job,
+          status: body.action === "stop" ? "running" : "queued",
+          stop_requested: body.action === "stop",
+          revision: 1,
+        });
+      }
+      if (fallback) return fallback(input, init);
+      throw new Error(url);
+    });
+
+    const view = render(<App />);
+    expect(await screen.findByLabelText("动作迁移分段进度")).toHaveTextContent("1/2 段已生成");
+    expect(screen.getByText(/第 2 段 · 3\.3 秒/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "完成当前段后停止" }));
+    await waitFor(() =>
+      expect(
+        fetchSpy.mock.calls.some(
+          ([url, init]) =>
+            url === "/api/video-motion-transfers/motion-seg/action" &&
+            JSON.parse(String(init?.body)).action === "stop",
+        ),
+      ).toBe(true),
+    );
+    expect(
+      await screen.findByRole("button", { name: "已请求停止，等待当前段完成" }),
+    ).toBeDisabled();
+
+    view.unmount();
+    fetchSpy.mockRestore();
+
+    const completedFetch = mockMotionApi({
+      available: true,
+      jobs: [
+        {
+          ...job,
+          status: "completed",
+          outputs: [seg1, final],
+          segments: job.segments.map((s) => ({ ...s, status: "completed" })),
+        },
+      ],
+    });
+    const completedView = render(<App />);
+    expect(await screen.findByText("合并成片 · 9 秒")).toBeInTheDocument();
+    const results = document.querySelectorAll(".result");
+    expect(results[0].querySelector("video")).toHaveAttribute("src", "/api/files/final-1");
+    completedView.unmount();
+    completedFetch.mockRestore();
+
+    const failedFetch = mockMotionApi({
+      available: true,
+      jobs: [{ ...job, status: "failed", error: "本段生成失败" }],
+    });
+    const failedFallback = failedFetch.getMockImplementation();
+    failedFetch.mockImplementation(async (input, init) => {
+      const url = typeof input === "string" ? input : input.toString();
+      if (url === "/api/video-motion-transfers/motion-seg/action") {
+        return Response.json({ ...job, status: "queued", revision: 1, error: null });
+      }
+      if (failedFallback) return failedFallback(input, init);
+      throw new Error(url);
+    });
+    render(<App />);
+    await userEvent.click(await screen.findByRole("button", { name: "继续分段处理或重新合并" }));
+    await waitFor(() =>
+      expect(
+        failedFetch.mock.calls.some(
+          ([url, init]) =>
+            url === "/api/video-motion-transfers/motion-seg/action" &&
+            JSON.parse(String(init?.body)).action === "resume",
+        ),
+      ).toBe(true),
+    );
+  });
 });

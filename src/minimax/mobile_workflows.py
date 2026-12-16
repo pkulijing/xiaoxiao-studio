@@ -51,6 +51,8 @@ class MobileWorkflows:
         music_language: str = "zh",
         music_key: str = "C major",
         music_timesignature: str = "4",
+        continue_motion: str | None = None,
+        tail_prefix: str | None = None,
         prefix: str,
     ) -> dict:
         video_model, resolved_steps = video_options(
@@ -211,7 +213,20 @@ class MobileWorkflows:
             return self._head_swap(prompt, seed, target, reference, video_info, prefix)
         if workflow == "video_motion_transfer":
             self._validate_image_path(reference)
-            return self._motion_transfer(prompt, seed, target, reference, video_info, prefix)
+            if continue_motion is not None:
+                self._validate_image_path(continue_motion)
+            if tail_prefix is not None:
+                self._validate_path(tail_prefix)
+            return self._motion_transfer(
+                prompt,
+                seed,
+                target,
+                reference,
+                video_info,
+                prefix,
+                continue_motion=continue_motion,
+                tail_prefix=tail_prefix,
+            )
         if workflow in {"i2i", "i2v"}:
             if not prompt.strip():
                 raise ValueError("请填写编辑指令或视频描述")
@@ -425,16 +440,28 @@ class MobileWorkflows:
         graph["92"]["inputs"].update(format="mp4", codec={"codec": "h264"})
         return graph
 
-    def _motion_transfer(self, prompt, seed, target, reference, info, prefix):
+    def _motion_transfer(
+        self,
+        prompt,
+        seed,
+        target,
+        reference,
+        info,
+        prefix,
+        *,
+        continue_motion: str | None = None,
+        tail_prefix: str | None = None,
+    ):
         from minimax.motion_transfer_media import MotionTransferMedia
         from minimax.wan_animate_workflow import WanAnimateWorkflow
 
+        overlap = 1 if continue_motion else 0
         if (
             not isinstance(info, VideoInfo)
             or any(type(n) is not int or n <= 0 or n % 16 for n in (info.width, info.height))
             or info.width * info.height > MotionTransferMedia.MAX_AREA
-            or not 1 <= info.frame_count <= MotionTransferMedia.MAX_FRAMES
-            or info.sample_frames != MotionTransferMedia.align_frames(info.frame_count)
+            or not 1 <= info.frame_count <= MotionTransferMedia.MAX_FRAMES - overlap
+            or info.sample_frames != MotionTransferMedia.align_frames(info.frame_count + overlap)
             or abs(info.duration - info.frame_count / MotionTransferMedia.FPS) > 1e-6
         ):
             raise ValueError("动作迁移视频尚未完成归一化")
@@ -445,4 +472,6 @@ class MobileWorkflows:
             prompt=prompt,
             seed=seed,
             filename_prefix=prefix,
+            continue_motion=continue_motion,
+            tail_prefix=tail_prefix,
         ).build()

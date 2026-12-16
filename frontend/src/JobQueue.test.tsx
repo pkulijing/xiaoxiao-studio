@@ -71,7 +71,7 @@ it("连续提交保存两条等待任务，当前位置提示入队并可取消�
   expect(new Headers(cancellation?.[1]?.headers).get("X-CSRF-Token")).toBe("csrf");
 });
 
-it.each(["long_video", "video_head_swap"] as const)(
+it.each(["long_video", "video_head_swap", "video_motion_transfer"] as const)(
   "等待中的 %s 不显示分段运行或停止操作",
   async (workflow) => {
     const { jobs } = mockQueue();
@@ -90,11 +90,19 @@ it.each(["long_video", "video_head_swap"] as const)(
     render(<App />);
     await userEvent.click(await screen.findByRole("button", { name: "视频" }));
     await userEvent.click(
-      screen.getByRole("button", { name: workflow === "long_video" ? "分段长视频" : "视频换头" }),
+      screen.getByRole("button", {
+        name:
+          workflow === "long_video"
+            ? "分段长视频"
+            : workflow === "video_head_swap"
+              ? "视频换头"
+              : "动作迁移",
+      }),
     );
     expect(await screen.findByRole("button", { name: "取消等待" })).toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "分段进度" })).not.toBeInTheDocument();
     expect(screen.queryByRole("region", { name: "换头分段进度" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "动作迁移分段进度" })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "完成当前段后停止" })).not.toBeInTheDocument();
   },
 );

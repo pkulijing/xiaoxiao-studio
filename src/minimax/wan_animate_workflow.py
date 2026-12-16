@@ -48,6 +48,7 @@ REQUIRED_NODES = (
     "VAEDecode",
     "CreateVideo",
     "SaveVideo",
+    "SaveImage",
 )
 
 
@@ -108,19 +109,22 @@ class WanAnimateWorkflow:
     seed: int = 42
     steps: int = 10
     filename_prefix: str = "video/wan_animate2"
+    continue_motion: str | None = None
+    tail_prefix: str | None = None
 
     def build(self) -> dict:
         width = self.video_info.width
         height = self.video_info.height
         sample_frames = self.video_info.sample_frames
         frame_count = self.video_info.frame_count
+        overlap = 1 if self.continue_motion else 0
         if width <= 0 or height <= 0 or width % 16 or height % 16:
             raise ValueError("动作迁移分辨率须为正数且为 16 的倍数")
         if width * height > MotionTransferMedia.MAX_AREA:
             raise ValueError("动作迁移分辨率超出 24GB 显存上限")
         if not 5 <= sample_frames <= MotionTransferMedia.MAX_FRAMES or (sample_frames - 1) % 4:
             raise ValueError("动作迁移采样帧数须满足 5～81 且为 4k+1")
-        if not 1 <= frame_count <= sample_frames:
+        if not 1 <= frame_count <= sample_frames - overlap:
             raise ValueError("动作迁移输出帧数无效")
         if self.steps <= 0:
             raise ValueError("采样步数必须为正数")
@@ -134,7 +138,26 @@ class WanAnimateWorkflow:
         if self.video_info.has_audio:
             create_video_inputs["audio"] = ["7", 1]
 
-        return {
+        node_16_inputs: dict = {
+            "positive": ["13", 0],
+            "negative": ["14", 0],
+            "vae": ["4", 0],
+            "width": width,
+            "height": height,
+            "length": sample_frames,
+            "batch_size": 1,
+            "reference_image": ["8", 0],
+            "pose_video": ["9", 0],
+            "clip_vision_output": ["11", 0],
+            "positive_pose": ["15", 0],
+            "clip_vision_output_pose": ["12", 0],
+            "video_frame_offset": 0,
+            "pose_strength": 1.0,
+            "pose_start_percent": 0.0,
+            "pose_end_percent": 1.0,
+            "reference_image_strength": 1.0,
+        }
+        graph: dict = {
             "1": {
                 "class_type": "UNETLoader",
                 "inputs": {"unet_name": WAN_ANIMATE_UNET, "weight_dtype": "default"},
@@ -200,25 +223,7 @@ class WanAnimateWorkflow:
             },
             "16": {
                 "class_type": "WanAnimate2ToVideo",
-                "inputs": {
-                    "positive": ["13", 0],
-                    "negative": ["14", 0],
-                    "vae": ["4", 0],
-                    "width": width,
-                    "height": height,
-                    "length": sample_frames,
-                    "batch_size": 1,
-                    "reference_image": ["8", 0],
-                    "pose_video": ["9", 0],
-                    "clip_vision_output": ["11", 0],
-                    "positive_pose": ["15", 0],
-                    "clip_vision_output_pose": ["12", 0],
-                    "video_frame_offset": 0,
-                    "pose_strength": 1.0,
-                    "pose_start_percent": 0.0,
-                    "pose_end_percent": 1.0,
-                    "reference_image_strength": 1.0,
-                },
+                "inputs": node_16_inputs,
             },
             "17": {
                 "class_type": "WanAnimate2Cache",
@@ -262,7 +267,7 @@ class WanAnimateWorkflow:
             },
             "26": {
                 "class_type": "ImageFromBatch",
-                "inputs": {"image": ["23", 0], "batch_index": 0, "length": frame_count},
+                "inputs": {"image": ["23", 0], "batch_index": overlap, "length": frame_count},
             },
             "24": {"class_type": "CreateVideo", "inputs": create_video_inputs},
             "92": {
@@ -275,3 +280,16 @@ class WanAnimateWorkflow:
                 },
             },
         }
+        if self.continue_motion:
+            graph["27"] = {"class_type": "LoadImage", "inputs": {"image": self.continue_motion}}
+            node_16_inputs["continue_motion"] = ["27", 0]
+        if self.tail_prefix:
+            graph["tail"] = {
+                "class_type": "ImageFromBatch",
+                "inputs": {"image": ["26", 0], "batch_index": frame_count - 1, "length": 1},
+            }
+            graph["save_tail"] = {
+                "class_type": "SaveImage",
+                "inputs": {"images": ["tail", 0], "filename_prefix": self.tail_prefix},
+            }
+        return graph

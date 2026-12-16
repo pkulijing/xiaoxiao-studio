@@ -41,6 +41,7 @@ from minimax.prompt_optimizer import PromptOptimizer
 from minimax.quark_drive import QuarkCLI, QuarkLibrary
 from minimax.result_names import ResultNames
 from minimax.segmented_head_swap import SegmentedHeadSwap
+from minimax.segmented_motion_transfer import SegmentedMotionTransfer
 from minimax.voice_calls import VoiceCalls
 from minimax.voice_diagnostics import VoiceDiagnostics
 
@@ -183,6 +184,7 @@ class MobileService:
         self.lip_sync = MobileLipSync(self)
         self.long_video = LongVideo(self)
         self.segmented_head_swap = SegmentedHeadSwap(self)
+        self.segmented_motion_transfer = SegmentedMotionTransfer(self)
         self.live_avatar = LiveAvatar(self)
         self.avatar_chat = AvatarChat(self)
         self.voice_diagnostics = VoiceDiagnostics(self)
@@ -494,7 +496,11 @@ class MobileService:
             job["chat_revision"] = job.get("chat_revision", 0) + 1
         if job["status"] not in self.ACTIVE or hidden:
             self.progress.discard(job["id"])
-            if job["workflow"] == "long_video" or SegmentedHeadSwap.is_job(job):
+            if (
+                job["workflow"] == "long_video"
+                or SegmentedHeadSwap.is_job(job)
+                or SegmentedMotionTransfer.is_job(job)
+            ):
                 for segment in job.get("segments", []):
                     if segment.get("backend_id"):
                         self.progress.discard(segment["backend_id"])
@@ -964,6 +970,10 @@ class MobileService:
             payload
         ):
             return self.segmented_head_swap.submit(payload)
+        if payload.get(
+            "workflow"
+        ) == "video_motion_transfer" and self.segmented_motion_transfer.is_long(payload):
+            return self.segmented_motion_transfer.submit(payload)
         self.prepare_gpu_task(payload)
         if (
             payload.get("workflow") == "tts"
@@ -1258,6 +1268,11 @@ class MobileService:
                     return
                 self.segmented_head_swap.refresh(job)
                 continue
+            if self.segmented_motion_transfer.is_job(job):
+                if stopped is not None and stopped.is_set():
+                    return
+                self.segmented_motion_transfer.refresh(job)
+                continue
             if job["workflow"] == "long_video":
                 if stopped is not None and stopped.is_set():
                     return
@@ -1448,6 +1463,8 @@ class MobileService:
     def _output_file(self, job, relative, *, audio_info=None):
         if self.segmented_head_swap.is_job(job):
             return self.segmented_head_swap.register(job, relative)
+        if self.segmented_motion_transfer.is_job(job):
+            return self.segmented_motion_transfer.register(job, relative)
         if job["workflow"] == "live_avatar":
             return self.live_avatar.register(job, relative)
         if job["workflow"] == "long_video":
@@ -1599,6 +1616,9 @@ class MobileService:
     def _cleanup_prepared(self, job):
         if self.segmented_head_swap.is_job(job):
             self.segmented_head_swap.cleanup(job)
+            return
+        if self.segmented_motion_transfer.is_job(job):
+            self.segmented_motion_transfer.cleanup(job)
             return
         if job["workflow"] == "long_video":
             self.long_video.cleanup(job)

@@ -160,7 +160,7 @@ class ComfyProgress:
         ):
             return None
         if job["workflow"] == "long_video" or (
-            job["workflow"] == "video_head_swap" and job.get("segments")
+            job["workflow"] in {"video_head_swap", "video_motion_transfer"} and job.get("segments")
         ):
             try:
                 segment = job["segments"][job["current_index"]]

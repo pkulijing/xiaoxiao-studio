@@ -39,7 +39,14 @@ class MotionTransferMedia:
         return out_w, out_h
 
     @classmethod
-    def inspect(cls, path: Path) -> VideoInfo:
+    def inspect(
+        cls,
+        path: Path,
+        *,
+        min_seconds: float = MIN_SECONDS,
+        max_seconds: float = MAX_SECONDS,
+        clamp_frames: bool = True,
+    ) -> VideoInfo:
         from fractions import Fraction
 
         try:
@@ -74,18 +81,28 @@ class MotionTransferMedia:
             if round(rotation / 90) % 2:
                 width, height = height, width
             duration = float(video.get("duration") or data["format"]["duration"])
-            if not math.isfinite(duration) or not cls.MIN_SECONDS <= duration <= cls.MAX_SECONDS:
-                raise ValueError("动作迁移原视频须为 1～3.4 秒，请先使用「截取视频」截取目标片段")
+            if not math.isfinite(duration) or not min_seconds <= duration <= max_seconds:
+                max_label = (
+                    "3.4"
+                    if max_seconds == cls.MAX_SECONDS
+                    else str(int(max_seconds))
+                    if 0 <= max_seconds - int(max_seconds) < 0.01
+                    else f"{max_seconds:g}"
+                )
+                raise ValueError(
+                    f"动作迁移原视频须为 {min_seconds:g}～{max_label} 秒，请先使用「截取视频」截取目标片段"
+                )
             if min(width, height) < 16 or max(width, height) > 8192 or width * height > 24_000_000:
                 raise ValueError("视频尺寸过大或过小，请先缩小到常规分辨率")
-            frames = min(cls.MAX_FRAMES, max(1, round(duration * cls.FPS)))
+            raw_frames = max(1, round(duration * cls.FPS))
+            frames = min(cls.MAX_FRAMES, raw_frames) if clamp_frames else raw_frames
             return VideoInfo(
                 width,
                 height,
                 duration,
                 any(s["codec_type"] == "audio" for s in data["streams"]),
                 frames,
-                cls.align_frames(frames),
+                cls.align_frames(min(frames, cls.MAX_FRAMES)),
             )
         except (KeyError, StopIteration, TypeError, OverflowError, ZeroDivisionError) as exc:
             raise ValueError("视频信息不完整，请上传有效 MP4") from exc

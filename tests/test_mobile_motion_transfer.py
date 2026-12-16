@@ -183,3 +183,35 @@ def test_motion_transfer_submit_complete_and_cleanup(motion_setup, tmp_path, mon
     assert seen == [(48, True), (48, True)]
     assert not prepared.exists()
     assert ResultNames.context(done, "a.mp4", "video/mp4")[0] == "视频_动作迁移"
+
+
+def test_task_queue_validation_accepts_up_to_60s_and_rejects_over_60s(motion_setup, tmp_path):
+    _, fake, service = motion_setup
+    validator = TaskQueueValidation(service)
+    src_10s = make_mp4(tmp_path / "10s.mp4", width=480, height=768, seconds=10.0, audio=True)
+    with src_10s.open("rb") as stream:
+        video_10s = service.segmented_head_swap.upload(stream, "10s.mp4")
+    image = service.upload(image_bytes(), "char.png")
+
+    normalized, protected = validator.validate(
+        job_payload(
+            workflow="video_motion_transfer",
+            target_id=video_10s["id"],
+            reference_id=image["id"],
+            prompt="",
+        )
+    )
+    assert set(protected) == {video_10s["id"], image["id"]}
+    assert fake.sent == []
+
+    over_60s = make_mp4(tmp_path / "61s.mp4", width=480, height=768, seconds=61.0, audio=False)
+    with over_60s.open("rb") as stream:
+        video_61s = service.segmented_head_swap.upload(stream, "61s.mp4")
+    with pytest.raises(ValueError, match="1～60"):
+        validator.validate(
+            job_payload(
+                workflow="video_motion_transfer",
+                target_id=video_61s["id"],
+                reference_id=image["id"],
+            )
+        )

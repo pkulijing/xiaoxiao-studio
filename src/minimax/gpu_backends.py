@@ -176,6 +176,7 @@ def service_backends(service):
                 )
                 or service.long_video.busy
                 or service.segmented_head_swap.busy
+                or service.segmented_motion_transfer.busy
                 or service.lip_sync.h3.busy
             )
 
@@ -197,6 +198,7 @@ def service_backends(service):
             exclusive=lambda: (
                 service.long_video.busy
                 or service.segmented_head_swap.busy
+                or service.segmented_motion_transfer.busy
                 or service.lip_sync.h3.busy
             ),
         ),

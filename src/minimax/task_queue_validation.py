@@ -158,11 +158,16 @@ class TaskQueueValidation:
             )
         elif workflow == "video_motion_transfer":
             from minimax.motion_transfer_media import MotionTransferMedia
+            from minimax.segmented_motion_transfer_media import SegmentedMotionTransferMedia
 
             service.require_motion_transfer()
             source = read("target_id", "video/mp4")
-            info = MotionTransferMedia.inspect(source)
+            info = SegmentedMotionTransferMedia.inspect(source)
             width, height = MotionTransferMedia.target_size(info.width, info.height)
+            plan = SegmentedMotionTransferMedia.plan(info)
+            first = plan[0]
+            frames = first["frames"]
+            is_segmented = len(plan) > 1
             self._build(
                 payload,
                 paths,
@@ -170,11 +175,12 @@ class TaskQueueValidation:
                 video_info=VideoInfo(
                     width,
                     height,
-                    info.frame_count / MotionTransferMedia.FPS,
-                    info.has_audio,
-                    info.frame_count,
-                    info.sample_frames,
+                    frames / MotionTransferMedia.FPS,
+                    False if is_segmented else info.has_audio,
+                    frames,
+                    MotionTransferMedia.align_frames(frames),
                 ),
+                tail_prefix=f"minimax-mobile/{payload['id']}/tail_s0_a0" if is_segmented else None,
             )
         elif workflow == "long_video":
             segments, continuity, _ = service.long_video.validate(payload)

@@ -495,6 +495,10 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
     def head_swap_action(job_id: str, body: HeadSwapAction):
         return public_job(service.segmented_head_swap.action(job_id, body.action))
 
+    @app.post("/api/video-motion-transfers/{job_id}/action")
+    def motion_transfer_action(job_id: str, body: HeadSwapAction):
+        return public_job(service.segmented_motion_transfer.action(job_id, body.action))
+
     @app.post("/api/assets/video")
     def upload_video_asset(file: UploadFile):
         try:

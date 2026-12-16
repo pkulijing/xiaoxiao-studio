@@ -10,27 +10,32 @@ const segmentStatusNames: Record<string, string> = {
   unknown: "待核对",
 };
 
+const formatSeconds = (seconds: number) => Number(seconds.toFixed(1));
+
 export function VideoHeadSwapControls({
   job,
   disabled,
   onAction,
+  label = "换头分段进度",
 }: {
   job: Job;
   disabled: boolean;
   onAction: (action: "resume" | "stop") => Promise<void>;
+  label?: string;
 }) {
   const segments = job.segments ?? [];
   const active = ["submitting", "queued", "running"].includes(job.status);
   const unknown = job.status === "unknown" || segments.some((row) => row.status === "unknown");
   return (
-    <section aria-label="换头分段进度">
+    <section aria-label={label}>
       <p>
         {segments.filter((row) => row.status === "completed").length}/{segments.length} 段已生成
-        {job.seconds != null && ` · 总长 ${job.seconds} 秒`}
+        {job.seconds != null && ` · 总长 ${formatSeconds(job.seconds)} 秒`}
       </p>
       {segments.map((row) => (
         <p key={row.index}>
-          第 {row.index + 1} 段 · {row.seconds} 秒 · {segmentStatusNames[row.status] ?? "处理中"}
+          第 {row.index + 1} 段 · {formatSeconds(row.seconds)} 秒 ·{" "}
+          {segmentStatusNames[row.status] ?? "处理中"}
         </p>
       ))}
       {unknown && <p className="hint">正在核对后台状态，请等待确认，避免重复生成。</p>}
