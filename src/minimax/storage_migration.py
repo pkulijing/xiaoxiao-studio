@@ -290,7 +290,7 @@ class Migration:
 
         return (
             f"{escape(destination)} {escape(source)} none "
-            f"bind,nofail,x-systemd.requires-mounts-for={escape(mount.path)} 0 0\n"
+            f"bind,nofail,x-gvfs-hide,x-systemd.requires-mounts-for={escape(mount.path)} 0 0\n"
         )
 
     def switch(self, source, destination, mount):
@@ -336,7 +336,7 @@ class Migration:
             fstab_changed = True
             atomic_write(self.fstab, updated, 0o644)
             self.command(["systemctl", "daemon-reload"])
-            self.command(["mount", "--bind", destination, source])
+            self.command(["mount", source])
             if not source.samefile(destination):
                 raise RuntimeError("bind mount 未生效")
         except BaseException:

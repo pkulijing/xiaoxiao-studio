@@ -116,6 +116,39 @@ def test_bind_entry_escapes_paths_and_requires_real_disk(tmp_path):
     assert "data\\040disk/model\\040weights" in line
     assert "x-systemd.requires-mounts-for=" in line
     assert "nofail" in line
+    assert "x-gvfs-hide" in line
+
+
+def test_switch_mounts_target_from_fstab_for_userspace_options(tmp_path, monkeypatch):
+    source, disk, mount = layout(tmp_path)
+    destination = disk / "models"
+    destination.mkdir()
+    fstab = tmp_path / "fstab"
+    fstab.write_text("UUID=system / ext4 defaults 0 1\n")
+    stub = commands(disk)
+    mounted = False
+
+    def run(args, **kwargs):
+        nonlocal mounted
+        result = stub(args, **kwargs)
+        if args == ["mount", str(source)]:
+            mounted = True
+        return result
+
+    original_samefile = type(source).samefile
+
+    def samefile(path, other):
+        if mounted and path == source and other == destination:
+            return True
+        return original_samefile(path, other)
+
+    monkeypatch.setattr(os, "geteuid", lambda: 0)
+    monkeypatch.setattr(type(source), "samefile", samefile)
+    migration = Migration(tmp_path / "state", run=run, fstab=fstab)
+    migration.switch(source, destination, mount)
+    assert ["mount", str(source)] in stub.calls
+    assert "x-gvfs-hide" in fstab.read_text()
+    assert migration.load()["binds"][str(source)]["phase"] == "mounted"
 
 
 def test_root_is_required_before_mutating_switch(tmp_path, monkeypatch):
