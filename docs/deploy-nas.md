@@ -39,6 +39,15 @@
 
 ## 2. 构建并推送 `linux/arm64` 镜像到阿里云 ACR
 
+### 方式一：GitHub Actions 自动构建（推荐）
+
+仓库已内置 [.github/workflows/docker.yml](../.github/workflows/docker.yml)，推送相关路径到 `master` 时自动跑单测并构建推送 `linux/amd64,linux/arm64` 多架构镜像到阿里云 ACR 个人版：
+
+1. 在 GitHub 仓库 **Settings → Secrets and variables → Actions** 配置 `ACR_USERNAME` 和 `ACR_PASSWORD`。
+2. 首次推送会自动创建仓库 `pkulijing-dev/xiaoxiao-studio`（默认私有）；如需极空间和 Watchtower 免密自动拉取，在阿里云 ACR 控制台将该仓库改为**公开**（镜像内不含口令或密钥），或在极空间 Docker 仓库管理中配置私有仓库账号。
+
+### 方式二：本机构建（备选）
+
 1. 登录阿里云 ACR 个人版：
 
    ```bash
@@ -84,14 +93,14 @@ uv run python scripts/export_nas_data.py --verify /tmp/nas-data-export
 
 ## 4. 在极空间 Z2Pro 部署容器
 
-1. 将 `deploy/docker-compose.yml` 与复制修改后的 `deploy/.env.nas` 放到 Z2Pro：
-   - `MINIMAX_NAS_IMAGE`：步骤 2 推送的 ACR 镜像地址；
-   - `MINIMAX_NAS_DATA_PATH`：步骤 3 拷贝的数据目录；
-   - `MOBILE_ALLOWED_HOSTS`：极空间 HTTPS 转发域名 + Z2Pro 局域网 IP（逗号分隔，不含协议与端口）；
+1. 在 Z2Pro 的 `data/.env.local`（与 `MOBILE_PASSWORD`、OpenRouter / LLM 密钥同文件）中写入与 HomePC 一致的 `GPU_AGENT_TOKEN`。
+2. 使用 [deploy/docker-compose.yml](../deploy/docker-compose.yml) 的极空间兼容写法（纯字面量 + 列表式 `environment:`，无 `${VAR:-default}` 或 `env_file`）：
+   - `MOBILE_ALLOWED_HOSTS`：填写极空间局域网 IP 与远程访问域名（逗号分隔，不含协议与端口），例如 `192.168.31.196,remote-access-8189.zconnect.cn`；
+   - `MOBILE_PROXY_HEADERS=1`：允许极空间手机端动态端口本地隧道（`http://127.0.0.1:<随机端口>`）及白名单域名通过 `Origin` 校验，同时继续拦截非信任来源并保留 CSRF 校验；
    - `GPU_AGENT_URL`：`http://<HomePC局域网IP>:8190`；
-   - `GPU_AGENT_TOKEN`：步骤 1 在 HomePC `.env.local` 生成的令牌。
-2. 在极空间 Docker Compose 中启动服务。
-3. 在极空间远程访问中将 HTTPS 域名转发到容器的 `8189` 端口。
+   - 保留 `com.centurylinklabs.watchtower.enable=true` 标签以便配合 Watchtower 自动更新。
+3. 在极空间 Docker Compose 中创建并启动服务（挂载 `./data:/data`）。
+4. 在极空间远程访问中将端口转发到容器的 `8189` 端口（PC 端需从极空间「远程访问」入口进入，直接打开 `remote-access-8189.zconnect.cn` 会被极空间网关跳转回首页）。
 
 ---
 
