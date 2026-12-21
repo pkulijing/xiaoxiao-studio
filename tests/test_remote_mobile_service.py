@@ -374,3 +374,102 @@ def test_mobile_launcher_supports_explicit_env_and_proxy_headers(tmp_path, monke
     monkeypatch.setenv("GPU_AGENT_TOKEN", "")
     with pytest.raises(ValueError, match="GPU_AGENT_TOKEN"):
         launcher.configuration()
+
+
+def test_allows_origin_for_proxy_tunnels_and_strict_local(tmp_path):
+    repo_root = Path(__file__).resolve().parents[1]
+    env_file = tmp_path / "nas" / ".env.local"
+    env_file.parent.mkdir(parents=True)
+    env_file.write_text("MOBILE_PASSWORD=test-pass-123\n", encoding="utf-8")
+
+    proxy_cfg = MobileConfig(
+        repo_root=repo_root,
+        comfy_dir=tmp_path / "unused-comfy",
+        data_dir=tmp_path / "nas",
+        password="test-pass-123",
+        allowed_hosts=(
+            "localhost",
+            "127.0.0.1",
+            "[::1]",
+            "192.168.31.196",
+            "remote-access-8189.zconnect.cn",
+        ),
+        env_file=env_file,
+        password_file=env_file,
+        proxy_headers=True,
+    )
+    app = create_app(proxy_cfg, poll=False)
+    service = app.state.service
+    try:
+        client = TestClient(app, base_url="http://192.168.31.196:8189")
+        # ZSpace mobile app loopback tunnel with dynamic port + rewritten Host.
+        res = client.post(
+            "/api/login",
+            json={"password": "test-pass-123"},
+            headers={"Origin": "http://127.0.0.1:20120"},
+        )
+        assert res.status_code == 200, res.text
+        csrf = res.json()["csrf_token"]
+
+        # Subsequent mutating POST with CSRF + same dynamic-port Origin succeeds.
+        res_logout = client.post(
+            "/api/logout",
+            headers={"Origin": "http://127.0.0.1:20120", "X-CSRF-Token": csrf},
+        )
+        assert res_logout.status_code == 200, res_logout.text
+
+        # Remote-access domain Origin with rewritten LAN Host or matching Host succeeds.
+        assert (
+            client.post(
+                "/api/login",
+                json={"password": "test-pass-123"},
+                headers={"Origin": "https://remote-access-8189.zconnect.cn"},
+            ).status_code
+            == 200
+        )
+        assert (
+            client.post(
+                "/api/login",
+                json={"password": "test-pass-123"},
+                headers={
+                    "Host": "remote-access-8189.zconnect.cn",
+                    "Origin": "https://remote-access-8189.zconnect.cn",
+                },
+            ).status_code
+            == 200
+        )
+
+        # Untrusted or opaque origins remain rejected.
+        for bad_origin in ("https://evil.test", "null"):
+            bad = client.post(
+                "/api/login",
+                json={"password": "test-pass-123"},
+                headers={"Origin": bad_origin},
+            )
+            assert bad.status_code == 403, bad.text
+            assert bad.json()["detail"] == "拒绝跨来源操作"
+    finally:
+        service.close()
+
+    # Strict local mode (proxy_headers=False) still rejects mismatched port.
+    local_cfg = MobileConfig(
+        repo_root=repo_root,
+        comfy_dir=tmp_path / "unused-comfy",
+        data_dir=tmp_path / "local",
+        password="test-pass-123",
+        allowed_hosts=("127.0.0.1", "localhost", "[::1]"),
+        proxy_headers=False,
+    )
+    local_app = create_app(local_cfg, poll=False)
+    local_service = local_app.state.service
+    try:
+        client = TestClient(local_app, base_url="http://127.0.0.1:8189")
+        rejected = client.post(
+            "/api/login",
+            json={"password": "test-pass-123"},
+            headers={"Origin": "http://127.0.0.1:20120"},
+        )
+        assert rejected.status_code == 403, rejected.text
+        assert rejected.json()["detail"] == "拒绝跨来源操作"
+    finally:
+        local_service.close()

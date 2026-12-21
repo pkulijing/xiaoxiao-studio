@@ -7,7 +7,6 @@ import sqlite3
 import struct
 from contextlib import suppress
 from itertools import chain
-from urllib.parse import urlsplit
 
 from fastapi import HTTPException, WebSocket, WebSocketDisconnect
 from starlette.responses import JSONResponse, StreamingResponse
@@ -71,11 +70,8 @@ def register_voice_call_routes(app, service):
     async def voice_socket(socket: WebSocket):
         token = socket.cookies.get("mobile_session")
         csrf = service.session(token)
-        origin = urlsplit(socket.headers.get("origin", ""))
-        if (
-            not csrf
-            or origin.scheme not in {"http", "https"}
-            or origin.netloc != socket.headers.get("host")
+        if not csrf or not service.config.allows_origin(
+            socket.headers.get("origin"), socket.headers.get("host")
         ):
             await socket.close(code=1008)
             return

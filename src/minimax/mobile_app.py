@@ -5,7 +5,6 @@ import hmac
 import threading
 from contextlib import asynccontextmanager, suppress
 from typing import Literal
-from urllib.parse import urlsplit
 
 from fastapi import FastAPI, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
@@ -245,7 +244,7 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
                     return JSONResponse({"detail": "请先登录"}, status_code=401)
                 if request.method not in {"GET", "HEAD", "OPTIONS"}:
                     origin = request.headers.get("origin")
-                    if origin and urlsplit(origin).netloc != request.headers.get("host"):
+                    if origin and not config.allows_origin(origin, request.headers.get("host")):
                         return JSONResponse({"detail": "拒绝跨来源操作"}, status_code=403)
                     if request.url.path not in {
                         "/api/login",

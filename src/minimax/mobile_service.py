@@ -18,6 +18,7 @@ from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
+from urllib.parse import urlsplit
 from uuid import UUID, uuid4
 
 import httpx
@@ -68,6 +69,21 @@ class MobileConfig:
     gpu_agent_token: str | None = None
     proxy_headers: bool = False
     forwarded_allow_ips: str = "127.0.0.1"
+
+    def allows_origin(self, origin: str | None, host_header: str | None) -> bool:
+        if not origin:
+            return False
+        parsed = urlsplit(origin)
+        if parsed.scheme not in {"http", "https"} or not parsed.hostname:
+            return False
+        if parsed.netloc.lower() == (host_header or "").strip().lower():
+            return True
+        if self.proxy_headers:
+            allowed = {
+                item.strip().strip("[]").lower() for item in self.allowed_hosts if item.strip()
+            }
+            return parsed.hostname.lower() in allowed
+        return False
 
 
 class MobileRejected(ValueError):
