@@ -14,7 +14,9 @@ from minimax.llm_text import LlmTextSource
 class ResultNames:
     def __init__(self, service):
         self.service = service
-        self.source_factory = lambda: LlmTextSource(llm_values(service.config.repo_root))
+        self.source_factory = lambda: LlmTextSource(
+            llm_values(service.config.repo_root, env_file=service.config.env_file)
+        )
         self.stopped = threading.Event()
         self.wake = threading.Event()
         self.thread = None

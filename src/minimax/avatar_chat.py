@@ -82,6 +82,8 @@ class AvatarChat:
     @gpu_operation
     def start(self, payload):
         service = self.service
+        if service.remote is not None:
+            raise ValueError("当前为远程算力模式，数字人对话将在下一阶段接入")
         service.prepare_gpu_task({**payload, "workflow": "avatar_chat"})
         with service.lock:
             job_id = self.identifier(payload.get("id"))

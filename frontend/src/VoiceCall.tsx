@@ -113,12 +113,14 @@ export function VoiceCall({
   disabled,
   onJob,
   resumeJobId = null,
+  realtimeAvailable = true,
 }: {
   audioFormat?: AudioFormat;
   csrf: string | null;
   disabled: boolean;
   onJob: (job: Job) => void;
   resumeJobId?: string | null;
+  realtimeAvailable?: boolean;
 }) {
   const diagnosticErrors = useRef(new Map<string, Map<string, string>>());
   const [draft, setDraft] = useState<Draft>(() => ({
@@ -229,6 +231,8 @@ export function VoiceCall({
     ? (runtime.current?.ramble ?? draft.conversationMode === "ramble")
     : draft.conversationMode === "ramble";
   function unavailableFor(ramble: boolean) {
+    if (!realtimeAvailable)
+      return "当前为远程算力模式，实时语音通话将在下一阶段接入；历史对话与录音仍可查看和下载。";
     if (typeof AudioContext === "undefined" || typeof WebSocket === "undefined")
       return "当前浏览器不支持语音播放，请使用现代浏览器。";
     if (!ramble && !globalThis.isSecureContext)

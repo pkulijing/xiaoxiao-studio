@@ -60,6 +60,8 @@ class VoiceCalls(VoiceRecovery):
 
     @gpu_operation
     def start(self, payload):
+        if self.service.remote is not None:
+            raise ValueError("当前为远程算力模式，实时语音通话将在下一阶段接入")
         with self.transition:
             self.service.prepare_gpu_task({**payload, "workflow": "voice_chat"})
             return self._start(payload)

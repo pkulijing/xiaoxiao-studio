@@ -10,6 +10,8 @@ from minimax.gpu_coordinator import gpu_operation
 class VoiceRecovery:
     @gpu_operation
     def connect(self, payload):
+        if self.service.remote is not None:
+            raise ValueError("当前为远程算力模式，实时语音通话将在下一阶段接入")
         with self.transition:
             kind = payload.get("type")
             if kind == "resume":

@@ -58,7 +58,9 @@ class MobileH3Talking:
             if service.active_jobs():
                 raise GpuBusyError("已有生成任务，请完成或核对状态后再运行对口型")
             self.parent.require_model("h3")
-            if service._queue_job_ids(service.gateway.request("GET", "/queue")):
+            if service.remote is None and service._queue_job_ids(
+                service.gateway.request("GET", "/queue")
+            ):
                 raise GpuBusyError("ComfyUI 已有任务，请等待完成后运行 H3 对口型")
             picture_id, audio_id = payload.get("target_id"), payload.get("reference_id")
             if not picture_id or not audio_id:
@@ -81,6 +83,7 @@ class MobileH3Talking:
             seed = secrets.randbelow(2**32) if seed is None else seed
             if type(seed) is not int or not 0 <= seed <= 2**32 - 1:
                 raise ValueError("seed 必须在 0 到 4294967295 之间")
+            was_waiting = service.task_queue.handing_off(job_id)
             job = {
                 "id": job_id,
                 "workflow": "lip_sync",
@@ -100,7 +103,8 @@ class MobileH3Talking:
                 "inputs": [],
                 "outputs": [],
                 "graph": {},
-                "prepared_h3": True,
+                "prepared_h3": service.remote is None,
+                **({"remote_agent": True} if service.remote is not None else {}),
             }
             service.origins.insert_job(job)
             for file_id in (picture_id, audio_id):
@@ -108,6 +112,15 @@ class MobileH3Talking:
             service.db.commit()
             service.sending.add(job_id)
         try:
+            if service.remote is not None:
+                return service._send_remote(
+                    job,
+                    "lip_sync_h3",
+                    {"prompt": prompt, "seed": seed},
+                    {"target": picture_id, "reference": audio_id},
+                    original_payload=payload,
+                    was_waiting=was_waiting,
+                )
             prepared_image, prepared_audio = self.paths(job)
             prepared_image.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
             with Image.open(image_path) as image:

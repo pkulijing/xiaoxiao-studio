@@ -380,13 +380,57 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     @app.get("/api/health")
     def health():
+        if service.remote is not None:
+            try:
+                data = service.remote.health()
+                return {
+                    "comfy_available": bool(data.get("comfy_available")),
+                    "message": data.get("message") or "算力节点已连接",
+                    "mode": "remote",
+                    "agent_label": data.get("label") or service.remote.label,
+                    "realtime_available": False,
+                }
+            except (ValueError, OSError):
+                return {
+                    "comfy_available": False,
+                    "message": f"暂时连不上 {service.remote.label}，离线工具与历史仍可用",
+                    "mode": "remote",
+                    "agent_label": service.remote.label,
+                    "realtime_available": False,
+                }
+            except Exception:
+                return {
+                    "comfy_available": False,
+                    "message": f"暂时连不上 {service.remote.label}，请稍后重试",
+                    "mode": "remote",
+                    "agent_label": service.remote.label,
+                    "realtime_available": False,
+                }
         try:
             service.gateway.request("GET", "/system_stats")
-            return {"comfy_available": True, "message": "生成服务已连接"}
+            return {
+                "comfy_available": True,
+                "message": "生成服务已连接",
+                "mode": "local",
+                "agent_label": None,
+                "realtime_available": True,
+            }
         except (ValueError, OSError):
-            return {"comfy_available": False, "message": "暂时连不上 ComfyUI，请确认已启动"}
+            return {
+                "comfy_available": False,
+                "message": "暂时连不上 ComfyUI，请确认已启动",
+                "mode": "local",
+                "agent_label": None,
+                "realtime_available": True,
+            }
         except Exception:
-            return {"comfy_available": False, "message": "暂时连不上 ComfyUI，请稍后重试"}
+            return {
+                "comfy_available": False,
+                "message": "暂时连不上 ComfyUI，请稍后重试",
+                "mode": "local",
+                "agent_label": None,
+                "realtime_available": True,
+            }
 
     def public_job(job):
         result = {key: value for key, value in job.items() if key != "graph"}
@@ -460,6 +504,11 @@ def create_app(config: MobileConfig, gateway=None, *, poll=True):
 
     @app.get("/api/audio/models")
     def audio_models():
+        if service.remote is not None:
+            try:
+                return {"models": service.remote.capabilities()["audio"]}
+            except Exception:
+                return {"models": []}
         from minimax.audio_workflow import audio_models as available_models
 
         return {"models": available_models(config.repo_root)}

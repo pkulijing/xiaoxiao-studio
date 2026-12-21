@@ -184,3 +184,18 @@ it("does not start recording if permission arrives while the end request is pend
   expect(start).not.toHaveBeenCalled();
   expect(stop).toHaveBeenCalledTimes(1);
 });
+
+it("disables starting avatar chat and shows notice in remote mode", async () => {
+  const { ChatComposer } = await import("./AvatarChat");
+  render(
+    <ChatComposer
+      image={{ id: "img-1", name: "a.png", width: 512, height: 512, deleted: false }}
+      imageInput={null}
+      disabled={false}
+      realtimeAvailable={false}
+      onSubmit={vi.fn()}
+    />,
+  );
+  await screen.findByText(/当前为远程算力模式/);
+  expect(screen.getByRole("button", { name: "准备数字人对话" })).toBeDisabled();
+});

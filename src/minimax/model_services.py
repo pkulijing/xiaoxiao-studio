@@ -35,7 +35,9 @@ class ModelServices:
         llm_factory=LlmTextSource,
         interval=INTERVAL,
     ):
-        self.settings = settings or LlmSettings(config.repo_root)
+        self.settings = settings or LlmSettings(
+            config.repo_root, env_file=config.env_file, lock_dir=config.data_dir
+        )
         self.directory = Path(config.data_dir) / "models"
         self.directory.mkdir(parents=True, exist_ok=True, mode=0o700)
         self.snapshot = self.directory / "catalogue.json"

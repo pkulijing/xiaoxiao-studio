@@ -9,14 +9,13 @@ authors = [
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.162.0",
+    "filelock>=3.16.0",
     "httpx>=0.28.1",
-    "modelscope>=1.39.1",
     "openai>=2,<3",
     "openrouter-watch",
     "pillow>=12.3.0",
     "python-dotenv>=1.2.4",
     "python-multipart>=0.0.33",
-    "scikit-image>=0.26.0",
     "uvicorn>=0.54.0",
     "websockets>=15",
 ]
@@ -34,6 +33,7 @@ build-backend = "uv_build"
 # 一份自带头文件的 standalone python。
 [tool.uv]
 python-preference = "only-managed"
+default-groups = ["dev", "tools"]
 
 # 该段决定 uv 拉依赖走的源——在国内默认走清华，避免 pypi.org 直连慢。
 [[tool.uv.index]]
@@ -82,4 +82,8 @@ dev = [
     "pytest>=9.1.1",
     "pytest-cov>=7.1.0",
     "ruff>=0.16.1",
+]
+tools = [
+    "modelscope>=1.39.1",
+    "scikit-image>=0.26.0",
 ]

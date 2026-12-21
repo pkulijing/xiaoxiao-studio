@@ -58,8 +58,10 @@ class SegmentedMotionTransfer:
                 return service.get_job(identifier)
             except KeyError:
                 pass
-            if service.active_jobs() or service._queue_job_ids(
-                service.gateway.request("GET", "/queue")
+            if service.active_jobs() or (
+                service.remote.queue_status()["job_ids"]
+                if service.remote is not None
+                else service._queue_job_ids(service.gateway.request("GET", "/queue"))
             ):
                 raise GpuBusyError("已有生成任务，请等待完成或核对状态")
             reference = service._file(payload.get("reference_id"))
@@ -192,6 +194,80 @@ class SegmentedMotionTransfer:
             )
             segment["status"] = job["status"] = "submitting"
             service._save(job)
+        if service.remote is not None:
+            with service.lock:
+                job = service.get_job(identifier)
+                segment = job["segments"][job["current_index"]]
+                continue_path = None
+                if segment["index"] > 0:
+                    previous = job["segments"][segment["index"] - 1]
+                    if previous["status"] != "completed" or not previous.get("tail_path"):
+                        raise ValueError("前段尚未完成或缺少衔接帧，不能续接")
+                    continue_path = service._path({"kind": "output", "path": previous["tail_path"]})
+                    if not continue_path.is_file():
+                        raise ValueError("前段衔接帧不存在，不能续接")
+                source = service.file_path(job["target_id"])
+                reference_path = service.file_path(job["reference_id"])
+                is_last = segment["index"] == len(job["segments"]) - 1
+                if job.get("stop_requested") or job["hidden"]:
+                    job.update(status="failed", error="已停止后续分段，已完成片段保留")
+                    self.cleanup(job)
+                    service._save(job)
+                    return
+                backend = str(uuid4())
+                segment.update(backend_id=backend, status="submitting")
+                job.update(status="submitting", graph={}, error=None, remote_agent=True)
+                service._save(job)
+            from minimax.gpu_coordinator import GpuBusyError, GpuReleaseError, GpuUnavailableError
+            from minimax.mobile_service import MobileRejected
+
+            output_size = None
+            try:
+                remote_inputs = {
+                    "target": {
+                        "sha256": service.remote.ensure_blob(source),
+                        "filename": source.name,
+                    },
+                    "reference": {
+                        "sha256": service.remote.ensure_blob(reference_path),
+                        "filename": reference_path.name,
+                    },
+                }
+                if continue_path is not None:
+                    remote_inputs["continue_motion"] = {
+                        "sha256": service.remote.ensure_blob(continue_path),
+                        "filename": continue_path.name,
+                    }
+                response = service.remote.submit_job(
+                    {
+                        "task_id": backend,
+                        "workflow": "video_motion_transfer_segment",
+                        "params": {
+                            "prompt": job["prompt"],
+                            "seed": segment["seed"],
+                            "segment": segment,
+                            "is_last": is_last,
+                        },
+                        "inputs": remote_inputs,
+                    }
+                )
+                status = response.get("status", "queued")
+                error = response.get("error")
+                output_size = (response.get("metrics") or {}).get("output_size")
+            except (GpuBusyError, GpuUnavailableError, GpuReleaseError, MobileRejected) as exc:
+                status, error = "failed", str(exc)
+            except (httpx.HTTPError, OSError, ValueError):
+                status, error = "unknown", "本段提交结果待核对，不会自动重发"
+            with service.lock:
+                job = service.get_job(identifier)
+                job["segments"][job["current_index"]]["status"] = status
+                if output_size:
+                    job["output_size"] = output_size
+                job.update(status=status, error=error)
+                if status == "failed":
+                    self.cleanup(job)
+                service._save(job)
+            return
         # 未持久化 backend_id 的准备步骤尚未发往 ComfyUI，可在重启后安全重做。
         destination.parent.mkdir(parents=True, exist_ok=True)
         destination.unlink(missing_ok=True)
@@ -294,6 +370,85 @@ class SegmentedMotionTransfer:
             segment = job["segments"][job["current_index"]]
             backend = segment["backend_id"]
             is_last = segment["index"] == len(job["segments"]) - 1
+        if service.remote is not None:
+            remote_job = service.remote.get_job(backend)
+            rstatus = remote_job.get("status")
+            if rstatus in service.ACTIVE and remote_job.get("progress"):
+                service.progress.update(backend, remote_job["progress"])
+            if rstatus == "failed":
+                with service.lock:
+                    job = service.get_job(identifier)
+                    job["segments"][job["current_index"]]["status"] = "failed"
+                    job.update(
+                        status="failed",
+                        error=remote_job.get("error") or "本段生成失败，成功片段保留，可继续重试",
+                    )
+                    self.cleanup(job)
+                    service._save(job)
+                return False
+            if rstatus == "completed":
+                try:
+                    metrics = remote_job.get("metrics") or {}
+                    artifacts = remote_job.get("artifacts", [])
+                    video_item = next((a for a in artifacts if a.get("role") == "output"), None)
+                    if not video_item:
+                        raise ValueError("本段缺少唯一视频输出")
+                    tail_item = (
+                        None
+                        if is_last
+                        else next((a for a in artifacts if a.get("role") == "tail"), None)
+                    )
+                    if not is_last and not tail_item:
+                        raise ValueError("本段缺少唯一衔接尾帧")
+                    tag = f"s{segment['index']}_a{segment['attempt']}"
+                    relative = f"{identifier}/result_{tag}_{video_item['name']}"
+                    dest = service._path({"kind": "output", "path": relative})
+                    service.remote.download_artifact(
+                        backend, video_item["name"], video_item["sha256"], dest
+                    )
+                    tail_relative = None
+                    if tail_item is not None:
+                        tail_relative = f"{identifier}/tail_{tag}_{tail_item['name']}"
+                        tail_dest = service._path({"kind": "output", "path": tail_relative})
+                        service.remote.download_artifact(
+                            backend, tail_item["name"], tail_item["sha256"], tail_dest
+                        )
+                        with Image.open(tail_dest) as picture:
+                            picture.verify()
+                    with service.lock:
+                        job = service.get_job(identifier)
+                        if metrics.get("output_size"):
+                            job["output_size"] = metrics["output_size"]
+                        segment = job["segments"][job["current_index"]]
+                        file = self.register(job, relative, frames=segment["frames"], audio=False)
+                        segment.update(status="completed", file_id=file["id"], video_path=relative)
+                        if tail_relative is not None:
+                            segment["tail_path"] = tail_relative
+                        job.update(status="running", error=None)
+                        service._save(job)
+                    with suppress(Exception):
+                        service.remote.delete_job(backend)
+                except (OSError, ValueError, KeyError, TypeError, StopIteration) as exc:
+                    with service.lock:
+                        job = service.get_job(identifier)
+                        job["segments"][job["current_index"]]["status"] = "failed"
+                        job.update(status="failed", error=f"本段结果无效，成功片段保留：{exc}")
+                        self.cleanup(job)
+                        service._save(job)
+                    return False
+                return True
+            with service.lock:
+                job = service.get_job(identifier)
+                if rstatus in {"queued", "running"}:
+                    job.update(status=rstatus, error=None)
+                    job["segments"][job["current_index"]]["status"] = rstatus
+                elif job["hidden"] and rstatus == "unknown":
+                    job.update(status="failed", error="作业已删除，算力节点无原任务，已退役")
+                    self.cleanup(job)
+                else:
+                    job.update(status="unknown", error="算力节点暂时查不到本段任务，未自动重发")
+                service._save(job)
+            return False
         history = service.gateway.request("GET", "/history/" + backend)
         if not isinstance(history, dict):
             raise ValueError("分段历史响应无效")
@@ -384,9 +539,35 @@ class SegmentedMotionTransfer:
             source = service.file_path(job["target_id"])
             relative = f"{identifier}/result_final_{uuid4().hex}.mp4"
             destination = service._path({"kind": "output", "path": relative})
-        SegmentedMotionTransferMedia.assemble(
-            paths, source, destination, job["video_frames"], job["video_has_audio"]
-        )
+        if service.remote is not None:
+            assemble_id = str(uuid4())
+            source_sha = service.remote.ensure_blob(source)
+            seg_entries = [
+                {"sha256": service.remote.ensure_blob(p), "filename": p.name} for p in paths
+            ]
+            assembled = service.remote.assemble_segmented(
+                assemble_id,
+                segments=seg_entries,
+                source_sha256=source_sha,
+                source_name=source.name,
+                video_frames=job["video_frames"],
+                has_audio=job["video_has_audio"],
+            )
+            artifact = next(
+                (a for a in assembled.get("artifacts", []) if a.get("role") == "output"),
+                None,
+            )
+            if not artifact:
+                raise ValueError("远端分段合成未返回视频产物")
+            service.remote.download_artifact(
+                assemble_id, artifact["name"], artifact["sha256"], destination
+            )
+            with suppress(Exception):
+                service.remote.delete_job(assemble_id)
+        else:
+            SegmentedMotionTransferMedia.assemble(
+                paths, source, destination, job["video_frames"], job["video_has_audio"]
+            )
         with service.lock:
             job = service.get_job(identifier)
             file = self.register(
@@ -423,7 +604,11 @@ class SegmentedMotionTransfer:
                     (row for row in job["segments"] if row["status"] != "completed"), None
                 )
                 if pending is not None:
-                    if service._queue_job_ids(service.gateway.request("GET", "/queue")):
+                    if (
+                        service.remote.queue_status()["job_ids"]
+                        if service.remote is not None
+                        else service._queue_job_ids(service.gateway.request("GET", "/queue"))
+                    ):
                         return
                     job["current_index"] = pending["index"]
                     service._save(job)
@@ -474,9 +659,11 @@ class SegmentedMotionTransfer:
                 job = service.get_job(identifier)
                 if job["status"] != "failed" or job["hidden"] or identifier in service.sending:
                     raise ValueError("当前任务不能继续")
-                if any(
-                    other["id"] != identifier for other in service.active_jobs()
-                ) or service._queue_job_ids(service.gateway.request("GET", "/queue")):
+                if any(other["id"] != identifier for other in service.active_jobs()) or (
+                    service.remote.queue_status()["job_ids"]
+                    if service.remote is not None
+                    else service._queue_job_ids(service.gateway.request("GET", "/queue"))
+                ):
                     raise ValueError("已有其他生成任务，请等待完成")
                 self.cleanup(job)
                 if job.get("prepared_cleanup_error"):

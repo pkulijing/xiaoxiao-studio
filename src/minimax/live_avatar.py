@@ -58,6 +58,8 @@ class LiveAvatar:
             self.runner.require_ready()
         except (ValueError, OSError, RuntimeError) as error:
             reason = str(error)
+        if self.service.remote is not None:
+            reason = "当前为远程算力模式，持续口播将在下一阶段接入"
         try:
             llm_available = self.runner.text_source().available
         except (ValueError, OSError):
@@ -84,6 +86,8 @@ class LiveAvatar:
     @gpu_operation
     def submit(self, payload):
         service = self.service
+        if service.remote is not None:
+            raise ValueError("当前为远程算力模式，持续口播将在下一阶段接入")
         service.prepare_gpu_task({**payload, "workflow": "live_avatar"})
         with service.lock:
             job_id = str(UUID(payload["id"]))

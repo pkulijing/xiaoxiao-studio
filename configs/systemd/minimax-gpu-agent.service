@@ -1,0 +1,19 @@
+[Unit]
+Description=MiniMax HomePC GPU Agent
+Wants=minimax-comfyui.service
+After=minimax-comfyui.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=simple
+WorkingDirectory=%h/Developer/minimax
+Environment="PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin"
+Environment=PYTHONUNBUFFERED=1
+ExecStart=%h/Developer/minimax/.venv/bin/python -m minimax.gpu_agent_server
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+KillMode=control-group
+
+[Install]
+WantedBy=default.target

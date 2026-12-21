@@ -1,5 +1,6 @@
 """按字符预算选择稳定的历史起点；不删除持久化对话。"""
 
+import os
 from pathlib import Path
 
 from dotenv import dotenv_values
@@ -7,7 +8,10 @@ from dotenv import dotenv_values
 from minimax.repo_paths import main_checkout
 
 
-def llm_values(root):
+def llm_values(root, *, env_file=None):
+    explicit = env_file if env_file is not None else os.environ.get("MINIMAX_ENV_FILE")
+    if explicit:
+        return dict(dotenv_values(Path(explicit), interpolate=False))
     root = Path(root)
     try:
         main = main_checkout(root)

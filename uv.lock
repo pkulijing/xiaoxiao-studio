@@ -409,14 +409,13 @@ version = "0.1.0"
 source = { editable = "." }
 dependencies = [
     { name = "fastapi" },
+    { name = "filelock" },
     { name = "httpx" },
-    { name = "modelscope" },
     { name = "openai" },
     { name = "openrouter-watch" },
     { name = "pillow" },
     { name = "python-dotenv" },
     { name = "python-multipart" },
-    { name = "scikit-image" },
     { name = "uvicorn" },
     { name = "websockets" },
 ]
@@ -428,18 +427,21 @@ dev = [
     { name = "pytest-cov" },
     { name = "ruff" },
 ]
+tools = [
+    { name = "modelscope" },
+    { name = "scikit-image" },
+]
 
 [package.metadata]
 requires-dist = [
     { name = "fastapi", specifier = ">=0.162.0" },
+    { name = "filelock", specifier = ">=3.16.0" },
     { name = "httpx", specifier = ">=0.28.1" },
-    { name = "modelscope", specifier = ">=1.39.1" },
     { name = "openai", specifier = ">=2,<3" },
     { name = "openrouter-watch", path = "vendor/wheels/openrouter_watch-0.2.0-py3-none-any.whl" },
     { name = "pillow", specifier = ">=12.3.0" },
     { name = "python-dotenv", specifier = ">=1.2.4" },
     { name = "python-multipart", specifier = ">=0.0.33" },
-    { name = "scikit-image", specifier = ">=0.26.0" },
     { name = "uvicorn", specifier = ">=0.54.0" },
     { name = "websockets", specifier = ">=15" },
 ]
@@ -450,6 +452,10 @@ dev = [
     { name = "pytest", specifier = ">=9.1.1" },
     { name = "pytest-cov", specifier = ">=7.1.0" },
     { name = "ruff", specifier = ">=0.16.1" },
+]
+tools = [
+    { name = "modelscope", specifier = ">=1.39.1" },
+    { name = "scikit-image", specifier = ">=0.26.0" },
 ]
 
 [[package]]

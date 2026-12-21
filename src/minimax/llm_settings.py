@@ -22,19 +22,35 @@ class LlmSettings:
         "OPENROUTER_LANGUAGE_MODEL",
     }
 
-    def __init__(self, root, *, main_root=None):
+    def __init__(self, root, *, main_root=None, env_file=None, lock_dir=None):
         self.root = Path(root)
+        env_override = env_file if env_file is not None else os.environ.get("MINIMAX_ENV_FILE")
+        self._explicit_env = Path(env_override) if env_override else None
         if main_root is None:
-            try:
-                main_root = main_checkout(self.root)
-            except RuntimeError:
-                main_root = self.root
+            if self._explicit_env is not None:
+                main_root = self._explicit_env.parent
+            else:
+                try:
+                    main_root = main_checkout(self.root)
+                except RuntimeError:
+                    main_root = self.root
         self.main = Path(main_root)
-        self.path = self.main / ".env.local"
+        self.path = (
+            self._explicit_env if self._explicit_env is not None else self.main / ".env.local"
+        )
+        self.lock_dir = (
+            Path(lock_dir)
+            if lock_dir is not None
+            else (
+                self._explicit_env.parent
+                if self._explicit_env is not None
+                else self.main / ".mobile-data"
+            )
+        )
 
     def values(self):
         values = dict(dotenv_values(self.path, interpolate=False))
-        if self.root != self.main:
+        if self._explicit_env is None and self.root != self.main:
             values.update(dotenv_values(self.root / ".env.local", interpolate=False))
         return values
 
@@ -90,7 +106,8 @@ class LlmSettings:
         if self.path.is_symlink():
             raise ValueError("密钥配置不能是符号链接")
         if (
-            self.root != self.main
+            self._explicit_env is None
+            and self.root != self.main
             and self.KEYS & dotenv_values(self.root / ".env.local", interpolate=False).keys()
         ):
             raise ValueError("当前工作树存在 LLM 配置覆盖，请先处理覆盖后再保存共享设置")
@@ -102,10 +119,11 @@ class LlmSettings:
         }
         if api_key:
             updates["OPENROUTER_API_KEY"] = api_key
-        directory = self.main / ".mobile-data"
+        directory = self.lock_dir
         temporary = None
         try:
             directory.mkdir(parents=True, exist_ok=True, mode=0o700)
+            self.path.parent.mkdir(parents=True, exist_ok=True)
             with FileLock(directory / "llm-settings.lock", timeout=5):
                 if self.path.is_symlink():
                     raise ValueError("密钥配置不能是符号链接")
@@ -119,7 +137,7 @@ class LlmSettings:
                     for key in ("LIVE_LLM_BASE_URL", "LIVE_LLM_MODEL", "LIVE_LLM_API_KEY")
                 ):
                     raise ValueError("原有 LLM 配置不完整")
-                fd, name = tempfile.mkstemp(prefix=".env-update-", dir=self.main)
+                fd, name = tempfile.mkstemp(prefix=".env-update-", dir=self.path.parent)
                 temporary = Path(name)
                 with os.fdopen(fd, "w", encoding="utf-8") as stream:
                     stream.write(existing)

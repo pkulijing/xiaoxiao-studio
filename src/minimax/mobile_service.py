@@ -62,6 +62,12 @@ class MobileConfig:
     monotonic: Callable[[], float] = time.monotonic
     quark_cli: Path | None = None
     quark_node: str = "node"
+    assets_dir: Path | None = None
+    env_file: Path | None = None
+    gpu_agent_url: str | None = None
+    gpu_agent_token: str | None = None
+    proxy_headers: bool = False
+    forwarded_allow_ips: str = "127.0.0.1"
 
 
 class MobileRejected(ValueError):
@@ -121,12 +127,22 @@ class MobileService:
         self.config = config
         self.gateway = gateway or MobileGateway(config.comfy_url)
         self.lock = threading.RLock()
-        self.progress = ComfyProgress(config.comfy_url, clock=config.clock)
+        if config.gpu_agent_url:
+            from minimax.gpu_agent_client import GpuAgentClient, RemoteProgress
+
+            self.remote = GpuAgentClient(config.gpu_agent_url, config.gpu_agent_token or "")
+            self.progress = RemoteProgress(config.gpu_agent_url, config.gpu_agent_token or "")
+        else:
+            self.remote = None
+            self.progress = ComfyProgress(config.comfy_url, clock=config.clock)
         self.sending = set()
         self.config.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
-        self.roots = {
-            kind: config.comfy_dir / kind / "minimax-mobile" for kind in ("input", "output")
-        }
+        if config.assets_dir is not None:
+            self.roots = {kind: config.assets_dir / kind for kind in ("input", "output")}
+        else:
+            self.roots = {
+                kind: config.comfy_dir / kind / "minimax-mobile" for kind in ("input", "output")
+            }
         for root in self.roots.values():
             root.mkdir(parents=True, exist_ok=True, mode=0o700)
             if root.is_symlink():
@@ -192,7 +208,12 @@ class MobileService:
         from minimax.gpu_backends import service_backends
         from minimax.gpu_coordinator import GpuCoordinator
 
-        self.gpu = GpuCoordinator(service_backends(self), clock=lambda: config.monotonic())
+        if self.remote is not None:
+            from minimax.gpu_agent_client import RemoteGpuProxy
+
+            self.gpu = RemoteGpuProxy(self.remote)
+        else:
+            self.gpu = GpuCoordinator(service_backends(self), clock=lambda: config.monotonic())
         self.result_names = ResultNames(self)
         self.prompt_optimizer = PromptOptimizer(self)
         self.model_services = ModelServices(config)
@@ -211,6 +232,8 @@ class MobileService:
         self.live_avatar.close()
         self.lip_sync.close()
         self.result_names.close()
+        if self.remote is not None:
+            self.remote.close()
         self.db.close()
 
     def _file(self, file_id):
@@ -701,7 +724,10 @@ class MobileService:
                 ).fetchone()
                 if cached:
                     return {"text": cached["text"]}
-            text = self.transcriber.transcribe(snapshot)
+            if self.remote is not None:
+                text = self.remote.transcribe(snapshot)["text"]
+            else:
+                text = self.transcriber.transcribe(snapshot)
             with self.lock:
                 current = self.file_path(file_id)
                 with current.open("rb") as stream:
@@ -852,9 +878,25 @@ class MobileService:
                     )
                 self.file_path(identifier)
 
+    def remote_capabilities(self):
+        if self.remote is None:
+            return None
+        return self.remote.capabilities()
+
     def music_capabilities(self):
         from minimax.music_workflow import music_capabilities
 
+        if self.remote is not None:
+            try:
+                return self.remote.capabilities()["music"]
+            except (httpx.HTTPError, OSError, ValueError, KeyError):
+                return {
+                    "model": "ACE-Step 1.5 XL-SFT",
+                    "precision": "BF16",
+                    "available": False,
+                    "reason": "无法连接算力节点的音乐生成后端，请稍后重试",
+                    "models": [],
+                }
         try:
             return music_capabilities(lambda: self.gateway.request("GET", "/object_info"))
         except httpx.HTTPError:
@@ -868,6 +910,14 @@ class MobileService:
     def video_capabilities(self):
         from minimax.video_models import video_capabilities
 
+        if self.remote is not None:
+            try:
+                return self.remote.capabilities()["video"]
+            except (httpx.HTTPError, OSError, ValueError, KeyError):
+                result = video_capabilities({})
+                for row in result["models"]:
+                    row.update(available=False, reason="无法连接算力节点的视频生成后端，请稍后重试")
+                return result
         try:
             return video_capabilities(self.gateway.request("GET", "/object_info"))
         except (httpx.HTTPError, OSError, ValueError):
@@ -886,6 +936,11 @@ class MobileService:
     def motion_transfer_capabilities(self):
         from minimax.wan_animate_workflow import wan_animate_capabilities
 
+        if self.remote is not None:
+            try:
+                return self.remote.capabilities()["motion_transfer"]
+            except (httpx.HTTPError, OSError, ValueError, KeyError):
+                return wan_animate_capabilities({})
         try:
             return wan_animate_capabilities(self.gateway.request("GET", "/object_info"))
         except (httpx.HTTPError, OSError, ValueError):
@@ -1181,14 +1236,70 @@ class MobileService:
                     job["comparison_case"] = payload["comparison_case"]
             if source_duration is not None:
                 job["source_duration"] = source_duration
-            if workflow in {"video_head_swap", "video_motion_transfer"}:
+            if self.remote is None and workflow in {"video_head_swap", "video_motion_transfer"}:
                 job["prepared_video"] = f"minimax-mobile/{job_id}/source.mp4"
-            self.origins.insert_job(job)
-            for file_id in set(input_ids):
-                self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
-            self.db.commit()
-            self.sending.add(job_id)
+            if self.remote is not None:
+                job["remote_agent"] = True
+                if workflow in {"video_head_swap", "video_motion_transfer"}:
+                    job["remote_media_offload"] = True
+                was_waiting = self.task_queue.handing_off(job_id)
+                self.origins.insert_job(job)
+                for file_id in set(input_ids):
+                    self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
+                self.db.commit()
+                self.sending.add(job_id)
+                remote_inputs = {}
+                if payload.get("target_id") and workflow in {
+                    "qwen",
+                    "i2i",
+                    "i2v",
+                    "video_head_swap",
+                    "video_motion_transfer",
+                    "voice_convert",
+                }:
+                    remote_inputs["target"] = payload["target_id"]
+                if payload.get("reference_id") and workflow in {
+                    "qwen",
+                    "i2i",
+                    "video_head_swap",
+                    "video_motion_transfer",
+                    "tts",
+                    "voice_convert",
+                }:
+                    remote_inputs["reference"] = payload["reference_id"]
+                remote_params = {
+                    "prompt": prompt,
+                    "aspect": payload.get("aspect", "square"),
+                    "seed": seed,
+                    "fast": payload.get("fast", True),
+                    "self_correction": payload.get("self_correction", False),
+                    "edit_model": edit_model,
+                    "edit_task": edit_task,
+                    "seconds": payload.get("seconds", 5),
+                    "video_model": video_model,
+                    "video_steps": video_steps if workflow == "i2v" else None,
+                    **audio_options,
+                    **music_options,
+                }
+            else:
+                was_waiting = False
+                remote_inputs = None
+                remote_params = None
+                self.origins.insert_job(job)
+                for file_id in set(input_ids):
+                    self.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
+                self.db.commit()
+                self.sending.add(job_id)
         try:
+            if self.remote is not None:
+                return self._send_remote(
+                    job,
+                    workflow,
+                    remote_params,
+                    remote_inputs,
+                    original_payload=payload,
+                    was_waiting=was_waiting,
+                )
             if workflow in {"video_head_swap", "video_motion_transfer"}:
                 # 路径和引用已持久化，耗时媒体处理不占用会话与任务读取锁。
                 try:
@@ -1258,6 +1369,180 @@ class MobileService:
                 self._save(current)
             return self.get_job(job["id"])
 
+    def _build_remote_inputs(self, input_map):
+        staged = {}
+        for role, file_id in input_map.items():
+            with self.lock:
+                row = self._file(file_id)
+                path = self.file_path(file_id)
+            digest = self.remote.ensure_blob(path)
+            entry = {"sha256": digest, "filename": path.name}
+            if row.get("width") and row.get("height"):
+                entry["width"] = row["width"]
+                entry["height"] = row["height"]
+            staged[role] = entry
+        return staged
+
+    def _send_remote(
+        self, job, workflow, params, input_map, *, original_payload=None, was_waiting=False
+    ):
+        from minimax.gpu_coordinator import GpuBusyError, GpuReleaseError, GpuUnavailableError
+
+        try:
+            remote_inputs = self._build_remote_inputs(input_map)
+            response = self.remote.submit_job(
+                {
+                    "task_id": job["id"],
+                    "workflow": workflow,
+                    "params": params,
+                    "inputs": remote_inputs,
+                }
+            )
+            status = response.get("status", "queued")
+            error = response.get("error")
+            metrics = response.get("metrics") or {}
+        except (GpuBusyError, GpuUnavailableError, GpuReleaseError) as exc:
+            if was_waiting and original_payload is not None:
+                self.task_queue.requeue(job["id"], original_payload, str(exc))
+            else:
+                with self.lock:
+                    current = self.get_job(job["id"])
+                    current.update(status="failed", error=str(exc))
+                    self._save(current)
+            raise
+        except MobileRejected as exc:
+            status, error, metrics = "failed", str(exc), {}
+        except (httpx.HTTPError, OSError, ValueError):
+            status, error, metrics = (
+                "unknown",
+                "提交结果暂不明确，正在核对原任务；请勿重复提交",
+                {},
+            )
+        with self.lock:
+            current = self.get_job(job["id"])
+            if metrics:
+                for key in (
+                    "seconds",
+                    "video_frames",
+                    "video_has_audio",
+                    "video_execution_seconds",
+                    "video_sampling_cached",
+                ):
+                    if key in metrics:
+                        current[key] = metrics[key]
+            if current["status"] in {"submitting", "unknown"}:
+                current.update(status=status, error=error)
+                self._save(current)
+            return self.get_job(job["id"])
+
+    def _refresh_remote_job(self, job):
+        try:
+            remote_job = self.remote.get_job(job["id"])
+        except httpx.HTTPStatusError as exc:
+            if exc.response.status_code == 404:
+                with self.lock:
+                    current = self.get_job(job["id"])
+                    if current["hidden"] and current["status"] in {"unknown", "submitting"}:
+                        current.update(
+                            status="failed",
+                            error="作业已从历史移除，算力节点确认不存在，已释放图片引用",
+                        )
+                    elif current["status"] in self.ACTIVE:
+                        current.update(
+                            status="unknown",
+                            error="算力节点暂时查不到任务；可能已清理或重启，未自动重发",
+                        )
+                    self._save(current)
+                return
+            with self.lock:
+                current = self.get_job(job["id"])
+                if current["status"] in self.ACTIVE:
+                    current["error"] = "暂时无法核对算力节点，任务和图片仍保留"
+                    self._save(current)
+            return
+        except (httpx.HTTPError, OSError, ValueError):
+            with self.lock:
+                current = self.get_job(job["id"])
+                if current["status"] in self.ACTIVE:
+                    current["error"] = "暂时无法核对算力节点，任务和图片仍保留"
+                    self._save(current)
+            return
+
+        status = remote_job.get("status")
+        metrics = remote_job.get("metrics") or {}
+        if status in self.ACTIVE and remote_job.get("progress"):
+            self.progress.update(job["id"], remote_job["progress"])
+        if status == "completed":
+            artifacts = [
+                item
+                for item in remote_job.get("artifacts", [])
+                if isinstance(item, dict) and item.get("role", "output") == "output"
+            ]
+            if not artifacts:
+                with self.lock:
+                    current = self.get_job(job["id"])
+                    current.update(status="failed", error="任务完成但没有可读取的结果")
+                    self._save(current)
+                return
+            try:
+                downloaded = []
+                for item in artifacts:
+                    name = item["name"]
+                    dest = self._path({"kind": "output", "path": f"{job['id']}/{name}"})
+                    self.remote.download_artifact(job["id"], name, item["sha256"], dest)
+                    downloaded.append(f"{job['id']}/{name}")
+            except (httpx.HTTPError, OSError, ValueError) as exc:
+                with self.lock:
+                    current = self.get_job(job["id"])
+                    current["error"] = f"下载生成结果失败，稍后重试：{exc}"
+                    self._save(current)
+                return
+            with self.lock:
+                current = self.get_job(job["id"])
+                if current["status"] not in self.ACTIVE:
+                    return
+                for key in (
+                    "seconds",
+                    "video_frames",
+                    "video_has_audio",
+                    "video_execution_seconds",
+                    "video_sampling_cached",
+                ):
+                    if key in metrics:
+                        current[key] = metrics[key]
+                try:
+                    for relative in downloaded:
+                        self._output_file(current, relative)
+                except (ValueError, OSError) as exc:
+                    current.update(status="failed", error=f"生成结果无法读取：{exc}")
+                    self._save(current)
+                    return
+                outputs = self.get_job(current["id"])["outputs"]
+                current.update(
+                    status="completed" if outputs else "failed",
+                    error=None if outputs else "任务完成但没有可读取的结果",
+                )
+                self._save(current)
+            with suppress(Exception):
+                self.remote.delete_job(job["id"])
+            return
+
+        with self.lock:
+            current = self.get_job(job["id"])
+            if current["status"] not in self.ACTIVE:
+                return
+            if status == "failed":
+                current.update(
+                    status="failed",
+                    error=remote_job.get("error") or "生成失败",
+                )
+                self._save(current)
+                with suppress(Exception):
+                    self.remote.delete_job(job["id"])
+            elif status in {"queued", "running", "unknown"}:
+                current.update(status=status, error=remote_job.get("error"))
+                self._save(current)
+
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
@@ -1278,11 +1563,21 @@ class MobileService:
                     return
                 self.long_video.refresh(job)
                 continue
-            if job["workflow"] == "lip_sync" and not self.lip_sync.h3.is_job(job):
+            if (
+                self.remote is None
+                and job["workflow"] == "lip_sync"
+                and not self.lip_sync.h3.is_job(job)
+            ):
                 continue
             if stopped is not None and stopped.is_set():
                 return
             if job["status"] not in self.ACTIVE:
+                continue
+            if self.remote is not None:
+                with self.lock:
+                    if job["id"] in self.sending:
+                        continue
+                self._refresh_remote_job(job)
                 continue
             # 提交期间读取的空快照，不能在提交结束后用作失联证据。
             with self.lock:
@@ -1700,6 +1995,9 @@ class MobileService:
         success = all(item["deleted"] for item in results)
         if success and job["workflow"] == "voice_chat":
             self.voice_calls.journal.delete(job["id"])
+        if success and self.remote is not None:
+            with suppress(Exception):
+                self.remote.delete_job(job["id"])
         error = None if success else "；".join(item["error"] for item in results if item["error"])
         job.update(
             status="deleted" if success else "delete_failed",
@@ -1889,6 +2187,9 @@ class MobileService:
             success = all(item["deleted"] for item in results)
             if success and job["workflow"] == "voice_chat":
                 self.voice_calls.journal.delete(job["id"])
+            if success and self.remote is not None:
+                with suppress(Exception):
+                    self.remote.delete_job(job["id"])
             job.update(
                 status="deleted" if success else "delete_failed",
                 error=None if success else "部分文件删除失败，可重试",

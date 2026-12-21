@@ -68,7 +68,11 @@ class LongVideo:
             segments, mode, seed = self.validate(payload)
             if service.active_jobs():
                 raise GpuBusyError("已有生成任务，请等待完成或核对状态")
-            if service._queue_job_ids(service.gateway.request("GET", "/queue")):
+            if (
+                service.remote.queue_status()["job_ids"]
+                if service.remote is not None
+                else service._queue_job_ids(service.gateway.request("GET", "/queue"))
+            ):
                 raise GpuBusyError("ComfyUI 已有任务，请等待完成")
             picture = service._file(payload.get("target_id"))
             if picture["media_type"] != "image/png":
@@ -109,12 +113,68 @@ class LongVideo:
         image = f"minimax-mobile/{picture['path']}" + (
             " [output]" if picture["kind"] == "output" else ""
         )
+        source_path = service.file_path(job["target_id"])
         if job["continuity"] == "tail" and segment["index"]:
             previous = job["segments"][segment["index"] - 1]
             if previous["status"] != "completed":
                 raise ValueError("前段尚未完成，不能续接")
             image = f"minimax-mobile/{previous['tail_path']} [output]"
+            source_path = service._path({"kind": "output", "path": previous["tail_path"]})
         index, attempt = segment["index"], segment["attempt"]
+        if service.remote is not None:
+            backend_id = str(uuid4())
+            segment.update(backend_id=backend_id, status="submitting")
+            job.update(status="submitting", graph={}, error=None, remote_agent=True)
+            service._save(job)
+            service.sending.add(job["id"])
+            try:
+                from minimax.gpu_coordinator import (
+                    GpuBusyError,
+                    GpuReleaseError,
+                    GpuUnavailableError,
+                )
+                from minimax.mobile_service import MobileRejected
+
+                try:
+                    digest = service.remote.ensure_blob(source_path)
+                    response = service.remote.submit_job(
+                        {
+                            "task_id": backend_id,
+                            "workflow": "long_video_segment",
+                            "params": {
+                                "prompt": segment["prompt"],
+                                "seed": segment["seed"],
+                                "seconds": segment["seconds"],
+                                "video_model": job.get("video_model", "h3"),
+                                "video_steps": job.get("video_steps"),
+                                "continuity": job["continuity"],
+                                "source_size": list(job["source_size"]),
+                            },
+                            "inputs": {
+                                "target": {
+                                    "sha256": digest,
+                                    "filename": source_path.name,
+                                    "width": job["source_size"][0],
+                                    "height": job["source_size"][1],
+                                }
+                            },
+                        }
+                    )
+                    segment["status"] = job["status"] = response.get("status", "queued")
+                    job["error"] = response.get("error")
+                except (GpuBusyError, GpuUnavailableError, GpuReleaseError) as exc:
+                    segment["status"] = job["status"] = "failed"
+                    job["error"] = str(exc)
+                except MobileRejected as exc:
+                    segment["status"] = job["status"] = "failed"
+                    job["error"] = str(exc)
+                except (httpx.HTTPError, OSError, ValueError):
+                    segment["status"] = job["status"] = "unknown"
+                    job["error"] = "本段提交结果待核对，不会自动重发"
+                service._save(job)
+                return service.get_job(job["id"])
+            finally:
+                service.sending.discard(job["id"])
         graph = MobileWorkflows._i2v(
             segment["prompt"],
             segment["seed"],
@@ -327,7 +387,11 @@ class LongVideo:
                 elif all(row["status"] == "completed" for row in job["segments"]):
                     self.finish(job)
                 else:
-                    if service._queue_job_ids(service.gateway.request("GET", "/queue")):
+                    if (
+                        service.remote.queue_status()["job_ids"]
+                        if service.remote is not None
+                        else service._queue_job_ids(service.gateway.request("GET", "/queue"))
+                    ):
                         return
                     job["current_index"] = next(
                         row["index"] for row in job["segments"] if row["status"] != "completed"
@@ -337,6 +401,73 @@ class LongVideo:
                 service._save(job)
                 return
             backend = segment["backend_id"]
+            if service.remote is not None:
+                try:
+                    remote_job = service.remote.get_job(backend)
+                    rstatus = remote_job.get("status")
+                    if rstatus in service.ACTIVE and remote_job.get("progress"):
+                        service.progress.update(backend, remote_job["progress"])
+                    if rstatus == "failed":
+                        segment["status"] = job["status"] = "failed"
+                        job["error"] = (
+                            remote_job.get("error") or "本段生成失败，成功片段保留，可继续重试"
+                        )
+                    elif rstatus == "completed":
+                        artifacts = remote_job.get("artifacts", [])
+                        video_item = next((a for a in artifacts if a.get("role") == "output"), None)
+                        tail_item = next((a for a in artifacts if a.get("role") == "tail"), None)
+                        if not video_item or not tail_item:
+                            raise ValueError("本段缺少唯一视频或尾帧")
+                        tag = f"s{segment['index']}_a{segment['attempt']}"
+                        relative = f"{job['id']}/result_{tag}_{video_item['name']}"
+                        tail_relative = f"{job['id']}/tail_{tag}_{tail_item['name']}"
+                        video_dest = service._path({"kind": "output", "path": relative})
+                        tail_dest = service._path({"kind": "output", "path": tail_relative})
+                        service.remote.download_artifact(
+                            backend, video_item["name"], video_item["sha256"], video_dest
+                        )
+                        service.remote.download_artifact(
+                            backend, tail_item["name"], tail_item["sha256"], tail_dest
+                        )
+                        with Image.open(tail_dest) as picture:
+                            picture.verify()
+                        file = self.register(job, relative, segment["seconds"])
+                        segment.update(
+                            status="completed",
+                            video_path=relative,
+                            tail_path=tail_relative,
+                            file_id=file["id"],
+                        )
+                        job["status"] = "running"
+                        service._save(job)
+                        from contextlib import suppress
+
+                        with suppress(Exception):
+                            service.remote.delete_job(backend)
+                        return self.refresh(job)
+                    elif rstatus in {"queued", "running"}:
+                        segment["status"] = job["status"] = rstatus
+                        job["error"] = None
+                    elif rstatus == "unknown":
+                        if job["hidden"] and job["status"] == "unknown":
+                            segment["status"] = job["status"] = "failed"
+                            job["error"] = "作业已删除，算力节点无原任务，已退役并释放引用"
+                        else:
+                            segment["status"] = job["status"] = "unknown"
+                            job["error"] = "算力节点暂时查不到本段任务，未自动重发"
+                except (httpx.HTTPError, OSError) as exc:
+                    job["error"] = f"暂时无法核对本段，任务与成功片段均保留：{exc}"
+                except (
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                    IndexError,
+                    subprocess.SubprocessError,
+                ) as exc:
+                    segment["status"] = job["status"] = "failed"
+                    job["error"] = f"本段结果或合成失败：{exc}"
+                service._save(job)
+                return
             try:
                 history = service.gateway.request("GET", "/history/" + backend)
                 record = history.get(backend)
@@ -438,9 +569,11 @@ class LongVideo:
                 raise ValueError("请先等待当前任务结束或核实未知提交，不能重复发送")
             if job["status"] not in {"failed", "completed"}:
                 raise ValueError("当前任务不能继续")
-            if any(
-                other["id"] != job_id for other in service.active_jobs()
-            ) or service._queue_job_ids(service.gateway.request("GET", "/queue")):
+            if any(other["id"] != job_id for other in service.active_jobs()) or (
+                service.remote.queue_status()["job_ids"]
+                if service.remote is not None
+                else service._queue_job_ids(service.gateway.request("GET", "/queue"))
+            ):
                 raise ValueError("已有其他任务，请等待完成")
             job["revision"] = job.get("revision", 0) + 1
             if action == "redo":

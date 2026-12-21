@@ -201,7 +201,7 @@ class PromptOptimizer:
         self.slots = threading.BoundedSemaphore(2)
 
     def _values(self):
-        return llm_values(self.service.config.repo_root)
+        return llm_values(self.service.config.repo_root, env_file=self.service.config.env_file)
 
     def capabilities(self):
         try:

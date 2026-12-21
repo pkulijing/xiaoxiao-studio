@@ -122,6 +122,21 @@ class TaskQueue:
         service.db.execute("DELETE FROM refs WHERE job=? AND role='inputs'", (job["id"],))
         service.db.execute("DELETE FROM task_queue WHERE id=?", (job["id"],))
 
+    def requeue(self, identifier, payload, reason):
+        """Restore a job that was rejected before execution admission (e.g. GPU busy)."""
+        service = self.service
+        with service.lock:
+            job = service.get_job(identifier)
+            if job["status"] == "cancelled" or job.get("hidden"):
+                return
+            job.update(status="waiting", error=None, waiting_reason=str(reason))
+            job.pop("remote_agent", None)
+            service.db.execute(
+                "INSERT OR REPLACE INTO task_queue VALUES(?,?)",
+                (identifier, json.dumps(payload, ensure_ascii=False)),
+            )
+            service._save(job)
+
     def dispatch(self):
         if not self._dispatch.acquire(blocking=False):
             return
@@ -147,10 +162,42 @@ class TaskQueue:
                     # 未确认的旧提交必须先由原状态机核对，不能据空历史放行后续任务。
                     if any(job["status"] == "unknown" for job in service.active_jobs()):
                         raise GpuUnavailableError("前面的任务状态未知，等待核对后自动继续")
-                    if "comfy" in service.gpu_runtimes(payload):
+                    if service.remote is not None:
+                        try:
+                            queue = service.remote.queue_status()
+                        except (
+                            httpx.HTTPError,
+                            OSError,
+                            ValueError,
+                            TypeError,
+                            KeyError,
+                            GpuUnavailableError,
+                        ) as error:
+                            raise GpuUnavailableError(
+                                "暂时无法核对算力节点队列，等待恢复连接"
+                            ) from error
+                        workflow = payload.get("workflow")
+                        exclusive = workflow in {"long_video", "lip_sync"}
+                        if not exclusive and workflow == "video_head_swap":
+                            exclusive = service.segmented_head_swap.is_long(payload)
+                        elif not exclusive and workflow == "video_motion_transfer":
+                            exclusive = service.segmented_motion_transfer.is_long(payload)
+                        if exclusive and (
+                            queue.get("active_agent_jobs")
+                            or queue.get("queue_running")
+                            or queue.get("queue_pending")
+                        ):
+                            raise GpuBusyError("算力节点正在执行其他任务，等待完成后自动开始")
+                    elif "comfy" in service.gpu_runtimes(payload):
                         try:
                             service._queue_job_ids(service.gateway.request("GET", "/queue"))
-                        except (httpx.HTTPError, OSError, ValueError, TypeError, KeyError) as error:
+                        except (
+                            httpx.HTTPError,
+                            OSError,
+                            ValueError,
+                            TypeError,
+                            KeyError,
+                        ) as error:
                             raise GpuUnavailableError(
                                 "暂时无法核对ComfyUI队列，等待恢复连接"
                             ) from error

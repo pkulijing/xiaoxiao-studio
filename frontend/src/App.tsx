@@ -303,6 +303,7 @@ function Studio() {
     { id: string; name: string; deleted: boolean; error: string | null }[]
   >([]);
   const [health, setHealth] = useState("正在连接电脑…");
+  const [realtimeAvailable, setRealtimeAvailable] = useState(true);
   const [confirmJob, setConfirmJob] = useState<Job | null>(null);
   const [selectedJobs, setSelectedJobs] = useState<string[]>([]);
   const [jobResults, setJobResults] = useState<JobDeleteResult[]>([]);
@@ -519,10 +520,27 @@ function Studio() {
     let live = true;
     const refreshHealth = () => {
       if (document.visibilityState === "hidden") return;
-      void request<{ comfy_available: boolean }>("/health")
+      void request<{
+        comfy_available: boolean;
+        message?: string;
+        mode?: "local" | "remote";
+        agent_label?: string | null;
+        realtime_available?: boolean;
+      }>("/health")
         .then((state) => {
-          if (live)
+          if (!live) return;
+          if (typeof state.realtime_available === "boolean")
+            setRealtimeAvailable(state.realtime_available);
+          if (state.mode === "remote") {
+            const label = state.agent_label || "算力节点";
+            setHealth(
+              state.comfy_available
+                ? `${label} 已连接`
+                : `${label} 暂不可用 · 离线工具与历史仍可用`,
+            );
+          } else {
             setHealth(state.comfy_available ? "ComfyUI 已连接" : "ComfyUI 暂不可用 · 已有任务保留");
+          }
         })
         .catch((error) => {
           if (live) setHealth(`连接中断 · ${errorText(error)}`);
@@ -1137,6 +1155,7 @@ function Studio() {
                 audioFormat={audioFormat}
                 csrf={csrf}
                 resumeJobId={voiceResumeId}
+                realtimeAvailable={realtimeAvailable}
                 disabled={busy || Boolean(uploading) || Boolean(pendingSubmission)}
                 onJob={(job) => {
                   setVoiceResumeId(job.id);
@@ -1265,6 +1284,7 @@ function Studio() {
                 <ChatComposer
                   csrf={csrf}
                   image={target}
+                  realtimeAvailable={realtimeAvailable}
                   imageInput={imageInput(
                     "target",
                     "对话人物图片",

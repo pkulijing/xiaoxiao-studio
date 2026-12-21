@@ -25,10 +25,12 @@ class MobileLipSync:
         self.closed = False
         self.h3 = MobileH3Talking(self)
         # 主站进程重启后没有可接管的本地任务，不能交给 ComfyUI 核对。
-        for job in service.active_jobs():
-            if job.get("workflow") == "lip_sync" and not self.h3.is_job(job):
-                job.update(status="failed", error="主站已重启，对口型任务中断，请重新生成")
-                service._save(job)
+        # 远程模式下 SoulX 任务由 HomePC GPU Agent 持续托管，不能标为失败。
+        if service.remote is None:
+            for job in service.active_jobs():
+                if job.get("workflow") == "lip_sync" and not self.h3.is_job(job):
+                    job.update(status="failed", error="主站已重启，对口型任务中断，请重新生成")
+                    service._save(job)
 
     @property
     def runner(self):
@@ -43,6 +45,28 @@ class MobileLipSync:
         return (self.thread is not None and self.thread.is_alive()) or self.h3.busy
 
     def models(self):
+        if self.service.remote is not None:
+            try:
+                return self.service.remote.capabilities()["lip_sync"]
+            except Exception:
+                return [
+                    {
+                        "id": "soulx",
+                        "label": "SoulX-FlashHead Pro",
+                        "available": False,
+                        "reason": "暂时无法连接算力节点",
+                        "capabilities": {"max_seconds": 60, "prompt": False, "seed": False},
+                        "description": "适合快速口播，自然表情和轻微头动。",
+                    },
+                    {
+                        "id": "h3",
+                        "label": "MiniMax H3",
+                        "available": False,
+                        "reason": "暂时无法连接算力节点",
+                        "capabilities": {"max_seconds": 60, "prompt": True, "seed": True},
+                        "description": "可描述表演和手势，生成时间较长。15 秒以上为实验范围。",
+                    },
+                ]
         return lip_sync_models(main_checkout(self.service.config.repo_root), self.service.gateway)
 
     def require_model(self, model):
@@ -103,8 +127,10 @@ class MobileLipSync:
             info = AudioMedia.inspect(audio_path, max_duration=60)
             if not math.isfinite(info.duration) or not 0 < info.duration <= 60:
                 raise ValueError("语音须为 0–60 秒，不会自动截断")
-            # 在登记任务前建立运行实例，初始化失败不会留下排队记录。
-            self._runner = self.runner
+            if service.remote is None:
+                # 在登记任务前建立运行实例，初始化失败不会留下排队记录。
+                self._runner = self.runner
+            was_waiting = service.task_queue.handing_off(job_id)
             job = {
                 "id": job_id,
                 "workflow": "lip_sync",
@@ -117,26 +143,42 @@ class MobileLipSync:
                 "target_id": picture_id,
                 "reference_id": audio_id,
                 "created_at": datetime.fromtimestamp(service.config.clock(), UTC).isoformat(),
-                "status": "queued",
+                "status": "submitting" if service.remote is not None else "queued",
                 "error": None,
                 "inputs": [],
                 "outputs": [],
                 "graph": {},
+                **({"remote_agent": True} if service.remote is not None else {}),
             }
             service.origins.insert_job(job)
             for file_id in (picture_id, audio_id):
                 service.db.execute("INSERT INTO refs VALUES(?,?,?)", (job_id, file_id, "inputs"))
             service.db.commit()
-            self.thread = threading.Thread(
-                target=self._generate, args=(job_id, image_path, audio_path), name="lip-sync"
+            if service.remote is not None:
+                service.sending.add(job_id)
+            else:
+                self.thread = threading.Thread(
+                    target=self._generate, args=(job_id, image_path, audio_path), name="lip-sync"
+                )
+                try:
+                    self.thread.start()
+                except RuntimeError as exc:
+                    job.update(status="failed", error=f"无法启动对口型：{exc}")
+                    service._save(job)
+                    raise ValueError(job["error"]) from exc
+                return service.get_job(job_id)
+        try:
+            return service._send_remote(
+                job,
+                "lip_sync_soulx",
+                {},
+                {"target": picture_id, "reference": audio_id},
+                original_payload=payload,
+                was_waiting=was_waiting,
             )
-            try:
-                self.thread.start()
-            except RuntimeError as exc:
-                job.update(status="failed", error=f"无法启动对口型：{exc}")
-                service._save(job)
-                raise ValueError(job["error"]) from exc
-            return service.get_job(job_id)
+        finally:
+            with service.lock:
+                service.sending.discard(job_id)
 
     def _generate(self, job_id, image, audio):
         service = self.service

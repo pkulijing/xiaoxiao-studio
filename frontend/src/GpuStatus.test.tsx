@@ -113,3 +113,11 @@ it("invalid status responses stay unknown without breaking the page", async () =
   expect(screen.getByText("GPU · 状态未知")).toBeInTheDocument();
   expect(screen.getByRole("button", { name: "释放空闲资源" })).toBeDisabled();
 });
+
+it("displays remote compute node label when present", async () => {
+  vi.spyOn(globalThis, "fetch").mockResolvedValue(
+    Response.json({ ...cached, state: "idle", label: "HomePC RTX 4090" }),
+  );
+  render(<GpuStatus csrf="csrf" />);
+  await screen.findByText("算力节点：HomePC RTX 4090");
+});

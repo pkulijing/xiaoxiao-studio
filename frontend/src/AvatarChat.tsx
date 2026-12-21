@@ -32,12 +32,14 @@ export function ChatComposer({
   disabled,
   onSubmit,
   csrf = null,
+  realtimeAvailable = true,
 }: {
   image: ImageFile | null;
   imageInput: ReactNode;
   disabled: boolean;
   onSubmit: (payload: Omit<JobPayload, "id">) => Promise<void>;
   csrf?: string | null;
+  realtimeAvailable?: boolean;
 }) {
   type Draft = {
     mode: "reference" | "description";
@@ -164,9 +166,15 @@ export function ChatComposer({
         人物设定、问题文字和聊天上下文会发送至已配置的
         DeepSeek；人物图片、声音参考及其转写留在本地。回复采用短句以控制等待。
       </p>
+      {!realtimeAvailable && (
+        <output className="hint">
+          当前为远程算力模式，数字人对话将在下一阶段接入；历史记录与片段仍可查看和下载。
+        </output>
+      )}
       <button
         type="button"
         disabled={
+          !realtimeAvailable ||
           disabled ||
           !image ||
           image.deleted ||

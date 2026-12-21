@@ -41,3 +41,7 @@ Thumbs.db
 
 # Playwright MCP 的调试产物（console log / page snapshot），浏览器自动化时生成
 .playwright-mcp/
+
+# GPU Agent 本地运行时状态与 NAS 部署真实环境文件
+.gpu-agent/
+deploy/.env.nas

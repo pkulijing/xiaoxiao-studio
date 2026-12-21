@@ -13,6 +13,7 @@ type State =
 type Snapshot = {
   state: State;
   idle_seconds: number;
+  label?: string;
   backends: {
     runtime: string;
     state: State;
@@ -125,6 +126,7 @@ export function GpuStatus({ csrf }: { csrf: string | null }) {
     <details className="gpu-status">
       <summary>GPU · {labels[state] ?? labels.unknown}</summary>
       <div className="gpu-status-content">
+        {status?.label && <p>算力节点：{status.label}</p>}
         <p>切换页面不释放模型。空闲缓存保留五分钟，新工作流需要显卡时提前让出。</p>
         {status?.backends.map((backend) => (
           <p key={backend.runtime}>

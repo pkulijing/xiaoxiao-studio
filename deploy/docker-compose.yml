@@ -1,0 +1,29 @@
+services:
+  xiaoxiao-studio:
+    image: ${MINIMAX_NAS_IMAGE:-crpi-yv7aerydikiw3lai.cn-beijing.personal.cr.aliyuncs.com/pkulijing-dev/xiaoxiao-studio:latest}
+    container_name: xiaoxiao-studio
+    restart: unless-stopped
+    ports:
+      - "${MOBILE_PORT:-8189}:8189"
+    env_file:
+      - .env.nas
+    environment:
+      TZ: Asia/Shanghai
+      MINIMAX_DATA_DIR: /data
+      MINIMAX_ASSETS_DIR: /data/assets
+      MINIMAX_ENV_FILE: /data/.env.local
+      MOBILE_HOST: 0.0.0.0
+      MOBILE_PORT: 8189
+      MOBILE_PROXY_HEADERS: "1"
+      MOBILE_FORWARDED_ALLOW_IPS: ${MOBILE_FORWARDED_ALLOW_IPS:-*}
+    volumes:
+      # 必须是 NAS 本地文件系统目录（ext4/btrfs），不要挂载 SMB/NFS。
+      - ${MINIMAX_NAS_DATA_PATH:-./data}:/data
+    labels:
+      - "com.centurylinklabs.watchtower.enable=true"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8189/api/session"]
+      interval: 30s
+      timeout: 5s
+      start_period: 15s
+      retries: 3
