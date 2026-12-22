@@ -1,11 +1,13 @@
 """End-to-end integration tests: MobileService (remote mode) <-> GpuAgentServer."""
 
+import json
 import os
 import socket
 import threading
 import time
 from io import BytesIO
 from pathlib import Path
+from unittest.mock import patch
 from uuid import uuid4
 
 import pytest
@@ -16,7 +18,7 @@ from PIL import Image
 from minimax.gpu_agent_server import GpuAgentConfig, create_gpu_agent_app
 from minimax.mobile_app import create_app
 from minimax.mobile_launcher import MobileLauncher
-from minimax.mobile_service import MobileConfig
+from minimax.mobile_service import MobileConfig, MobileService
 from tests.test_gpu_agent_server import FakeGateway, FakeSoulxRunner, FakeTranscriber
 
 
@@ -473,3 +475,94 @@ def test_allows_origin_for_proxy_tunnels_and_strict_local(tmp_path):
         assert rejected.json()["detail"] == "拒绝跨来源操作"
     finally:
         local_service.close()
+
+
+def test_refresh_skips_prepared_scan_in_remote_mode_and_caches_in_local_mode(tmp_path):
+    repo_root = Path(__file__).resolve().parents[1]
+
+    def _insert_prepared_job(service: MobileService, *, reclaimed: bool) -> str:
+        jid = str(uuid4())
+        body = {
+            "id": jid,
+            "workflow": "video_head_swap",
+            "status": "completed",
+            "prepared_video": f"minimax-mobile/{jid}/source.mp4",
+            "prepared_reclaimed": reclaimed,
+            "inputs": [],
+            "outputs": [],
+            "graph": {},
+        }
+        service.db.execute(
+            "INSERT INTO jobs(id, body, status, hidden, delete_outputs_pending, origin) "
+            "VALUES(?, ?, 'completed', 0, 0, 'user')",
+            (jid, json.dumps(body, ensure_ascii=False)),
+        )
+        service.db.commit()
+        return jid
+
+    # Remote mode: never scans prepared_video/h3, not even once.
+    remote_cfg = MobileConfig(
+        repo_root=repo_root,
+        comfy_dir=tmp_path / "unused-comfy",
+        data_dir=tmp_path / "nas",
+        assets_dir=tmp_path / "nas" / "assets",
+        password="test-pass-123",
+        gpu_agent_url="http://127.0.0.1:9",
+        gpu_agent_token="tok",
+    )
+    remote = MobileService(remote_cfg)
+    try:
+        unreclaimed_id = _insert_prepared_job(remote, reclaimed=False)
+        with patch.object(remote, "_load_prepared_cleanup_pending") as load_mock:
+            remote.refresh()
+            remote.refresh()
+            load_mock.assert_not_called()
+        assert remote._prepared_cleanup_pending is None
+        assert not remote.get_job(unreclaimed_id)["prepared_reclaimed"]
+    finally:
+        remote.close()
+
+    # Local mode: scans once, ignores already-reclaimed jobs on later ticks,
+    # and still retries unreclaimed jobs until cleanup succeeds.
+    local_cfg = MobileConfig(
+        repo_root=repo_root,
+        comfy_dir=tmp_path / "comfy",
+        data_dir=tmp_path / "local",
+        password="test-pass-123",
+    )
+    local = MobileService(local_cfg)
+    try:
+        reclaimed_id = _insert_prepared_job(local, reclaimed=True)
+        pending_id = _insert_prepared_job(local, reclaimed=False)
+        prepared_file = local_cfg.comfy_dir / "input" / "minimax-mobile" / pending_id / "source.mp4"
+        prepared_file.parent.mkdir(parents=True, exist_ok=True)
+        prepared_file.write_bytes(b"tmp-video")
+
+        seen_calls = []
+        orig_get_job = local.get_job
+
+        def tracked_get_job(jid):
+            seen_calls.append(jid)
+            return orig_get_job(jid)
+
+        with (
+            patch.object(local, "get_job", side_effect=tracked_get_job),
+            patch.object(
+                local,
+                "_load_prepared_cleanup_pending",
+                wraps=local._load_prepared_cleanup_pending,
+            ) as load_spy,
+        ):
+            local.refresh()
+            assert load_spy.call_count == 1
+            assert reclaimed_id not in seen_calls
+            assert pending_id in seen_calls
+            assert not prepared_file.exists()
+            assert local._prepared_cleanup_pending == set()
+
+            seen_calls.clear()
+            local.refresh()
+            assert load_spy.call_count == 1
+            assert seen_calls == []
+    finally:
+        local.close()

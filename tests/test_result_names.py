@@ -329,3 +329,39 @@ def test_morpheus_output_never_enters_remote_title_queue(naming):
     assert service.db.execute("SELECT COUNT(*) FROM result_titles").fetchone()[0] == 0
     assert not service.result_names.process_one()
     assert source.calls == []
+
+
+def test_background_thread_sleeps_when_only_orphaned_pending_exists_and_wakes_on_new_output(
+    naming,
+):
+    import time
+
+    service, source = naming
+    service.db.execute(
+        "INSERT INTO result_titles(id, prompt, state, title) VALUES('orphan', 'deleted file', 'pending', '')"
+    )
+    service.db.commit()
+
+    calls = 0
+    done = threading.Event()
+    orig_process_one = service.result_names.process_one
+
+    def counted_process_one():
+        nonlocal calls
+        calls += 1
+        result = orig_process_one()
+        if result:
+            done.set()
+        return result
+
+    service.result_names.process_one = counted_process_one
+    service.result_names.start()
+    time.sleep(0.4)
+    assert calls == 1
+
+    # Adding a real live output wakes the thread promptly without waiting for a poll timer.
+    source.title = "晨光茶杯"
+    item = output(service, job(service))
+    assert done.wait(2.0)
+    assert calls >= 2
+    assert service._file(item["id"])["name"] == "图片_H3生图_晨光茶杯_001.png"

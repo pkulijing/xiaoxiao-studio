@@ -152,6 +152,7 @@ class MobileService:
             self.remote = None
             self.progress = ComfyProgress(config.comfy_url, clock=config.clock)
         self.sending = set()
+        self._prepared_cleanup_pending: set[str] | None = None
         self.config.data_dir.mkdir(parents=True, exist_ok=True, mode=0o700)
         if config.assets_dir is not None:
             self.roots = {kind: config.assets_dir / kind for kind in ("input", "output")}
@@ -555,6 +556,16 @@ class MobileService:
             ),
         )
         self.db.commit()
+        if self.remote is None and self._prepared_cleanup_pending is not None:
+            needs_cleanup = (
+                job["status"] not in self.ACTIVE
+                and bool(job.get("prepared_video") or job.get("prepared_h3"))
+                and not job.get("prepared_reclaimed")
+            )
+            if needs_cleanup:
+                self._prepared_cleanup_pending.add(job["id"])
+            else:
+                self._prepared_cleanup_pending.discard(job["id"])
 
     def get_job(self, job_id):
         with self.lock:
@@ -1559,6 +1570,21 @@ class MobileService:
                 current.update(status=status, error=remote_job.get("error"))
                 self._save(current)
 
+    def _load_prepared_cleanup_pending(self) -> set[str]:
+        pending: set[str] = set()
+        for row in self.db.execute(
+            "SELECT id, body FROM jobs WHERE status NOT IN (?,?,?,?) "
+            "AND (body LIKE '%\"prepared_video\"%' OR body LIKE '%\"prepared_h3\"%') "
+            "AND body NOT LIKE '%\"prepared_reclaimed\": true%'",
+            tuple(sorted(self.ACTIVE)),
+        ).fetchall():
+            data = json.loads(row["body"])
+            if (data.get("prepared_video") or data.get("prepared_h3")) and not data.get(
+                "prepared_reclaimed"
+            ):
+                pending.add(row["id"])
+        return pending
+
     def refresh(self, stopped=None):
         for snapshot in self.active_jobs():
             job = snapshot
@@ -1642,17 +1668,25 @@ class MobileService:
                         self._save(job)
 
         with self.lock:
-            # 回收失败保留路径和错误，下次轮询或重启后重试。
-            for row in self.db.execute(
-                "SELECT id FROM jobs WHERE status NOT IN (?,?,?,?) AND (body LIKE '%\"prepared_video\"%' OR body LIKE '%\"prepared_h3\"%')",
-                tuple(sorted(self.ACTIVE)),
-            ).fetchall():
-                terminal = self.get_job(row["id"])
-                if (
-                    terminal.get("prepared_video") or terminal.get("prepared_h3")
-                ) and not terminal.get("prepared_reclaimed"):
-                    self._cleanup_prepared(terminal)
-                    self._save(terminal)
+            # 远程模式下视频预处理在 GPU Agent 端完成，NAS 本地无需扫描回收。
+            if self.remote is None:
+                if self._prepared_cleanup_pending is None:
+                    self._prepared_cleanup_pending = self._load_prepared_cleanup_pending()
+                for job_id in list(self._prepared_cleanup_pending):
+                    try:
+                        terminal = self.get_job(job_id)
+                    except KeyError:
+                        self._prepared_cleanup_pending.discard(job_id)
+                        continue
+                    if (
+                        terminal["status"] not in self.ACTIVE
+                        and (terminal.get("prepared_video") or terminal.get("prepared_h3"))
+                        and not terminal.get("prepared_reclaimed")
+                    ):
+                        self._cleanup_prepared(terminal)
+                        self._save(terminal)
+                    else:
+                        self._prepared_cleanup_pending.discard(job_id)
             pending = self.db.execute(
                 "SELECT id FROM jobs WHERE delete_outputs_pending=1 AND hidden=1 "
                 "AND status NOT IN (?,?,?,?)",

@@ -249,9 +249,10 @@ class ResultNames:
         service = self.service
         with service.lock:
             row = service.db.execute(
-                "SELECT * FROM result_titles WHERE state='pending' AND id IN "
-                "(SELECT title_key FROM result_names JOIN files ON file_id=files.id WHERE deleted=0) "
-                "ORDER BY rowid LIMIT 1"
+                "SELECT * FROM result_titles WHERE state='pending' AND EXISTS ("
+                "SELECT 1 FROM result_names JOIN files ON files.id=result_names.file_id "
+                "WHERE result_names.title_key=result_titles.id AND files.deleted=0"
+                ") ORDER BY rowid LIMIT 1"
             ).fetchone()
             if row is None or self.stopped.is_set():
                 return False
@@ -295,13 +296,16 @@ class ResultNames:
 
     def _run(self):
         while not self.stopped.is_set():
+            self.wake.clear()
             try:
                 if self.process_one():
                     continue
             except Exception:
                 logging.getLogger(__name__).warning("结果命名后台暂时不可用，功能名称已保留")
-            self.wake.wait(2)
-            self.wake.clear()
+                self.wake.wait(5)
+                continue
+            if not self.stopped.is_set():
+                self.wake.wait()
 
     def start(self):
         if self.thread is None:
