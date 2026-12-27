@@ -28,7 +28,7 @@ class AudioRunner:
         if timeout is None:
             if source_duration:
                 timeout = max(900, source_duration * 8 + 300)
-            elif model in {"ming3", "breeze2"}:
+            elif model in {"ming3", "breeze2", "voxcpm2"}:
                 timeout = min(14400, max(1800, len(request.get("text", "")) * 4))
             else:
                 timeout = 1800
@@ -84,6 +84,7 @@ class AudioRunner:
                         "heartmula3": 180.1,
                         "ming3": TTS_MAX_SECONDS + 0.1,
                         "breeze2": TTS_MAX_SECONDS + 0.1,
+                        "voxcpm2": TTS_MAX_SECONDS + 0.1,
                     }.get(model, 180),
                     expected_duration=source_duration,
                 )

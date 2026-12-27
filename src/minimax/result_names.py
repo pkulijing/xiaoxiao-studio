@@ -93,6 +93,7 @@ class ResultNames:
             model = {
                 "ming3": "Ming3",
                 "breeze2": "Breeze2",
+                "voxcpm2": "VoxCPM2",
                 "meanvc2": "MeanVC2",
                 "morpheus": "mOrpheus",
             }.get(job.get("audio_model"), "")

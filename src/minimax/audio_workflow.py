@@ -36,6 +36,19 @@ MODEL_CAPABILITIES = [
         },
     },
     {
+        "id": "voxcpm2",
+        "label": "VoxCPM2 · 2B",
+        "workflow": "tts",
+        "capabilities": {
+            "voice_design": True,
+            "reference_audio": True,
+            "reference_audio_optional": True,
+            "reference_text": True,
+            "reference_text_optional": True,
+            "instruct": True,
+        },
+    },
+    {
         "id": "morpheus",
         "label": "mOrpheus · 3B",
         "workflow": "tts",
@@ -168,9 +181,14 @@ class AudioWorkflow:
         if workflow == "tts":
             if not prompt.strip():
                 raise ValueError("请填写要朗读的台词")
-            if language not in spec["capabilities"]["languages"]:
+            supported_languages = spec["capabilities"].get("languages")
+            if supported_languages and language not in supported_languages:
                 raise ValueError("本轮语音生成仅提供中文或英语")
-            if reference and not reference_text.strip():
+            if (
+                reference
+                and not reference_text.strip()
+                and not spec["capabilities"].get("reference_text_optional")
+            ):
                 raise ValueError("参考音频需要对应的准确文字稿")
             if not reference and not instruct.strip():
                 raise ValueError("请填写音色描述或选择参考音频")

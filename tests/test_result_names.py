@@ -92,6 +92,7 @@ def output(service, task=None, leaf="result_00001_.png", media_type="image/png")
         ("lip_sync", {"lip_sync_model": "h3"}, "video/mp4", "视频_H3口播_"),
         ("lip_sync", {}, "video/mp4", "视频_SoulX口播_"),
         ("tts", {"audio_model": "breeze2"}, "audio/wav", "音频_Breeze2语音合成_"),
+        ("tts", {"audio_model": "voxcpm2"}, "audio/wav", "音频_VoxCPM2语音合成_"),
         ("voice_convert", {"audio_model": "meanvc2"}, "audio/wav", "音频_MeanVC2换声_"),
         ("music", {}, "audio/wav", "音频_ACE-Step音乐_"),
         ("music", {"music_engine": "minimax3"}, "audio/wav", "音频_MiniMaxMusic3音乐_"),

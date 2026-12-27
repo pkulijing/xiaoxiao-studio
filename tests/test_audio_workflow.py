@@ -88,3 +88,31 @@ def test_morpheus_rejects_unsupported_controls(tmp_path, kwargs):
             prefix="development/test",
             **({"prompt": "Hello", "language": "English", "voice": "baddy"} | kwargs),
         )
+
+
+def test_voxcpm2_supports_auto_language_and_optional_reference_text(tmp_path):
+    wf = AudioWorkflow(tmp_path)
+    # Controllable / basic cloning without reference_text and arbitrary language tag.
+    graph = wf.build(
+        "tts",
+        audio_model="voxcpm2",
+        prompt="哎呀今天总算忙完了！",
+        language="Auto",
+        reference="minimax-mobile/ref.wav",
+        instruct="四川话，热情爽朗",
+        reference_text="",
+        prefix="minimax-mobile/job/result",
+    )
+    assert graph["audio"]["class_type"] == "MinimaxSpeech"
+    assert graph["audio"]["inputs"]["audio_model"] == "voxcpm2"
+    assert graph["reference"]["inputs"]["audio"] == "minimax-mobile/ref.wav"
+    assert graph["audio"]["inputs"]["reference_text"] == ""
+
+    with pytest.raises(ValueError, match="请填写音色描述或选择参考音频"):
+        wf.build(
+            "tts",
+            audio_model="voxcpm2",
+            prompt="你好",
+            language="Auto",
+            prefix="minimax-mobile/job/result",
+        )

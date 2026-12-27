@@ -15,14 +15,19 @@ SCRIPT = Path(__file__).resolve().parents[1] / "scripts/register_audio_runtime.p
 @pytest.fixture
 def installation(tmp_path):
     project, code = tmp_path / "project", tmp_path / "code"
-    for name, env in [("ming", "ComfyUI"), ("breeze", "audio-breeze"), ("meanvc", "MeanVC2")]:
+    for name, env in [
+        ("ming", "ComfyUI"),
+        ("breeze", "audio-breeze"),
+        ("voxcpm", "audio-voxcpm"),
+        ("meanvc", "MeanVC2"),
+    ]:
         python = project / "third_party" / env / ".venv/bin/python"
         python.parent.mkdir(parents=True)
         python.symlink_to(sys.executable)
         worker = code / f"scripts/audio_{name}_worker.py"
         worker.parent.mkdir(parents=True, exist_ok=True)
         worker.write_text("# fixture worker\n")
-    for name in ("ming3", "breeze2", "meanvc2"):
+    for name in ("ming3", "breeze2", "voxcpm2", "meanvc2"):
         (project / "models/audio" / name).mkdir(parents=True)
     bridge = code / "configs/comfy_nodes/minimax_audio/__init__.py"
     bridge.parent.mkdir(parents=True)
@@ -60,6 +65,7 @@ def test_register_cli_writes_ready_flags_and_bridge_symlink(installation):
     assert data["ming3"]["ready"] is True
     assert data["meanvc2"]["ready"] is True
     assert data["breeze2"]["ready"] is False
+    assert data["voxcpm2"]["ready"] is False
     assert data["meanvc2"]["python"] == str(project / "third_party/MeanVC2/.venv/bin/python")
     link = project / "third_party/ComfyUI/custom_nodes/MinimaxLocalAudio/__init__.py"
     assert link.is_symlink() and link.samefile(bridge)

@@ -7,6 +7,7 @@ from copy import deepcopy
 from PIL import Image
 
 from minimax.audio_media import AudioMedia
+from minimax.audio_workflow import MODEL_CAPABILITIES as AUDIO_MODEL_CAPABILITIES
 from minimax.h3_talking_media import H3TalkingMedia
 from minimax.h3_talking_workflow import H3_TALKING_MAX_SECONDS, H3TalkingWorkflow
 from minimax.head_swap_media import VideoInfo
@@ -266,7 +267,23 @@ class TaskQueueValidation:
                 reference_text = payload.get("reference_text", "")
                 if not isinstance(reference_text, str):
                     raise ValueError("语音文本参数必须是字符串")
-                if workflow == "tts" and payload.get("reference_id") and not reference_text.strip():
+                spec = next(
+                    (
+                        item
+                        for item in AUDIO_MODEL_CAPABILITIES
+                        if item["id"] == payload["audio_model"]
+                    ),
+                    None,
+                )
+                ref_text_optional = bool(
+                    spec and spec["capabilities"].get("reference_text_optional")
+                )
+                if (
+                    workflow == "tts"
+                    and payload.get("reference_id")
+                    and not reference_text.strip()
+                    and not ref_text_optional
+                ):
                     payload["reference_text"] = service.transcript(payload["reference_id"])["text"]
             if workflow == "music":
                 payload.update(MusicWorkflow.options(payload))

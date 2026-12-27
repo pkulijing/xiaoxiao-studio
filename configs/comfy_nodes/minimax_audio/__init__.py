@@ -47,9 +47,9 @@ class MinimaxSpeech:
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "audio_model": (["ming3", "breeze2", "meanvc2"],),
+                "audio_model": (["ming3", "breeze2", "voxcpm2", "meanvc2"],),
                 "text": ("STRING", {"multiline": True, "default": ""}),
-                "language": (["Chinese", "English"],),
+                "language": (["Chinese", "English", "Auto"],),
                 "instruct": ("STRING", {"multiline": True, "default": ""}),
                 "reference_text": ("STRING", {"multiline": True, "default": ""}),
                 "seed": ("INT", {"default": 42, "min": 0, "max": 2**32 - 1}),

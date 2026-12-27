@@ -1062,18 +1062,29 @@ class MobileService:
             and payload.get("reference_id")
             and not payload.get("reference_text", "").strip()
         ):
-            with self.lock:
-                job_id = str(UUID(payload["id"]))
-                if job_id != payload["id"]:
-                    raise ValueError("任务 ID 格式无效")
-                try:
-                    return self.get_job(job_id)
-                except KeyError:
-                    pass
-            payload = {
-                **payload,
-                "reference_text": self.transcript(payload["reference_id"])["text"],
-            }
+            from minimax.audio_workflow import MODEL_CAPABILITIES as AUDIO_MODEL_CAPABILITIES
+
+            audio_spec = next(
+                (
+                    item
+                    for item in AUDIO_MODEL_CAPABILITIES
+                    if item["id"] == (payload.get("audio_model") or "ming3")
+                ),
+                None,
+            )
+            if not (audio_spec and audio_spec["capabilities"].get("reference_text_optional")):
+                with self.lock:
+                    job_id = str(UUID(payload["id"]))
+                    if job_id != payload["id"]:
+                        raise ValueError("任务 ID 格式无效")
+                    try:
+                        return self.get_job(job_id)
+                    except KeyError:
+                        pass
+                payload = {
+                    **payload,
+                    "reference_text": self.transcript(payload["reference_id"])["text"],
+                }
         with self.lock:
             job_id = str(UUID(payload["id"]))
             if job_id != payload["id"]:

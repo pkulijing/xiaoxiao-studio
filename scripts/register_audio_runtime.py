@@ -15,6 +15,7 @@ OWNER = "minimax-local-audio"
 LAYOUT = {
     "ming3": ("ComfyUI", "ming"),
     "breeze2": ("audio-breeze", "breeze"),
+    "voxcpm2": ("audio-voxcpm", "voxcpm"),
     "meanvc2": ("MeanVC2", "meanvc"),
 }
 

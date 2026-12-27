@@ -192,6 +192,7 @@ export function AudioComposer({
   const transcribing = Boolean(
     draft.workflow === "tts" && transcript?.loading && transcript.id === draft.reference?.id,
   );
+  const blockingTranscript = transcribing && !caps?.reference_text_optional;
   const sourceError = draft.workflow === "voice_convert" ? roleError(draft.source, "source") : "";
   const referenceError = caps?.reference_audio ? roleError(draft.reference, "reference") : "";
   const valid = Boolean(
@@ -211,7 +212,11 @@ export function AudioComposer({
       (!caps?.languages?.length || caps.languages.includes(draft.language)) &&
       (!caps?.conversion_modes?.length || caps.conversion_modes.includes(draft.mode)),
   );
-  let validationHint = transcribing ? "正在识别参考音，完成后即可生成，无需手填文字。" : "";
+  let validationHint = blockingTranscript
+    ? "正在识别参考音，完成后即可生成，无需手填文字。"
+    : transcribing
+      ? "正在后台识别参考音；可直接提交（可控克隆），或等待识别完成后走高保真克隆。"
+      : "";
   if (!valid && model?.available) {
     if (sourceError || referenceError) {
       validationHint = sourceError || referenceError;
@@ -347,7 +352,7 @@ export function AudioComposer({
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!valid || disabled || uploading || transcribing) return;
+            if (!valid || disabled || uploading || blockingTranscript) return;
             void onSubmit({
               workflow: draft.workflow,
               prompt: draft.workflow === "tts" ? draft.text.trim() : "",
@@ -406,7 +411,9 @@ export function AudioComposer({
                 placeholder={
                   draft.model === "morpheus"
                     ? "输入英文台词，可使用 <laugh>、<chuckle>、<sigh>…"
-                    : "输入中文或英文台词…"
+                    : draft.model === "voxcpm2"
+                      ? "输入中文、方言或 30 种多语种台词…"
+                      : "输入中文或英文台词…"
                 }
               />
               <p className="hint">
@@ -414,6 +421,12 @@ export function AudioComposer({
                   ? "英语 · baddy 音色 · 最多 1000 字符。情绪标签直接写在台词中；长台词分段生成，接缝处语气可能变化。"
                   : "台词最多 8000 字符，总音频最长 60 分钟；实际时长由台词和语速决定。"}
               </p>
+              {draft.model === "voxcpm2" && (
+                <p className="hint">
+                  原生 48 kHz 输出，自动识别 30 种语言与 9
+                  种中文方言（四川话、粤语、吴语、东北话、河南话、陕西话、山东话、天津话、闽南话）；上传参考音时配合声音描述走可控克隆，不写声音描述并保留参考文字则走高保真克隆。
+                </p>
+              )}
               {draft.model === "breeze2" && (
                 <p className="hint">
                   长台词优先按句号、其次按逗号等停顿自动分段，约 30
@@ -463,9 +476,11 @@ export function AudioComposer({
                 value={draft.instruct}
                 onChange={(e) => patch({ instruct: e.target.value })}
                 placeholder={
-                  caps.voice_design
-                    ? "例如：成年女性，低沉柔和，语速舒缓"
-                    : "例如：轻声关心，句尾稍作停顿"
+                  draft.model === "voxcpm2"
+                    ? "例如：四川话，热情爽朗的大叔；配合参考音时可写情绪指令：语气轻快兴奋"
+                    : caps.voice_design
+                      ? "例如：成年女性，低沉柔和，语速舒缓"
+                      : "例如：轻声关心，句尾稍作停顿"
                 }
               />
             </>
@@ -497,8 +512,16 @@ export function AudioComposer({
           </div>
           {caps?.reference_text && (!caps.reference_audio_optional || draft.reference) && (
             <>
-              <label htmlFor="audio-reference-text">参考音文字（自动识别，可选校正）</label>
-              <p className="hint">选择参考音后自动识别，无需手填；也可根据试听结果校正。</p>
+              <label htmlFor="audio-reference-text">
+                {caps.reference_text_optional
+                  ? "参考音文字（可选，自动识别）"
+                  : "参考音文字（自动识别，可选校正）"}
+              </label>
+              <p className="hint">
+                {caps.reference_text_optional
+                  ? "可不填文字直接提交可控/基础克隆；保留参考文字且不填声音描述时走高保真克隆。"
+                  : "选择参考音后自动识别，无需手填；也可根据试听结果校正。"}
+              </p>
               <textarea
                 id="audio-reference-text"
                 value={draft.referenceText}
@@ -554,12 +577,12 @@ export function AudioComposer({
           <button
             className="primary generate"
             type="submit"
-            disabled={disabled || uploading || transcribing || !valid}
+            disabled={disabled || uploading || blockingTranscript || !valid}
             aria-describedby={validationHint ? "audio-validation-hint" : undefined}
           >
             {uploading
               ? "正在上传…"
-              : transcribing
+              : blockingTranscript
                 ? "正在识别参考音…"
                 : draft.workflow === "tts"
                   ? "生成语音"

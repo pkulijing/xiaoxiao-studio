@@ -227,7 +227,13 @@ def test_audio_models_api_is_authenticated_and_lists_capabilities(setup):
         assert client.get("/api/audio/models").status_code == 401
         client.post("/api/login", json={"password": "test-password"})
         models = client.get("/api/audio/models").json()["models"]
-        assert {item["id"] for item in models} == {"ming3", "breeze2", "morpheus", "meanvc2"}
+        assert {item["id"] for item in models} == {
+            "ming3",
+            "breeze2",
+            "voxcpm2",
+            "morpheus",
+            "meanvc2",
+        }
         assert all(isinstance(item["available"], bool) for item in models)
         assert all("capabilities" in item for item in models)
 
@@ -303,3 +309,27 @@ def test_audio_registration_accepts_long_tts_limit(setup, audio, monkeypatch):
     service.refresh()
     assert service.get_job(job["id"])["status"] == "completed"
     assert observed == [3600.1]
+
+
+def test_voxcpm2_reference_audio_skips_forced_transcription(setup, audio, monkeypatch):
+    _, fake, service = setup
+    ref = service.upload(b"audio", "ref.wav")
+    monkeypatch.setattr(
+        service,
+        "transcript",
+        lambda _id: pytest.fail("voxcpm2 should not force transcription"),
+    )
+    job = service.submit(
+        job_payload(
+            workflow="tts",
+            audio_model="voxcpm2",
+            prompt="你好世界",
+            language="Auto",
+            instruct="语气轻快",
+            reference_id=ref["id"],
+            reference_text="",
+        )
+    )
+    assert job["audio_model"] == "voxcpm2"
+    assert job["reference_text"] == ""
+    assert fake.sent[-1]["prompt"]["audio"]["inputs"]["audio_model"] == "voxcpm2"

@@ -496,3 +496,67 @@ it("只有 mOrpheus 就绪时，从声音转换返回 TTS 会初始化语言和�
   expect(screen.getByLabelText("预设音色")).toHaveValue("baddy");
   expect(screen.getByRole("button", { name: "生成语音" })).toBeEnabled();
 });
+
+it("VoxCPM2 隐藏语言下拉并允许参考音免文字稿直接提交可控克隆", async () => {
+  const voxcpmModel = {
+    id: "voxcpm2",
+    label: "VoxCPM2 · 2B",
+    workflow: "tts" as const,
+    available: true,
+    capabilities: {
+      voice_design: true,
+      reference_audio: true,
+      reference_audio_optional: true,
+      reference_text: true,
+      reference_text_optional: true,
+      instruct: true,
+    },
+  };
+  localStorage.setItem(
+    "studio-audio-draft",
+    JSON.stringify({
+      workflow: "tts",
+      model: "voxcpm2",
+      text: "哎呀今天总算忙完了！",
+      instruct: "语气轻快兴奋",
+      referenceText: "",
+      reference: {
+        id: "ref-audio-1",
+        name: "ref.wav",
+        width: 0,
+        height: 0,
+        deleted: false,
+        media_type: "audio/wav",
+        duration: 4.2,
+      },
+    }),
+  );
+  let resolveTranscript: ((value: Response) => void) | undefined;
+  const { onSubmit, fetch } = setup([...models, voxcpmModel]);
+  fetch.mockImplementation((url) => {
+    if (String(url).endsWith("/transcript")) {
+      return new Promise<Response>((resolve) => {
+        resolveTranscript = resolve;
+      });
+    }
+    return Promise.resolve(Response.json({ models: [...models, voxcpmModel] }));
+  });
+  await screen.findByLabelText("参考音文字（可选，自动识别）");
+  expect(screen.queryByLabelText("语言")).not.toBeInTheDocument();
+  expect(screen.getByText(/原生 48 kHz 输出.*9 种中文方言/)).toBeInTheDocument();
+  // Even while transcript is still loading in background, submit stays enabled for VoxCPM2.
+  const submitButton = screen.getByRole("button", { name: "生成语音" });
+  expect(submitButton).toBeEnabled();
+  await userEvent.click(submitButton);
+  expect(onSubmit).toHaveBeenCalledWith(
+    expect.objectContaining({
+      workflow: "tts",
+      audio_model: "voxcpm2",
+      prompt: "哎呀今天总算忙完了！",
+      instruct: "语气轻快兴奋",
+      reference_id: "ref-audio-1",
+      reference_text: "",
+    }),
+  );
+  resolveTranscript?.(Response.json({ text: "参考文本" }));
+});

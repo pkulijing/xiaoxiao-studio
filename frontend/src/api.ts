@@ -250,6 +250,7 @@ export type AudioModel = {
     reference_audio?: boolean;
     reference_audio_optional?: boolean;
     reference_text?: boolean;
+    reference_text_optional?: boolean;
     instruct?: boolean;
     conversion_modes?: string[];
   };

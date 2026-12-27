@@ -1,0 +1,21 @@
+{
+  "model": "voxcpm2",
+  "mode": "voice_design",
+  "elapsed_seconds": 11.887,
+  "duration": 4.8,
+  "sample_rate": 48000,
+  "seed": 42,
+  "cfg_value": 2.0,
+  "inference_timesteps": 10,
+  "peak_allocated_mib": 5388.9,
+  "peak_reserved_mib": 5492.0,
+  "segments": [
+    {
+      "index": 0,
+      "characters": 23,
+      "seconds": 4.8,
+      "elapsed_seconds": 2.152,
+      "anchored": false
+    }
+  ]
+}

@@ -161,7 +161,7 @@ def test_heart_codec_frame_padding_is_valid_at_180_second_limit(runtime):
         assert handle.getnframes() / handle.getframerate() == 180.08
 
 
-@pytest.mark.parametrize("model", ["ming3", "breeze2"])
+@pytest.mark.parametrize("model", ["ming3", "breeze2", "voxcpm2"])
 @pytest.mark.parametrize("mode", ["tts_limit", "tts_over", "tts_long"])
 def test_tts_accepts_long_output_up_to_sixty_minutes(runtime, model, mode):
     runner, folder, _, _ = runtime
