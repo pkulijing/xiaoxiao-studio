@@ -1,5 +1,7 @@
 [project]
 name = "minimax"
+license = "LicenseRef-MITNC-1.0"
+license-files = ["LICENSE"]
 version = "0.1.0"
 description = "MiniMax H3 全模态视频生成模型的本地推理实验场"
 readme = "README.md"

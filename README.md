@@ -80,3 +80,7 @@ bash scripts/run_mobile.sh
 模型、第三方节点和生成内容各有适用条件，仓库公开不代表所有能力均可商用。例如 Breeze 与 mOrpheus 的当前接入权重带有非商业使用限制；使用前请核对相应模型的原始许可及功能文档。
 
 [未关闭需求与讨论](https://github.com/pkulijing/xiaoxiao-studio/issues?q=is%3Aissue%20is%3Aopen) · [开发约定与项目结构](CLAUDE.md) · [实现与验收记录](docs/)
+
+## 许可证
+
+pkulijing 的原创代码、配置和文档采用 [MIT + NO CLAUDE (MITNC-1.0)](LICENSE)。第三方内容沿用各自的许可。[Android 音频子项目](android/video-mp3/assets/LICENSE.txt)沿用 LGPL-2.1-or-later，[Breeze 组件](scripts/vendor/breeze_continuation/LICENSE)沿用 Apache-2.0。模型和权重按各自许可使用。

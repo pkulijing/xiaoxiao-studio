@@ -28,7 +28,7 @@ RUN apt-get update \
 COPY --from=uvbin /uv /uvx /usr/local/bin/
 
 WORKDIR /app
-COPY pyproject.toml uv.lock README.md ./
+COPY pyproject.toml uv.lock README.md LICENSE ./
 COPY vendor/wheels ./vendor/wheels
 COPY src ./src
 COPY configs ./configs
